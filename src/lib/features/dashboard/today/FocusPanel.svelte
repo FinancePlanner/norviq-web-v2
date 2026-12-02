@@ -12,7 +12,9 @@
 	let { focusInput, currency = null }: { focusInput: FocusInput; currency?: string | null } =
 		$props();
 
-	let items = $state<FocusItem[] | null>(null);
+	let mounted = $state(false);
+	// Bumped on dismiss so the derived list re-reads storage.
+	let dismissals = $state(0);
 
 	// The browser's local calendar date, not the server's UTC one.
 	function localToday(): string {
@@ -21,15 +23,20 @@
 		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 	}
 
-	function recompute() {
-		items = focusItems(focusInput, localToday(), readDismissed());
-	}
+	onMount(() => {
+		mounted = true;
+	});
 
-	onMount(recompute);
+	// Null until mount (skeleton); then follows focusInput and the dismissals.
+	const items = $derived.by((): FocusItem[] | null => {
+		if (!mounted) return null;
+		void dismissals;
+		return focusItems(focusInput, localToday(), readDismissed());
+	});
 
 	function dismiss(key: string) {
 		dismissFocus(key);
-		recompute();
+		dismissals++;
 	}
 </script>
 

@@ -68,8 +68,8 @@
 		display: block;
 		height: 100%;
 		border-radius: inherit;
-		/* viz.series.primary: Platinum on dark, Navy on light */
-		background: var(--foreground);
+		/* viz.series.primary */
+		background: var(--chart-line);
 	}
 	.spending-left,
 	.spending-pace {

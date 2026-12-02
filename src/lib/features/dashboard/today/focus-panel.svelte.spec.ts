@@ -59,4 +59,43 @@ describe('FocusPanel', () => {
 		render(FocusPanel, { props: { focusInput: three, currency: 'EUR' } });
 		await expect.poll(() => document.querySelectorAll('li').length).toBe(2);
 	});
+
+	it('follows new focusInput props; a dismissed key stays dismissed, a changed key reappears', async () => {
+		// Own ids: the module keeps dismissals from earlier tests in memory.
+		const base: FocusInput = {
+			...empty,
+			goals: [{ id: 'fx-g1', title: 'Boat', driftState: 'behind' }],
+			alerts: [
+				{
+					id: 'fx-a1',
+					scopeName: 'Alt',
+					driftBasisPoints: 700,
+					thresholdBasisPoints: 500,
+					status: 'open'
+				}
+			]
+		};
+		const view = render(FocusPanel, { props: { focusInput: base, currency: 'EUR' } });
+		await expect.poll(() => document.querySelectorAll('li').length).toBe(2);
+		(document.querySelector('button[aria-label^="Dismiss: "]') as HTMLButtonElement).click();
+		await expect.poll(() => document.querySelectorAll('li').length).toBe(1);
+		await view.rerender({ focusInput: base, currency: 'EUR' });
+		expect(document.querySelectorAll('li')).toHaveLength(1);
+		// The goals set changed, so its key is new and the item reappears.
+		await view.rerender({
+			focusInput: { ...base, goals: [{ id: 'fx-g2', title: 'Car', driftState: 'behind' }] },
+			currency: 'EUR'
+		});
+		await expect.poll(() => document.querySelectorAll('li').length).toBe(2);
+		// The alert went away: only the new goal is left.
+		await view.rerender({
+			focusInput: {
+				...base,
+				alerts: [],
+				goals: [{ id: 'fx-g2', title: 'Car', driftState: 'behind' }]
+			},
+			currency: 'EUR'
+		});
+		await expect.poll(() => document.querySelectorAll('li').length).toBe(1);
+	});
 });
