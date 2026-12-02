@@ -27,7 +27,8 @@ export function paletteActions(t: Tr): PaletteItem[] {
 	return [
 		{ kind: 'action', label: t('Record spend'), href: '/expenses/record' },
 		{ kind: 'action', label: t('Add holding'), href: '/portfolio?add=position' },
-		{ kind: 'action', label: t('Ask Q'), href: '/assistant' }
+		{ kind: 'action', label: t('Ask Q'), href: '/assistant' },
+		{ kind: 'action', label: t('Connect your agent'), href: '/settings/api-access' }
 	];
 }
 

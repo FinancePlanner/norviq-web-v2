@@ -11,7 +11,7 @@
 </script>
 
 <header class="grid gap-1">
-	<h1 class="text-title">{greeting}</h1>
+	<h1 class="font-display text-title1 font-semibold tracking-tight text-balance">{greeting}</h1>
 	{#if summary}
 		<p class="text-subhead text-muted-foreground">{summary}</p>
 	{/if}

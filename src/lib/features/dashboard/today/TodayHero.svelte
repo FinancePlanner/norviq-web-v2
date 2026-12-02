@@ -2,7 +2,8 @@
 	// DS 2.0 P4.1: the Today value hero. One figure in the data's currency, a
 	// change that names its range, and a chart that is only drawn when there is
 	// a trend to show. Stale, short, empty, failed and mixed-currency data each
-	// say so instead of drawing a line.
+	// say so instead of drawing a line. The prices-as-of line lives in the page
+	// header (once per section, spec §5.4); the hero adds its own only when stale.
 	import { page } from '$app/state';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -53,7 +54,7 @@
 			{t('Not converted. A combined total needs exchange rates (coming).')}
 		</p>
 	{:else}
-		{#if hero.asOf}
+		{#if hero.asOf && hero.stale}
 			<p class="text-caption text-muted-foreground"><vigil.AsOf date={hero.asOf} /></p>
 		{/if}
 		{#if hero.state === 'error'}

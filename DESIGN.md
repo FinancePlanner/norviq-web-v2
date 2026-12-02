@@ -396,6 +396,14 @@ Norviq has six domains, in this order, and each answers one question. `src/lib/n
 - **⌘K palette:** loaded on demand, not in the first bundle. It searches actions, destinations and symbols. A row locked behind Pro shows the Pro badge.
 - **Gated destinations:** when a feature gate is off, its destinations are absent from every surface: sidebar, index pages, bottom bar and palette. Nothing is greyed out.
 
+## Today (DS 2.0 P4)
+
+`/dashboard` is one calm page, in DOM order: the guided-start card, the greeting (the h1) with a one-line summary and the prices-as-of line, then a grid. At 1280px and up the grid is two columns (`2fr 1fr`): the value hero beside "Your focus today"; below them three tiles (Spending this month, Goals, the market brief, which is unchanged); then Recent activity, full width, with one "All activity →" link. Below 1280px it is one column in the same order. The page root is `today-page`: it drops the legacy `overview-modern-page` class (Pulse still uses it) and sets its own measure, 92rem, and 104rem from 1800px.
+
+- **Focus** is computed on the client from the loaded data and the device's dismissals (a skeleton holds the space until mount). The rules and their order live in `src/lib/features/dashboard/today/focus.ts`, proven by the shared fixture `today/__fixtures__/focus.json`.
+- **As-of** shows once per section: the header carries the prices-as-of date; the hero repeats it only when its data is stale.
+- **Decisions (D1-D10)**: the hero says "Portfolio value" (not "Net worth") and has no Investments/Cash/Other row; the inbox ("Needs you now"), the attention panel, asset search, the liquid-reserve metric, the tools panel, the Connect-agent pill and the "Open period"/"Full activity" links are removed (⌘K reaches search, tools and "Connect your agent"); the brief is kept as the third tile; `?range=` carries portfolio range keys (`1W 1M 3M 1Y ALL`, default `1M`); the Goals tile is financial goals, not weekly focus points.
+
 ## Money and numbers
 
 One formatting contract on every platform (spec § 5.4), implemented on web by `src/lib/money.ts` and proven by the shared golden fixtures (`src/lib/__fixtures__/money.json`, a byte copy of `docs/design-system-fixtures/money.json`, also copied into the iOS and Android tests).

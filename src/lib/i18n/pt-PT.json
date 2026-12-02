@@ -1341,5 +1341,9 @@
 	"Goals are unavailable right now.": "Os objetivos não estão disponíveis neste momento.",
 	"No goals yet": "Ainda sem objetivos",
 	"%d active, %d behind": "%d ativos, %d atrasados",
-	"Behind": "Atrasado"
+	"Behind": "Atrasado",
+	"All activity →": "Toda a atividade →",
+	"Connect your agent": "Ligar o seu agente",
+	"No activity yet": "Ainda sem atividade",
+	"Recent activity": "Atividade recente"
 }
