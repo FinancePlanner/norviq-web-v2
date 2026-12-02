@@ -73,6 +73,9 @@
 	import { page } from '$app/state';
 	import TodayHero from '#lib/features/dashboard/today/TodayHero.svelte';
 	import TodayHeader from '#lib/features/dashboard/today/TodayHeader.svelte';
+	import FocusPanel from '#lib/features/dashboard/today/FocusPanel.svelte';
+	import SpendingTile from '#lib/features/dashboard/today/SpendingTile.svelte';
+	import GoalsTile from '#lib/features/dashboard/today/GoalsTile.svelte';
 	import type { HeroVM } from '#lib/features/dashboard/today/types.js';
 	import { PORTFOLIO_RANGES, parseRange, type RangeKey } from '#lib/ranges.js';
 	import { animateValue, flashOnChange, pageMotion, reveal, staggerOnMount } from '#lib/motion.js';
@@ -341,6 +344,54 @@
 				<TodayHero hero={s.vm} range="1M" url={page.url} />
 			</div>
 		{/each}
+	</section>
+
+	<!-- DS 2.0 · Today focus, spending and goals tiles (synthetic data; dismissals persist in this browser) -->
+	<section class="space-y-6">
+		<h2 class="text-lg font-semibold">DS 2.0 · Today focus, spending, goals</h2>
+		<p class="text-sm text-muted-foreground">Every tile state. All values are synthetic.</p>
+		<p class="text-caption text-muted-foreground">FocusPanel: three items</p>
+		<FocusPanel
+			currency="EUR"
+			focusInput={{
+				budget: { spent: 2100, planned: 2000 },
+				goals: [{ id: 'kit-g1', title: 'House', driftState: 'behind' }],
+				alerts: [
+					{
+						id: 'kit-a1',
+						scopeName: 'Main',
+						driftBasisPoints: 620,
+						thresholdBasisPoints: 500,
+						status: 'open'
+					}
+				],
+				earnings: [],
+				heldSymbols: [],
+				setup: { cardVisible: false, done: ['add_holding', 'set_budget', 'set_goal'] }
+			}}
+		/>
+		<p class="text-caption text-muted-foreground">SpendingTile: ok, over, no-budget, error</p>
+		<div class="grid gap-6 md:grid-cols-2">
+			{#each [{ state: 'ok', currency: 'EUR', spent: 1587, planned: 2000, remaining: 413, daysLeft: 11, dailyAllowance: 37.55, month: '2026-11' }, { state: 'ok', currency: 'EUR', spent: 2100, planned: 2000, remaining: -100, daysLeft: 11, dailyAllowance: null, month: '2026-11' }, { state: 'no-budget', currency: 'EUR', spent: 0, planned: 0, remaining: 0, daysLeft: 11, dailyAllowance: null, month: '2026-11' }, { state: 'error', currency: null, spent: 0, planned: 0, remaining: 0, daysLeft: 0, dailyAllowance: null, month: '2026-11' }] as const as vm, i (i)}
+				<SpendingTile {vm} />
+			{/each}
+		</div>
+		<p class="text-caption text-muted-foreground">GoalsTile: ok, empty, error</p>
+		<div class="grid gap-6 md:grid-cols-2">
+			<GoalsTile
+				vm={{
+					state: 'ok',
+					active: 3,
+					behind: 1,
+					rows: [
+						{ id: 'kit-g1', title: 'House', percent: 40, driftState: 'behind' },
+						{ id: 'kit-g2', title: 'Car', percent: 80, driftState: 'on_track' }
+					]
+				}}
+			/>
+			<GoalsTile vm={{ state: 'empty', active: 0, behind: 0, rows: [] }} />
+			<GoalsTile vm={{ state: 'error', active: 0, behind: 0, rows: [] }} />
+		</div>
 	</section>
 
 	<!-- DS 2.0 · RangeControl (both themes: use the Appearance toggle at the top;
