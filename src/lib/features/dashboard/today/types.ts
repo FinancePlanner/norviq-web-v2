@@ -37,6 +37,11 @@ export interface TodayRaw {
 
 export interface HeroVM {
 	label: string;
+	/**
+	 * 'ok' with `stale: true` has `points: []` and the live total (else the last
+	 * point). 'error' covers a failed portfolios or performance fetch, or a mixed
+	 * account whose summaries failed; it may still carry the live total.
+	 */
 	state: 'ok' | 'empty' | 'sparse' | 'error' | 'mixed';
 	total: { value: number; currency: string | null } | null;
 	/** State 'mixed' only, sorted by currency. */

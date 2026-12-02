@@ -17,7 +17,6 @@ import {
 	type PerfRange
 } from '#lib/features/portfolio/holdings/change.js';
 import { mapActivities } from '../activity/mappers.js';
-import { greetingForTime } from '../command-center/load.server.js';
 import type { GoalsTileVM, HeroVM, SpendingVM, TodayRaw, TodayViewModel } from './types.js';
 
 export interface TodayOptions {
@@ -27,7 +26,8 @@ export interface TodayOptions {
 	now: Date;
 	t: T;
 	locale: AppLocale;
-	username?: string;
+	/** Computed by the loader (greetingForTime + username); this module imports no .server code. */
+	greeting: string;
 }
 
 /** D13: the brief clause is the first story or highlight, used only when it is short. */
@@ -64,19 +64,23 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 			const c = code(s.baseCurrency);
 			if (c) byCurrency.set(c, (byCurrency.get(c) ?? 0) + s.totalValue);
 		}
-		hero.state = 'mixed';
+		// Without the live summaries there is nothing to show: retry.
+		hero.state = raw.summaries === null ? 'error' : 'mixed';
 		hero.subtotals = [...byCurrency]
 			.map(([currency, value]) => ({ value, currency }))
 			.sort((a, b) => (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0));
 		return hero;
 	}
 
-	// D12: the live total, the sum of the per-portfolio summaries.
+	// D12: the live total, the sum of the per-portfolio summaries. Only when the
+	// account currency is known and every summary is in it: never a sum across
+	// currencies, never a 0 from dropped summaries.
 	const live =
-		raw.summaries && raw.summaries.length > 0
-			? raw.summaries
-					.filter((s) => !account.currency || code(s.baseCurrency) === account.currency)
-					.reduce((sum, s) => sum + s.totalValue, 0)
+		account.currency &&
+		raw.summaries &&
+		raw.summaries.length > 0 &&
+		raw.summaries.every((s) => code(s.baseCurrency) === account.currency)
+			? raw.summaries.reduce((sum, s) => sum + s.totalValue, 0)
 			: null;
 	const liveTotal = live === null ? null : { value: live, currency: account.currency };
 
@@ -84,7 +88,8 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 		a.date < b.date ? -1 : a.date > b.date ? 1 : 0
 	);
 	if (points.length === 0) {
-		hero.state = 'empty';
+		// A failed fetch (null) is an error to retry; a successful empty series is 'empty'.
+		hero.state = raw.performance === null ? 'error' : 'empty';
 		hero.total = liveTotal;
 		hero.asOf = liveTotal ? o.today : null;
 		return hero;
@@ -192,7 +197,10 @@ function buildSummary(raw: TodayRaw, hero: HeroVM, o: TodayOptions): string | nu
 			);
 		}
 	}
-	if (raw.brief?.headline) parts.push(raw.brief.headline);
+	if (raw.brief?.headline) {
+		const h = raw.brief.headline.trim();
+		parts.push(/[.!?]$/.test(h) ? h : `${h}.`);
+	}
 	return parts.length > 0 ? parts.join(' ') : null;
 }
 
@@ -206,8 +214,7 @@ export function buildTodayViewModel(raw: TodayRaw, o: TodayOptions): TodayViewMo
 	].filter(Boolean);
 
 	return {
-		greeting: o.username ? `${greetingForTime(o.now)}, ${o.username}.` : greetingForTime(o.now),
-		summary: buildSummary(raw, hero, o),
+		greeting: o.greeting,
 		range: o.range,
 		hero,
 		focusInput: {

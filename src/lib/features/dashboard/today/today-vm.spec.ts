@@ -14,7 +14,8 @@ const opts: TodayOptions = {
 	today,
 	now: new Date('2026-11-20T12:00:00Z'),
 	t: translator('en'),
-	locale: 'en'
+	locale: 'en',
+	greeting: 'Good afternoon.'
 };
 const eur = { id: 'p1', name: 'A', baseCurrency: 'EUR' };
 const usd = { id: 'p2', name: 'B', baseCurrency: 'USD' };
@@ -129,15 +130,45 @@ describe('hero', () => {
 			{ baseCurrency: 'EUR', totalValue: 1000 },
 			{ baseCurrency: 'EUR', totalValue: 250 }
 		];
-		for (const performance of [null, perf([])]) {
+		for (const performance of [perf([])]) {
 			const { hero } = buildTodayViewModel(raw({ performance, summaries }), opts);
 			expect(hero.state).toBe('empty');
 			expect(hero.total).toEqual({ value: 1250, currency: 'EUR' });
 			expect(hero.delta).toBeNull();
 		}
-		const none = buildTodayViewModel(raw({ performance: null }), opts).hero;
+		const none = buildTodayViewModel(raw({ performance: perf([]) }), opts).hero;
 		expect(none.state).toBe('empty');
 		expect(none.total).toBeNull();
+	});
+
+	it('is an error, with the live total, when the performance fetch failed', () => {
+		const { hero } = buildTodayViewModel(
+			raw({ performance: null, summaries: [{ baseCurrency: 'EUR', totalValue: 300 }] }),
+			opts
+		);
+		expect(hero.state).toBe('error');
+		expect(hero.total).toEqual({ value: 300, currency: 'EUR' });
+	});
+
+	it('has no live total across currencies or without an account currency', () => {
+		const eurUsd = [
+			{ baseCurrency: 'EUR', totalValue: 100 },
+			{ baseCurrency: 'USD', totalValue: 50 }
+		];
+		expect(
+			buildTodayViewModel(raw({ performance: perf([]), summaries: eurUsd }), opts).hero.total
+		).toBeNull();
+		expect(
+			buildTodayViewModel(
+				raw({ portfolios: [], performance: perf([]), summaries: [eurUsd[0]] }),
+				opts
+			).hero.total
+		).toBeNull();
+	});
+
+	it('is an error when a mixed account has no summaries', () => {
+		const { hero } = buildTodayViewModel(raw({ portfolios: [eur, usd], summaries: null }), opts);
+		expect(hero.state).toBe('error');
 	});
 
 	it('is sparse with two points: points, no delta', () => {
@@ -283,7 +314,7 @@ describe('summary (D13)', () => {
 
 	it('joins the portfolio and brief clauses', () => {
 		expect(buildTodayViewModel(withDay(0.012, today, { brief }), opts).summary).toBe(
-			'Your portfolio rose 1.2% today. Technology leads sell-off'
+			'Your portfolio rose 1.2% today. Technology leads sell-off.'
 		);
 	});
 
@@ -302,20 +333,28 @@ describe('summary (D13)', () => {
 
 	it('drops the portfolio clause when the day is not today', () => {
 		expect(buildTodayViewModel(withDay(0.012, '2026-11-19', { brief }), opts).summary).toBe(
-			'Technology leads sell-off'
+			'Technology leads sell-off.'
 		);
 	});
 
 	it('drops the portfolio clause when mixed or stale', () => {
 		const mixed = withDay(0.012, today, { portfolios: [eur, usd], brief });
-		expect(buildTodayViewModel(mixed, opts).summary).toBe('Technology leads sell-off');
+		expect(buildTodayViewModel(mixed, opts).summary).toBe('Technology leads sell-off.');
 		const stalePts = [
 			{ date: '2026-11-08', value: 100 },
 			{ date: '2026-11-10', value: 105 },
 			{ date: '2026-11-14', value: 110 }
 		];
 		const stale = raw({ performance: perf(stalePts, day(0.012)), brief });
-		expect(buildTodayViewModel(stale, opts).summary).toBe('Technology leads sell-off');
+		expect(buildTodayViewModel(stale, opts).summary).toBe('Technology leads sell-off.');
+	});
+
+	it('does not double a full stop', () => {
+		const vm = buildTodayViewModel(
+			withDay(0.012, today, { brief: { headline: 'Is it over?' } }),
+			opts
+		);
+		expect(vm.summary).toBe('Your portfolio rose 1.2% today. Is it over?');
 	});
 
 	it('is null with neither clause', () => {
@@ -329,7 +368,7 @@ describe('briefHeadline', () => {
 			{ kind: 'earnings', text: 'X reports' },
 			{ kind: 'story', text: 'Technology leads sell-off' }
 		];
-		expect(briefHeadline(items)).toBe('Technology leads sell-off');
+		expect(briefHeadline(items)).toBe('Technology leads sell-off.');
 		expect(briefHeadline([{ kind: 'highlight', text: 'a'.repeat(90) }])).toBe('a'.repeat(90));
 	});
 
@@ -343,7 +382,7 @@ describe('briefHeadline', () => {
 
 describe('greeting', () => {
 	it('names the user', () => {
-		const vm = buildTodayViewModel(raw(), { ...opts, username: 'Ana' });
+		const vm = buildTodayViewModel(raw(), { ...opts, greeting: 'Good afternoon, Ana.' });
 		expect(vm.greeting).toBe('Good afternoon, Ana.');
 	});
 });

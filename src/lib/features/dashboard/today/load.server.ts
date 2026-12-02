@@ -23,6 +23,7 @@ import { getJSON } from '../fetch.server.js';
 import type { PlanningGoalOverview } from '../goals/types.js';
 import { loadMarketBriefCard } from '../market-brief/load.server.js';
 import { isoDate } from '../shared.js';
+import { greetingForTime } from '../command-center/load.server.js';
 import { briefHeadline, buildTodayViewModel } from './today-vm.js';
 import type { TodayRaw, TodayViewModel } from './types.js';
 
@@ -144,12 +145,13 @@ export async function loadTodayViewModel(
 		brief,
 		guided: guidedState
 	};
+	const username = event.locals.session.auth?.username ?? '';
 	return buildTodayViewModel(raw, {
 		range,
 		today,
 		now,
 		t,
 		locale,
-		username: event.locals.session.auth?.username ?? ''
+		greeting: username ? `${greetingForTime(now)}, ${username}.` : greetingForTime(now)
 	});
 }
