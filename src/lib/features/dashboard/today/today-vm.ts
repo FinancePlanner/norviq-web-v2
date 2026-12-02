@@ -215,6 +215,7 @@ export function buildTodayViewModel(raw: TodayRaw, o: TodayOptions): TodayViewMo
 
 	return {
 		greeting: o.greeting,
+		summary: buildSummary(raw, hero, o),
 		range: o.range,
 		hero,
 		focusInput: {

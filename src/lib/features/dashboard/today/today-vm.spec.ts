@@ -368,7 +368,7 @@ describe('briefHeadline', () => {
 			{ kind: 'earnings', text: 'X reports' },
 			{ kind: 'story', text: 'Technology leads sell-off' }
 		];
-		expect(briefHeadline(items)).toBe('Technology leads sell-off.');
+		expect(briefHeadline(items)).toBe('Technology leads sell-off');
 		expect(briefHeadline([{ kind: 'highlight', text: 'a'.repeat(90) }])).toBe('a'.repeat(90));
 	});
 
