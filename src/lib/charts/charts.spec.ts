@@ -451,5 +451,7 @@ describe('money series (DS 2.0)', () => {
 		const pts = lineOf(true);
 		expect(pts.showSymbol).toBe(true);
 		expect(pts.lineStyle.width).toBe(0);
+		expect(pts.areaStyle).toBeUndefined();
+		expect(pts.smooth).toBe(false);
 	});
 });

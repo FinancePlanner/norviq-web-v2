@@ -71,7 +71,13 @@ export function wealthLine(
 		const option = chart.option as { series: Record<string, unknown>[] };
 		const [first, ...rest] = option.series;
 		option.series = [
-			{ ...first, showSymbol: true, lineStyle: { ...(first.lineStyle as object), width: 0 } },
+			{
+				...first,
+				smooth: false,
+				showSymbol: true,
+				areaStyle: undefined,
+				lineStyle: { ...(first.lineStyle as object), width: 0 }
+			},
 			...rest
 		];
 	}
