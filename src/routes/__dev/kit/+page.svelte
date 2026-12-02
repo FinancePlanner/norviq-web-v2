@@ -71,6 +71,9 @@
 	} from '#lib/components/norviq/index.js';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import TodayHero from '#lib/features/dashboard/today/TodayHero.svelte';
+	import TodayHeader from '#lib/features/dashboard/today/TodayHeader.svelte';
+	import type { HeroVM } from '#lib/features/dashboard/today/types.js';
 	import { PORTFOLIO_RANGES, parseRange, type RangeKey } from '#lib/ranges.js';
 	import { animateValue, flashOnChange, pageMotion, reveal, staggerOnMount } from '#lib/motion.js';
 
@@ -84,6 +87,57 @@
 	let loading = $state(false);
 	let price = $state(1234.56);
 	let searchQ = $state('');
+	// Synthetic Today hero VMs, one per HeroVM.state (plus stale).
+	const synthPoints = [
+		{ date: '2026-11-03', value: 100000 },
+		{ date: '2026-11-17', value: 104500 },
+		{ date: '2026-12-01', value: 110000 }
+	];
+	const heroBase: HeroVM = {
+		label: 'Portfolio value',
+		state: 'ok',
+		total: { value: 110000, currency: 'EUR' },
+		subtotals: [],
+		delta: { fraction: 0.1, amount: 10000, basis: 'over 1 month' },
+		points: synthPoints,
+		asOf: '2026-12-01',
+		stale: false,
+		chartSummary: 'Portfolio up 10.0% over 1 month'
+	};
+	const heroStates: { name: string; vm: HeroVM }[] = [
+		{ name: 'ok', vm: heroBase },
+		{
+			name: 'sparse',
+			vm: { ...heroBase, state: 'sparse', delta: null, points: synthPoints.slice(0, 2) }
+		},
+		{
+			name: 'stale',
+			vm: { ...heroBase, delta: null, points: [], stale: true, asOf: '2026-12-02' }
+		},
+		{
+			name: 'empty',
+			vm: { ...heroBase, state: 'empty', delta: null, points: [], chartSummary: null }
+		},
+		{
+			name: 'error',
+			vm: { ...heroBase, state: 'error', total: null, delta: null, points: [], asOf: null }
+		},
+		{
+			name: 'mixed',
+			vm: {
+				...heroBase,
+				state: 'mixed',
+				total: null,
+				delta: null,
+				points: [],
+				subtotals: [
+					{ value: 61210.4, currency: 'EUR' },
+					{ value: 37630.22, currency: 'USD' }
+				]
+			}
+		}
+	];
+
 	let heroEl = $state<HTMLParagraphElement | null>(null);
 
 	// DS 2.0 RangeControl: the links really navigate, so the active range is read back from the URL.
@@ -217,9 +271,9 @@
 			]}
 		/>
 		<SectionCard title="Section card">Body content</SectionCard>
-		<CollapsibleSection title="Collapsible" desc="Starts open" open
-			>Collapsible body</CollapsibleSection
-		>
+		<CollapsibleSection title="Collapsible" desc="Starts open" open>
+			Collapsible body
+		</CollapsibleSection>
 		<CardHeader title="Card header" desc="Description" />
 	</section>
 
@@ -274,6 +328,19 @@
 		>
 			<p>Body</p>
 		</vigil.SettingsShell>
+	</section>
+
+	<!-- DS 2.0 · Today hero (both themes: use the Appearance toggle at the top) -->
+	<section class="space-y-6">
+		<h2 class="text-lg font-semibold">DS 2.0 · Today hero</h2>
+		<p class="text-sm text-muted-foreground">Every HeroVM state. All values are synthetic.</p>
+		<TodayHeader greeting="Good morning" summary="Synthetic summary line" asOf="2026-12-01" />
+		{#each heroStates as s (s.name)}
+			<div class="space-y-2">
+				<p class="text-caption text-muted-foreground">state: {s.name} (synthetic)</p>
+				<TodayHero hero={s.vm} range="1M" url={page.url} />
+			</div>
+		{/each}
 	</section>
 
 	<!-- DS 2.0 · RangeControl (both themes: use the Appearance toggle at the top;
@@ -379,13 +446,13 @@
 	<section class="space-y-4">
 		<h2 class="text-lg font-semibold">templUI primitives</h2>
 		<div class="flex flex-wrap items-center gap-2">
-			<Badge>Default</Badge><Badge variant="outline">$AAPL</Badge><Badge variant="secondary"
-				>Secondary</Badge
-			>
+			<Badge>Default</Badge><Badge variant="outline">$AAPL</Badge><Badge variant="secondary">
+				Secondary
+			</Badge>
 			<Badge variant="destructive">Destructive</Badge>
-			<MCPStateBadge state="live">Live</MCPStateBadge><MCPStateBadge state="ready"
-				>Ready</MCPStateBadge
-			>
+			<MCPStateBadge state="live">Live</MCPStateBadge><MCPStateBadge state="ready">
+				Ready
+			</MCPStateBadge>
 			<MCPStateBadge state="off">Off</MCPStateBadge>
 		</div>
 		<div class="flex flex-wrap items-center gap-3">
@@ -402,19 +469,18 @@
 			<span class="mcp-snippet-copy"><CopyButton targetId="copy-src" /></span>
 		</div>
 		<card.Card>
-			<card.Header
-				><card.Title>Card title</card.Title><card.Description>Card description</card.Description
-				></card.Header
-			>
+			<card.Header>
+				<card.Title>Card title</card.Title><card.Description>Card description</card.Description>
+			</card.Header>
 			<card.Content>Card content</card.Content>
 		</card.Card>
 		<table.Table class="csv-preview-table w-full text-sm">
-			<table.Header
-				><table.Row><table.Head>A</table.Head><table.Head>B</table.Head></table.Row></table.Header
-			>
-			<table.Body
-				><table.Row><table.Cell>1</table.Cell><table.Cell>2</table.Cell></table.Row></table.Body
-			>
+			<table.Header>
+				<table.Row><table.Head>A</table.Head><table.Head>B</table.Head></table.Row>
+			</table.Header>
+			<table.Body>
+				<table.Row><table.Cell>1</table.Cell><table.Cell>2</table.Cell></table.Row>
+			</table.Body>
 		</table.Table>
 		<dialog.Trigger for="g-dialog">
 			<NativeButton class="btn-secondary px-5">Open dialog (Trigger for=)</NativeButton>
@@ -426,14 +492,14 @@
 					<dialog.Title>Delete account?</dialog.Title>
 					<dialog.Description>This cannot be undone.</dialog.Description>
 				</dialog.Header>
-				<dialog.Close for="g-dialog"
-					><NativeButton class="btn-secondary px-5">Cancel</NativeButton></dialog.Close
-				>
+				<dialog.Close for="g-dialog">
+					<NativeButton class="btn-secondary px-5">Cancel</NativeButton>
+				</dialog.Close>
 			</dialog.Content>
 		</dialog.Dialog>
-		<PrimaryButton onclick={() => window.dispatchEvent(new CustomEvent('openQuickExpense'))}
-			>Open Pines modal</PrimaryButton
-		>
+		<PrimaryButton onclick={() => window.dispatchEvent(new CustomEvent('openQuickExpense'))}>
+			Open Pines modal
+		</PrimaryButton>
 		<PinesModalShell
 			modalID="quick-expense-modal"
 			openEvent="openQuickExpense"
@@ -565,16 +631,16 @@
 	<section class="space-y-4">
 		<h2 class="text-lg font-semibold">Motion</h2>
 		<p class="nq-hero-value" data-format="$" bind:this={heroEl}>$98,765.43</p>
-		<PrimaryButton onclick={() => heroEl && animateValue(heroEl, '$0.00', '$98,765.43', 800)}
-			>Replay count</PrimaryButton
-		>
+		<PrimaryButton onclick={() => heroEl && animateValue(heroEl, '$0.00', '$98,765.43', 800)}>
+			Replay count
+		</PrimaryButton>
 		<p>
-			Price: <span class="portfolio-row-value" {@attach flashOnChange(() => price)}
-				>${price.toFixed(2)}</span
-			>
-			<SecondaryButton onclick={() => (price = +(price + (Math.random() - 0.5) * 50).toFixed(2))}
-				>Change</SecondaryButton
-			>
+			Price: <span class="portfolio-row-value" {@attach flashOnChange(() => price)}>
+				${price.toFixed(2)}
+			</span>
+			<SecondaryButton onclick={() => (price = +(price + (Math.random() - 0.5) * 50).toFixed(2))}>
+				Change
+			</SecondaryButton>
 		</p>
 		<ul class="space-y-2" {@attach staggerOnMount(':scope > li', 60)}>
 			<li class="glass-card p-3">One</li>

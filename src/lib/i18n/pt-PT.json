@@ -1221,6 +1221,8 @@
 	"unchanged": "inalterado",
 	"As of %@": "A %@",
 	"Try again": "Tentar novamente",
+	"Could not load your portfolio history.": "Não foi possível carregar o histórico do seu portefólio.",
+	"No history yet. Your first snapshot is taken tonight.": "Ainda sem histórico. O seu primeiro registo é feito esta noite.",
 	"Financial health": "Saúde financeira",
 	"Financial health is unavailable right now.": "A saúde financeira não está disponível neste momento.",
 	"Recent expenses are unavailable right now.": "As despesas recentes não estão disponíveis neste momento.",
