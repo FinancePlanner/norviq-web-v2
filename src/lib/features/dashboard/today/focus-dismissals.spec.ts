@@ -57,6 +57,20 @@ describe('focus dismissals', () => {
 		expect(readDismissed().has('k')).toBe(true);
 	});
 
+	it('keeps a dismissal when only setItem throws', async () => {
+		vi.stubGlobal('localStorage', {
+			getItem: () => JSON.stringify(['old']),
+			setItem: () => {
+				throw new Error('quota');
+			}
+		});
+		const { dismissFocus, readDismissed } = await import('./focus-dismissals.js');
+		dismissFocus('k');
+		const got = readDismissed();
+		expect(got.has('k')).toBe(true);
+		expect(got.has('old')).toBe(true);
+	});
+
 	it('reads a corrupt stored value as empty', async () => {
 		localStorage.setItem(KEY, '{');
 		const { readDismissed } = await import('./focus-dismissals.js');

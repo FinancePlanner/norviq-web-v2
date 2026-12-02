@@ -7,16 +7,22 @@ const MAX_KEPT = 50;
 // Fallback for sessions where localStorage is unavailable or throws.
 let memory: string[] = [];
 
-function load(): string[] {
+function stored(): string[] {
 	try {
 		const raw = localStorage.getItem(STORAGE_KEY);
-		if (raw === null) return memory;
+		if (raw === null) return [];
 		const parsed: unknown = JSON.parse(raw);
 		if (!Array.isArray(parsed)) return [];
 		return parsed.filter((k): k is string => typeof k === 'string');
 	} catch {
-		return memory;
+		return [];
 	}
+}
+
+// Storage plus the session fallback, so a dismissal survives a failed write.
+function load(): string[] {
+	const fromStorage = stored();
+	return [...fromStorage, ...memory.filter((k) => !fromStorage.includes(k))];
 }
 
 export function readDismissed(): Set<string> {
