@@ -1,0 +1,349 @@
+import { describe, expect, it } from 'vitest';
+import type { components } from '#lib/api/schema.js';
+import { translator } from '#lib/i18n/index.js';
+import { PORTFOLIO_RANGES, parseRange } from '#lib/ranges.js';
+import type { PlanningGoalOverview } from '../goals/types.js';
+import { briefHeadline, buildTodayViewModel, type TodayOptions } from './today-vm.js';
+import type { TodayRaw } from './types.js';
+
+type S = components['schemas'];
+
+const today = '2026-11-20';
+const opts: TodayOptions = {
+	range: '1M',
+	today,
+	now: new Date('2026-11-20T12:00:00Z'),
+	t: translator('en'),
+	locale: 'en'
+};
+const eur = { id: 'p1', name: 'A', baseCurrency: 'EUR' };
+const usd = { id: 'p2', name: 'B', baseCurrency: 'USD' };
+
+const points = [
+	{ date: '2026-10-20', value: 100 },
+	{ date: '2026-11-03', value: 105 },
+	{ date: '2026-11-20', value: 110 }
+];
+
+function perf(
+	pts: { date: string; value: number }[] | null,
+	changes?: S['PortfolioPerformanceResponse']['changes']
+): S['PortfolioPerformanceResponse'] {
+	return { baseCurrency: 'USD', points: pts ?? [], changes };
+}
+
+function raw(over: Partial<TodayRaw> = {}): TodayRaw {
+	return {
+		portfolios: [eur, { ...eur, id: 'p3', baseCurrency: 'eur' }],
+		performance: perf(points),
+		summaries: null,
+		reports: null,
+		budgetCurrency: 'EUR',
+		goals: null,
+		alerts: null,
+		earnings: null,
+		heldSymbols: null,
+		activities: null,
+		brief: null,
+		guided: { cardVisible: false, done: [] },
+		...over
+	};
+}
+
+function month(
+	monthStart: string,
+	planned: number,
+	actual: number
+): S['BudgetMonthSummaryResponse'] {
+	return {
+		monthStart,
+		planned,
+		actual,
+		salary: 0,
+		myPlanned: 0,
+		partnerPlanned: 0,
+		myActual: 0,
+		partnerActual: 0,
+		pillarActuals: {},
+		pillarPlans: {},
+		myPillarActuals: {},
+		partnerPillarActuals: {},
+		myPillarPlans: {},
+		partnerPillarPlans: {}
+	};
+}
+
+function reports(...months: S['BudgetMonthSummaryResponse'][]): S['ReportsOverviewResponse'] {
+	return { monthlySummaries: months } as S['ReportsOverviewResponse'];
+}
+
+function goalItem(id: string, driftState: string, name = id) {
+	return {
+		id,
+		goal: { name },
+		progress: { percentComplete: 10, driftState }
+	} as PlanningGoalOverview['items'] extends (infer I)[] | null ? I : never;
+}
+
+describe('range', () => {
+	it('falls back to 1M for spending-style and unknown values', () => {
+		for (const v of ['30d', 'ytd', null]) expect(parseRange(v, PORTFOLIO_RANGES, '1M')).toBe('1M');
+		expect(parseRange('all', PORTFOLIO_RANGES, '1M')).toBe('ALL');
+	});
+});
+
+describe('hero', () => {
+	it('shows one total in the shared currency, ignoring the performance baseCurrency', () => {
+		const { hero } = buildTodayViewModel(raw(), opts);
+		expect(hero.state).toBe('ok');
+		expect(hero.total).toEqual({ value: 110, currency: 'EUR' });
+		expect(hero.delta?.fraction).toBeCloseTo(0.1);
+		expect(hero.delta?.amount).toBe(10);
+		expect(hero.subtotals).toEqual([]);
+		expect(hero.stale).toBe(false);
+	});
+
+	it('shows per-currency subtotals and no total, delta or chart when mixed', () => {
+		const { hero } = buildTodayViewModel(
+			raw({
+				portfolios: [eur, usd],
+				summaries: [
+					{ baseCurrency: 'USD', totalValue: 37630.22 },
+					{ baseCurrency: 'EUR', totalValue: 61210.4 }
+				]
+			}),
+			opts
+		);
+		expect(hero.state).toBe('mixed');
+		expect(hero.total).toBeNull();
+		expect(hero.delta).toBeNull();
+		expect(hero.points).toEqual([]);
+		expect(hero.subtotals).toEqual([
+			{ value: 61210.4, currency: 'EUR' },
+			{ value: 37630.22, currency: 'USD' }
+		]);
+	});
+
+	it('falls back to the live total when there is no history (D12)', () => {
+		const summaries = [
+			{ baseCurrency: 'EUR', totalValue: 1000 },
+			{ baseCurrency: 'EUR', totalValue: 250 }
+		];
+		for (const performance of [null, perf([])]) {
+			const { hero } = buildTodayViewModel(raw({ performance, summaries }), opts);
+			expect(hero.state).toBe('empty');
+			expect(hero.total).toEqual({ value: 1250, currency: 'EUR' });
+			expect(hero.delta).toBeNull();
+		}
+		const none = buildTodayViewModel(raw({ performance: null }), opts).hero;
+		expect(none.state).toBe('empty');
+		expect(none.total).toBeNull();
+	});
+
+	it('is sparse with two points: points, no delta', () => {
+		const { hero } = buildTodayViewModel(raw({ performance: perf(points.slice(1)) }), opts);
+		expect(hero.state).toBe('sparse');
+		expect(hero.points).toHaveLength(2);
+		expect(hero.delta).toBeNull();
+	});
+
+	it('errors when the portfolios fetch failed', () => {
+		expect(buildTodayViewModel(raw({ portfolios: null }), opts).hero.state).toBe('error');
+	});
+
+	it('is stale after 4 days: no delta, the live total when present (D12)', () => {
+		const old = [
+			{ date: '2026-11-08', value: 100 },
+			{ date: '2026-11-10', value: 105 },
+			{ date: '2026-11-14', value: 110 }
+		];
+		const live = buildTodayViewModel(
+			raw({ performance: perf(old), summaries: [{ baseCurrency: 'EUR', totalValue: 130 }] }),
+			opts
+		).hero;
+		expect(live.stale).toBe(true);
+		expect(live.delta).toBeNull();
+		expect(live.points).toEqual([]);
+		expect(live.total).toEqual({ value: 130, currency: 'EUR' });
+		const noLive = buildTodayViewModel(raw({ performance: perf(old) }), opts).hero;
+		expect(noLive.stale).toBe(true);
+		expect(noLive.total).toEqual({ value: 110, currency: 'EUR' });
+		expect(noLive.asOf).toBe('2026-11-14');
+	});
+});
+
+describe('spending', () => {
+	it('reads this month: remaining, days left, daily allowance', () => {
+		const { spending } = buildTodayViewModel(
+			raw({ reports: reports(month('2026-11-01', 2000, 1587)) }),
+			opts
+		);
+		expect(spending).toMatchObject({
+			state: 'ok',
+			currency: 'EUR',
+			remaining: 413,
+			daysLeft: 11,
+			month: '2026-11'
+		});
+		expect(spending.dailyAllowance).toBeCloseTo(37.545, 3);
+	});
+
+	it('has no budget when planned is 0', () => {
+		const vm = buildTodayViewModel(raw({ reports: reports(month('2026-11-01', 0, 50)) }), opts);
+		expect(vm.spending.state).toBe('no-budget');
+		expect(vm.focusInput.budget).toBeNull();
+	});
+
+	it('never shows last month on the 1st', () => {
+		const first = { ...opts, today: '2026-12-01', now: new Date('2026-12-01T09:00:00Z') };
+		const { spending } = buildTodayViewModel(
+			raw({ reports: reports(month('2026-11-01', 2000, 1587)) }),
+			first
+		);
+		expect(spending.state).toBe('no-budget');
+		expect(spending.month).toBe('2026-12');
+		expect(spending.spent).toBe(0);
+	});
+
+	it('errors when reports failed', () => {
+		expect(buildTodayViewModel(raw(), opts).spending.state).toBe('error');
+	});
+});
+
+describe('focus wiring', () => {
+	it('upper-cases and de-duplicates held symbols and passes setup through', () => {
+		const guided = { cardVisible: true, done: ['add_holding' as const] };
+		const { focusInput } = buildTodayViewModel(
+			raw({ heldSymbols: ['aapl', 'AAPL', 'msft'], guided }),
+			opts
+		);
+		expect(focusInput.heldSymbols).toEqual(['AAPL', 'MSFT']);
+		expect(focusInput.setup).toEqual(guided);
+	});
+
+	it('turns failed alerts, earnings and goals into empty lists', () => {
+		const { focusInput } = buildTodayViewModel(raw(), opts);
+		expect(focusInput.alerts).toEqual([]);
+		expect(focusInput.earnings).toEqual([]);
+		expect(focusInput.goals).toEqual([]);
+	});
+
+	it('feeds the budget when this month has one', () => {
+		const { focusInput } = buildTodayViewModel(
+			raw({ reports: reports(month('2026-11-01', 2000, 1587)) }),
+			opts
+		);
+		expect(focusInput.budget).toEqual({ spent: 1587, planned: 2000 });
+	});
+});
+
+describe('goals tile', () => {
+	it('shows 3 rows, behind first', () => {
+		const goals: PlanningGoalOverview = {
+			items: [
+				goalItem('a', 'onTrack'),
+				goalItem('b', 'ahead'),
+				goalItem('c', 'behind'),
+				goalItem('d', 'onTrack')
+			],
+			totalCurrentValue: 0,
+			totalTargetAmount: 0,
+			activeGoalCount: 4,
+			isPro: true
+		};
+		const { goals: tile, focusInput } = buildTodayViewModel(raw({ goals }), opts);
+		expect(tile.state).toBe('ok');
+		expect(tile.rows).toHaveLength(3);
+		expect(tile.rows[0].driftState).toBe('behind');
+		expect(tile.behind).toBe(1);
+		expect(tile.active).toBe(4);
+		expect(focusInput.goals).toHaveLength(4);
+	});
+
+	it('is error when null and empty with no goals', () => {
+		expect(buildTodayViewModel(raw(), opts).goals.state).toBe('error');
+		const empty = {
+			items: null,
+			totalCurrentValue: 0,
+			totalTargetAmount: 0,
+			activeGoalCount: 0,
+			isPro: false
+		};
+		expect(buildTodayViewModel(raw({ goals: empty }), opts).goals.state).toBe('empty');
+	});
+});
+
+describe('summary (D13)', () => {
+	const day = (percent: number, toDate = today) => ({
+		day: { percent, absolute: 1, fromDate: '2026-11-19', toDate, basis: 'previousTradingDay' }
+	});
+	const withDay = (percent: number, toDate = today, extra: Partial<TodayRaw> = {}) =>
+		raw({ performance: perf(points, day(percent, toDate)), ...extra });
+	const brief = { headline: 'Technology leads sell-off' };
+
+	it('joins the portfolio and brief clauses', () => {
+		expect(buildTodayViewModel(withDay(0.012, today, { brief }), opts).summary).toBe(
+			'Your portfolio rose 1.2% today. Technology leads sell-off'
+		);
+	});
+
+	it('has the portfolio clause alone without a brief', () => {
+		expect(buildTodayViewModel(withDay(0.012), opts).summary).toBe(
+			'Your portfolio rose 1.2% today.'
+		);
+	});
+
+	it('says fell and was flat', () => {
+		expect(buildTodayViewModel(withDay(-0.012), opts).summary).toBe(
+			'Your portfolio fell 1.2% today.'
+		);
+		expect(buildTodayViewModel(withDay(0), opts).summary).toBe('Your portfolio was flat today.');
+	});
+
+	it('drops the portfolio clause when the day is not today', () => {
+		expect(buildTodayViewModel(withDay(0.012, '2026-11-19', { brief }), opts).summary).toBe(
+			'Technology leads sell-off'
+		);
+	});
+
+	it('drops the portfolio clause when mixed or stale', () => {
+		const mixed = withDay(0.012, today, { portfolios: [eur, usd], brief });
+		expect(buildTodayViewModel(mixed, opts).summary).toBe('Technology leads sell-off');
+		const stalePts = [
+			{ date: '2026-11-08', value: 100 },
+			{ date: '2026-11-10', value: 105 },
+			{ date: '2026-11-14', value: 110 }
+		];
+		const stale = raw({ performance: perf(stalePts, day(0.012)), brief });
+		expect(buildTodayViewModel(stale, opts).summary).toBe('Technology leads sell-off');
+	});
+
+	it('is null with neither clause', () => {
+		expect(buildTodayViewModel(raw(), opts).summary).toBeNull();
+	});
+});
+
+describe('briefHeadline', () => {
+	it('takes the first story or highlight when it is 90 characters or fewer', () => {
+		const items = [
+			{ kind: 'earnings', text: 'X reports' },
+			{ kind: 'story', text: 'Technology leads sell-off' }
+		];
+		expect(briefHeadline(items)).toBe('Technology leads sell-off');
+		expect(briefHeadline([{ kind: 'highlight', text: 'a'.repeat(90) }])).toBe('a'.repeat(90));
+	});
+
+	it('is null for 91 characters, no items or no story', () => {
+		expect(briefHeadline([{ kind: 'story', text: 'a'.repeat(91) }])).toBeNull();
+		expect(briefHeadline([])).toBeNull();
+		expect(briefHeadline(null)).toBeNull();
+		expect(briefHeadline([{ kind: 'earnings', text: 'x' }])).toBeNull();
+	});
+});
+
+describe('greeting', () => {
+	it('names the user', () => {
+		const vm = buildTodayViewModel(raw(), { ...opts, username: 'Ana' });
+		expect(vm.greeting).toBe('Good afternoon, Ana.');
+	});
+});

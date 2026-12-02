@@ -1,0 +1,234 @@
+// The Today screen's figures (DS 2.0 P4.1), pure so they are unit tested;
+// load.server.ts feeds them. The portfolio series, change, basis and
+// staleness reuse the P1 helpers Holdings uses, so both measure a change the
+// same way. The currency is the account's (shared by its portfolios), never
+// the unscoped performance baseCurrency, which is a backend default.
+
+import type { T } from '#lib/i18n/index.js';
+import { signedPercent, type AppLocale } from '#lib/money.js';
+import type { RangeKey } from '#lib/ranges.js';
+import { accountCurrency } from '#lib/features/portfolio/account-currency.js';
+import {
+	basisIsDated,
+	changeBasis,
+	changeSummary,
+	isStale,
+	rangeChange,
+	type PerfRange
+} from '#lib/features/portfolio/holdings/change.js';
+import { mapActivities } from '../activity/mappers.js';
+import { greetingForTime } from '../command-center/load.server.js';
+import type { GoalsTileVM, HeroVM, SpendingVM, TodayRaw, TodayViewModel } from './types.js';
+
+export interface TodayOptions {
+	range: RangeKey;
+	/** 'yyyy-MM-dd', the user's date. */
+	today: string;
+	now: Date;
+	t: T;
+	locale: AppLocale;
+	username?: string;
+}
+
+/** D13: the brief clause is the first story or highlight, used only when it is short. */
+export const BRIEF_HEADLINE_MAX = 90;
+
+export function briefHeadline(
+	items: { kind: string; text: string }[] | null | undefined
+): string | null {
+	const first = (items ?? []).find((i) => i.kind === 'story' || i.kind === 'highlight');
+	const text = first?.text.trim() ?? '';
+	return text !== '' && text.length <= BRIEF_HEADLINE_MAX ? text : null;
+}
+
+const code = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
+
+function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
+	const hero: HeroVM = {
+		label: o.t('Portfolio value'),
+		state: 'ok',
+		total: null,
+		subtotals: [],
+		delta: null,
+		points: [],
+		asOf: null,
+		stale: false,
+		chartSummary: null
+	};
+	if (raw.portfolios === null) return { ...hero, state: 'error' };
+
+	const account = accountCurrency(raw.portfolios);
+	if (account.mixed) {
+		const byCurrency = new Map<string, number>();
+		for (const s of raw.summaries ?? []) {
+			const c = code(s.baseCurrency);
+			if (c) byCurrency.set(c, (byCurrency.get(c) ?? 0) + s.totalValue);
+		}
+		hero.state = 'mixed';
+		hero.subtotals = [...byCurrency]
+			.map(([currency, value]) => ({ value, currency }))
+			.sort((a, b) => (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0));
+		return hero;
+	}
+
+	// D12: the live total, the sum of the per-portfolio summaries.
+	const live =
+		raw.summaries && raw.summaries.length > 0
+			? raw.summaries
+					.filter((s) => !account.currency || code(s.baseCurrency) === account.currency)
+					.reduce((sum, s) => sum + s.totalValue, 0)
+			: null;
+	const liveTotal = live === null ? null : { value: live, currency: account.currency };
+
+	const points = [...(raw.performance?.points ?? [])].sort((a, b) =>
+		a.date < b.date ? -1 : a.date > b.date ? 1 : 0
+	);
+	if (points.length === 0) {
+		hero.state = 'empty';
+		hero.total = liveTotal;
+		hero.asOf = liveTotal ? o.today : null;
+		return hero;
+	}
+
+	const last = points[points.length - 1];
+	if (isStale(last.date, o.now)) {
+		hero.stale = true;
+		hero.state = points.length < 3 ? 'sparse' : 'ok';
+		hero.total = liveTotal ?? { value: last.value, currency: account.currency };
+		hero.asOf = liveTotal ? o.today : last.date;
+		return hero;
+	}
+
+	hero.total = { value: last.value, currency: account.currency };
+	hero.asOf = last.date;
+	hero.points = points.map((p) => ({ date: p.date, value: p.value }));
+	const change = rangeChange(points);
+	if (!change) {
+		hero.state = points.length < 3 ? 'sparse' : 'ok';
+		return hero;
+	}
+	const range = o.range as PerfRange;
+	const basis = changeBasis(range, change.fromDate, o.now, o.t, o.locale);
+	hero.delta = { fraction: change.fraction, amount: change.absolute, basis };
+	hero.chartSummary = changeSummary(
+		change.fraction,
+		basis,
+		basisIsDated(range, change.fromDate, o.now),
+		o.t,
+		o.locale
+	);
+	return hero;
+}
+
+function daysInMonth(date: string): number {
+	const [y, m] = date.split('-').map(Number);
+	return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+function buildSpending(raw: TodayRaw, o: TodayOptions): SpendingVM {
+	const month = o.today.slice(0, 7);
+	const vm: SpendingVM = {
+		state: 'no-budget',
+		currency: raw.budgetCurrency,
+		spent: 0,
+		planned: 0,
+		remaining: 0,
+		daysLeft: daysInMonth(o.today) - Number(o.today.slice(8, 10)) + 1,
+		dailyAllowance: null,
+		month
+	};
+	if (!raw.reports) return { ...vm, state: 'error' };
+	// Only today's month: on the 1st, last month's figures are never shown.
+	const summary = raw.reports.monthlySummaries?.find((m) => m.monthStart.slice(0, 7) === month);
+	if (!summary || !(summary.planned > 0)) return vm;
+	vm.state = 'ok';
+	vm.planned = summary.planned;
+	vm.spent = summary.actual;
+	vm.remaining = summary.planned - summary.actual;
+	vm.dailyAllowance = vm.remaining > 0 ? vm.remaining / vm.daysLeft : null;
+	return vm;
+}
+
+const GOAL_ROWS = 3;
+
+function buildGoals(raw: TodayRaw): GoalsTileVM {
+	if (!raw.goals) return { state: 'error', active: 0, behind: 0, rows: [] };
+	const items = raw.goals.items ?? [];
+	if (items.length === 0)
+		return { state: 'empty', active: raw.goals.activeGoalCount ?? 0, behind: 0, rows: [] };
+	const rows = items.map((i) => ({
+		id: i.id,
+		title: i.goal.name,
+		percent: i.progress.percentComplete,
+		driftState: i.progress.driftState
+	}));
+	const behind = rows.filter((r) => r.driftState === 'behind');
+	return {
+		state: 'ok',
+		active: raw.goals.activeGoalCount ?? items.length,
+		behind: behind.length,
+		rows: [...behind, ...rows.filter((r) => r.driftState !== 'behind')].slice(0, GOAL_ROWS)
+	};
+}
+
+function buildSummary(raw: TodayRaw, hero: HeroVM, o: TodayOptions): string | null {
+	const parts: string[] = [];
+	const day = raw.performance?.changes?.day;
+	if (
+		day &&
+		day.toDate === o.today &&
+		hero.state !== 'mixed' &&
+		hero.state !== 'error' &&
+		!hero.stale
+	) {
+		const abs = Math.abs(day.percent);
+		if (Math.round(abs * 1000) === 0) parts.push(o.t('Your portfolio was flat today.'));
+		else {
+			const pct = signedPercent(abs, o.locale).replace(/^\+/, '');
+			parts.push(
+				day.percent > 0
+					? o.t('Your portfolio rose %@ today.', pct)
+					: o.t('Your portfolio fell %@ today.', pct)
+			);
+		}
+	}
+	if (raw.brief?.headline) parts.push(raw.brief.headline);
+	return parts.length > 0 ? parts.join(' ') : null;
+}
+
+export function buildTodayViewModel(raw: TodayRaw, o: TodayOptions): TodayViewModel {
+	const hero = buildHero(raw, o);
+	const spending = buildSpending(raw, o);
+	const goals = buildGoals(raw);
+	const account = accountCurrency(raw.portfolios);
+	const heldSymbols = [
+		...new Set((raw.heldSymbols ?? []).map((s) => s.trim().toUpperCase()))
+	].filter(Boolean);
+
+	return {
+		greeting: o.username ? `${greetingForTime(o.now)}, ${o.username}.` : greetingForTime(o.now),
+		summary: buildSummary(raw, hero, o),
+		range: o.range,
+		hero,
+		focusInput: {
+			budget: spending.state === 'ok' ? { spent: spending.spent, planned: spending.planned } : null,
+			goals: (raw.goals?.items ?? []).map((i) => ({
+				id: i.id,
+				title: i.goal.name,
+				driftState: i.progress.driftState
+			})),
+			alerts: raw.alerts ?? [],
+			earnings: raw.earnings ?? [],
+			heldSymbols,
+			setup: raw.guided
+		},
+		spending,
+		goals,
+		activity: mapActivities(raw.activities, {
+			currency: account.currency,
+			spendCurrency: raw.budgetCurrency,
+			locale: o.locale,
+			now: o.now
+		})
+	};
+}

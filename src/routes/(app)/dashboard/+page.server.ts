@@ -1,33 +1,14 @@
 import type { PageServerLoad } from './$types';
-import * as timerange from '#lib/timerange.js';
-import { loadCommandCenterViewModel } from '#lib/features/dashboard/command-center/load.server.js';
 import { loadGuidedCard } from '#lib/features/auth-onboarding/guided-start/guided.server.js';
-import {
-	loadMCPStatus,
-	loadTaxPanel,
-	loadTerminalSummary
-} from '#lib/features/dashboard/panels/load.server.js';
+import { loadTodayViewModel } from '#lib/features/dashboard/today/load.server.js';
 
-// GET /dashboard — AppHandler.Dashboard (CommandCenterPage). The lazy panels
-// (Go: hx-trigger="load" shells for MCP status, terminal sizing and tax) are
-// streamed promises, so they never block the first paint.
+// GET /dashboard: Today (DS 2.0 P4.1). The guided card is loaded once and
+// shared with the view model, which reads its progress for the setup rule.
 export const load: PageServerLoad = async (event) => {
-	const { username, isPro } = await event.parent();
-	const q = event.url.searchParams;
+	const guided = loadGuidedCard(event);
 	const [vm, guidedStart] = await Promise.all([
-		loadCommandCenterViewModel(
-			event,
-			username ?? '',
-			timerange.parse(q.get('range')),
-			q.get('domain') ?? ''
-		),
-		loadGuidedCard(event)
+		loadTodayViewModel(event, new Date(), guided),
+		guided
 	]);
-	return {
-		vm,
-		guidedStart,
-		mcpStatus: loadMCPStatus(event, isPro),
-		terminalSummary: loadTerminalSummary(event),
-		taxPanel: loadTaxPanel(event)
-	};
+	return { vm, guidedStart };
 };

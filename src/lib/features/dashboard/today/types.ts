@@ -1,0 +1,83 @@
+import type { components } from '#lib/api/schema.js';
+import type { RangeKey } from '#lib/ranges.js';
+import type { PlanningGoalOverview } from '../goals/types.js';
+import type { ActivityItemVM } from '../types.js';
+import type { FocusInput, SetupStep } from './focus.js';
+
+type S = components['schemas'];
+
+/** What the Today loader fetched; every fetch that failed is null. */
+export interface TodayRaw {
+	portfolios: { id: string; name: string; baseCurrency?: string | null }[] | null;
+	/** Unscoped, ?range=<PerfRange>. Its baseCurrency is a backend default and is never read. */
+	performance: S['PortfolioPerformanceResponse'] | null;
+	/** GET /v1/portfolio/summary?portfolioListId= for each portfolio (at most 10): mixed subtotals and the D12 live fallback. */
+	summaries: { baseCurrency: string; totalValue: number }[] | null;
+	/** ?from=<first day of today's month>&to=<today>; only the summary of today's month is read. */
+	reports: S['ReportsOverviewResponse'] | null;
+	budgetCurrency: string | null;
+	goals: PlanningGoalOverview | null;
+	alerts:
+		| {
+				id: string;
+				scopeName: string;
+				driftBasisPoints: number;
+				thresholdBasisPoints: number;
+				status: string;
+		  }[]
+		| null;
+	/** Already filtered to held symbols by the loader. */
+	earnings: { symbol: string; date: string }[] | null;
+	heldSymbols: string[] | null;
+	activities: S['UserActivityResponse'][] | null;
+	/** D13: the first story/highlight text when it is 90 characters or fewer, else null. */
+	brief: { headline: string | null } | null;
+	guided: { cardVisible: boolean; done: SetupStep[] };
+}
+
+export interface HeroVM {
+	label: string;
+	state: 'ok' | 'empty' | 'sparse' | 'error' | 'mixed';
+	total: { value: number; currency: string | null } | null;
+	/** State 'mixed' only, sorted by currency. */
+	subtotals: { value: number; currency: string }[];
+	delta: { fraction: number; amount: number; basis: string } | null;
+	points: { date: string; value: number }[];
+	asOf: string | null;
+	stale: boolean;
+	chartSummary: string | null;
+}
+
+export interface SpendingVM {
+	state: 'ok' | 'no-budget' | 'error';
+	currency: string | null;
+	spent: number;
+	planned: number;
+	remaining: number;
+	daysLeft: number;
+	dailyAllowance: number | null;
+	/** 'yyyy-MM' of today. */
+	month: string;
+}
+
+export interface GoalsTileVM {
+	state: 'ok' | 'empty' | 'error';
+	active: number;
+	behind: number;
+	/** At most 3, behind first. */
+	rows: { id: string; title: string; percent: number; driftState: string }[];
+}
+
+export type ActivityRowVM = ActivityItemVM;
+
+export interface TodayViewModel {
+	greeting: string;
+	summary: string | null;
+	range: RangeKey;
+	hero: HeroVM;
+	/** The client computes the focus items; the server never renders focus rows. */
+	focusInput: FocusInput;
+	spending: SpendingVM;
+	goals: GoalsTileVM;
+	activity: ActivityRowVM[];
+}
