@@ -282,7 +282,16 @@ describe('editionPageVM with an edition', () => {
 		expect(vm.lead?.text).toBe('Nvidia led the selloff.');
 		expect(vm.lead?.sourceURL).toBe('https://www.cnbc.com/a');
 		expect(vm.developments.map((d) => d.rank)).toEqual([2, 3]);
-		expect(vm.sources).toEqual([{ host: 'cnbc.com', url: 'https://www.cnbc.com/a' }]);
+		expect(vm.sources).toEqual([
+			{
+				host: 'cnbc.com',
+				url: 'https://www.cnbc.com/a',
+				publisher: 'cnbc.com',
+				title: '',
+				published: '',
+				unverified: false
+			}
+		]);
 	});
 
 	it('names what is missing instead of inventing it', () => {
@@ -678,7 +687,11 @@ const LEGACY_PINNED = {
 	sources: [
 		{
 			host: 'cnbc.com',
-			url: 'https://www.cnbc.com/a'
+			url: 'https://www.cnbc.com/a',
+			publisher: 'cnbc.com',
+			title: '',
+			published: '',
+			unverified: false
 		}
 	],
 	missing: ['Dow Jones — intraday chart', 'Hang Seng — quote'],
@@ -689,7 +702,9 @@ const LEGACY_PINNED = {
 	watch: [],
 	hasWhy: false,
 	catalysts: [],
-	catalystsDate: ''
+	catalystsDate: '',
+	provenance: null,
+	analysisNote: false
 };
 
 describe('TestLegacyEditionUnchanged', () => {
@@ -1169,5 +1184,123 @@ describe('catalysts', () => {
 		expect(page([]).catalysts).toEqual([]);
 		expect(page([]).catalystsDate).toBe('');
 		expect(editionPageVM(brief(), null, 'en', t, narrative()).catalysts).toEqual([]);
+	});
+});
+
+describe('full sources and provenance', () => {
+	const withEdition = (extra: Partial<EditionDTO>): EditionDTO => ({ ...edition(), ...extra });
+	const srcs: EditionDTO['sources'] = [
+		{
+			url: 'https://www.reuters.com/a',
+			publisher: 'Reuters',
+			title: 'Chipmakers slide',
+			publishedAt: '2026-11-20T18:00:00Z',
+			via: 'search'
+		},
+		{ url: 'https://www.reuters.com/a', publisher: 'Reuters again', via: 'search' },
+		{ url: 'https://www.ft.com/b', publisher: 'Financial Times', via: 'model' }
+	];
+
+	it('replaces the host list with the cited sources, once per URL', () => {
+		const vm = editionPageVM(brief(), withEdition({ sources: srcs }), 'en', t);
+		expect(vm.sources).toEqual([
+			{
+				host: 'reuters.com',
+				url: 'https://www.reuters.com/a',
+				publisher: 'Reuters',
+				title: 'Chipmakers slide',
+				published: '20 November 2026',
+				unverified: false
+			},
+			{
+				host: 'ft.com',
+				url: 'https://www.ft.com/b',
+				publisher: 'Financial Times',
+				title: '',
+				published: '',
+				unverified: true
+			}
+		]);
+	});
+
+	it('keeps the host list when the edition has no sources', () => {
+		const vm = editionPageVM(brief(), edition(), 'en', t);
+		expect(vm.sources.map((s) => s.publisher)).toEqual(['cnbc.com']);
+	});
+
+	const prov = {
+		attempts: [
+			{ stage: 'write', model: 'claude-haiku-5-5', outcome: 'ok', durationMs: 41200 },
+			{ stage: 'translate', model: 'claude-haiku-5-5', outcome: 'failed', durationMs: 9800 },
+			{ model: 'm', outcome: 'ok', durationMs: 1000 }
+		],
+		webSearches: 4,
+		droppedItems: { en: 2, 'pt-PT': 0 },
+		untranslatedItems: 1,
+		omittedAnalysis: 0,
+		durationMs: 51000
+	};
+
+	it('prints attempts and counters in en', () => {
+		const vm = editionPageVM(brief(), withEdition({ provenance: prov }), 'en', t);
+		expect(vm.provenance).toEqual({
+			attempts: [
+				'Writing · claude-haiku-5-5 · ok · 41.2 s',
+				'Translation · claude-haiku-5-5 · failed · 9.8 s',
+				'Writing · m · ok · 1.0 s'
+			],
+			lines: [
+				'Web searches: 4',
+				'Total time: 51.0 s',
+				'Sentences removed by the number check: 2',
+				'Items removed in translation: 1'
+			]
+		});
+	});
+
+	it('prints attempts and counters in pt-PT, keyed by language', () => {
+		const pt = editionStrings('pt-PT');
+		const vm = editionPageVM(
+			brief(),
+			withEdition({
+				provenance: { ...prov, droppedItems: { en: 0, 'pt-PT': 3 }, omittedAnalysis: 5 }
+			}),
+			'pt-PT',
+			pt
+		);
+		expect(vm.provenance?.attempts[0]).toBe('Redação · claude-haiku-5-5 · ok · 41,2 s');
+		expect(vm.provenance?.attempts[1]).toBe('Tradução · claude-haiku-5-5 · falhou · 9,8 s');
+		expect(vm.provenance?.lines).toEqual([
+			'Pesquisas na web: 4',
+			'Tempo total: 51,0 s',
+			'Frases removidas pela verificação de números: 3',
+			'Itens removidos na tradução: 1',
+			'Linhas de análise removidas: 5'
+		]);
+	});
+
+	it('omits zero, missing and non-finite counters, never durationMs', () => {
+		const vm = editionPageVM(
+			brief(),
+			withEdition({
+				provenance: {
+					attempts: [],
+					webSearches: null,
+					droppedItems: { __proto__: null, toString: 7 } as unknown as Record<string, number>,
+					untranslatedItems: Number.NaN,
+					durationMs: 0
+				}
+			}),
+			'en',
+			t
+		);
+		expect(vm.provenance).toEqual({ attempts: [], lines: ['Total time: 0.0 s'] });
+	});
+
+	it('is null without provenance, and the note follows the narrative', () => {
+		expect(editionPageVM(brief(), edition(), 'en', t).provenance).toBeNull();
+		expect(editionPageVM(brief(), edition(), 'en', t).analysisNote).toBe(false);
+		const n: NarrativeDTO = { regime: 'r', read: '', watch: [], items: [] };
+		expect(editionPageVM(brief(), edition(), 'en', t, n).analysisNote).toBe(true);
 	});
 });

@@ -246,4 +246,16 @@ export interface CatalystVM {
 export interface SourceVM {
 	host: string;
 	url: string;
+	/** The publisher's name; the host for a legacy source. */
+	publisher: string;
+	title: string;
+	/** Long date, '' when unknown. */
+	published: string;
+	/** True when the model named a source the search did not return. */
+	unverified: boolean;
+}
+
+export interface ProvenanceVM {
+	attempts: string[];
+	lines: string[];
 }

@@ -46,6 +46,7 @@ import type {
 	IntradayChartVM,
 	NarrativeDTO,
 	NarrativeItemDTO,
+	ProvenanceVM,
 	ScoreGroupVM,
 	ScorecardVM,
 	SourceVM,
@@ -88,6 +89,9 @@ export interface EditionPageVM {
 	catalysts: CatalystVM[];
 	/** The one date every catalyst falls on; '' when they span more than one. */
 	catalystsDate: string;
+	provenance: ProvenanceVM | null;
+	/** True when the page carries AI-written analysis: the methodology says what that is. */
+	analysisNote: boolean;
 }
 
 /** Short tickers for the card meta line ("NDX · US"). */
@@ -505,13 +509,79 @@ function catalysts(
 	return { catalysts: rows, catalystsDate: oneDate ? formatShortDate(timed[0].day, str) : '' };
 }
 
-function sources(items: MarketBriefItemVM[]): SourceVM[] {
+function legacySources(items: MarketBriefItemVM[]): SourceVM[] {
 	const seen = new Map<string, string>();
 	for (const it of items) {
 		if (it.sourceHost && it.sourceURL && !seen.has(it.sourceHost))
 			seen.set(it.sourceHost, it.sourceURL);
 	}
-	return [...seen].map(([host, url]) => ({ host, url }));
+	return [...seen].map(([host, url]) => ({
+		host,
+		url,
+		publisher: host,
+		title: '',
+		published: '',
+		unverified: false
+	}));
+}
+
+/** The cited sources of the edition, once per URL; the legacy host list without any. */
+function sources(e: EditionDTO | null, items: MarketBriefItemVM[], lang: string): SourceVM[] {
+	if (!e?.sources?.length) return legacySources(items);
+	const seen = new Set<string>();
+	const out: SourceVM[] = [];
+	for (const s of e.sources) {
+		if (seen.has(s.url)) continue;
+		seen.add(s.url);
+		const day = typeof s.publishedAt === 'string' ? /^\d{4}-\d{2}-\d{2}/.exec(s.publishedAt) : null;
+		out.push({
+			host: hostOf(s.url),
+			url: s.url,
+			publisher: s.publisher,
+			title: typeof s.title === 'string' ? s.title : '',
+			published: day ? formatLongDate(day[0], lang) : '',
+			unverified: s.via === 'model'
+		});
+	}
+	return out;
+}
+
+const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+
+function seconds(ms: number, lang: string): string {
+	return formatNumber(ms / 1000, lang, 1);
+}
+
+function provenanceVM(
+	e: EditionDTO | null,
+	lang: string,
+	str: EditionStrings
+): ProvenanceVM | null {
+	const p = e?.provenance;
+	if (!p || !Array.isArray(p.attempts)) return null;
+	const attempts = p.attempts.map((a) =>
+		[
+			a.stage === 'translate' ? str.stageTranslate : str.stageWrite,
+			a.model,
+			a.outcome === 'ok' ? str.outcomeOk : str.outcomeFailed,
+			finite(a.durationMs) ? seconds(a.durationMs, lang) + ' s' : ''
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
+	const count = (template: string, n: unknown) =>
+		finite(n) && n > 0 ? [template.replace('%d', () => formatNumber(n, lang, 0))] : [];
+	const dropped = p.droppedItems && Object.hasOwn(p.droppedItems, lang) ? p.droppedItems[lang] : 0;
+	const lines = [
+		...count(str.provWebSearches, p.webSearches),
+		...(finite(p.durationMs)
+			? [str.provDuration.replace('%s', () => seconds(p.durationMs, lang))]
+			: []),
+		...count(str.provDropped, dropped),
+		...count(str.provUntranslated, p.untranslatedItems),
+		...count(str.provOmitted, p.omittedAnalysis)
+	];
+	return { attempts, lines };
 }
 
 function missingNames(e: EditionDTO | null, str: EditionStrings): string[] {
@@ -620,14 +690,16 @@ export function editionPageVM(
 		earnings: earnings.map((it, i) => story(it, i + 1)),
 		crossAsset: e ? crossAsset(e, lang, str) : [],
 		sessionNotes: sessionNotes(e, lang, str),
-		sources: sources(items),
+		sources: sources(e, items, lang),
 		missing: missingNames(e, str),
 		hasEdition: e !== null,
 		regime: narrative?.regime ?? '',
 		read: narrative?.read ?? '',
 		watch: narrative?.watch ?? [],
 		hasWhy: shown.some((s) => s.why !== ''),
-		...catalysts(e, lang, str)
+		...catalysts(e, lang, str),
+		provenance: provenanceVM(e, lang, str),
+		analysisNote: narrative !== null
 	};
 }
 

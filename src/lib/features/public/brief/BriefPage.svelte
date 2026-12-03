@@ -189,6 +189,8 @@
 					degraded={ed.degraded}
 					sources={ed.sources}
 					missing={ed.missing}
+					provenance={ed.provenance}
+					analysisNote={ed.analysisNote}
 				/>
 			</aside>
 		</div>

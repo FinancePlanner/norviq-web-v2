@@ -179,3 +179,54 @@ describe('a brief without a narrative', () => {
 		});
 	}
 });
+
+describe('the methodology', () => {
+	const rich: EditionDTO = {
+		...edition,
+		sources: [
+			{
+				url: 'https://www.reuters.com/a',
+				publisher: 'Reuters',
+				title: 'Chipmakers slide',
+				publishedAt: '2026-11-20T18:00:00Z',
+				via: 'search'
+			},
+			{ url: 'https://www.ft.com/b', publisher: 'Financial Times', via: 'model' }
+		],
+		provenance: {
+			attempts: [{ stage: 'write', model: 'claude-haiku-5-5', outcome: 'ok', durationMs: 41200 }],
+			droppedItems: { en: 2 },
+			durationMs: 41200
+		}
+	};
+
+	it('renders full sources, the analysis note and the provenance block', () => {
+		const m = section(html('en', narrative, rich), 'mi-method-title');
+		expect(m).toContain('>Reuters</a>');
+		expect(m).toContain('— Chipmakers slide');
+		expect(m).toContain('· 20 November 2026');
+		expect(m).toContain('(not matched to a search result)');
+		expect(m).toContain('Passages labelled “Analysis · AI-generated” are the model');
+		expect(m).toContain('How this edition was produced');
+		expect(m).toContain('<li>Writing · claude-haiku-5-5 · ok · 41.2 s</li>');
+		expect(m).toContain('<li>Sentences removed by the number check: 2</li>');
+		const links = [...m.matchAll(/<a [^>]*>/g)].map((x) => x[0]);
+		expect(links).toHaveLength(2);
+		for (const a of links) {
+			expect(a).toMatch(/href="https:\/\//);
+			expect(a).toContain('rel="nofollow noopener noreferrer"');
+			expect(a).toContain('target="_blank"');
+		}
+	});
+
+	it('renders the legacy methodology without the new blocks', () => {
+		for (const lang of ['en', 'pt-PT'] as const) {
+			const m = section(html(lang, null), 'mi-method-title');
+			expect(m).not.toContain('How this edition was produced');
+			expect(m).not.toContain('Como esta edição foi produzida');
+			expect(m).not.toContain('mi-analysis-note');
+			expect(m).not.toContain('Passages labelled');
+			expect(m).toContain('>cnbc.com</a>');
+		}
+	});
+});

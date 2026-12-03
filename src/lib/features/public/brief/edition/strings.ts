@@ -74,6 +74,18 @@ export interface EditionStrings extends ExportStrings {
 	marketDataMethod: string;
 	howWritten: string;
 	howWrittenBody: string;
+	howProduced: string;
+	stageWrite: string;
+	stageTranslate: string;
+	outcomeOk: string;
+	outcomeFailed: string;
+	provWebSearches: string;
+	provDuration: string;
+	provDropped: string;
+	provUntranslated: string;
+	provOmitted: string;
+	sourceUnverified: string;
+	analysisNote: string;
 	degradedBody: string;
 	notAvailable: string;
 	legacyNote: string;
@@ -174,6 +186,19 @@ const en: EditionStrings = {
 	howWritten: 'How this edition is written',
 	howWrittenBody:
 		'An AI model writes the text from those numbers and from recent news. A sentence that uses news names its source. Levels, prices and percentages in a sentence without a source were checked against the figures the model was given (market data, headlines and earnings), and sentences that failed the check were removed. The check does not prove a sentence true, only that its figures were in the data.',
+	howProduced: 'How this edition was produced',
+	stageWrite: 'Writing',
+	stageTranslate: 'Translation',
+	outcomeOk: 'ok',
+	outcomeFailed: 'failed',
+	provWebSearches: 'Web searches: %d',
+	provDuration: 'Total time: %s s',
+	provDropped: 'Sentences removed by the number check: %d',
+	provUntranslated: 'Items removed in translation: %d',
+	provOmitted: 'Analysis lines removed: %d',
+	sourceUnverified: 'not matched to a search result',
+	analysisNote:
+		"Passages labelled “Analysis · AI-generated” are the model's synthesis of these figures and of recent news. They are not investment advice.",
 	degradedBody:
 		'Web sources were unavailable for this edition, so it was written from in-house data only.',
 	notAvailable: 'Not available in this edition',
@@ -333,6 +358,19 @@ const pt: EditionStrings = {
 	howWritten: 'Como esta edição é escrita',
 	howWrittenBody:
 		'Um modelo de IA escreve o texto a partir desses números e de notícias recentes. Uma frase que usa notícias indica a fonte. Níveis, preços e percentagens numa frase sem fonte foram verificados com os números dados ao modelo (dados de mercado, títulos de notícias e resultados), e as frases que falharam a verificação foram removidas. A verificação não prova que a frase é verdadeira, apenas que os seus números estavam nos dados.',
+	howProduced: 'Como esta edição foi produzida',
+	stageWrite: 'Redação',
+	stageTranslate: 'Tradução',
+	outcomeOk: 'ok',
+	outcomeFailed: 'falhou',
+	provWebSearches: 'Pesquisas na web: %d',
+	provDuration: 'Tempo total: %s s',
+	provDropped: 'Frases removidas pela verificação de números: %d',
+	provUntranslated: 'Itens removidos na tradução: %d',
+	provOmitted: 'Linhas de análise removidas: %d',
+	sourceUnverified: 'sem correspondência nos resultados de pesquisa',
+	analysisNote:
+		'As passagens marcadas como “Análise · gerada por IA” são uma síntese do modelo a partir destes números e de notícias recentes. Não constituem aconselhamento de investimento.',
 	degradedBody:
 		'As fontes web não estavam disponíveis para esta edição, por isso foi escrita apenas com dados internos.',
 	notAvailable: 'Indisponível nesta edição',
