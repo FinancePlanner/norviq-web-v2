@@ -537,6 +537,47 @@ describe('one fetch failing on its own', () => {
 	);
 });
 
+// The brief is cached per isolate, so each case loads a fresh module.
+async function loadFresh(overrides: Record<string, Override>) {
+	vi.resetModules();
+	const fresh = await import('./load.server.js');
+	stubBackend(eurAccount, overrides);
+	return fresh.loadTodayViewModel(event(), NOW);
+}
+
+describe('market brief', () => {
+	const brief = () =>
+		json({
+			enabled: true,
+			slot: 'evening',
+			tradingDate: '2026-11-19',
+			generatedAt: '2026-11-19T22:30:00Z',
+			degraded: false,
+			greeting: 'Here is how markets closed.',
+			groups: [],
+			items: [{ kind: 'story', text: 'Stocks closed lower.', tickers: [], sourceUrl: null }]
+		});
+
+	it('adds the first story to the summary when the brief loads', async () => {
+		const vm = await loadFresh({ '/v1/market/brief': () => brief() });
+		expect(vm.summary).toContain('Stocks closed lower.');
+	});
+
+	it.each([503, 'throw'] as const)(
+		'drops only the brief clause when the brief fails (%s)',
+		async (failure) => {
+			const vm = await loadFresh({ '/v1/market/brief': failure });
+			expect(vm.summary).toBe('Your portfolio rose 0.4% today.');
+			expect([vm.hero.state, vm.spending.state, vm.goals.state, vm.activity.state]).toEqual([
+				'ok',
+				'ok',
+				'ok',
+				'ok'
+			]);
+		}
+	);
+});
+
 describe('subrequests', () => {
 	it('makes at most 20 for 8 portfolios on a cold isolate', async () => {
 		vi.resetModules();
