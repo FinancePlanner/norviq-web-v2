@@ -89,7 +89,9 @@ export async function createQuickConversation(
 	return created.id;
 }
 
-/** The trades and holdings review cards need a table's width. */
+/** The trades and holdings review cards need a table's width, and a chart its panels side by side. */
 export function needsWideCard(exchange: MessageRow[]): boolean {
-	return exchange.some((message) => (message.action?.trades ?? message.action?.holdings) != null);
+	return exchange.some(
+		(message) => (message.chart ?? message.action?.trades ?? message.action?.holdings) != null
+	);
 }

@@ -28,6 +28,7 @@ import {
 import type {
 	ActionOutcome,
 	ActionRow,
+	AssistantChartRow,
 	ConversationViewModel,
 	MessageRow,
 	PageViewModel,
@@ -383,8 +384,27 @@ export function mapAssistantMessage(message: AIMessage): MessageRow {
 		role: message.role,
 		content: message.content,
 		createdAt: clock(message.createdAt),
-		caption: assistantCaption(message)
+		caption: assistantCaption(message),
+		chart: assistantChart(message)
 	};
+}
+
+/** The chart shape this client draws. The backend raises it when an old client could misread the chart. */
+const CHART_VERSION = 1;
+
+/**
+ * A chart the card can draw, or null: the card would throw on a missing list and
+ * take the reply with it. Go writes a list it never filled as null.
+ */
+function assistantChart({ chart }: AIMessage): AssistantChartRow | null {
+	if (chart?.version !== CHART_VERSION || !chart.panels?.length) return null;
+	const complete = chart.panels.every(
+		({ periods, series }) =>
+			Array.isArray(periods) &&
+			Array.isArray(series) &&
+			series.every(({ values }) => Array.isArray(values))
+	);
+	return complete ? chart : null;
 }
 
 /**
