@@ -170,7 +170,12 @@
 			</div>
 			<aside class="mi-rail" aria-label={L.context}>
 				{#if ed.catalysts.length}
-					<Catalysts title={L.catalysts} date={ed.catalystsDate} rows={ed.catalysts} />
+					<Catalysts
+						title={L.catalysts}
+						date={ed.catalystsDate}
+						zone={L.lisbonTime}
+						rows={ed.catalysts}
+					/>
 				{/if}
 				{#if ed.crossAsset.length}
 					<CrossAsset

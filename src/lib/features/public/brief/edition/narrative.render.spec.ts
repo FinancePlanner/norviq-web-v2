@@ -230,3 +230,35 @@ describe('the methodology', () => {
 		}
 	});
 });
+
+describe('the catalysts heading', () => {
+	it('names the one date and the zone the times are in', () => {
+		const en = section(html('en', null), 'mi-catalysts-title');
+		expect(en).toContain('Catalysts <span class="mi-section-note">Mon 23 Nov (Lisbon time)</span>');
+		const pt = section(html('pt-PT', null), 'mi-catalysts-title');
+		expect(pt).toContain(
+			'Agenda <span class="mi-section-note">seg., 23 nov. (hora de Lisboa)</span>'
+		);
+	});
+
+	it('names only the zone when the rows carry their own dates', () => {
+		const spread: EditionDTO = {
+			...edition,
+			catalysts: [
+				...(edition.catalysts ?? []),
+				{
+					key: 'us_cpi',
+					date: '2026-11-24',
+					time: '08:30',
+					timezone: 'America/New_York',
+					source: 'calendar'
+				}
+			]
+		};
+		const en = section(html('en', null, spread), 'mi-catalysts-title');
+		expect(en).toContain('Catalysts <span class="mi-section-note">(Lisbon time)</span>');
+		expect(en).toContain('Tue 24 Nov · 13:30');
+		const pt = section(html('pt-PT', null, spread), 'mi-catalysts-title');
+		expect(pt).toContain('Agenda <span class="mi-section-note">(hora de Lisboa)</span>');
+	});
+});
