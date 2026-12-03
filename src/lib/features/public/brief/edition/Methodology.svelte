@@ -1,7 +1,7 @@
 <script lang="ts">
 	// I. Sources and methodology: what the edition is made of, and what it lacks.
-	import type { EditionStrings } from './strings.js';
-	import type { SourceVM } from './types.js';
+	import type { PageLabels } from './strings.js';
+	import type { ProvenanceVM, SourceVM } from './types.js';
 
 	let {
 		labels: L,
@@ -12,9 +12,11 @@
 		hasEdition,
 		degraded,
 		sources,
-		missing
+		missing,
+		provenance,
+		analysisNote
 	}: {
-		labels: EditionStrings;
+		labels: PageLabels;
 		editionId: string;
 		revision: number;
 		publishedTime: string;
@@ -23,6 +25,8 @@
 		degraded: boolean;
 		sources: SourceVM[];
 		missing: string[];
+		provenance: ProvenanceVM | null;
+		analysisNote: boolean;
 	} = $props();
 </script>
 
@@ -31,11 +35,14 @@
 	{#if sources.length}
 		<h3 class="mi-label">{L.citedSources}</h3>
 		<ul class="mi-sources" role="list">
-			{#each sources as s (s.host)}
+			{#each sources as s (s.url)}
 				<li>
 					<a class="mi-source" href={s.url} rel="nofollow noopener noreferrer" target="_blank"
-						>{s.host}</a
-					>
+						>{s.publisher}</a
+					>{#if s.title}
+						— {s.title}{/if}{#if s.published}
+						· {s.published}{/if}{#if s.unverified}
+						({L.sourceUnverified}){/if}
 				</li>
 			{/each}
 		</ul>
@@ -51,6 +58,26 @@
 	<p>
 		{L.howWrittenBody}
 	</p>
+	{#if analysisNote}
+		<p class="mi-analysis-note">{L.analysisNote}</p>
+	{/if}
+	{#if provenance}
+		<h3 class="mi-label">{L.howProduced}</h3>
+		{#if provenance.attempts.length}
+			<ul>
+				{#each provenance.attempts as a, i (i)}
+					<li>{a}</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if provenance.lines.length}
+			<ul>
+				{#each provenance.lines as l, i (i)}
+					<li>{l}</li>
+				{/each}
+			</ul>
+		{/if}
+	{/if}
 	{#if degraded}
 		<p>
 			{L.degradedBody}

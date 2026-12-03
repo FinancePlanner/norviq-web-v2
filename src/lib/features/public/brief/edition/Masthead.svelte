@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A. Publication masthead and edition navigation.
 	import BrandLogo from '#lib/components/norviq/BrandLogo.svelte';
-	import type { EditionStrings } from './strings.js';
+	import type { PageLabels } from './strings.js';
 
 	let {
 		labels: L,
@@ -15,7 +15,7 @@
 		otherLanguageLabel,
 		signedIn
 	}: {
-		labels: EditionStrings;
+		labels: PageLabels;
 		editionName: string;
 		dateLong: string;
 		dateISO: string;

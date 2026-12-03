@@ -1,20 +1,23 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // config() reads every key; a Proxy answers undefined (the default) for all but the base URL.
+// The wiring test sets PUBLIC_API_TOKEN on `env` for its own run.
+const env = vi.hoisted((): Record<string, string | undefined> => ({
+	PUBLIC_BASE_URL: 'https://www.norviq.org'
+}));
 vi.mock(
 	'$app/env/private',
 	() =>
-		new Proxy<Record<string, string | undefined>>(
-			{ PUBLIC_BASE_URL: 'https://www.norviq.org' },
-			{
-				has: () => true,
-				get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
-			}
-		)
+		new Proxy<Record<string, string | undefined>>(env, {
+			has: () => true,
+			get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
+		})
 );
 
+import type { RequestEvent } from '@sveltejs/kit';
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
-import { pageVM, validEdition } from './brief.server.js';
+import { load } from '../../../../routes/(public)/brief/[date]/[slot]/+page.server.js';
+import { findEdition, pageVM, validEdition, validNarrative } from './brief.server.js';
 
 const brief: MarketBriefVM = {
 	slot: 'evening',
@@ -115,6 +118,39 @@ describe('brief page VM', () => {
 	});
 });
 
+describe('brief page data', () => {
+	const SERVER_ONLY = [
+		'markets',
+		'missingReasons',
+		'categories',
+		'catalystTitles',
+		'weekdaysShort',
+		'monthsShort',
+		'sessionNoteClosed',
+		'sessionNoteEarly',
+		'sessionNoteEarlyNoTime',
+		'earningsTitle',
+		'provWebSearches',
+		'provDuration',
+		'provDropped',
+		'provUntranslated',
+		'provOmitted',
+		'names'
+	];
+	const narrative = validNarrative({ regime: 'Risk-off.', read: 'Chips led.', items: [] });
+
+	for (const lang of ['en', 'pt-PT'] as const) {
+		it(`carries no narrative and no server-only strings (${lang})`, () => {
+			const vm = pageVM(lang, brief, false, null, narrative);
+			expect(Object.keys(vm)).not.toContain('narrative');
+			for (const k of SERVER_ONLY) expect(Object.keys(vm.labels), k).not.toContain(k);
+			expect(vm.labels.lisbonTime).toBe(lang === 'en' ? '(Lisbon time)' : '(hora de Lisboa)');
+			expect(vm.edition.regime).toBe('Risk-off.');
+			expect(vm.edition.read).toBe('Chips led.');
+		});
+	}
+});
+
 describe('brief page export URLs', () => {
 	const withRevision = (revision: number) =>
 		validEdition({
@@ -186,5 +222,340 @@ describe('validEdition', () => {
 		]) {
 			expect(validEdition(raw)).toBeNull();
 		}
+	});
+});
+
+const ndx = {
+	symbol: '^NDX',
+	name: 'Nasdaq 100',
+	assetClass: 'index',
+	region: 'US',
+	unit: 'points',
+	precision: 2,
+	last: 100,
+	previousClose: 101,
+	change: -1,
+	changePct: -0.99,
+	asOf: '2026-11-20T21:00:00Z',
+	source: 'yahoo'
+};
+
+const base = { schemaVersion: 2, id: 'MI-1', instruments: [ndx], series: [] };
+
+describe('validEdition S2-S6 parts', () => {
+	it('keeps the S2–S6 parts', () => {
+		const raw = {
+			...base,
+			instruments: [
+				{
+					...ndx,
+					dayLow: 99,
+					dayHigh: 102,
+					yearLow: 80,
+					yearHigh: 120,
+					volume: 5000,
+					session: 'closed'
+				}
+			],
+			quality: {
+				degraded: false,
+				model: 'm',
+				missing: ['x'],
+				missingReasons: { x: 'source down' }
+			},
+			marketSessions: [
+				{ market: 'nyse', status: 'closed', name: 'Thanksgiving Day' },
+				{
+					market: 'sifma',
+					status: 'early_close',
+					name: 'Bond early close',
+					closeAt: '2026-11-27T18:00:00Z'
+				}
+			],
+			curve: { name: '2s10s', bps: 45.5, changeBps: -2, asOf: '2026-11-20T21:00:00Z' },
+			sources: [
+				{ url: 'https://a.com/x', publisher: 'A', via: 'web_search', pageAge: '2 days' },
+				{
+					url: 'https://b.com/y',
+					title: 'B',
+					publisher: 'B',
+					via: 'headline',
+					publishedAt: '2026-11-20'
+				}
+			],
+			catalysts: [
+				{ key: 'cpi', date: '2026-12-10', time: '13:30', timezone: 'UTC', source: 'bls' },
+				{
+					key: 'earn',
+					date: '2026-12-11',
+					timezone: 'America/New_York',
+					symbol: 'NVDA',
+					session: 'amc',
+					source: 'x'
+				},
+				{ key: 'fomc', date: '2026-12-16', timezone: 'America/New_York', source: 'fed' }
+			],
+			provenance: {
+				attempts: [
+					{ model: 'a', outcome: 'ok', durationMs: 10, stage: 'draft' },
+					{ model: 'b', outcome: 'error', error: 'boom', durationMs: 5 }
+				],
+				webSearches: 2,
+				droppedItems: { story: 1 },
+				durationMs: 15
+			}
+		};
+		expect(validEdition(raw)).toEqual({
+			...raw,
+			kind: '',
+			revision: 0,
+			status: '',
+			publishedAt: '',
+			marketDataAsOf: null,
+			timezone: ''
+		});
+	});
+
+	it('drops bad optional entries', () => {
+		const e = validEdition({
+			...base,
+			instruments: [
+				{ ...ndx, dayLow: 'x', dayHigh: Infinity, yearLow: 80, session: 'weird' },
+				{ ...ndx, symbol: '^GSPC' }
+			],
+			marketSessions: [
+				{ market: '', status: 'closed', name: 'n' },
+				{ market: 'nyse', status: 'closed', name: 'n' },
+				{ market: 'sifma', status: 'closed', name: 7 },
+				{ market: 'xetra', status: 5, name: 'n' },
+				{ market: 'jpx', status: 'early_close', name: 'n', closeAt: 'not a date' },
+				{ market: 'hkex', status: 'early_close', name: 'n', closeAt: '2026-11-27T08:00:00Z' },
+				null
+			],
+			curve: { name: '2s10s', bps: null, changeBps: 1, asOf: 'a' },
+			sources: [
+				{ url: 'javascript:alert(1)', publisher: 'A', via: 'model' },
+				{ url: 'https://ok.com', via: 'model' },
+				{ url: 'https://ok.com', publisher: 'OK', via: 'model' }
+			],
+			catalysts: [
+				{ key: 'a', date: '2026-12-10', timezone: 'Mars/Base', source: 's' },
+				{ date: '2026-12-10', timezone: 'UTC', source: 's' },
+				{ key: 'a', timezone: 'UTC', source: 's' },
+				{ key: 'a', date: '2026-12-10', timezone: 'UTC', source: 's' }
+			]
+		});
+		expect(e?.instruments[0]).toEqual({ ...ndx, yearLow: 80 });
+		expect(e?.instruments[1]).toEqual({ ...ndx, symbol: '^GSPC' });
+		expect(e?.marketSessions).toEqual([
+			{ market: 'nyse', status: 'closed', name: 'n' },
+			{ market: 'jpx', status: 'early_close', name: 'n' },
+			{ market: 'hkex', status: 'early_close', name: 'n', closeAt: '2026-11-27T08:00:00Z' }
+		]);
+		expect(e).not.toHaveProperty('curve');
+		expect(e?.sources?.map((s) => s.publisher)).toEqual(['OK']);
+		expect(e?.catalysts).toHaveLength(1);
+	});
+
+	it('leaves an S1-era edition with no new keys', () => {
+		const e = validEdition(base);
+		expect(e).toEqual({
+			schemaVersion: 2,
+			id: 'MI-1',
+			kind: '',
+			revision: 0,
+			status: '',
+			publishedAt: '',
+			marketDataAsOf: null,
+			timezone: '',
+			instruments: [ndx],
+			series: [],
+			quality: { degraded: false, model: '', missing: [] }
+		});
+		expect(Object.keys(e ?? {})).not.toContain('curve');
+		expect(Object.keys(e ?? {})).not.toContain('sources');
+		expect(Object.keys(e ?? {})).not.toContain('marketSessions');
+	});
+});
+
+describe('validNarrative', () => {
+	it('is null without an items array', () => {
+		for (const raw of [null, 'x', 5, {}, { items: 'no' }]) expect(validNarrative(raw)).toBeNull();
+	});
+
+	it('cleans the items and the lists', () => {
+		const n = validNarrative({
+			regime: '  risk-off ',
+			read: ' read ',
+			watch: 'text',
+			items: [
+				{
+					kind: 'story',
+					headline: ' H ',
+					summary: ' S ',
+					category: 'bogus',
+					sourceUrl: 'http://x.com',
+					tickers: [' NVDA ']
+				},
+				{ kind: 'story', summary: 'no headline' },
+				{ kind: 'story', headline: 'h' },
+				{ headline: 'h', summary: 's' },
+				{
+					kind: 'k',
+					headline: 'h',
+					summary: 's',
+					category: 'rates_macro',
+					whyItMatters: ' why ',
+					sourceUrl: 'https://x.com/a'
+				}
+			]
+		});
+		expect(n).toEqual({
+			regime: 'risk-off',
+			read: 'read',
+			watch: [],
+			items: [
+				{
+					kind: 'story',
+					category: '',
+					headline: 'H',
+					summary: 'S',
+					whyItMatters: '',
+					tickers: ['NVDA'],
+					sourceUrl: ''
+				},
+				{
+					kind: 'k',
+					category: 'rates_macro',
+					headline: 'h',
+					summary: 's',
+					whyItMatters: 'why',
+					tickers: [],
+					sourceUrl: 'https://x.com/a'
+				}
+			]
+		});
+	});
+
+	it('drops an item whose headline or summary is blank after trimming', () => {
+		const n = validNarrative({
+			items: [
+				{ kind: 'story', headline: '   ', summary: 's' },
+				{ kind: 'story', headline: 'h', summary: ' \n ' },
+				{ kind: 'story', headline: 'h', summary: 's' }
+			]
+		});
+		expect(n?.items.map((i) => [i.headline, i.summary])).toEqual([['h', 's']]);
+	});
+
+	it('keeps a narrative with every field empty', () => {
+		expect(validNarrative({ items: [] })).toEqual({ regime: '', read: '', watch: [], items: [] });
+	});
+});
+
+/** A request for the brief of 2026-11-19 evening, in `lang`. */
+function briefEvent(lang: string): RequestEvent {
+	const url = new URL(
+		'https://www.norviq.org/brief/2026-11-19/evening' + (lang === 'en' ? '' : '?lang=' + lang)
+	);
+	return {
+		url,
+		params: { date: '2026-11-19', slot: 'evening' },
+		request: new Request(url),
+		getClientAddress: () => '',
+		locals: { locale: lang, session: { accessToken: '' } },
+		setHeaders: () => {}
+	} as unknown as RequestEvent;
+}
+
+describe('the narrative from the backend to the page', () => {
+	const body = {
+		enabled: true,
+		slot: 'evening',
+		tradingDate: '2026-11-19',
+		generatedAt: '2026-11-19T22:33:52Z',
+		degraded: false,
+		greeting: 'Here is how markets closed today.',
+		groups: [
+			{
+				id: 'us_close',
+				title: 'Wall Street closed lower',
+				tone: 'down',
+				rows: [
+					{
+						symbol: '^NDX',
+						flag: '',
+						name: 'Nasdaq 100',
+						level: '25,029',
+						changePercent: '5.61%',
+						direction: 'down'
+					}
+				]
+			}
+		],
+		items: [{ kind: 'story', text: 'Nvidia led the selloff.', tickers: [], sourceUrl: '' }],
+		edition: {
+			schemaVersion: 2,
+			id: 'MI-2026-11-19-C',
+			revision: 1,
+			publishedAt: '2026-11-19T22:33:52Z',
+			instruments: [],
+			series: []
+		},
+		narrative: {
+			regime: '  Risk-off: growth fears lead rates and equities.  ',
+			read: 'Chipmakers led the selloff.',
+			watch: ['US CPI on Tuesday', '  '],
+			items: [
+				{
+					kind: 'story',
+					category: 'equities',
+					headline: 'Nvidia drags the Nasdaq lower',
+					summary: 'Chipmakers fell after soft guidance.',
+					whyItMatters: 'AI spending carried the index this year.',
+					tickers: ['NVDA'],
+					sourceUrl: 'http://insecure.example/a'
+				}
+			]
+		}
+	};
+	const fetchStub = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(body)));
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-11-20T09:00:00Z'));
+		env.PUBLIC_API_TOKEN = 'test-token';
+		vi.stubGlobal('fetch', fetchStub);
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		delete env.PUBLIC_API_TOKEN;
+		vi.unstubAllGlobals();
+	});
+
+	it('validates the narrative the backend sends with the edition', async () => {
+		const found = await findEdition(briefEvent('en'), {
+			lang: 'en',
+			slot: 'evening',
+			date: '2026-11-19'
+		});
+		const req = fetchStub.mock.calls[0][0];
+		expect(req instanceof URL && req.searchParams.get('include')).toBe('edition');
+		expect(found.edition?.id).toBe('MI-2026-11-19-C');
+		expect(found.narrative).toEqual(validNarrative(body.narrative));
+		expect(found.narrative?.regime).toBe('Risk-off: growth fears lead rates and equities.');
+		expect(found.narrative?.watch).toEqual(['US CPI on Tuesday']);
+		expect(found.narrative?.items[0].sourceUrl).toBe('');
+	});
+
+	it('renders it into the page through the edition view model', async () => {
+		const out = (await load(briefEvent('pt-PT') as Parameters<typeof load>[0])) as {
+			vm: ReturnType<typeof pageVM>;
+		};
+		expect(Object.keys(out.vm)).not.toContain('narrative');
+		expect(out.vm.edition.regime).toBe('Risk-off: growth fears lead rates and equities.');
+		expect(out.vm.edition.read).toBe('Chipmakers led the selloff.');
+		expect(out.vm.edition.lead?.headline).toBe('Nvidia drags the Nasdaq lower');
 	});
 });

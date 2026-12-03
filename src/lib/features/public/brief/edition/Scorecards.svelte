@@ -3,7 +3,12 @@
 	import { SPARK_H, SPARK_W } from './chart.js';
 	import type { ScoreGroupVM } from './types.js';
 
-	let { title, groups, note }: { title: string; groups: ScoreGroupVM[]; note: string } = $props();
+	let {
+		title,
+		groups,
+		note,
+		notes = []
+	}: { title: string; groups: ScoreGroupVM[]; note: string; notes?: string[] } = $props();
 </script>
 
 <section class="mi-glance" aria-labelledby="mi-glance-title">
@@ -18,12 +23,21 @@
 							<p class="sr-only">{card.label}</p>
 							<div aria-hidden="true">
 								<p class="mi-card__name">{card.name}</p>
-								<p class="mi-card__meta">{card.meta}</p>
+								<p class="mi-card__meta">
+									{card.meta}
+									{#if card.session}<span class="mi-card__tag">{card.session}</span>{/if}
+								</p>
 								<p class="mi-card__level">{card.level}</p>
 								<p class="mi-card__move mi-{card.direction}">
 									{#if card.change}<span>{card.change}</span>{/if}
 									<span>{card.changePct}</span>
 								</p>
+								{#if card.dayRange || card.yearRange}
+									<p class="mi-card__range">
+										{#if card.dayRange}<span>{card.dayRange}</span>{/if}
+										{#if card.yearRange}<span>{card.yearRange}</span>{/if}
+									</p>
+								{/if}
 								{#if card.spark}
 									<svg
 										class="mi-card__spark mi-{card.direction}"
@@ -63,5 +77,12 @@
 	</div>
 	{#if note}
 		<p class="mi-chart__note">{note}</p>
+	{/if}
+	{#if notes.length}
+		<ul class="mi-session-notes" role="list">
+			{#each notes as line, i (i)}
+				<li class="mi-chart__note">{line}</li>
+			{/each}
+		</ul>
 	{/if}
 </section>

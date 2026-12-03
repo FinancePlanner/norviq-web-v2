@@ -5,11 +5,16 @@ import {
 	formatLevel,
 	formatLongDate,
 	formatPercent,
+	formatShortDate,
 	formatSigned,
 	formatTime,
 	formatYield,
-	parseLegacyPercent
+	isCalendarDate,
+	parseLegacyPercent,
+	zonedDate,
+	zonedInstant
 } from './format.js';
+import { editionStrings } from './strings.js';
 
 const MINUS = '−';
 
@@ -54,5 +59,68 @@ describe('edition formatting', () => {
 		expect(parseLegacyPercent('1,234.50%')).toBe(1234.5);
 		expect(parseLegacyPercent('1.234,50%')).toBe(1234.5);
 		expect(parseLegacyPercent('n/a')).toBeNull();
+	});
+
+	it('formats a short date with its weekday from its own tables, or returns a bad date as given', () => {
+		const en = editionStrings('en');
+		const pt = editionStrings('pt-PT');
+		expect(formatShortDate('2026-11-23', en)).toBe('Mon 23 Nov');
+		expect(formatShortDate('2026-11-23', pt)).toBe('seg., 23 nov.');
+		expect(formatShortDate('2026-11-29', en)).toBe('Sun 29 Nov');
+		expect(formatShortDate('2026-11-29', pt)).toBe('dom., 29 nov.');
+		expect(formatShortDate('2027-01-01', en)).toBe('Fri 1 Jan');
+		expect(formatShortDate('2027-01-01', pt)).toBe('sex., 1 jan.');
+		expect(formatShortDate('2026-08-15', pt)).toBe('sáb., 15 ago.');
+		for (const bad of ['soon', '2026-13-01', '2026-02-30', '2026-11-00'])
+			expect(formatShortDate(bad, en)).toBe(bad);
+	});
+
+	it('finds the instant of a wall time in its zone', () => {
+		expect(zonedInstant('2026-11-23', '14:15', 'Europe/Berlin').toISOString()).toBe(
+			'2026-11-23T13:15:00.000Z'
+		);
+		expect(zonedInstant('2026-07-01', '08:30', 'America/New_York').toISOString()).toBe(
+			'2026-07-01T12:30:00.000Z'
+		);
+		expect(zonedInstant('2026-11-24', '09:30', 'Asia/Shanghai').toISOString()).toBe(
+			'2026-11-24T01:30:00.000Z'
+		);
+	});
+
+	it('names the calendar day of an instant on a zone wall clock', () => {
+		const at = zonedInstant('2026-11-27', '08:30', 'Asia/Tokyo');
+		expect(zonedDate(at, 'Europe/Lisbon')).toBe('2026-11-26');
+		expect(zonedDate(at, 'Asia/Tokyo')).toBe('2026-11-27');
+	});
+
+	it('resolves a wall time inside the DST gap to a valid instant', () => {
+		const at = zonedInstant('2026-03-29', '02:30', 'Europe/Berlin');
+		expect(Number.isNaN(at.getTime())).toBe(false);
+		expect(() => formatTime(at.toISOString(), 'Europe/Lisbon', 'en')).not.toThrow();
+		expect(formatTime(at.toISOString(), 'Europe/Lisbon', 'en')).toMatch(/^\d\d:\d\d$/);
+	});
+
+	it('is an invalid Date for a malformed time, date or zone', () => {
+		for (const [d, tm, tz] of [
+			['2026-11-23', '25:00', 'Europe/Berlin'],
+			['2026-11-23', 'noon', 'Europe/Berlin'],
+			['23/11/2026', '14:15', 'Europe/Berlin'],
+			['2026-11-23', '14:15', 'Mars/Base'],
+			['2026-02-31', '14:15', 'Europe/Berlin']
+		])
+			expect(Number.isNaN(zonedInstant(d, tm, tz).getTime())).toBe(true);
+	});
+
+	it('pins a New York wall time after the spring change', () => {
+		expect(zonedInstant('2026-03-10', '08:30', 'America/New_York').toISOString()).toBe(
+			'2026-03-10T12:30:00.000Z'
+		);
+	});
+
+	it('accepts only real calendar dates', () => {
+		expect(isCalendarDate('2026-11-23')).toBe(true);
+		expect(isCalendarDate('2028-02-29')).toBe(true);
+		for (const bad of ['2026-13-45', '2026-02-31', '2026-02-29', '2026-00-10', '2026-1-5', ''])
+			expect(isCalendarDate(bad), bad).toBe(false);
 	});
 });

@@ -74,6 +74,18 @@ export interface EditionStrings extends ExportStrings {
 	marketDataMethod: string;
 	howWritten: string;
 	howWrittenBody: string;
+	howProduced: string;
+	stageWrite: string;
+	stageTranslate: string;
+	outcomeOk: string;
+	outcomeFailed: string;
+	provWebSearches: string;
+	provDuration: string;
+	provDropped: string;
+	provUntranslated: string;
+	provOmitted: string;
+	sourceUnverified: string;
+	analysisNote: string;
 	degradedBody: string;
 	notAvailable: string;
 	legacyNote: string;
@@ -84,8 +96,50 @@ export interface EditionStrings extends ExportStrings {
 	ctaButton: string;
 	terms: string;
 	privacy: string;
+	sessionClosed: string;
+	sessionEarlyClose: string;
+	dayRange: string;
+	yearRange: string;
+	/** The ranges as a screen reader says them: "day range 1 to 2". */
+	srDayRange: string;
+	srYearRange: string;
+	srTo: string;
+	currencies: string;
+	volatility: string;
+	crypto: string;
+	curve5s10s: string;
+	/** "%m" is the market, "%n" the holiday's name. */
+	sessionNoteClosed: string;
+	/** "%m" is the market, "%t" the Lisbon close time. */
+	sessionNoteEarly: string;
+	/** "%m" is the market. */
+	sessionNoteEarlyNoTime: string;
+	analysisLabel: string;
+	norviqRead: string;
+	whyItMatters: string;
+	catalysts: string;
+	beforeOpen: string;
+	during: string;
+	afterClose: string;
+	untimed: string;
+	/** "%s" is the company's symbol. */
+	earningsTitle: string;
+	/** A catalyst's day: "%w" weekday, "%d" day of the month, "%m" month. */
+	shortDate: string;
+	/** Monday first. */
+	weekdaysShort: string[];
+	/** January first. */
+	monthsShort: string[];
+	/** Narrative story categories by the backend's key. */
+	categories: Record<string, string>;
+	/** Catalyst titles by the backend's key. */
+	catalystTitles: Record<string, string>;
 	/** Display names by catalog symbol. */
 	names: Record<string, string>;
+	/** Market names by the backend's market key. */
+	markets: Record<string, string>;
+	/** Why a quote or series is missing, by the backend's reason key. */
+	missingReasons: Record<string, string>;
 }
 
 const en: EditionStrings = {
@@ -136,6 +190,19 @@ const en: EditionStrings = {
 	howWritten: 'How this edition is written',
 	howWrittenBody:
 		'An AI model writes the text from those numbers and from recent news. A sentence that uses news names its source. Levels, prices and percentages in a sentence without a source were checked against the figures the model was given (market data, headlines and earnings), and sentences that failed the check were removed. The check does not prove a sentence true, only that its figures were in the data.',
+	howProduced: 'How this edition was produced',
+	stageWrite: 'Writing',
+	stageTranslate: 'Translation',
+	outcomeOk: 'ok',
+	outcomeFailed: 'failed',
+	provWebSearches: 'Web searches: %d',
+	provDuration: 'Total time: %s s',
+	provDropped: 'Sentences removed by the number check: %d',
+	provUntranslated: 'Items removed in translation: %d',
+	provOmitted: 'Analysis lines removed: %d',
+	sourceUnverified: 'not matched to a search result',
+	analysisNote:
+		"Passages labelled “Analysis · AI-generated” are the model's synthesis of these figures and of recent news. They are not investment advice.",
 	degradedBody:
 		'Web sources were unavailable for this edition, so it was written from in-house data only.',
 	notAvailable: 'Not available in this edition',
@@ -166,6 +233,47 @@ const en: EditionStrings = {
 	exportSocialAlt: 'Social image of this edition, 1080 × 1350',
 	exportStoryAlt: 'Story image of this edition, 1080 × 1920',
 	exportLinkAlt: 'Link preview image, 1200 × 630',
+	sessionClosed: 'Market closed',
+	sessionEarlyClose: 'Early close',
+	dayRange: 'Day',
+	yearRange: '52-wk',
+	srDayRange: 'day range',
+	srYearRange: '52-week range',
+	srTo: 'to',
+	currencies: 'Currencies',
+	volatility: 'Volatility',
+	crypto: 'Crypto',
+	curve5s10s: 'US 5s10s curve',
+	sessionNoteClosed: '%m closed today: %n',
+	sessionNoteEarly: '%m closes early, at %t (Lisbon time)',
+	sessionNoteEarlyNoTime: '%m closes early today',
+	analysisLabel: 'Analysis · AI-generated',
+	norviqRead: 'Norviq read',
+	whyItMatters: 'Why it matters',
+	catalysts: 'Catalysts',
+	beforeOpen: 'Before the open',
+	during: 'During the session',
+	afterClose: 'After the close',
+	untimed: 'Time not fixed',
+	earningsTitle: '%s earnings',
+	shortDate: '%w %d %m',
+	weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+	monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+	categories: {
+		equities: 'Equities',
+		rates_macro: 'Rates & macro',
+		cross_asset: 'Cross-asset',
+		policy: 'Policy'
+	},
+	catalystTitles: {
+		us_cpi: 'US CPI',
+		fomc: 'Fed rate decision (FOMC)',
+		ecb: 'ECB rate decision',
+		hicp_flash: 'Euro-area inflation flash (HICP)',
+		boj: 'Bank of Japan rate decision',
+		japan_cpi: 'Japan CPI',
+		china_cpi: 'China CPI'
+	},
 	names: {
 		'^GDAXI': 'DAX',
 		'^FCHI': 'CAC 40',
@@ -178,7 +286,34 @@ const en: EditionStrings = {
 		'^N225': 'Nikkei 225',
 		'^HSI': 'Hang Seng',
 		'BZ=F': 'Brent crude',
-		'^TNX': 'US 10-year Treasury yield'
+		'^TNX': 'US 10-year Treasury yield',
+		'DX-Y.NYB': 'US dollar index',
+		'EURUSD=X': 'EUR/USD',
+		'USDJPY=X': 'USD/JPY',
+		'CL=F': 'WTI crude',
+		'GC=F': 'Gold',
+		'HG=F': 'Copper',
+		'^VIX': 'VIX',
+		'BTC-USD': 'Bitcoin',
+		'^KS11': 'KOSPI',
+		'000300.SS': 'CSI 300',
+		'^TWII': 'Taiex',
+		'^FVX': 'US 5-year yield'
+	},
+	markets: {
+		nyse: 'NYSE',
+		sifma: 'US bond market',
+		xetra: 'Xetra',
+		euronext_paris: 'Euronext Paris',
+		jpx: 'Tokyo Stock Exchange',
+		hkex: 'Hong Kong Stock Exchange'
+	},
+	missingReasons: {
+		holiday: 'market holiday',
+		pre_open: 'not yet open',
+		previous_session: 'previous session only',
+		no_bars: 'no intraday data',
+		unavailable: 'provider unavailable'
 	}
 };
 
@@ -230,6 +365,19 @@ const pt: EditionStrings = {
 	howWritten: 'Como esta edição é escrita',
 	howWrittenBody:
 		'Um modelo de IA escreve o texto a partir desses números e de notícias recentes. Uma frase que usa notícias indica a fonte. Níveis, preços e percentagens numa frase sem fonte foram verificados com os números dados ao modelo (dados de mercado, títulos de notícias e resultados), e as frases que falharam a verificação foram removidas. A verificação não prova que a frase é verdadeira, apenas que os seus números estavam nos dados.',
+	howProduced: 'Como esta edição foi produzida',
+	stageWrite: 'Redação',
+	stageTranslate: 'Tradução',
+	outcomeOk: 'ok',
+	outcomeFailed: 'falhou',
+	provWebSearches: 'Pesquisas na web: %d',
+	provDuration: 'Tempo total: %s s',
+	provDropped: 'Frases removidas pela verificação de números: %d',
+	provUntranslated: 'Itens removidos na tradução: %d',
+	provOmitted: 'Linhas de análise removidas: %d',
+	sourceUnverified: 'sem correspondência nos resultados de pesquisa',
+	analysisNote:
+		'As passagens marcadas como “Análise · gerada por IA” são uma síntese do modelo a partir destes números e de notícias recentes. Não constituem aconselhamento de investimento.',
 	degradedBody:
 		'As fontes web não estavam disponíveis para esta edição, por isso foi escrita apenas com dados internos.',
 	notAvailable: 'Indisponível nesta edição',
@@ -263,15 +411,123 @@ const pt: EditionStrings = {
 	exportSocialAlt: 'Imagem para redes sociais desta edição, 1080 × 1350',
 	exportStoryAlt: 'Imagem vertical (story) desta edição, 1080 × 1920',
 	exportLinkAlt: 'Imagem de pré-visualização do link, 1200 × 630',
+	sessionClosed: 'Mercado fechado',
+	sessionEarlyClose: 'Fecho antecipado',
+	dayRange: 'Dia',
+	yearRange: '52 sem.',
+	srDayRange: 'intervalo do dia',
+	srYearRange: 'intervalo de 52 semanas',
+	srTo: 'a',
+	currencies: 'Moedas',
+	volatility: 'Volatilidade',
+	crypto: 'Cripto',
+	curve5s10s: 'Curva 5s10s dos EUA',
+	sessionNoteClosed: '%m: sem sessão hoje (%n)',
+	sessionNoteEarly: '%m fecha mais cedo, às %t (hora de Lisboa)',
+	sessionNoteEarlyNoTime: '%m fecha mais cedo hoje',
+	analysisLabel: 'Análise · gerada por IA',
+	norviqRead: 'Leitura Norviq',
+	whyItMatters: 'Porque importa',
+	catalysts: 'Agenda',
+	beforeOpen: 'Antes da abertura',
+	during: 'Durante a sessão',
+	afterClose: 'Após o fecho',
+	untimed: 'Hora por confirmar',
+	earningsTitle: 'Resultados de %s',
+	shortDate: '%w, %d %m',
+	weekdaysShort: ['seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.', 'dom.'],
+	monthsShort: [
+		'jan.',
+		'fev.',
+		'mar.',
+		'abr.',
+		'mai.',
+		'jun.',
+		'jul.',
+		'ago.',
+		'set.',
+		'out.',
+		'nov.',
+		'dez.'
+	],
+	categories: {
+		equities: 'Ações',
+		rates_macro: 'Taxas e macro',
+		cross_asset: 'Multiativos',
+		policy: 'Política'
+	},
+	catalystTitles: {
+		us_cpi: 'IPC dos EUA',
+		fomc: 'Decisão de taxas da Fed (FOMC)',
+		ecb: 'Decisão de taxas do BCE',
+		hicp_flash: 'Estimativa rápida da inflação na zona euro (IHPC)',
+		boj: 'Decisão de taxas do Banco do Japão',
+		japan_cpi: 'IPC do Japão',
+		china_cpi: 'IPC da China'
+	},
 	names: {
 		...en.names,
 		'NQ=F': 'Futuros do Nasdaq 100',
 		'ES=F': 'Futuros do S&P 500',
 		'BZ=F': 'Petróleo Brent',
-		'^TNX': 'Yield do Tesouro dos EUA a 10 anos'
+		'^TNX': 'Yield do Tesouro dos EUA a 10 anos',
+		'DX-Y.NYB': 'Índice do dólar',
+		'CL=F': 'Crude WTI',
+		'GC=F': 'Ouro',
+		'HG=F': 'Cobre',
+		'^FVX': 'Yield a 5 anos dos EUA'
+	},
+	markets: {
+		...en.markets,
+		sifma: 'Mercado obrigacionista dos EUA',
+		jpx: 'Bolsa de Tóquio',
+		hkex: 'Bolsa de Hong Kong'
+	},
+	missingReasons: {
+		holiday: 'feriado no mercado',
+		pre_open: 'ainda não abriu',
+		previous_session: 'só a sessão anterior',
+		no_bars: 'sem dados intradiários',
+		unavailable: 'fornecedor indisponível'
 	}
 };
 
 export function editionStrings(lang: string): EditionStrings {
 	return lang === 'pt-PT' ? pt : en;
+}
+
+/**
+ * The strings only map.ts and format.ts read, on the server: lookup tables,
+ * placeholder templates and the spoken range words. The page data leaves
+ * them out, since everything it carries is serialized into the HTML.
+ */
+const SERVER_ONLY = [
+	'markets',
+	'missingReasons',
+	'categories',
+	'catalystTitles',
+	'names',
+	'weekdaysShort',
+	'monthsShort',
+	'shortDate',
+	'sessionNoteClosed',
+	'sessionNoteEarly',
+	'sessionNoteEarlyNoTime',
+	'earningsTitle',
+	'provWebSearches',
+	'provDuration',
+	'provDropped',
+	'provUntranslated',
+	'provOmitted',
+	'srDayRange',
+	'srYearRange',
+	'srTo'
+] as const satisfies readonly (keyof EditionStrings)[];
+
+/** The strings the page's components render. */
+export type PageLabels = Omit<EditionStrings, (typeof SERVER_ONLY)[number]>;
+
+export function pageLabels(str: EditionStrings): PageLabels {
+	const skip = new Set<string>(SERVER_ONLY);
+	return Object.fromEntries(Object.entries(str).filter(([k]) => !skip.has(k))) as PageLabels;
 }

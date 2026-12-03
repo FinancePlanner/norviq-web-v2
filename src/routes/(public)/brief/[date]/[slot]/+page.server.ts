@@ -38,7 +38,7 @@ export const load: PageServerLoad = async (event) => {
 		}
 		throw err;
 	}
-	const vm = pageVM(lang, found.brief, signedIn, found.edition);
+	const vm = pageVM(lang, found.brief, signedIn, found.edition, found.narrative);
 	// Latest is linked only when this is not it. A failed lookup of the latest
 	// just leaves the link off.
 	try {

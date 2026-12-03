@@ -8,7 +8,7 @@
 export interface EditionInstrumentDTO {
 	symbol: string;
 	name: string;
-	/** index, future, rate or commodity; unknown classes are ignored. */
+	/** index, future, rate, commodity, fx, volatility or crypto; unknown classes are ignored. */
 	assetClass: string;
 	region: string;
 	group?: string | null;
@@ -24,6 +24,14 @@ export interface EditionInstrumentDTO {
 	changeBps?: number | null;
 	asOf: string;
 	source: string;
+	/** Day and 52-week ranges and the session's volume, when the source has them. */
+	dayLow?: number | null;
+	dayHigh?: number | null;
+	yearLow?: number | null;
+	yearHigh?: number | null;
+	volume?: number | null;
+	/** The market's session when it was not a normal one. */
+	session?: string | null;
 }
 
 export interface EditionSeriesDTO {
@@ -34,6 +42,61 @@ export interface EditionSeriesDTO {
 	points: [number, number][];
 	asOf: string;
 	source: string;
+}
+
+/** A market that was closed or closed early on the brief's day. */
+export interface MarketSessionDTO {
+	market: string;
+	/** closed or early_close. */
+	status: string;
+	/** English, from the source ("Thanksgiving Day"). */
+	name: string;
+	/** RFC3339 UTC; only for a verified early-close time. */
+	closeAt?: string | null;
+}
+
+export interface CurveDTO {
+	name: string;
+	bps: number;
+	changeBps: number;
+	asOf: string;
+}
+
+export interface EditionSourceDTO {
+	url: string;
+	title?: string;
+	publisher: string;
+	pageAge?: string;
+	publishedAt?: string;
+	via: string;
+}
+
+export interface CatalystDTO {
+	key: string;
+	date: string;
+	time?: string;
+	/** IANA zone of `time`. */
+	timezone: string;
+	symbol?: string;
+	session?: string;
+	source: string;
+}
+
+export interface ProvenanceAttemptDTO {
+	model: string;
+	outcome: string;
+	error?: string;
+	durationMs: number;
+	stage?: string;
+}
+
+export interface ProvenanceDTO {
+	attempts: ProvenanceAttemptDTO[];
+	webSearches?: number | null;
+	droppedItems?: Record<string, number>;
+	untranslatedItems?: number;
+	omittedAnalysis?: number;
+	durationMs: number;
 }
 
 export interface EditionDTO {
@@ -48,7 +111,37 @@ export interface EditionDTO {
 	timezone: string;
 	instruments: EditionInstrumentDTO[];
 	series: EditionSeriesDTO[];
-	quality: { degraded: boolean; model: string; missing: string[] };
+	quality: {
+		degraded: boolean;
+		model: string;
+		missing: string[];
+		missingReasons?: Record<string, string>;
+	};
+	marketSessions?: MarketSessionDTO[];
+	provenance?: ProvenanceDTO;
+	curve?: CurveDTO;
+	sources?: EditionSourceDTO[];
+	catalysts?: CatalystDTO[];
+}
+
+/** The narrative as validated: every string present, '' when absent. */
+export interface NarrativeItemDTO {
+	kind: string;
+	/** equities, rates_macro, cross_asset or policy; '' when unknown. */
+	category: string;
+	headline: string;
+	summary: string;
+	whyItMatters: string;
+	tickers: string[];
+	/** https only; '' otherwise. */
+	sourceUrl: string;
+}
+
+export interface NarrativeDTO {
+	regime: string;
+	read: string;
+	watch: string[];
+	items: NarrativeItemDTO[];
 }
 
 export type Direction = 'up' | 'down' | 'flat';
@@ -69,6 +162,12 @@ export interface ScorecardVM {
 	label: string;
 	spark: SparkVM | null;
 	asOf: string;
+	/** "Market closed" / "Early close"; '' on a normal session. */
+	session: string;
+	/** "Day 24,810.12–25,120.40"; '' unless both ends are known. */
+	dayRange: string;
+	/** "52-wk 19,000.00–26,300.50"; '' unless both ends are known. */
+	yearRange: string;
 }
 
 export interface SparkVM {
@@ -125,9 +224,38 @@ export interface StoryVM {
 	tickers: string[];
 	sourceHost: string;
 	sourceURL: string;
+	/** Narrative stories only; '' for legacy stories. */
+	headline: string;
+	/** The localized category label, or ''. */
+	category: string;
+	/** "Why it matters"; '' when absent. */
+	why: string;
+}
+
+/** One scheduled release or earnings report, in Lisbon time. */
+export interface CatalystVM {
+	/** "Mon 23 Nov"; '' unless the catalysts span more than one date. */
+	date: string;
+	/** "13:15" Lisbon; '' when the time is not fixed. */
+	time: string;
+	/** Shown instead of a time: the earnings session or "Time not fixed". */
+	note: string;
+	title: string;
 }
 
 export interface SourceVM {
 	host: string;
 	url: string;
+	/** The publisher's name; the host for a legacy source. */
+	publisher: string;
+	title: string;
+	/** Long date, '' when unknown. */
+	published: string;
+	/** True when the model named a source the search did not return. */
+	unverified: boolean;
+}
+
+export interface ProvenanceVM {
+	attempts: string[];
+	lines: string[];
 }
