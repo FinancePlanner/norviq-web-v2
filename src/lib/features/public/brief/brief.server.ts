@@ -35,11 +35,24 @@ import {
 } from '#lib/features/dashboard/market-brief/types.js';
 import { editionPageVM, type EditionPageVM } from './edition/map.js';
 import { editionStrings, type EditionStrings } from './edition/strings.js';
-import type { EditionDTO } from './edition/types.js';
+import type {
+	CatalystDTO,
+	CurveDTO,
+	EditionDTO,
+	EditionInstrumentDTO,
+	EditionSourceDTO,
+	MarketSessionDTO,
+	NarrativeDTO,
+	NarrativeItemDTO,
+	ProvenanceDTO
+} from './edition/types.js';
 import type { ExportFormat } from './export/types.js';
 import type { ExportFile } from './exports.server.js';
 
-type BriefResponse = components['schemas']['MarketBriefResponse'] & { edition?: EditionDTO | null };
+type BriefResponse = components['schemas']['MarketBriefResponse'] & {
+	edition?: EditionDTO | null;
+	narrative?: unknown;
+};
 
 const CACHE_TTL = 5 * 60_000;
 const FAILURE_TTL = 60_000;
@@ -64,6 +77,8 @@ interface Entry {
 	vm: MarketBriefVM | null;
 	/** The brief's structured market data; null for briefs written before editions. */
 	edition: EditionDTO | null;
+	/** The brief's analysis; null when the backend sent none. */
+	narrative: NarrativeDTO | null;
 	failed: boolean;
 	expires: number;
 }
@@ -126,7 +141,13 @@ export function parsePermalink(
 
 async function fetchBrief(event: RequestEvent, key: Key): Promise<Entry> {
 	if (!config().publicAPIToken)
-		return { vm: null, edition: null, failed: false, expires: Date.now() + CACHE_TTL };
+		return {
+			vm: null,
+			edition: null,
+			narrative: null,
+			failed: false,
+			expires: Date.now() + CACHE_TTL
+		};
 	try {
 		const res = await apiFetch(event, 'GET', '/v1/market/brief', null, {
 			auth: 'public',
@@ -143,18 +164,31 @@ async function fetchBrief(event: RequestEvent, key: Key): Promise<Entry> {
 			return {
 				vm: mapMarketBrief(body, key.lang),
 				edition: validEdition(body.edition),
+				narrative: validNarrative(body.narrative),
 				failed: false,
 				expires: Date.now() + CACHE_TTL
 			};
 		}
 		await res.body?.cancel().catch(() => {});
 		if (res.status === 404 && key.slot)
-			return { vm: null, edition: null, failed: false, expires: Date.now() + CACHE_TTL };
+			return {
+				vm: null,
+				edition: null,
+				narrative: null,
+				failed: false,
+				expires: Date.now() + CACHE_TTL
+			};
 		console.warn('load market brief', key, `market brief returned status ${res.status}`);
 	} catch (err) {
 		console.warn('load market brief', key, err);
 	}
-	return { vm: null, edition: null, failed: true, expires: Date.now() + FAILURE_TTL };
+	return {
+		vm: null,
+		edition: null,
+		narrative: null,
+		failed: true,
+		expires: Date.now() + FAILURE_TTL
+	};
 }
 
 /** An edition the page can trust the shape of; anything else renders as a legacy brief. */
@@ -165,23 +199,25 @@ export function validEdition(raw: unknown): EditionDTO | null {
 	// legacy brief rather than failing the page.
 	if (e.schemaVersion !== 2 || typeof e.id !== 'string' || !e.id) return null;
 	if (!Array.isArray(e.instruments) || !Array.isArray(e.series)) return null;
-	const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
-	const instruments = e.instruments.filter(
-		(i) =>
-			typeof i?.symbol === 'string' &&
-			finite(i.last) &&
-			finite(i.previousClose) &&
-			finite(i.change) &&
-			finite(i.changePct) &&
-			finite(i.precision)
-	);
+	const finite = isFiniteNumber;
+	const instruments = e.instruments
+		.filter(
+			(i) =>
+				typeof i?.symbol === 'string' &&
+				finite(i.last) &&
+				finite(i.previousClose) &&
+				finite(i.change) &&
+				finite(i.changePct) &&
+				finite(i.precision)
+		)
+		.map(cleanInstrument);
 	const series = e.series.filter(
 		(s) =>
 			typeof s?.symbol === 'string' &&
 			Array.isArray(s.points) &&
 			s.points.every((p) => Array.isArray(p) && finite(p[0]) && finite(p[1]))
 	);
-	return {
+	const out: EditionDTO = {
 		schemaVersion: e.schemaVersion,
 		id: e.id,
 		kind: e.kind ?? '',
@@ -192,8 +228,139 @@ export function validEdition(raw: unknown): EditionDTO | null {
 		timezone: e.timezone ?? '',
 		instruments,
 		series,
-		quality: e.quality ?? { degraded: false, model: '', missing: [] }
+		quality: cleanQuality(e.quality)
 	};
+	// Each optional part is checked on its own: a bad entry drops that entry,
+	// never the edition.
+	const sessions = (Array.isArray(e.marketSessions) ? e.marketSessions : []).filter(
+		(s): s is MarketSessionDTO => isObject(s) && str(s.market)
+	);
+	if (sessions.length > 0) out.marketSessions = sessions;
+	const provenance = validProvenance(e.provenance);
+	if (provenance) out.provenance = provenance;
+	const curve = validCurve(e.curve);
+	if (curve) out.curve = curve;
+	const sources = (Array.isArray(e.sources) ? e.sources : []).filter(validSource);
+	if (sources.length > 0) out.sources = sources;
+	const catalysts = (Array.isArray(e.catalysts) ? e.catalysts : []).filter(validCatalyst);
+	if (catalysts.length > 0) out.catalysts = catalysts;
+	return out;
+}
+
+const isFiniteNumber = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
+const isObject = (v: unknown): v is Record<string, unknown> =>
+	!!v && typeof v === 'object' && !Array.isArray(v);
+
+const RANGE_FIELDS = ['dayLow', 'dayHigh', 'yearLow', 'yearHigh', 'volume'] as const;
+
+/** Drops a range field that is not a number, and a session that is not a known one. */
+function cleanInstrument(i: EditionInstrumentDTO): EditionInstrumentDTO {
+	const out: EditionInstrumentDTO = { ...i };
+	for (const f of RANGE_FIELDS) {
+		if (f in out && out[f] !== null && !isFiniteNumber(out[f])) delete out[f];
+	}
+	if (
+		'session' in out &&
+		out.session !== null &&
+		out.session !== 'closed' &&
+		out.session !== 'early_close'
+	)
+		delete out.session;
+	return out;
+}
+
+function cleanQuality(raw: EditionDTO['quality'] | undefined): EditionDTO['quality'] {
+	if (!raw) return { degraded: false, model: '', missing: [] };
+	const reasons: unknown = raw.missingReasons;
+	if (reasons === undefined) return raw;
+	const rest = { ...raw };
+	delete rest.missingReasons;
+	if (!isObject(reasons)) return rest;
+	const kept = Object.entries(reasons).filter(([, v]) => typeof v === 'string');
+	return kept.length > 0
+		? { ...rest, missingReasons: Object.fromEntries(kept) as Record<string, string> }
+		: rest;
+}
+
+function validCurve(raw: unknown): CurveDTO | null {
+	if (!isObject(raw)) return null;
+	if (typeof raw.name !== 'string' || !isFiniteNumber(raw.bps) || !isFiniteNumber(raw.changeBps))
+		return null;
+	return raw as unknown as CurveDTO;
+}
+
+function validProvenance(raw: unknown): ProvenanceDTO | null {
+	if (!isObject(raw) || !Array.isArray(raw.attempts)) return null;
+	const attempts = raw.attempts.filter(
+		(a) => isObject(a) && typeof a.model === 'string' && typeof a.outcome === 'string'
+	);
+	return { ...(raw as unknown as ProvenanceDTO), attempts };
+}
+
+/** https only: a source link is rendered as an anchor. */
+function isHTTPS(url: unknown): url is string {
+	if (typeof url !== 'string') return false;
+	try {
+		return new URL(url).protocol === 'https:';
+	} catch {
+		return false;
+	}
+}
+
+function validSource(raw: unknown): raw is EditionSourceDTO {
+	return isObject(raw) && isHTTPS(raw.url) && str(raw.publisher);
+}
+
+function validZone(tz: unknown): tz is string {
+	if (!str(tz)) return false;
+	try {
+		return new Intl.DateTimeFormat('en', { timeZone: tz }) instanceof Intl.DateTimeFormat;
+	} catch {
+		return false;
+	}
+}
+
+function validCatalyst(raw: unknown): raw is CatalystDTO {
+	return isObject(raw) && str(raw.key) && str(raw.date) && validZone(raw.timezone);
+}
+
+const NARRATIVE_CATEGORIES = new Set(['equities', 'rates_macro', 'cross_asset', 'policy']);
+
+/**
+ * The narrative a page can trust the shape of, or null when there is none.
+ * An item without a headline, summary or kind is dropped alone; a narrative
+ * with nothing but a regime or a read is still a narrative.
+ */
+export function validNarrative(raw: unknown): NarrativeDTO | null {
+	if (!isObject(raw) || !Array.isArray(raw.items)) return null;
+	const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+	const list = (v: unknown) => (Array.isArray(v) ? v.map(text).filter((s) => s !== '') : []);
+	const kept: NarrativeItemDTO[] = [];
+	for (const it of raw.items) {
+		if (!isObject(it)) continue;
+		const kind = text(it.kind);
+		const headline = text(it.headline);
+		const summary = text(it.summary);
+		if (
+			typeof it.kind !== 'string' ||
+			typeof it.headline !== 'string' ||
+			typeof it.summary !== 'string'
+		)
+			continue;
+		const category = text(it.category);
+		const sourceUrl = text(it.sourceUrl);
+		kept.push({
+			kind,
+			category: NARRATIVE_CATEGORIES.has(category) ? category : '',
+			headline,
+			summary,
+			whyItMatters: text(it.whyItMatters),
+			tickers: list(it.tickers),
+			sourceUrl: isHTTPS(sourceUrl) ? sourceUrl : ''
+		});
+	}
+	return { regime: text(raw.regime), read: text(raw.read), watch: list(raw.watch), items: kept };
 }
 
 function store(k: string, entry: Entry) {
@@ -230,7 +397,7 @@ export async function findBrief(event: RequestEvent, key: Key): Promise<MarketBr
 export async function findEdition(
 	event: RequestEvent,
 	key: Key
-): Promise<{ brief: MarketBriefVM; edition: EditionDTO | null }> {
+): Promise<{ brief: MarketBriefVM; edition: EditionDTO | null; narrative: NarrativeDTO | null }> {
 	const entry = await lookup(event, key);
 	if (entry.failed) throw new BriefUnavailable('market brief backend unavailable');
 	const vm = entry.vm;
@@ -238,7 +405,7 @@ export async function findEdition(
 	// Never serve one brief under another's URL.
 	if (key.slot && (vm.slot !== key.slot || vm.tradingDateISO !== key.date))
 		throw new BriefNotFound('market brief not found');
-	return { brief: vm, edition: entry.edition };
+	return { brief: vm, edition: entry.edition, narrative: entry.narrative };
 }
 
 export function briefTitle(lang: Locale, vm: MarketBriefVM): string {
@@ -326,6 +493,8 @@ export interface BriefPageVM {
 	lang: Locale;
 	brief: MarketBriefVM;
 	edition: EditionPageVM;
+	/** The brief's analysis; null when the backend sent none. Rendered from Task 3. */
+	narrative: NarrativeDTO | null;
 	/** The page's own strings, already in its language. */
 	labels: EditionStrings;
 	heading: string;
@@ -361,7 +530,8 @@ export function pageVM(
 	lang: Locale,
 	brief: MarketBriefVM,
 	signedIn: boolean,
-	edition: EditionDTO | null = null
+	edition: EditionDTO | null = null,
+	narrative: NarrativeDTO | null = null
 ): BriefPageVM {
 	const t = translator(lang);
 	const base = config().publicBaseURL;
@@ -379,6 +549,7 @@ export function pageVM(
 		lang,
 		brief,
 		edition: ed,
+		narrative,
 		labels,
 		heading: ed.headline,
 		title,

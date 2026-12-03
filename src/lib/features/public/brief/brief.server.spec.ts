@@ -14,7 +14,7 @@ vi.mock(
 );
 
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
-import { pageVM, validEdition } from './brief.server.js';
+import { pageVM, validEdition, validNarrative } from './brief.server.js';
 
 const brief: MarketBriefVM = {
 	slot: 'evening',
@@ -186,5 +186,214 @@ describe('validEdition', () => {
 		]) {
 			expect(validEdition(raw)).toBeNull();
 		}
+	});
+});
+
+const ndx = {
+	symbol: '^NDX',
+	name: 'Nasdaq 100',
+	assetClass: 'index',
+	region: 'US',
+	unit: 'points',
+	precision: 2,
+	last: 100,
+	previousClose: 101,
+	change: -1,
+	changePct: -0.99,
+	asOf: '2026-11-20T21:00:00Z',
+	source: 'yahoo'
+};
+
+const base = { schemaVersion: 2, id: 'MI-1', instruments: [ndx], series: [] };
+
+describe('validEdition S2-S6 parts', () => {
+	it('keeps the S2–S6 parts', () => {
+		const raw = {
+			...base,
+			instruments: [
+				{
+					...ndx,
+					dayLow: 99,
+					dayHigh: 102,
+					yearLow: 80,
+					yearHigh: 120,
+					volume: 5000,
+					session: 'closed'
+				}
+			],
+			quality: {
+				degraded: false,
+				model: 'm',
+				missing: ['x'],
+				missingReasons: { x: 'source down' }
+			},
+			marketSessions: [
+				{ market: 'nyse', status: 'closed', name: 'Thanksgiving Day' },
+				{
+					market: 'sifma',
+					status: 'early_close',
+					name: 'Bond early close',
+					closeAt: '2026-11-27T18:00:00Z'
+				}
+			],
+			curve: { name: '2s10s', bps: 45.5, changeBps: -2, asOf: '2026-11-20T21:00:00Z' },
+			sources: [
+				{ url: 'https://a.com/x', publisher: 'A', via: 'web_search', pageAge: '2 days' },
+				{
+					url: 'https://b.com/y',
+					title: 'B',
+					publisher: 'B',
+					via: 'headline',
+					publishedAt: '2026-11-20'
+				}
+			],
+			catalysts: [
+				{ key: 'cpi', date: '2026-12-10', time: '13:30', timezone: 'UTC', source: 'bls' },
+				{
+					key: 'earn',
+					date: '2026-12-11',
+					timezone: 'America/New_York',
+					symbol: 'NVDA',
+					session: 'amc',
+					source: 'x'
+				},
+				{ key: 'fomc', date: '2026-12-16', timezone: 'America/New_York', source: 'fed' }
+			],
+			provenance: {
+				attempts: [
+					{ model: 'a', outcome: 'ok', durationMs: 10, stage: 'draft' },
+					{ model: 'b', outcome: 'error', error: 'boom', durationMs: 5 }
+				],
+				webSearches: 2,
+				droppedItems: { story: 1 },
+				durationMs: 15
+			}
+		};
+		expect(validEdition(raw)).toEqual({
+			...raw,
+			kind: '',
+			revision: 0,
+			status: '',
+			publishedAt: '',
+			marketDataAsOf: null,
+			timezone: ''
+		});
+	});
+
+	it('drops bad optional entries', () => {
+		const e = validEdition({
+			...base,
+			instruments: [
+				{ ...ndx, dayLow: 'x', dayHigh: Infinity, yearLow: 80, session: 'weird' },
+				{ ...ndx, symbol: '^GSPC' }
+			],
+			marketSessions: [
+				{ market: '', status: 'closed', name: 'n' },
+				{ market: 'nyse', status: 'closed', name: 'n' },
+				null
+			],
+			curve: { name: '2s10s', bps: null, changeBps: 1, asOf: 'a' },
+			sources: [
+				{ url: 'javascript:alert(1)', publisher: 'A', via: 'model' },
+				{ url: 'https://ok.com', via: 'model' },
+				{ url: 'https://ok.com', publisher: 'OK', via: 'model' }
+			],
+			catalysts: [
+				{ key: 'a', date: '2026-12-10', timezone: 'Mars/Base', source: 's' },
+				{ date: '2026-12-10', timezone: 'UTC', source: 's' },
+				{ key: 'a', timezone: 'UTC', source: 's' },
+				{ key: 'a', date: '2026-12-10', timezone: 'UTC', source: 's' }
+			]
+		});
+		expect(e?.instruments[0]).toEqual({ ...ndx, yearLow: 80 });
+		expect(e?.instruments[1]).toEqual({ ...ndx, symbol: '^GSPC' });
+		expect(e?.marketSessions?.map((s) => s.market)).toEqual(['nyse']);
+		expect(e).not.toHaveProperty('curve');
+		expect(e?.sources?.map((s) => s.publisher)).toEqual(['OK']);
+		expect(e?.catalysts).toHaveLength(1);
+	});
+
+	it('leaves an S1-era edition with no new keys', () => {
+		const e = validEdition(base);
+		expect(e).toEqual({
+			schemaVersion: 2,
+			id: 'MI-1',
+			kind: '',
+			revision: 0,
+			status: '',
+			publishedAt: '',
+			marketDataAsOf: null,
+			timezone: '',
+			instruments: [ndx],
+			series: [],
+			quality: { degraded: false, model: '', missing: [] }
+		});
+		expect(Object.keys(e ?? {})).not.toContain('curve');
+		expect(Object.keys(e ?? {})).not.toContain('sources');
+		expect(Object.keys(e ?? {})).not.toContain('marketSessions');
+	});
+});
+
+describe('validNarrative', () => {
+	it('is null without an items array', () => {
+		for (const raw of [null, 'x', 5, {}, { items: 'no' }]) expect(validNarrative(raw)).toBeNull();
+	});
+
+	it('cleans the items and the lists', () => {
+		const n = validNarrative({
+			regime: '  risk-off ',
+			read: ' read ',
+			watch: 'text',
+			items: [
+				{
+					kind: 'story',
+					headline: ' H ',
+					summary: ' S ',
+					category: 'bogus',
+					sourceUrl: 'http://x.com',
+					tickers: [' NVDA ']
+				},
+				{ kind: 'story', summary: 'no headline' },
+				{ kind: 'story', headline: 'h' },
+				{ headline: 'h', summary: 's' },
+				{
+					kind: 'k',
+					headline: 'h',
+					summary: 's',
+					category: 'rates_macro',
+					whyItMatters: ' why ',
+					sourceUrl: 'https://x.com/a'
+				}
+			]
+		});
+		expect(n).toEqual({
+			regime: 'risk-off',
+			read: 'read',
+			watch: [],
+			items: [
+				{
+					kind: 'story',
+					category: '',
+					headline: 'H',
+					summary: 'S',
+					whyItMatters: '',
+					tickers: ['NVDA'],
+					sourceUrl: ''
+				},
+				{
+					kind: 'k',
+					category: 'rates_macro',
+					headline: 'h',
+					summary: 's',
+					whyItMatters: 'why',
+					tickers: [],
+					sourceUrl: 'https://x.com/a'
+				}
+			]
+		});
+	});
+
+	it('keeps a narrative with every field empty', () => {
+		expect(validNarrative({ items: [] })).toEqual({ regime: '', read: '', watch: [], items: [] });
 	});
 });
