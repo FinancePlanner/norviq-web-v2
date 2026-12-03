@@ -8,7 +8,7 @@
 export interface EditionInstrumentDTO {
 	symbol: string;
 	name: string;
-	/** index, future, rate or commodity; unknown classes are ignored. */
+	/** index, future, rate, commodity, fx, volatility or crypto; unknown classes are ignored. */
 	assetClass: string;
 	region: string;
 	group?: string | null;

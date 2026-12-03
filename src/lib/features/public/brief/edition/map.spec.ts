@@ -778,8 +778,8 @@ describe('crossAsset classes', () => {
 			source: 'yahoo'
 		});
 	add('GC=F', 'commodity', 'usd_oz', 4012.3);
-	add('EURUSD=X', 'currency', 'fx', 1.0975, 4);
-	add('DX-Y.NYB', 'currency', 'points', 99.12);
+	add('EURUSD=X', 'fx', 'fx', 1.0975, 4);
+	add('DX-Y.NYB', 'fx', 'points', 99.12);
 	add('^VIX', 'volatility', 'points', 16.42);
 	add('BTC-USD', 'crypto', 'usd', 97412, 0);
 	add('^KS11', 'index', 'points', 2500.5);
@@ -810,6 +810,50 @@ describe('crossAsset classes', () => {
 	it('uses the decimal comma in pt-PT', () => {
 		const pt = editionPageVM(brief(), e, 'pt-PT', editionStrings('pt-PT')).crossAsset;
 		expect(pt.flatMap((s) => s.rows).find((r) => r.symbol === 'EURUSD=X')?.level).toBe('1,0975');
+	});
+
+	it('lands every ungrouped instrument of every backend asset class in a section', () => {
+		const all = edition();
+		const put = (symbol: string, assetClass: string, unit: string, group?: string) =>
+			all.instruments.push({
+				symbol,
+				name: symbol,
+				assetClass,
+				region: '',
+				group,
+				unit,
+				precision: 2,
+				last: 10,
+				previousClose: 10,
+				change: 0,
+				changePct: 0.5,
+				changeBps: assetClass === 'rate' ? 1.2 : undefined,
+				asOf: '2026-11-20T21:00:00Z',
+				source: 'yahoo'
+			});
+		put('NQ=F', 'future', 'points', 'us_futures');
+		put('^N225', 'index', 'points');
+		put('^FVX', 'rate', 'percent');
+		put('GC=F', 'commodity', 'usd_oz');
+		put('DX-Y.NYB', 'fx', 'points');
+		put('EURUSD=X', 'fx', 'fx');
+		put('USDJPY=X', 'fx', 'fx');
+		put('^VIX', 'volatility', 'points');
+		put('BTC-USD', 'crypto', 'usd');
+		expect([...new Set(all.instruments.map((i) => i.assetClass))].sort()).toEqual([
+			'commodity',
+			'crypto',
+			'future',
+			'fx',
+			'index',
+			'rate',
+			'volatility'
+		]);
+		const ungrouped = all.instruments.filter((i) => !i.group).map((i) => i.symbol);
+		const shown = editionPageVM(brief(), all, 'en', t).crossAsset.flatMap((s) =>
+			s.rows.map((r) => r.symbol)
+		);
+		expect(shown.sort()).toEqual(ungrouped.sort());
 	});
 
 	it('drops empty sections', () => {

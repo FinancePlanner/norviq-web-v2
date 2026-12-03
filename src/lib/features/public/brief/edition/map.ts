@@ -359,7 +359,7 @@ function crossAsset(
 ): { title: string; rows: CrossAssetRowVM[] }[] {
 	const sections: { key: string; title: string; rows: CrossAssetRowVM[] }[] = [
 		{ key: 'rate', title: str.rates, rows: [] },
-		{ key: 'currency', title: str.currencies, rows: [] },
+		{ key: 'fx', title: str.currencies, rows: [] },
 		{ key: 'commodity', title: str.commodities, rows: [] },
 		{ key: 'volatility', title: str.volatility, rows: [] },
 		{ key: 'crypto', title: str.crypto, rows: [] },
