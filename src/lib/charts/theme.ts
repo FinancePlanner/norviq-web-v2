@@ -215,6 +215,10 @@ export type ChartKind =
 /** Classifies a chart by its DOM id and first series, exactly as echarts-theme.js did. */
 export function chartKind(chartID: string, series: unknown): ChartKind {
 	const id = (chartID || '').toLowerCase();
+	// A Q chart card (assistant/chart.ts) prints its own units and compares companies, so it is
+	// never a wealth line. Its series say `ink: true` to wear the live ink, or `ink: false` to
+	// keep the colour they were built with.
+	if (id.startsWith('q_chart_')) return 'other';
 	if (id.startsWith('spark-') || id.includes('spark')) return 'spark';
 	const first = obj(Array.isArray(series) ? series[0] : series);
 	if (first.type === 'heatmap') return 'density';
@@ -304,9 +308,11 @@ export function patchSeriesList(
 		if (item.type === 'line') {
 			const existing = obj(item.lineStyle).color;
 			const lineColor =
-				kind === 'wealth' && singleLine && !isUpColor(existing) && !isDownColor(existing)
-					? directionColor(item.data, palette, env)
-					: resolveLineColor(existing, palette, chartID, kind);
+				item.ink === false
+					? existing
+					: kind === 'wealth' && singleLine && !isUpColor(existing) && !isDownColor(existing)
+						? directionColor(item.data, palette, env)
+						: resolveLineColor(existing, palette, chartID, kind);
 			next.lineStyle = { ...obj(item.lineStyle), color: lineColor };
 			// The point markers and hover state wear the line's colour too, so a
 			// builder's gold default can't show through anywhere (A13).
@@ -334,6 +340,8 @@ export function patchSeriesList(
 				};
 			}
 		}
+
+		if (item.ink) next.itemStyle = { ...obj(item.itemStyle), color: palette.line };
 
 		if (item.type === 'bar' && item.stack === 'spend') {
 			next.itemStyle = {

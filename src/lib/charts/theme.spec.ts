@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { multiSeriesBar, multiSeriesLine } from './multiseries.js';
 import {
 	activityRamp,
 	chartKind,
@@ -369,5 +370,72 @@ describe('themedOptionPatch', () => {
 		}
 		const bare = themedOptionPatch(wealth, 'wealth_chart', env(false));
 		expect(field(bare, 'yAxis', 0, 'axisLabel', 'formatter')).toBeUndefined();
+	});
+});
+
+describe('Q chart cards', () => {
+	const id = 'q_chart_7c1f5f0e-0';
+	const BLUE = '#1689B0';
+	const printed = (v: unknown) => `panel(${String(v)})`;
+	type Built = { tooltip: Record<string, unknown>; series: Record<string, unknown>[] };
+
+	/** What panelOption hands EChart: the builder's option with the panel's own formatter. */
+	function chart(build: typeof multiSeriesLine, names: string[], colors: (string | undefined)[]) {
+		const series = names.map((name) => ({ name, values: [1, 2] }));
+		const spec = build(id, ['FY2023', 'FY2024'], series)!;
+		const option = spec.option as unknown as Built;
+		option.tooltip.valueFormatter = printed;
+		option.series.forEach((s, i) => {
+			s.lineStyle = { color: colors[i] };
+			s.itemStyle = { color: colors[i] };
+			s.ink = !colors[i];
+		});
+		return { id: spec.id, option: option as unknown as Record<string, unknown> };
+	}
+	const colorOf = (patched: Record<string, unknown>) =>
+		(patched.series as { itemStyle: { color: string } }[]).map((s) => s.itemStyle.color);
+
+	it('is never a wealth, allocation or sparkline chart', () => {
+		const built = chart(multiSeriesLine, ['AAPL'], [undefined]);
+		expect(chartKind(built.id, [{ type: 'line' }])).toBe('other');
+		expect(chartKind('q_chart_spark-sector-spending', [{ type: 'line' }])).toBe('other');
+		// The prefix is the rule: the same line anywhere else is still a wealth line.
+		expect(chartKind('chart_builder', [{ type: 'line' }])).toBe('wealth');
+	});
+
+	it.each([
+		['a one-symbol percent line', ['AAPL']],
+		['a two-symbol currency line', ['AAPL', 'MSFT']]
+	])('keeps the panel formatter and every series in the tooltip of %s', (_, names) => {
+		const { id: node, option } = chart(multiSeriesLine, names, [undefined, BLUE]);
+		// Even an env that would colour and print a wealth line must not reach a Q chart.
+		const patched = themedOptionPatch(
+			option,
+			node,
+			env(false, {}, { trend: 'direction', currency: 'USD' })
+		);
+		const tooltip = patched.tooltip as Record<string, unknown>;
+		// A formatter would replace the whole tooltip; without one ECharts lists every series.
+		expect(tooltip.formatter).toBeUndefined();
+		expect(tooltip.trigger).toBe('axis');
+		expect(tooltip.valueFormatter).toBe(printed);
+		expect((patched.series as unknown[]).length).toBe(names.length);
+		const palette = getChartPalette(env(false));
+		for (const color of colorOf(patched)) {
+			expect(color).not.toBe(palette.up);
+			expect(color).not.toBe(palette.down);
+		}
+	});
+
+	it.each([
+		['line', multiSeriesLine],
+		['bar', multiSeriesBar]
+	])('draws the first company of a %s in ink and keeps the others apart', (_, build) => {
+		const { id: node, option } = chart(build, ['AAPL', 'MSFT'], [undefined, BLUE]);
+		const dark = themedOptionPatch(option, node, env(true));
+		expect(colorOf(dark)).toEqual([getChartPalette(env(true)).line, BLUE]);
+		// EChart patches its own patched option when the appearance flips.
+		const light = themedOptionPatch({ ...option, ...dark }, node, env(false));
+		expect(colorOf(light)).toEqual([getChartPalette(env(false)).line, BLUE]);
 	});
 });

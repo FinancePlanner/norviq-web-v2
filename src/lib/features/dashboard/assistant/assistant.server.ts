@@ -28,6 +28,7 @@ import {
 import type {
 	ActionOutcome,
 	ActionRow,
+	AssistantChartRow,
 	ConversationViewModel,
 	MessageRow,
 	PageViewModel,
@@ -383,8 +384,16 @@ export function mapAssistantMessage(message: AIMessage): MessageRow {
 		role: message.role,
 		content: message.content,
 		createdAt: clock(message.createdAt),
-		caption: assistantCaption(message)
+		caption: assistantCaption(message),
+		chart: assistantChart(message)
 	};
+}
+
+/** The chart shape this client draws. The backend raises it when an old client could misread the chart. */
+const CHART_VERSION = 1;
+
+function assistantChart({ chart }: AIMessage): AssistantChartRow | null {
+	return chart?.version === CHART_VERSION && chart.panels?.length > 0 ? chart : null;
 }
 
 /**

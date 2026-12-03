@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
+import type { components } from '#lib/api/schema.js';
+import golden from './__fixtures__/assistant_chart_turn.golden.json';
 
 class FakeAPIError extends Error {
 	constructor(
@@ -33,6 +35,9 @@ const {
 	readHoldingsConfirmInput,
 	loadAssistantPage,
 	mapAssistantAction,
+	mapAssistantMessage,
+	assistantTurn,
+	loadAssistantConversation,
 	attachPortfolioLists
 } = await import('./assistant.server.js');
 
@@ -373,5 +378,44 @@ describe('loadAssistantPage', () => {
 		const vm = await loadAssistantPage(event);
 		expect(vm.imagesEnabled).toBe(true);
 		expect(vm.documentsEnabled).toBe(true);
+	});
+});
+
+describe('the chart on an assistant message', () => {
+	type AIMessage = components['schemas']['AIMessageResponse'];
+	const message = golden.message as AIMessage;
+	const chart = message.chart!;
+
+	test('is passed through when this client knows its version', () => {
+		expect(mapAssistantMessage(message).chart).toEqual(chart);
+	});
+
+	test('is null when the message has none', () => {
+		expect(mapAssistantMessage({ ...message, chart: undefined }).chart).toBeNull();
+		expect(mapAssistantMessage({ ...message, chart: null }).chart).toBeNull();
+	});
+
+	test('is null for a version this client does not know', () => {
+		expect(mapAssistantMessage({ ...message, chart: { ...chart, version: 2 } }).chart).toBeNull();
+	});
+
+	test('is null when it has no panels', () => {
+		expect(mapAssistantMessage({ ...message, chart: { ...chart, panels: [] } }).chart).toBeNull();
+		const missing = { ...chart, panels: null } as unknown as typeof chart;
+		expect(mapAssistantMessage({ ...message, chart: missing }).chart).toBeNull();
+	});
+
+	test('reaches the conversation that full Q and Quick Q reload after a streamed turn', async () => {
+		apiJSON.mockResolvedValueOnce({ title: 'Q', messages: [message] });
+		apiJSON.mockResolvedValueOnce([]); // no pending actions
+		const vm = await loadAssistantConversation(event, 'c1');
+		expect(vm?.messages[0].chart?.title).toBe('Apple vs Microsoft');
+	});
+
+	test('of a non-streamed turn comes from its message, not from the turn', async () => {
+		apiJSON.mockResolvedValue({ ...golden, chart: undefined });
+		expect((await assistantTurn(event, 'c1', 'hi')).chart?.title).toBe('Apple vs Microsoft');
+		apiJSON.mockResolvedValue({ ...golden, message: { ...message, chart: undefined } });
+		expect((await assistantTurn(event, 'c1', 'hi')).chart).toBeNull();
 	});
 });
