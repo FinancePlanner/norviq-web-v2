@@ -1252,6 +1252,18 @@ describe('catalysts', () => {
 		]);
 	});
 
+	it('drops a catalyst whose date is not a calendar date', () => {
+		const vm = page([
+			cat({ key: 'boj', date: '2026-02-31', timezone: 'Asia/Tokyo' }),
+			cat({ key: 'us_cpi', date: '2026-02-31', time: '08:30', timezone: 'America/New_York' }),
+			cat({ time: '14:15' })
+		]);
+		expect(vm.catalysts).toEqual([
+			{ date: '', time: '13:15', note: '', title: 'ECB rate decision' }
+		]);
+		expect(vm.catalystsDate).toBe(MON_23_EN);
+	});
+
 	it('is empty without catalysts or without an edition', () => {
 		expect(page([]).catalysts).toEqual([]);
 		expect(page([]).catalystsDate).toBe('');
@@ -1293,6 +1305,19 @@ describe('full sources and provenance', () => {
 				unverified: true
 			}
 		]);
+	});
+
+	it('leaves the published date blank when it is not a calendar date', () => {
+		const bad = (publishedAt: string) =>
+			editionPageVM(
+				brief(),
+				withEdition({ sources: [{ ...srcs[0], publishedAt }] }),
+				'en',
+				t
+			).sources[0].published;
+		expect(bad('2026-13-45')).toBe('');
+		expect(bad('2026-02-30T10:00:00Z')).toBe('');
+		expect(bad('2026-11-20')).toBe('20 November 2026');
 	});
 
 	it('keeps the host list when the edition has no sources', () => {

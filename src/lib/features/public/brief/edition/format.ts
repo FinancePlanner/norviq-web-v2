@@ -104,6 +104,19 @@ export function formatLongDate(iso: string, lang: string): string {
 }
 
 /**
+ * True for a "YYYY-MM-DD" that names a real day. Date.UTC rolls 2026-02-30
+ * over to March and 2026-13-45 into 2027: such a date is not one.
+ */
+export function isCalendarDate(iso: string): boolean {
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+	if (!m) return false;
+	const at = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+	return (
+		at.getUTCFullYear() === +m[1] && at.getUTCMonth() === +m[2] - 1 && at.getUTCDate() === +m[3]
+	);
+}
+
+/**
  * "Mon 23 Nov" / "seg., 23 nov.": a catalyst's day, as a UTC calendar date.
  * From the strings' own tables, not Intl: runtimes' ICU data disagree on
  * the pt-PT short forms.
@@ -112,11 +125,9 @@ export function formatShortDate(
 	iso: string,
 	str: Pick<EditionStrings, 'shortDate' | 'weekdaysShort' | 'monthsShort'>
 ): string {
-	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-	if (!m) return iso;
-	const at = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-	// Date.UTC rolls 2026-02-30 over to March: such a date is not one.
-	if (at.getUTCMonth() !== +m[2] - 1 || at.getUTCDate() !== +m[3]) return iso;
+	if (!isCalendarDate(iso)) return iso;
+	const m = iso.split('-').map(Number);
+	const at = new Date(Date.UTC(m[0], m[1] - 1, m[2]));
 	const parts: Record<string, string> = {
 		w: str.weekdaysShort[(at.getUTCDay() + 6) % 7],
 		d: String(at.getUTCDate()),
@@ -149,14 +160,14 @@ function zoneOffset(t: number, timeZone: string): number {
 
 /**
  * The instant a wall time ("2026-11-23", "14:15") names in an IANA zone.
- * A time inside a DST gap resolves to a real instant, an hour on; malformed
- * input, or a zone Intl does not know, gives an invalid Date.
+ * A time inside a DST gap resolves to a real instant next to it (an hour
+ * later in Berlin, earlier in New York); malformed input, a date that is
+ * not a calendar day, or a zone Intl does not know, gives an invalid Date.
  */
 export function zonedInstant(date: string, time: string, tz: string): Date {
 	const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
 	const t = /^(\d{2}):(\d{2})$/.exec(time);
-	if (!d || !t || +d[2] < 1 || +d[2] > 12 || +d[3] < 1 || +d[3] > 31 || +t[1] > 23 || +t[2] > 59)
-		return new Date(NaN);
+	if (!d || !t || !isCalendarDate(date) || +t[1] > 23 || +t[2] > 59) return new Date(NaN);
 	const wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
 	try {
 		// The offset at the guess may be the other side of a DST change from

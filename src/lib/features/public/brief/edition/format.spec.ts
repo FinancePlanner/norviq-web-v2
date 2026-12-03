@@ -9,6 +9,7 @@ import {
 	formatSigned,
 	formatTime,
 	formatYield,
+	isCalendarDate,
 	parseLegacyPercent,
 	zonedDate,
 	zonedInstant
@@ -104,8 +105,22 @@ describe('edition formatting', () => {
 			['2026-11-23', '25:00', 'Europe/Berlin'],
 			['2026-11-23', 'noon', 'Europe/Berlin'],
 			['23/11/2026', '14:15', 'Europe/Berlin'],
-			['2026-11-23', '14:15', 'Mars/Base']
+			['2026-11-23', '14:15', 'Mars/Base'],
+			['2026-02-31', '14:15', 'Europe/Berlin']
 		])
 			expect(Number.isNaN(zonedInstant(d, tm, tz).getTime())).toBe(true);
+	});
+
+	it('pins a New York wall time after the spring change', () => {
+		expect(zonedInstant('2026-03-10', '08:30', 'America/New_York').toISOString()).toBe(
+			'2026-03-10T12:30:00.000Z'
+		);
+	});
+
+	it('accepts only real calendar dates', () => {
+		expect(isCalendarDate('2026-11-23')).toBe(true);
+		expect(isCalendarDate('2028-02-29')).toBe(true);
+		for (const bad of ['2026-13-45', '2026-02-31', '2026-02-29', '2026-00-10', '2026-1-5', ''])
+			expect(isCalendarDate(bad), bad).toBe(false);
 	});
 });

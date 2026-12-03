@@ -31,6 +31,7 @@ import {
 	formatSigned,
 	formatTime,
 	formatYield,
+	isCalendarDate,
 	parseLegacyPercent,
 	zonedDate,
 	zonedInstant
@@ -486,7 +487,9 @@ function catalysts(
 	lang: string,
 	str: EditionStrings
 ): { catalysts: CatalystVM[]; catalystsDate: string } {
-	const timed = (e?.catalysts ?? []).map((c) => {
+	// A date that is no calendar day is no date to show: such a row is dropped.
+	const known = (e?.catalysts ?? []).filter((c) => isCalendarDate(c.date));
+	const timed = known.map((c) => {
 		// validEdition checks key, date and zone only: a time that is not
 		// "HH:MM" is no time at all.
 		const at = typeof c.time === 'string' ? zonedInstant(c.date, c.time, c.timezone) : null;
@@ -533,13 +536,13 @@ function sources(e: EditionDTO | null, items: MarketBriefItemVM[], lang: string)
 	for (const s of e.sources) {
 		if (seen.has(s.url)) continue;
 		seen.add(s.url);
-		const day = typeof s.publishedAt === 'string' ? /^\d{4}-\d{2}-\d{2}/.exec(s.publishedAt) : null;
+		const day = typeof s.publishedAt === 'string' ? s.publishedAt.slice(0, 10) : '';
 		out.push({
 			host: hostOf(s.url),
 			url: s.url,
 			publisher: s.publisher,
 			title: typeof s.title === 'string' ? s.title : '',
-			published: day ? formatLongDate(day[0], lang) : '',
+			published: isCalendarDate(day) ? formatLongDate(day, lang) : '',
 			unverified: s.via === 'model'
 		});
 	}
