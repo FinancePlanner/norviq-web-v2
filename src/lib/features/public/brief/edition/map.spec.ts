@@ -917,6 +917,29 @@ describe('session notes', () => {
 		]);
 		expect(editionPageVM(brief(), edition(), 'en', t).sessionNotes).toEqual([]);
 	});
+
+	it('falls back to the key for a market named like an Object property', () => {
+		expect(sessions([{ market: 'toString', status: 'closed', name: 'X' }])).toEqual([
+			'toString closed today: X'
+		]);
+		expect(sessions([{ market: 'constructor', status: 'early_close', name: 'x' }])).toEqual([
+			'constructor closes early today'
+		]);
+	});
+
+	it('prints the backend text literally, in one pass', () => {
+		expect(sessions([{ market: 'nyse', status: 'closed', name: 'Veterans $& Day' }])).toEqual([
+			'NYSE closed today: Veterans $& Day'
+		]);
+		expect(sessions([{ market: 'odd %n %t', status: 'closed', name: 'Holiday' }])).toEqual([
+			'odd %n %t closed today: Holiday'
+		]);
+		expect(
+			sessions([
+				{ market: '$& %t', status: 'early_close', name: 'x', closeAt: '2026-11-27T18:00:00Z' }
+			])
+		).toEqual(['$& %t closes early, at 18:00 (Lisbon time)']);
+	});
 });
 
 describe('missing reasons', () => {
@@ -937,6 +960,11 @@ describe('missing reasons', () => {
 
 	it('adds no suffix for an unknown reason', () => {
 		expect(missing({ 'quote:^GDAXI': 'whatever' })[0]).toBe('DAX — quote');
+	});
+
+	it('adds no suffix for a reason named like an Object property', () => {
+		expect(missing({ 'quote:^GDAXI': 'constructor' })[0]).toBe('DAX — quote');
+		expect(missing({ 'quote:^GDAXI': 'toString' }, 'pt-PT')[0]).toBe('DAX — cotação');
 	});
 });
 

@@ -284,7 +284,7 @@ function intradayChart(
 		if (kind === 'open' && inst.assetClass !== 'future') continue;
 		input.push({
 			symbol: s.symbol,
-			name: str.names[s.symbol] ?? inst.name,
+			name: own(str.names, s.symbol) ?? inst.name,
 			points: s.points.map(
 				([ts, v]) => [ts, (v / inst.previousClose - 1) * 100] as [number, number]
 			)
@@ -369,7 +369,7 @@ function crossAsset(
 		if (inst.group) continue;
 		const section = sections.find((s) => s.key === inst.assetClass);
 		if (!section) continue;
-		const name = str.names[inst.symbol] ?? inst.name;
+		const name = own(str.names, inst.symbol) ?? inst.name;
 		let level: string;
 		let change: string;
 		let d: Direction;
@@ -584,31 +584,39 @@ function provenanceVM(
 	return { attempts, lines };
 }
 
+/** A table's own entry for a backend key; never an Object.prototype member. */
+function own(table: Record<string, string>, key: unknown): string | undefined {
+	return typeof key === 'string' && Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 function missingNames(e: EditionDTO | null, str: EditionStrings): string[] {
 	if (!e) return [];
+	const reasons = e.quality.missingReasons;
 	return e.quality.missing.map((m) => {
 		const [kind, symbol] = m.split(':');
-		const name = str.names[symbol] ?? symbol;
+		const name = own(str.names, symbol) ?? symbol;
 		const text = kind === 'series' ? `${name} — ${str.intradayChart}` : `${name} — ${str.quote}`;
-		const reason = str.missingReasons[e.quality.missingReasons?.[m] ?? ''];
+		const reason = reasons ? own(str.missingReasons, own(reasons, m)) : undefined;
 		return reason ? `${text} (${reason})` : text;
 	});
+}
+
+/** A note template filled in one pass: backend text is never read as a pattern. */
+function fill(template: string, parts: Record<string, string>): string {
+	return template.replace(/%[mnt]/g, (k) => parts[k] ?? k);
 }
 
 function sessionNotes(e: EditionDTO | null, lang: string, str: EditionStrings): string[] {
 	const notes: string[] = [];
 	for (const s of e?.marketSessions ?? []) {
-		const market = str.markets[s.market] ?? s.market;
+		const market = own(str.markets, s.market) ?? s.market;
 		if (s.status === 'closed') {
-			notes.push(str.sessionNoteClosed.replace('%m', market).replace('%n', s.name));
+			notes.push(fill(str.sessionNoteClosed, { '%m': market, '%n': s.name }));
 		} else if (s.status === 'early_close' && s.closeAt) {
-			notes.push(
-				str.sessionNoteEarly
-					.replace('%m', market)
-					.replace('%t', formatTime(s.closeAt, LISBON, lang))
-			);
+			const time = formatTime(s.closeAt, LISBON, lang);
+			notes.push(fill(str.sessionNoteEarly, { '%m': market, '%t': time }));
 		} else if (s.status === 'early_close') {
-			notes.push(str.sessionNoteEarlyNoTime.replace('%m', market));
+			notes.push(fill(str.sessionNoteEarlyNoTime, { '%m': market }));
 		}
 	}
 	return notes;
