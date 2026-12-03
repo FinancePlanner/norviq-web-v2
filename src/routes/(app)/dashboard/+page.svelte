@@ -47,10 +47,12 @@
 				{#snippet action()}
 					<a class="today-all-link" href="/dashboard/activity">{t('All activity →')}</a>
 				{/snippet}
-				{#if vm.activity.length === 0}
+				{#if vm.activity.state === 'error'}
+					<vigil.ErrorRetry message={t('Recent activity is unavailable right now.')} />
+				{:else if vm.activity.state === 'empty'}
 					<EmptyStateInline title={t('No activity yet')} />
 				{:else}
-					{#each vm.activity as group (group.day)}
+					{#each vm.activity.groups as group (group.day)}
 						<h3 class="today-activity-day">{group.label}</h3>
 						<ul class="today-activity-list">
 							{#each group.rows as item, i (i)}

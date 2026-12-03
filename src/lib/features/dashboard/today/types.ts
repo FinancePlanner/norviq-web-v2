@@ -32,7 +32,8 @@ export interface TodayRaw {
 	activities: S['UserActivityResponse'][] | null;
 	/** D13: the first story/highlight text when it is 90 characters or fewer, else null. */
 	brief: { headline: string | null } | null;
-	guided: { cardVisible: boolean; done: SetupStep[] };
+	/** null when the onboarding progress could not be read: setup is unknown, so no setup item. */
+	guided: { cardVisible: boolean; done: SetupStep[] } | null;
 }
 
 export interface HeroVM {
@@ -69,8 +70,8 @@ export interface GoalsTileVM {
 	state: 'ok' | 'empty' | 'error';
 	active: number;
 	behind: number;
-	/** At most 3, behind first. */
-	rows: { id: string; title: string; percent: number; driftState: string }[];
+	/** At most 3, behind first. `fraction` is percentComplete as the backend sends it, 0–1. */
+	rows: { id: string; title: string; fraction: number; driftState: string }[];
 }
 
 export type ActivityRowVM = ActivityItemVM & { domainLabel: string };
@@ -82,6 +83,12 @@ export interface ActivityGroupVM {
 	rows: ActivityRowVM[];
 }
 
+/** Recent activity: 'error' is a failed fetch (retry), never shown as 'empty'. */
+export interface ActivityVM {
+	state: 'ok' | 'empty' | 'error';
+	groups: ActivityGroupVM[];
+}
+
 export interface TodayViewModel {
 	greeting: string;
 	summary: string | null;
@@ -91,5 +98,5 @@ export interface TodayViewModel {
 	focusInput: FocusInput;
 	spending: SpendingVM;
 	goals: GoalsTileVM;
-	activity: ActivityGroupVM[];
+	activity: ActivityVM;
 }

@@ -62,8 +62,8 @@ const goalsBase: GoalsTileVM = {
 	active: 3,
 	behind: 1,
 	rows: [
-		{ id: 'g1', title: 'House', percent: 40, driftState: 'behind' },
-		{ id: 'g2', title: 'Car', percent: 80, driftState: 'on_track' }
+		{ id: 'g1', title: 'House', fraction: 0.4333333333333333, driftState: 'behind' },
+		{ id: 'g2', title: 'Car', fraction: 0.8, driftState: 'on_track' }
 	]
 };
 
@@ -80,6 +80,13 @@ describe('GoalsTile', () => {
 		expect(out).toContain('House');
 		expect(out).toContain('Car');
 		expect(out.match(/goal-behind/g)).toHaveLength(1);
+	});
+
+	it('prints the 0–1 fraction as a whole percent', () => {
+		const out = html(GoalsTile, { vm: goalsBase });
+		expect(out).toContain('43%');
+		expect(out).toContain('80%');
+		expect(out).not.toContain('0.43');
 	});
 
 	it('error: a retry alert', () => {

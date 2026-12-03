@@ -16,7 +16,8 @@ export interface FocusInput {
 	}[];
 	earnings: { symbol: string; date: string }[];
 	heldSymbols: string[];
-	setup: { cardVisible: boolean; done: SetupStep[] };
+	/** null when the onboarding progress is unknown (its read failed): no setup item. */
+	setup: { cardVisible: boolean; done: SetupStep[] } | null;
 }
 
 export type FocusItem =
@@ -134,8 +135,9 @@ function earningsItem(input: FocusInput, today: string): FocusItem | null {
 }
 
 function setupItem(input: FocusInput): FocusItem | null {
-	if (input.setup.cardVisible) return null;
-	const step = SETUP_ORDER.find((s) => !input.setup.done.includes(s));
+	const setup = input.setup;
+	if (!setup || setup.cardVisible) return null;
+	const step = SETUP_ORDER.find((s) => !setup.done.includes(s));
 	return step ? { kind: 'setup', key: `setup:${step}`, params: { step } } : null;
 }
 

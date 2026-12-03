@@ -18,7 +18,14 @@ import {
 } from '#lib/features/portfolio/holdings/change.js';
 import { mapActivities } from '../activity/mappers.js';
 import { groupActivity } from './activity-groups.js';
-import type { GoalsTileVM, HeroVM, SpendingVM, TodayRaw, TodayViewModel } from './types.js';
+import type {
+	ActivityVM,
+	GoalsTileVM,
+	HeroVM,
+	SpendingVM,
+	TodayRaw,
+	TodayViewModel
+} from './types.js';
 
 export interface TodayOptions {
 	range: RangeKey;
@@ -43,6 +50,36 @@ export function briefHeadline(
 }
 
 const code = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
+
+/** The fields of a GET /v1/portfolios item (StockPlanShared.Portfolio) that decide whether it counts. */
+export interface ListedPortfolio {
+	id: string;
+	name: string;
+	baseCurrency?: string | null;
+	ownerUserId?: string | null;
+	mode?: string | null;
+	archivedAt?: string | null;
+}
+
+/**
+ * The portfolios Today's figures count: owned by the user, actual (not a
+ * hypothetical clone) and not archived. The unscoped snapshot series covers
+ * exactly these (backend ActualPortfolioListIDs: user_id, mode 'actual',
+ * archived_at null), so the live total, the mixed subtotals and the account
+ * currency count the same set. Shared-with-me portfolios are out: ownership
+ * is ownerUserId, not currentUserRole, which a membership can also set to
+ * "owner". Ids are compared case-insensitively (the backend upper-cases them).
+ */
+export function countedPortfolios<P extends ListedPortfolio>(
+	items: readonly P[] | null | undefined,
+	userId: string
+): P[] {
+	const me = code(userId);
+	return (items ?? []).filter(
+		(p) =>
+			code(p.ownerUserId) === me && me !== '' && (p.mode ?? 'actual') === 'actual' && !p.archivedAt
+	);
+}
 
 function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 	const hero: HeroVM = {
@@ -165,7 +202,7 @@ function buildGoals(raw: TodayRaw): GoalsTileVM {
 	const rows = items.map((i) => ({
 		id: i.id,
 		title: i.goal.name,
-		percent: i.progress.percentComplete,
+		fraction: i.progress.percentComplete,
 		driftState: i.progress.driftState
 	}));
 	const behind = rows.filter((r) => r.driftState === 'behind');
@@ -205,6 +242,18 @@ function buildSummary(raw: TodayRaw, hero: HeroVM, o: TodayOptions): string | nu
 	return parts.length > 0 ? parts.join(' ') : null;
 }
 
+function buildActivity(raw: TodayRaw, currency: string | null, o: TodayOptions): ActivityVM {
+	if (raw.activities === null) return { state: 'error', groups: [] };
+	if (raw.activities.length === 0) return { state: 'empty', groups: [] };
+	const rows = mapActivities(raw.activities, {
+		currency,
+		spendCurrency: raw.budgetCurrency,
+		locale: o.locale,
+		now: o.now
+	});
+	return { state: 'ok', groups: groupActivity(raw.activities, rows, o.today, o.t, o.locale) };
+}
+
 export function buildTodayViewModel(raw: TodayRaw, o: TodayOptions): TodayViewModel {
 	const hero = buildHero(raw, o);
 	const spending = buildSpending(raw, o);
@@ -233,17 +282,6 @@ export function buildTodayViewModel(raw: TodayRaw, o: TodayOptions): TodayViewMo
 		},
 		spending,
 		goals,
-		activity: groupActivity(
-			raw.activities ?? [],
-			mapActivities(raw.activities, {
-				currency: account.currency,
-				spendCurrency: raw.budgetCurrency,
-				locale: o.locale,
-				now: o.now
-			}),
-			o.today,
-			o.t,
-			o.locale
-		)
+		activity: buildActivity(raw, account.currency, o)
 	};
 }

@@ -1,6 +1,6 @@
 // The Today loader (DS 2.0 P4.1). The Worker is on the Cloudflare Free plan,
-// so the page makes few subrequests. For an account with N portfolios (at
-// most 10 are summarised, D12) the count is 11 + N, so 19 for 8 portfolios:
+// so the page makes few subrequests. For an account with N counted portfolios
+// (at most 10 are summarised, D12) the count is 11 + N, so 19 for 8:
 //
 //   1 portfolios                 6 financial-goals/overview   11 onboarding progress
 //   1 performance                7 rebalancing/alerts         +N per-portfolio summaries
@@ -9,22 +9,32 @@
 //   1 activities                10 market brief (cached per isolate, so often 0)
 //
 // Every fetch is independent; a failure is null and only that section degrades.
-// The earnings calendar covers the whole market, so it is filtered to held
-// symbols here and never reaches the page.
+// Only owned, actual, unarchived portfolios count (countedPortfolios), the set
+// the unscoped snapshot series covers. The earnings calendar covers the whole
+// market, so it is filtered to held symbols here and never reaches the page.
 
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { PORTFOLIO_RANGES, parseRange } from '#lib/ranges.js';
 import type { CardVM } from '#lib/features/auth-onboarding/guided-start/guide.js';
 import { STEPS } from '#lib/features/auth-onboarding/guided-start/guide.js';
-import { loadGuidedCard } from '#lib/features/auth-onboarding/guided-start/guided.server.js';
+import { guidedCardVM } from '#lib/features/auth-onboarding/guided-start/guided.server.js';
+import {
+	getOnboardingProgress,
+	type OnboardingProgress
+} from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 import { loadBudgetCurrency } from '../budget-currency.server.js';
 import { getJSON } from '../fetch.server.js';
 import type { PlanningGoalOverview } from '../goals/types.js';
 import { loadMarketBriefCard } from '../market-brief/load.server.js';
 import { isoDate } from '../shared.js';
 import { greetingForTime } from '../command-center/load.server.js';
-import { briefHeadline, buildTodayViewModel } from './today-vm.js';
+import {
+	briefHeadline,
+	buildTodayViewModel,
+	countedPortfolios,
+	type ListedPortfolio
+} from './today-vm.js';
 import type { TodayRaw, TodayViewModel } from './types.js';
 
 type S = components['schemas'];
@@ -47,22 +57,37 @@ async function loadBrief(event: RequestEvent): Promise<TodayRaw['brief']> {
 	}
 }
 
-async function loadGuided(guided: Promise<CardVM> | CardVM): Promise<TodayRaw['guided']> {
+/** The guided card and the progress it was built from; progress is null when its read failed. */
+export interface TodayGuided {
+	progress: OnboardingProgress | null;
+	card: CardVM;
+}
+
+/** One /v1/onboarding read feeds both the guided card and the setup focus rule. */
+export async function loadTodayGuided(event: RequestEvent): Promise<TodayGuided> {
+	const progress = await getOnboardingProgress(event);
+	return { progress, card: await guidedCardVM(event, progress) };
+}
+
+// A failed progress read hides the card (guidedCardVM) and makes setup unknown:
+// null, so no setup item nags an established user whose read timed out.
+async function loadGuided(guided: Promise<TodayGuided>): Promise<TodayRaw['guided']> {
 	try {
-		const card = await guided;
+		const { progress, card } = await guided;
+		if (!progress) return null;
 		return {
 			cardVisible: card.visible,
 			done: STEPS.filter((s) => card.progress.done[s])
 		};
 	} catch {
-		return { cardVisible: false, done: [] };
+		return null;
 	}
 }
 
 export async function loadTodayViewModel(
 	event: RequestEvent,
 	now = new Date(),
-	guided: Promise<CardVM> | CardVM = loadGuidedCard(event)
+	guided: Promise<TodayGuided> = loadTodayGuided(event)
 ): Promise<TodayViewModel> {
 	const { locale, t } = event.locals;
 	const today = isoDate(now);
@@ -70,9 +95,12 @@ export async function loadTodayViewModel(
 	const monthStart = `${today.slice(0, 7)}-01`;
 	const weekEnd = isoDate(new Date(now.getTime() + EARNINGS_DAYS * 86_400_000));
 
-	const portfoliosP = getJSON<TodayRaw['portfolios'] & object>(event, '/v1/portfolios');
-	const summariesP = portfoliosP.then(async (p) => {
-		const list = p.data;
+	const userId = event.locals.session.auth?.userId ?? '';
+	// GET /v1/portfolios answers { items } (PortfolioPage), never a bare array.
+	const portfoliosP = getJSON<{ items?: ListedPortfolio[] | null }>(event, '/v1/portfolios').then(
+		(p) => (Array.isArray(p.data?.items) ? countedPortfolios(p.data.items, userId) : null)
+	);
+	const summariesP = portfoliosP.then(async (list) => {
 		if (!list || list.length === 0 || list.length > MAX_SUMMARIES) return null;
 		const all = await Promise.all(
 			list.map((x) =>
@@ -132,7 +160,7 @@ export async function loadTodayViewModel(
 		: null;
 
 	const raw: TodayRaw = {
-		portfolios: portfolios.data,
+		portfolios,
 		performance: performance.data,
 		summaries,
 		reports: reports.data,

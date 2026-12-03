@@ -22,3 +22,19 @@ describe('focusItems (shared fixture)', () => {
 		expect(focusItems(c.input, c.today, new Set(c.dismissed))).toEqual(c.expected);
 	});
 });
+
+describe('focusItems: unknown setup', () => {
+	// Not a fixture case: a failed onboarding read is an input gap (setup null),
+	// not a rule. With setup unknown, nothing nags an established user.
+	it('produces no setup item when the onboarding progress is unknown', () => {
+		const input: FocusInput = {
+			budget: null,
+			goals: [],
+			alerts: [],
+			earnings: [],
+			heldSymbols: [],
+			setup: null
+		};
+		expect(focusItems(input, '2026-11-20', new Set())).toEqual([]);
+	});
+});

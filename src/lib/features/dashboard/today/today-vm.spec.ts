@@ -3,7 +3,12 @@ import type { components } from '#lib/api/schema.js';
 import { translator } from '#lib/i18n/index.js';
 import { PORTFOLIO_RANGES, parseRange } from '#lib/ranges.js';
 import type { PlanningGoalOverview } from '../goals/types.js';
-import { briefHeadline, buildTodayViewModel, type TodayOptions } from './today-vm.js';
+import {
+	briefHeadline,
+	buildTodayViewModel,
+	countedPortfolios,
+	type TodayOptions
+} from './today-vm.js';
 import type { TodayRaw } from './types.js';
 
 type S = components['schemas'];
@@ -78,11 +83,11 @@ function reports(...months: S['BudgetMonthSummaryResponse'][]): S['ReportsOvervi
 	return { monthlySummaries: months } as S['ReportsOverviewResponse'];
 }
 
-function goalItem(id: string, driftState: string, name = id) {
+function goalItem(id: string, driftState: string, name = id, percentComplete = 0.1) {
 	return {
 		id,
 		goal: { name },
-		progress: { percentComplete: 10, driftState }
+		progress: { percentComplete, driftState }
 	} as PlanningGoalOverview['items'] extends (infer I)[] | null ? I : never;
 }
 
@@ -252,6 +257,10 @@ describe('focus wiring', () => {
 		expect(focusInput.setup).toEqual(guided);
 	});
 
+	it('passes unknown setup (a failed progress read) through as null', () => {
+		expect(buildTodayViewModel(raw({ guided: null }), opts).focusInput.setup).toBeNull();
+	});
+
 	it('turns failed alerts, earnings and goals into empty lists', () => {
 		const { focusInput } = buildTodayViewModel(raw(), opts);
 		expect(focusInput.alerts).toEqual([]);
@@ -291,6 +300,17 @@ describe('goals tile', () => {
 		expect(focusInput.goals).toHaveLength(4);
 	});
 
+	it('keeps percentComplete as the backend 0–1 fraction', () => {
+		const goals: PlanningGoalOverview = {
+			items: [goalItem('a', 'behind', 'House', 0.4333)],
+			totalCurrentValue: 0,
+			totalTargetAmount: 0,
+			activeGoalCount: 1,
+			isPro: true
+		};
+		expect(buildTodayViewModel(raw({ goals }), opts).goals.rows[0].fraction).toBe(0.4333);
+	});
+
 	it('is error when null and empty with no goals', () => {
 		expect(buildTodayViewModel(raw(), opts).goals.state).toBe('error');
 		const empty = {
@@ -301,6 +321,84 @@ describe('goals tile', () => {
 			isPro: false
 		};
 		expect(buildTodayViewModel(raw({ goals: empty }), opts).goals.state).toBe('empty');
+	});
+});
+
+describe('recent activity', () => {
+	const item: S['UserActivityResponse'] = {
+		id: 'a1',
+		userId: 'u1',
+		type: 'stock_added',
+		title: 'Added AAPL',
+		subtitle: '',
+		isGrowth: true,
+		symbol: '',
+		createdAt: '2026-11-20T09:00:00Z'
+	};
+
+	it('is an error to retry when the fetch failed, never empty', () => {
+		expect(buildTodayViewModel(raw({ activities: null }), opts).activity).toEqual({
+			state: 'error',
+			groups: []
+		});
+	});
+
+	it('is empty only for a successful empty feed', () => {
+		expect(buildTodayViewModel(raw({ activities: [] }), opts).activity).toEqual({
+			state: 'empty',
+			groups: []
+		});
+	});
+
+	it('groups a non-empty feed by day', () => {
+		const { activity } = buildTodayViewModel(raw({ activities: [item] }), opts);
+		expect(activity.state).toBe('ok');
+		expect(activity.groups.map((g) => g.label)).toEqual(['Today']);
+	});
+});
+
+describe('countedPortfolios (I4)', () => {
+	const me = 'AAAA-1';
+	const p = (id: string, over: Record<string, unknown> = {}) => ({
+		id,
+		name: id,
+		baseCurrency: 'EUR',
+		ownerUserId: me,
+		mode: 'actual',
+		...over
+	});
+
+	it('keeps owned, actual, unarchived portfolios, matching the owner id case-insensitively', () => {
+		expect(countedPortfolios([p('a'), p('b')], 'aaaa-1').map((x) => x.id)).toEqual(['a', 'b']);
+	});
+
+	it('drops hypothetical clones, shared-with-me and archived portfolios', () => {
+		const items = [
+			p('own'),
+			p('clone', { mode: 'hypothetical', baseCurrency: 'USD' }),
+			p('shared', { ownerUserId: 'BBBB-2', baseCurrency: 'USD' }),
+			p('old', { archivedAt: '2026-05-01T00:00:00Z' })
+		];
+		expect(countedPortfolios(items, me).map((x) => x.id)).toEqual(['own']);
+	});
+
+	it('counts nothing without a user id, and tolerates a null list', () => {
+		expect(countedPortfolios([p('a')], '')).toEqual([]);
+		expect(countedPortfolios(null, me)).toEqual([]);
+	});
+
+	it('a hypothetical USD clone does not make an EUR account mixed', () => {
+		const items = [p('own'), p('clone', { mode: 'hypothetical', baseCurrency: 'USD' })];
+		const { hero } = buildTodayViewModel(
+			raw({
+				portfolios: countedPortfolios(items, me),
+				summaries: [{ baseCurrency: 'EUR', totalValue: 6000 }]
+			}),
+			opts
+		);
+		expect(hero.state).toBe('ok');
+		expect(hero.subtotals).toEqual([]);
+		expect(hero.total?.currency).toBe('EUR');
 	});
 });
 

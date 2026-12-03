@@ -3,6 +3,7 @@
 	// goal that is behind plan (§7.11); everything else stays neutral.
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
+	import { percent } from '../goals/view.js';
 	import type { GoalsTileVM } from './types.js';
 
 	let { vm }: { vm: GoalsTileVM } = $props();
@@ -25,7 +26,7 @@
 					<a class="goals-link" href="/goals">{row.title}</a>
 					<span class="goals-percent">
 						{#if behind}<span class="goals-flag">{t('Behind')}</span>{/if}
-						{row.percent}%
+						{percent(row.fraction)}
 					</span>
 				</li>
 			{/each}

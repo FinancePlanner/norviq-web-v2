@@ -45,30 +45,33 @@ const vm: TodayViewModel = {
 		month: '2026-12'
 	},
 	goals: { state: 'empty', active: 0, behind: 0, rows: [] },
-	activity: [
-		{
-			day: '2026-12-01',
-			label: 'Yesterday',
-			rows: [
-				{
-					title: 'Bought AAPL',
-					subtitle: '',
-					relativeTime: '1h ago',
-					timestamp: 'Dec 1, 9:00 AM',
-					amount: '€120.00',
-					hasAmount: true,
-					amountPositive: false,
-					tone: 'neutral',
-					badgeLabel: 'AAPL',
-					iconKind: 'portfolio',
-					iconTone: 'neutral',
-					href: '',
-					domain: '',
-					domainLabel: 'Investments'
-				}
-			]
-		}
-	]
+	activity: {
+		state: 'ok',
+		groups: [
+			{
+				day: '2026-12-01',
+				label: 'Yesterday',
+				rows: [
+					{
+						title: 'Bought AAPL',
+						subtitle: '',
+						relativeTime: '1h ago',
+						timestamp: 'Dec 1, 9:00 AM',
+						amount: '€120.00',
+						hasAmount: true,
+						amountPositive: false,
+						tone: 'neutral',
+						badgeLabel: 'AAPL',
+						iconKind: 'portfolio',
+						iconTone: 'neutral',
+						href: '',
+						domain: '',
+						domainLabel: 'Investments'
+					}
+				]
+			}
+		]
+	}
 };
 
 function mount(over: Partial<TodayViewModel> = {}) {
@@ -137,8 +140,16 @@ describe('Today page', () => {
 	});
 
 	it('shows an empty state when there is no activity', async () => {
-		mount({ activity: [] });
+		mount({ activity: { state: 'empty', groups: [] } });
 		await expect.element(page.getByText('No activity yet')).toBeVisible();
+	});
+
+	it('shows an error with a retry, not the empty state, when activity failed to load', async () => {
+		mount({ activity: { state: 'error', groups: [] } });
+		const section = page.getByRole('alert').filter({ hasText: 'Recent activity is unavailable' });
+		await expect.element(section).toBeVisible();
+		await expect.element(section.getByRole('button', { name: 'Try again' })).toBeVisible();
+		expect(document.body.textContent).not.toContain('No activity yet');
 	});
 
 	it('drops the old tools, inbox, search and duplicate links', async () => {

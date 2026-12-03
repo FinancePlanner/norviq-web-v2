@@ -274,9 +274,9 @@
 			]}
 		/>
 		<SectionCard title="Section card">Body content</SectionCard>
-		<CollapsibleSection title="Collapsible" desc="Starts open" open
-			>Collapsible body</CollapsibleSection
-		>
+		<CollapsibleSection title="Collapsible" desc="Starts open" open>
+			Collapsible body
+		</CollapsibleSection>
 		<CardHeader title="Card header" desc="Description" />
 	</section>
 
@@ -384,8 +384,8 @@
 					active: 3,
 					behind: 1,
 					rows: [
-						{ id: 'kit-g1', title: 'House', percent: 40, driftState: 'behind' },
-						{ id: 'kit-g2', title: 'Car', percent: 80, driftState: 'on_track' }
+						{ id: 'kit-g1', title: 'House', fraction: 0.4333, driftState: 'behind' },
+						{ id: 'kit-g2', title: 'Car', fraction: 0.8, driftState: 'on_track' }
 					]
 				}}
 			/>
@@ -497,13 +497,13 @@
 	<section class="space-y-4">
 		<h2 class="text-lg font-semibold">templUI primitives</h2>
 		<div class="flex flex-wrap items-center gap-2">
-			<Badge>Default</Badge><Badge variant="outline">$AAPL</Badge><Badge variant="secondary"
-				>Secondary</Badge
-			>
+			<Badge>Default</Badge><Badge variant="outline">$AAPL</Badge><Badge variant="secondary">
+				Secondary
+			</Badge>
 			<Badge variant="destructive">Destructive</Badge>
-			<MCPStateBadge state="live">Live</MCPStateBadge><MCPStateBadge state="ready"
-				>Ready</MCPStateBadge
-			>
+			<MCPStateBadge state="live">Live</MCPStateBadge><MCPStateBadge state="ready">
+				Ready
+			</MCPStateBadge>
 			<MCPStateBadge state="off">Off</MCPStateBadge>
 		</div>
 		<div class="flex flex-wrap items-center gap-3">
@@ -520,19 +520,18 @@
 			<span class="mcp-snippet-copy"><CopyButton targetId="copy-src" /></span>
 		</div>
 		<card.Card>
-			<card.Header
-				><card.Title>Card title</card.Title><card.Description>Card description</card.Description
-				></card.Header
-			>
+			<card.Header>
+				<card.Title>Card title</card.Title><card.Description>Card description</card.Description>
+			</card.Header>
 			<card.Content>Card content</card.Content>
 		</card.Card>
 		<table.Table class="csv-preview-table w-full text-sm">
-			<table.Header
-				><table.Row><table.Head>A</table.Head><table.Head>B</table.Head></table.Row></table.Header
-			>
-			<table.Body
-				><table.Row><table.Cell>1</table.Cell><table.Cell>2</table.Cell></table.Row></table.Body
-			>
+			<table.Header>
+				<table.Row><table.Head>A</table.Head><table.Head>B</table.Head></table.Row>
+			</table.Header>
+			<table.Body>
+				<table.Row><table.Cell>1</table.Cell><table.Cell>2</table.Cell></table.Row>
+			</table.Body>
 		</table.Table>
 		<dialog.Trigger for="g-dialog">
 			<NativeButton class="btn-secondary px-5">Open dialog (Trigger for=)</NativeButton>
@@ -544,14 +543,14 @@
 					<dialog.Title>Delete account?</dialog.Title>
 					<dialog.Description>This cannot be undone.</dialog.Description>
 				</dialog.Header>
-				<dialog.Close for="g-dialog"
-					><NativeButton class="btn-secondary px-5">Cancel</NativeButton></dialog.Close
-				>
+				<dialog.Close for="g-dialog">
+					<NativeButton class="btn-secondary px-5">Cancel</NativeButton>
+				</dialog.Close>
 			</dialog.Content>
 		</dialog.Dialog>
-		<PrimaryButton onclick={() => window.dispatchEvent(new CustomEvent('openQuickExpense'))}
-			>Open Pines modal</PrimaryButton
-		>
+		<PrimaryButton onclick={() => window.dispatchEvent(new CustomEvent('openQuickExpense'))}>
+			Open Pines modal
+		</PrimaryButton>
 		<PinesModalShell
 			modalID="quick-expense-modal"
 			openEvent="openQuickExpense"
@@ -683,16 +682,16 @@
 	<section class="space-y-4">
 		<h2 class="text-lg font-semibold">Motion</h2>
 		<p class="nq-hero-value" data-format="$" bind:this={heroEl}>$98,765.43</p>
-		<PrimaryButton onclick={() => heroEl && animateValue(heroEl, '$0.00', '$98,765.43', 800)}
-			>Replay count</PrimaryButton
-		>
+		<PrimaryButton onclick={() => heroEl && animateValue(heroEl, '$0.00', '$98,765.43', 800)}>
+			Replay count
+		</PrimaryButton>
 		<p>
-			Price: <span class="portfolio-row-value" {@attach flashOnChange(() => price)}
-				>${price.toFixed(2)}</span
-			>
-			<SecondaryButton onclick={() => (price = +(price + (Math.random() - 0.5) * 50).toFixed(2))}
-				>Change</SecondaryButton
-			>
+			Price: <span class="portfolio-row-value" {@attach flashOnChange(() => price)}>
+				${price.toFixed(2)}
+			</span>
+			<SecondaryButton onclick={() => (price = +(price + (Math.random() - 0.5) * 50).toFixed(2))}>
+				Change
+			</SecondaryButton>
 		</p>
 		<ul class="space-y-2" {@attach staggerOnMount(':scope > li', 60)}>
 			<li class="glass-card p-3">One</li>

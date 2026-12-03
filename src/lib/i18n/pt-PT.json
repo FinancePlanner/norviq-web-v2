@@ -1339,6 +1339,7 @@
 	"%d days": "%d dias",
 	"%s/day": "%s/dia",
 	"Goals are unavailable right now.": "Os objetivos não estão disponíveis neste momento.",
+	"Recent activity is unavailable right now.": "A atividade recente não está disponível neste momento.",
 	"No goals yet": "Ainda sem objetivos",
 	"%d active, %d behind": "%d ativos, %d atrasados",
 	"Behind": "Atrasado",
