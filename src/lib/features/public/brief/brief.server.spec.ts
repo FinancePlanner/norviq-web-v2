@@ -453,6 +453,21 @@ describe('validNarrative', () => {
 	});
 });
 
+/** A request for the brief of 2026-11-19 evening, in `lang`. */
+function briefEvent(lang: string): RequestEvent {
+	const url = new URL(
+		'https://www.norviq.org/brief/2026-11-19/evening' + (lang === 'en' ? '' : '?lang=' + lang)
+	);
+	return {
+		url,
+		params: { date: '2026-11-19', slot: 'evening' },
+		request: new Request(url),
+		getClientAddress: () => '',
+		locals: { locale: lang, session: { accessToken: '' } },
+		setHeaders: () => {}
+	} as unknown as RequestEvent;
+}
+
 describe('the narrative from the backend to the page', () => {
 	const body = {
 		enabled: true,
@@ -506,20 +521,6 @@ describe('the narrative from the backend to the page', () => {
 	};
 	const fetchStub = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(body)));
 
-	function event(lang: string): RequestEvent {
-		const url = new URL(
-			'https://www.norviq.org/brief/2026-11-19/evening' + (lang === 'en' ? '' : '?lang=' + lang)
-		);
-		return {
-			url,
-			params: { date: '2026-11-19', slot: 'evening' },
-			request: new Request(url),
-			getClientAddress: () => '',
-			locals: { locale: lang, session: { accessToken: '' } },
-			setHeaders: () => {}
-		} as unknown as RequestEvent;
-	}
-
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-11-20T09:00:00Z'));
@@ -534,12 +535,13 @@ describe('the narrative from the backend to the page', () => {
 	});
 
 	it('validates the narrative the backend sends with the edition', async () => {
-		const found = await findEdition(event('en'), {
+		const found = await findEdition(briefEvent('en'), {
 			lang: 'en',
 			slot: 'evening',
 			date: '2026-11-19'
 		});
-		expect(String(fetchStub.mock.calls[0][0])).toContain('include=edition');
+		const req = fetchStub.mock.calls[0][0];
+		expect(req instanceof URL && req.searchParams.get('include')).toBe('edition');
 		expect(found.edition?.id).toBe('MI-2026-11-19-C');
 		expect(found.narrative).toEqual(validNarrative(body.narrative));
 		expect(found.narrative?.regime).toBe('Risk-off: growth fears lead rates and equities.');
@@ -548,7 +550,7 @@ describe('the narrative from the backend to the page', () => {
 	});
 
 	it('renders it into the page through the edition view model', async () => {
-		const out = (await load(event('pt-PT') as Parameters<typeof load>[0])) as {
+		const out = (await load(briefEvent('pt-PT') as Parameters<typeof load>[0])) as {
 			vm: ReturnType<typeof pageVM>;
 		};
 		expect(Object.keys(out.vm)).not.toContain('narrative');

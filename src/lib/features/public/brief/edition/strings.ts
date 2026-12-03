@@ -529,7 +529,5 @@ export type PageLabels = Omit<EditionStrings, (typeof SERVER_ONLY)[number]>;
 
 export function pageLabels(str: EditionStrings): PageLabels {
 	const skip = new Set<string>(SERVER_ONLY);
-	return Object.fromEntries(
-		Object.entries(str).filter(([k]) => !skip.has(k))
-	) as PageLabels;
+	return Object.fromEntries(Object.entries(str).filter(([k]) => !skip.has(k))) as PageLabels;
 }
