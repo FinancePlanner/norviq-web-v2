@@ -262,3 +262,39 @@ describe('the catalysts heading', () => {
 		expect(pt).toContain('Agenda <span class="mi-section-note">(hora de Lisboa)</span>');
 	});
 });
+
+describe('the session notes', () => {
+	it('renders two identical notes, keyed by position', () => {
+		const twice: EditionDTO = {
+			...edition,
+			marketSessions: [
+				{ market: 'nyse', status: 'closed', name: 'Thanksgiving Day' },
+				{ market: 'nyse', status: 'closed', name: 'Thanksgiving Day' }
+			]
+		};
+		const withGroups = {
+			...brief,
+			groups: [
+				{
+					id: 'us_close',
+					title: 'Wall Street closed',
+					tone: 'flat',
+					rows: [
+						{
+							symbol: '^NDX',
+							flag: '',
+							name: 'Nasdaq 100',
+							level: '25,029',
+							change: '0.00%',
+							direction: 'flat'
+						}
+					]
+				}
+			]
+		};
+		const { body } = render(BriefPage, {
+			props: { vm: pageVM('en', withGroups, false, twice, null) }
+		});
+		expect(body.match(/NYSE closed today: Thanksgiving Day/g)).toHaveLength(2);
+	});
+});

@@ -1,20 +1,23 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // config() reads every key; a Proxy answers undefined (the default) for all but the base URL.
+// The wiring test sets PUBLIC_API_TOKEN on `env` for its own run.
+const env = vi.hoisted((): Record<string, string | undefined> => ({
+	PUBLIC_BASE_URL: 'https://www.norviq.org'
+}));
 vi.mock(
 	'$app/env/private',
 	() =>
-		new Proxy<Record<string, string | undefined>>(
-			{ PUBLIC_BASE_URL: 'https://www.norviq.org' },
-			{
-				has: () => true,
-				get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
-			}
-		)
+		new Proxy<Record<string, string | undefined>>(env, {
+			has: () => true,
+			get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
+		})
 );
 
+import type { RequestEvent } from '@sveltejs/kit';
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
-import { pageVM, validEdition, validNarrative } from './brief.server.js';
+import { load } from '../../../../routes/(public)/brief/[date]/[slot]/+page.server.js';
+import { findEdition, pageVM, validEdition, validNarrative } from './brief.server.js';
 
 const brief: MarketBriefVM = {
 	slot: 'evening',
@@ -447,5 +450,110 @@ describe('validNarrative', () => {
 
 	it('keeps a narrative with every field empty', () => {
 		expect(validNarrative({ items: [] })).toEqual({ regime: '', read: '', watch: [], items: [] });
+	});
+});
+
+describe('the narrative from the backend to the page', () => {
+	const body = {
+		enabled: true,
+		slot: 'evening',
+		tradingDate: '2026-11-19',
+		generatedAt: '2026-11-19T22:33:52Z',
+		degraded: false,
+		greeting: 'Here is how markets closed today.',
+		groups: [
+			{
+				id: 'us_close',
+				title: 'Wall Street closed lower',
+				tone: 'down',
+				rows: [
+					{
+						symbol: '^NDX',
+						flag: '',
+						name: 'Nasdaq 100',
+						level: '25,029',
+						changePercent: '5.61%',
+						direction: 'down'
+					}
+				]
+			}
+		],
+		items: [{ kind: 'story', text: 'Nvidia led the selloff.', tickers: [], sourceUrl: '' }],
+		edition: {
+			schemaVersion: 2,
+			id: 'MI-2026-11-19-C',
+			revision: 1,
+			publishedAt: '2026-11-19T22:33:52Z',
+			instruments: [],
+			series: []
+		},
+		narrative: {
+			regime: '  Risk-off: growth fears lead rates and equities.  ',
+			read: 'Chipmakers led the selloff.',
+			watch: ['US CPI on Tuesday', '  '],
+			items: [
+				{
+					kind: 'story',
+					category: 'equities',
+					headline: 'Nvidia drags the Nasdaq lower',
+					summary: 'Chipmakers fell after soft guidance.',
+					whyItMatters: 'AI spending carried the index this year.',
+					tickers: ['NVDA'],
+					sourceUrl: 'http://insecure.example/a'
+				}
+			]
+		}
+	};
+	const fetchStub = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(body)));
+
+	function event(lang: string): RequestEvent {
+		const url = new URL(
+			'https://www.norviq.org/brief/2026-11-19/evening' + (lang === 'en' ? '' : '?lang=' + lang)
+		);
+		return {
+			url,
+			params: { date: '2026-11-19', slot: 'evening' },
+			request: new Request(url),
+			getClientAddress: () => '',
+			locals: { locale: lang, session: { accessToken: '' } },
+			setHeaders: () => {}
+		} as unknown as RequestEvent;
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-11-20T09:00:00Z'));
+		env.PUBLIC_API_TOKEN = 'test-token';
+		vi.stubGlobal('fetch', fetchStub);
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		delete env.PUBLIC_API_TOKEN;
+		vi.unstubAllGlobals();
+	});
+
+	it('validates the narrative the backend sends with the edition', async () => {
+		const found = await findEdition(event('en'), {
+			lang: 'en',
+			slot: 'evening',
+			date: '2026-11-19'
+		});
+		expect(String(fetchStub.mock.calls[0][0])).toContain('include=edition');
+		expect(found.edition?.id).toBe('MI-2026-11-19-C');
+		expect(found.narrative).toEqual(validNarrative(body.narrative));
+		expect(found.narrative?.regime).toBe('Risk-off: growth fears lead rates and equities.');
+		expect(found.narrative?.watch).toEqual(['US CPI on Tuesday']);
+		expect(found.narrative?.items[0].sourceUrl).toBe('');
+	});
+
+	it('renders it into the page through the edition view model', async () => {
+		const out = (await load(event('pt-PT') as Parameters<typeof load>[0])) as {
+			vm: ReturnType<typeof pageVM>;
+		};
+		expect(Object.keys(out.vm)).not.toContain('narrative');
+		expect(out.vm.edition.regime).toBe('Risk-off: growth fears lead rates and equities.');
+		expect(out.vm.edition.read).toBe('Chipmakers led the selloff.');
+		expect(out.vm.edition.lead?.headline).toBe('Nvidia drags the Nasdaq lower');
 	});
 });

@@ -80,7 +80,7 @@
 	{/if}
 	{#if notes.length}
 		<ul class="mi-session-notes" role="list">
-			{#each notes as line (line)}
+			{#each notes as line, i (i)}
 				<li class="mi-chart__note">{line}</li>
 			{/each}
 		</ul>

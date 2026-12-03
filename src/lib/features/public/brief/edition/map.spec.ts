@@ -1361,12 +1361,8 @@ describe('full sources and provenance', () => {
 
 	it('leaves the published date blank when it is not a calendar date', () => {
 		const bad = (publishedAt: string) =>
-			editionPageVM(
-				brief(),
-				withEdition({ sources: [{ ...srcs[0], publishedAt }] }),
-				'en',
-				t
-			).sources[0].published;
+			editionPageVM(brief(), withEdition({ sources: [{ ...srcs[0], publishedAt }] }), 'en', t)
+				.sources[0].published;
 		expect(bad('2026-13-45')).toBe('');
 		expect(bad('2026-02-30T10:00:00Z')).toBe('');
 		expect(bad('2026-11-20')).toBe('20 November 2026');
