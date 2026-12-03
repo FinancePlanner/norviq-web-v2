@@ -1125,6 +1125,28 @@ describe('catalysts', () => {
 		expect(vm.catalysts.map((c) => c.date)).toEqual([MON_23_EN, TUE_24_EN]);
 	});
 
+	it('dates a timed release by its Lisbon day, not its own zone', () => {
+		const jp = cat({ key: 'japan_cpi', date: '2026-11-27', time: '08:30', timezone: 'Asia/Tokyo' });
+		const vm = page([jp]);
+		expect(vm.catalysts).toEqual([{ date: '', time: '23:30', note: '', title: 'Japan CPI' }]);
+		expect(vm.catalystsDate).toBe('Thu 26 Nov');
+		expect(page([jp], 'pt-PT').catalystsDate).toBe('qui., 26 nov.');
+	});
+
+	it('dates each row when a release lands on another Lisbon day than its own', () => {
+		const vm = page([
+			cat({ key: 'japan_cpi', date: '2026-11-27', time: '08:30', timezone: 'Asia/Tokyo' }),
+			cat({ date: '2026-11-27', time: '14:15' }),
+			cat({ key: 'boj', date: '2026-11-27', timezone: 'Asia/Tokyo' })
+		]);
+		expect(vm.catalystsDate).toBe('');
+		expect(vm.catalysts.map((c) => [c.date, c.time || c.note])).toEqual([
+			['Thu 26 Nov', '23:30'],
+			['Fri 27 Nov', '13:15'],
+			['Fri 27 Nov', 'Time not fixed']
+		]);
+	});
+
 	it('falls back to the key for an unknown catalyst, even one named like an Object property', () => {
 		expect(page([cat({ key: 'xyz' })]).catalysts[0].title).toBe('xyz');
 		expect(page([cat({ key: 'constructor' })]).catalysts[0].title).toBe('constructor');

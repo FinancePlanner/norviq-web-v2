@@ -168,6 +168,12 @@ export function zonedInstant(date: string, time: string, tz: string): Date {
 	}
 }
 
+/** The "YYYY-MM-DD" calendar day of a valid instant on `timeZone`'s wall clock. */
+export function zonedDate(at: Date, timeZone: string): string {
+	const t = at.getTime();
+	return new Date(t + zoneOffset(t, timeZone)).toISOString().slice(0, 10);
+}
+
 /** "22:33" in a time zone. */
 export function formatTime(iso: string, timeZone: string, lang: string): string {
 	const t = new Date(iso);

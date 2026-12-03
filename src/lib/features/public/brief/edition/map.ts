@@ -32,6 +32,7 @@ import {
 	formatTime,
 	formatYield,
 	parseLegacyPercent,
+	zonedDate,
 	zonedInstant
 } from './format.js';
 import type {
@@ -481,22 +482,27 @@ function catalysts(
 	lang: string,
 	str: EditionStrings
 ): { catalysts: CatalystVM[]; catalystsDate: string } {
-	const list = e?.catalysts ?? [];
-	const oneDate = new Set(list.map((c) => c.date)).size === 1;
-	const rows = list.map((c) => {
+	const timed = (e?.catalysts ?? []).map((c) => {
 		// validEdition checks key, date and zone only: a time that is not
 		// "HH:MM" is no time at all.
 		const at = typeof c.time === 'string' ? zonedInstant(c.date, c.time, c.timezone) : null;
-		const time =
-			at && !Number.isNaN(at.getTime()) ? formatTime(at.toISOString(), LISBON, lang) : '';
+		const valid = at !== null && !Number.isNaN(at.getTime());
 		return {
-			date: oneDate ? '' : formatShortDate(c.date, str),
-			time,
-			note: time ? '' : catalystNote(c.session, str),
-			title: catalystTitle(c, str)
+			c,
+			// A timed release is dated by its Lisbon day, as its time is shown:
+			// 08:30 Tokyo is 23:30 the day before in Lisbon.
+			day: valid ? zonedDate(at, LISBON) : c.date,
+			time: valid ? formatTime(at.toISOString(), LISBON, lang) : ''
 		};
 	});
-	return { catalysts: rows, catalystsDate: oneDate ? formatShortDate(list[0].date, str) : '' };
+	const oneDate = new Set(timed.map((r) => r.day)).size === 1;
+	const rows = timed.map(({ c, day, time }) => ({
+		date: oneDate ? '' : formatShortDate(day, str),
+		time,
+		note: time ? '' : catalystNote(c.session, str),
+		title: catalystTitle(c, str)
+	}));
+	return { catalysts: rows, catalystsDate: oneDate ? formatShortDate(timed[0].day, str) : '' };
 }
 
 function sources(items: MarketBriefItemVM[]): SourceVM[] {

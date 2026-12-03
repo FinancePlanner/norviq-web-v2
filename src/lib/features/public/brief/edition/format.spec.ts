@@ -10,6 +10,7 @@ import {
 	formatTime,
 	formatYield,
 	parseLegacyPercent,
+	zonedDate,
 	zonedInstant
 } from './format.js';
 import { editionStrings } from './strings.js';
@@ -83,6 +84,12 @@ describe('edition formatting', () => {
 		expect(zonedInstant('2026-11-24', '09:30', 'Asia/Shanghai').toISOString()).toBe(
 			'2026-11-24T01:30:00.000Z'
 		);
+	});
+
+	it('names the calendar day of an instant on a zone wall clock', () => {
+		const at = zonedInstant('2026-11-27', '08:30', 'Asia/Tokyo');
+		expect(zonedDate(at, 'Europe/Lisbon')).toBe('2026-11-26');
+		expect(zonedDate(at, 'Asia/Tokyo')).toBe('2026-11-27');
 	});
 
 	it('resolves a wall time inside the DST gap to a valid instant', () => {
