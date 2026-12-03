@@ -17,6 +17,7 @@ import {
 	type PerfRange
 } from '#lib/features/portfolio/holdings/change.js';
 import { mapActivities } from '../activity/mappers.js';
+import { groupActivity } from './activity-groups.js';
 import type { GoalsTileVM, HeroVM, SpendingVM, TodayRaw, TodayViewModel } from './types.js';
 
 export interface TodayOptions {
@@ -232,11 +233,17 @@ export function buildTodayViewModel(raw: TodayRaw, o: TodayOptions): TodayViewMo
 		},
 		spending,
 		goals,
-		activity: mapActivities(raw.activities, {
-			currency: account.currency,
-			spendCurrency: raw.budgetCurrency,
-			locale: o.locale,
-			now: o.now
-		})
+		activity: groupActivity(
+			raw.activities ?? [],
+			mapActivities(raw.activities, {
+				currency: account.currency,
+				spendCurrency: raw.budgetCurrency,
+				locale: o.locale,
+				now: o.now
+			}),
+			o.today,
+			o.t,
+			o.locale
+		)
 	};
 }

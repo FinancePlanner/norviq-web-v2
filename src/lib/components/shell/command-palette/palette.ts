@@ -18,6 +18,12 @@ export interface PaletteItem {
 	label: string;
 	hint?: string;
 	href: string;
+	/**
+	 * A window event that does the action in place where a page listens for it
+	 * (the Today page's quick-expense modal). Nothing handling it means the href
+	 * is followed, so the action works from every page.
+	 */
+	event?: string;
 	/** Pro-locked for this member: the row shows the sidebar's Pro badge. */
 	pro?: boolean;
 }
@@ -25,7 +31,12 @@ export interface PaletteItem {
 /** The common actions, in the order the empty palette lists them. */
 export function paletteActions(t: Tr): PaletteItem[] {
 	return [
-		{ kind: 'action', label: t('Record spend'), href: '/expenses/record' },
+		{
+			kind: 'action',
+			label: t('Record spend'),
+			href: '/expenses/record',
+			event: 'openQuickExpense'
+		},
 		{ kind: 'action', label: t('Add holding'), href: '/portfolio?add=position' },
 		{ kind: 'action', label: t('Ask Q'), href: '/assistant' },
 		{ kind: 'action', label: t('Connect your agent'), href: '/settings/api-access' }
@@ -126,4 +137,17 @@ export function rankPalette(
 		out.push(item);
 	}
 	return out;
+}
+
+/**
+ * Runs a chosen row: an action with an `event` fires it as a cancelable window
+ * event, and a listener that handles it calls preventDefault, which stops the
+ * navigation; otherwise (or with no event) `navigate(href)` runs.
+ */
+export function runPaletteItem(item: PaletteItem, navigate: (href: string) => void): void {
+	if (item.event) {
+		const handled = !window.dispatchEvent(new CustomEvent(item.event, { cancelable: true }));
+		if (handled) return;
+	}
+	navigate(item.href);
 }

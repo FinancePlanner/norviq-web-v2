@@ -26,7 +26,11 @@
 
 <div class="app-page-content today-page">
 	<GuidedStartCard vm={data.guidedStart} />
-	<TodayHeader greeting={vm.greeting} summary={vm.summary} asOf={vm.hero.asOf} />
+	<TodayHeader
+		greeting={vm.greeting}
+		summary={vm.summary}
+		asOf={vm.hero.stale ? null : vm.hero.asOf}
+	/>
 
 	<div class="today-grid">
 		<div class="today-hero"><TodayHero hero={vm.hero} range={vm.range} /></div>
@@ -46,20 +50,18 @@
 				{#if vm.activity.length === 0}
 					<EmptyStateInline title={t('No activity yet')} />
 				{:else}
-					<ul class="today-activity-list">
-						{#each vm.activity as item, i (i)}
-							<li class="today-activity-row">
-								<time class="today-activity-date">{item.timestamp}</time>
-								<span class="today-activity-title">{item.title}</span>
-								{#if item.hasAmount}
-									<span class="today-activity-amount">{item.amount}</span>
-								{/if}
-								{#if item.badgeLabel}
-									<span class="today-activity-domain">{item.badgeLabel}</span>
-								{/if}
-							</li>
-						{/each}
-					</ul>
+					{#each vm.activity as group (group.day)}
+						<h3 class="today-activity-day">{group.label}</h3>
+						<ul class="today-activity-list">
+							{#each group.rows as item, i (i)}
+								<li class="today-activity-row">
+									<span class="today-activity-title">{item.title}</span>
+									<span class="today-activity-amount">{item.hasAmount ? item.amount : ''}</span>
+									<span class="today-activity-domain">{item.domainLabel}</span>
+								</li>
+							{/each}
+						</ul>
+					{/each}
 				{/if}
 			</vigil.Section>
 		</div>
@@ -103,14 +105,20 @@
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
+	.today-activity-day {
+		margin: var(--space-4) 0 0;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--muted-foreground);
+	}
 	.today-activity-list {
-		margin: var(--space-3) 0 0;
+		margin: var(--space-1) 0 0;
 		padding: 0;
 		list-style: none;
 	}
 	.today-activity-row {
 		display: grid;
-		grid-template-columns: 7.5rem minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) 8rem 7rem;
 		align-items: baseline;
 		gap: var(--space-3);
 		min-height: 2.75rem;
@@ -119,7 +127,6 @@
 	.today-activity-row:first-child {
 		border-top: 0;
 	}
-	.today-activity-date,
 	.today-activity-domain {
 		color: var(--muted-foreground);
 		font-size: 0.8125rem;
@@ -129,6 +136,9 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.today-all-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.5rem;
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
@@ -136,8 +146,9 @@
 		.today-activity-row {
 			grid-template-columns: minmax(0, 1fr) auto;
 		}
-		.today-activity-date {
+		.today-activity-domain {
 			grid-column: 1 / -1;
+			margin-top: calc(var(--space-1) * -1);
 		}
 	}
 </style>

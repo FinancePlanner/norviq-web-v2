@@ -73,7 +73,14 @@ export interface GoalsTileVM {
 	rows: { id: string; title: string; percent: number; driftState: string }[];
 }
 
-export type ActivityRowVM = ActivityItemVM;
+export type ActivityRowVM = ActivityItemVM & { domainLabel: string };
+
+/** One day of Recent activity: `day` is 'yyyy-MM-dd' (UTC), `label` is Today, Yesterday or the date. */
+export interface ActivityGroupVM {
+	day: string;
+	label: string;
+	rows: ActivityRowVM[];
+}
 
 export interface TodayViewModel {
 	greeting: string;
@@ -84,5 +91,5 @@ export interface TodayViewModel {
 	focusInput: FocusInput;
 	spending: SpendingVM;
 	goals: GoalsTileVM;
-	activity: ActivityRowVM[];
+	activity: ActivityGroupVM[];
 }
