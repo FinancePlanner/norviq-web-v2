@@ -350,12 +350,7 @@ export function validNarrative(raw: unknown): NarrativeDTO | null {
 		const kind = text(it.kind);
 		const headline = text(it.headline);
 		const summary = text(it.summary);
-		if (
-			typeof it.kind !== 'string' ||
-			typeof it.headline !== 'string' ||
-			typeof it.summary !== 'string'
-		)
-			continue;
+		if (typeof it.kind !== 'string' || headline === '' || summary === '') continue;
 		const category = text(it.category);
 		const sourceUrl = text(it.sourceUrl);
 		kept.push({
@@ -501,7 +496,7 @@ export interface BriefPageVM {
 	lang: Locale;
 	brief: MarketBriefVM;
 	edition: EditionPageVM;
-	/** The brief's analysis; null when the backend sent none. Rendered from Task 3. */
+	/** The brief's analysis; null when the backend sent none. Rendered through `edition`. */
 	narrative: NarrativeDTO | null;
 	/** The page's own strings, already in its language. */
 	labels: EditionStrings;
@@ -548,7 +543,7 @@ export function pageVM(
 	const portugueseURL = absolute(base, path + langQuery(LANGUAGE_PTPT));
 	const canonical = lang === LANGUAGE_PTPT ? portugueseURL : englishURL;
 	const labels = editionStrings(lang);
-	const ed = editionPageVM(brief, edition, lang, labels);
+	const ed = editionPageVM(brief, edition, lang, labels, narrative);
 	const title = ed.editionName + ' — ' + brief.tradingDate;
 	const pt = lang === LANGUAGE_PTPT;
 	const fallback = (f: ExportFormat) =>

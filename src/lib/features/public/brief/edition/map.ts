@@ -27,18 +27,24 @@ import {
 	formatLongDate,
 	formatNumber,
 	formatPercent,
+	formatShortDate,
 	formatSigned,
 	formatTime,
 	formatYield,
-	parseLegacyPercent
+	parseLegacyPercent,
+	zonedInstant
 } from './format.js';
 import type {
+	CatalystDTO,
+	CatalystVM,
 	ChartSeriesVM,
 	CrossAssetRowVM,
 	Direction,
 	EditionDTO,
 	EditionInstrumentDTO,
 	IntradayChartVM,
+	NarrativeDTO,
+	NarrativeItemDTO,
 	ScoreGroupVM,
 	ScorecardVM,
 	SourceVM,
@@ -72,6 +78,15 @@ export interface EditionPageVM {
 	sources: SourceVM[];
 	missing: string[];
 	hasEdition: boolean;
+	/** The narrative's analysis, shown under the AI-generated label; '' / [] without one. */
+	regime: string;
+	read: string;
+	watch: string[];
+	/** True when a shown story carries "Why it matters". */
+	hasWhy: boolean;
+	catalysts: CatalystVM[];
+	/** The one date every catalyst falls on; '' when they span more than one. */
+	catalystsDate: string;
 }
 
 /** Short tickers for the card meta line ("NDX · US"). */
@@ -404,8 +419,84 @@ function story(item: MarketBriefItemVM, rank: number): StoryVM {
 		text: item.text,
 		tickers: item.tickers,
 		sourceHost: item.sourceHost,
-		sourceURL: item.sourceURL ?? ''
+		sourceURL: item.sourceURL ?? '',
+		headline: '',
+		category: '',
+		why: ''
 	};
+}
+
+/** The cited host, as the legacy items name it: lowercase, without "www.". */
+function hostOf(url: string): string {
+	if (!url) return '';
+	try {
+		return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+	} catch {
+		return '';
+	}
+}
+
+/** Tickers as the legacy items carry them: bare, upper case, each once. */
+function cleanTickers(raw: string[]): string[] {
+	const out = new Set<string>();
+	for (const r of raw) {
+		const t = r.replace(/^\$/, '').toUpperCase();
+		if (t && t.length <= 10 && /^[A-Z0-9.-]+$/.test(t)) out.add(t);
+	}
+	return [...out];
+}
+
+function narrativeStory(item: NarrativeItemDTO, rank: number, str: EditionStrings): StoryVM {
+	const sourceHost = hostOf(item.sourceUrl);
+	return {
+		rank,
+		kind: item.kind,
+		text: item.summary,
+		tickers: cleanTickers(item.tickers),
+		sourceHost,
+		sourceURL: sourceHost ? item.sourceUrl : '',
+		headline: item.headline,
+		category: Object.hasOwn(str.categories, item.category) ? str.categories[item.category] : '',
+		why: item.whyItMatters
+	};
+}
+
+function catalystTitle(c: CatalystDTO, str: EditionStrings): string {
+	if (c.key === 'earnings' && typeof c.symbol === 'string' && c.symbol) {
+		const symbol = c.symbol;
+		return str.earningsTitle.replace('%s', () => symbol);
+	}
+	return Object.hasOwn(str.catalystTitles, c.key) ? str.catalystTitles[c.key] : c.key;
+}
+
+function catalystNote(session: unknown, str: EditionStrings): string {
+	if (session === 'before_open') return str.beforeOpen;
+	if (session === 'during') return str.during;
+	if (session === 'after_close') return str.afterClose;
+	return str.untimed;
+}
+
+function catalysts(
+	e: EditionDTO | null,
+	lang: string,
+	str: EditionStrings
+): { catalysts: CatalystVM[]; catalystsDate: string } {
+	const list = e?.catalysts ?? [];
+	const oneDate = new Set(list.map((c) => c.date)).size === 1;
+	const rows = list.map((c) => {
+		// validEdition checks key, date and zone only: a time that is not
+		// "HH:MM" is no time at all.
+		const at = typeof c.time === 'string' ? zonedInstant(c.date, c.time, c.timezone) : null;
+		const time =
+			at && !Number.isNaN(at.getTime()) ? formatTime(at.toISOString(), LISBON, lang) : '';
+		return {
+			date: oneDate ? '' : formatShortDate(c.date, str),
+			time,
+			note: time ? '' : catalystNote(c.session, str),
+			title: catalystTitle(c, str)
+		};
+	});
+	return { catalysts: rows, catalystsDate: oneDate ? formatShortDate(list[0].date, str) : '' };
 }
 
 function sources(items: MarketBriefItemVM[]): SourceVM[] {
@@ -451,7 +542,8 @@ export function editionPageVM(
 	brief: MarketBriefVM,
 	edition: EditionDTO | null,
 	lang: string,
-	str: EditionStrings
+	str: EditionStrings,
+	narrative: NarrativeDTO | null = null
 ): EditionPageVM {
 	const kind = editionKind(brief.slot);
 	const e = edition && edition.id ? edition : null;
@@ -490,9 +582,18 @@ export function editionPageVM(
 	}
 
 	const items = [...brief.notes, ...brief.stories];
-	const narrative =
-		kind === 'close' ? brief.stories : brief.notes.filter((n) => n.kind === 'highlight');
 	const earnings = brief.notes.filter((n) => n.kind === 'earnings');
+	// The narrative's own stories when it has any; earnings stay legacy, so
+	// they are never drawn twice.
+	const told = (narrative?.items ?? []).filter((it) => it.kind !== 'earnings');
+	let shown: StoryVM[];
+	if (told.length) {
+		shown = told.map((it, i) => narrativeStory(it, i + 1, str));
+	} else {
+		const legacy =
+			kind === 'close' ? brief.stories : brief.notes.filter((n) => n.kind === 'highlight');
+		shown = legacy.map((it, i) => story(it, i + 1));
+	}
 
 	return {
 		kind,
@@ -508,14 +609,19 @@ export function editionPageVM(
 		degraded: brief.degraded,
 		groups,
 		chart: e ? intradayChart(e, kind, lang, str) : null,
-		lead: narrative[0] ? story(narrative[0], 1) : null,
-		developments: narrative.slice(1).map((it, i) => story(it, i + 2)),
+		lead: shown[0] ?? null,
+		developments: shown.slice(1),
 		earnings: earnings.map((it, i) => story(it, i + 1)),
 		crossAsset: e ? crossAsset(e, lang, str) : [],
 		sessionNotes: sessionNotes(e, lang, str),
 		sources: sources(items),
 		missing: missingNames(e, str),
-		hasEdition: e !== null
+		hasEdition: e !== null,
+		regime: narrative?.regime ?? '',
+		read: narrative?.read ?? '',
+		watch: narrative?.watch ?? [],
+		hasWhy: shown.some((s) => s.why !== ''),
+		...catalysts(e, lang, str)
 	};
 }
 

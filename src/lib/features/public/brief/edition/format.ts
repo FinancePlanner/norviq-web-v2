@@ -4,6 +4,7 @@
 // agree with the narrative beside them. Signs use the true minus (U+2212):
 // it lines up with "+" in tabular figures, and screen readers get the
 // spoken label instead.
+import type { EditionStrings } from './strings.js';
 import type { Direction } from './types.js';
 
 const MINUS = '−';
@@ -100,6 +101,71 @@ export function formatLongDate(iso: string, lang: string): string {
 				timeZone: 'UTC'
 			})
 	).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/**
+ * "Mon 23 Nov" / "seg., 23 nov.": a catalyst's day, as a UTC calendar date.
+ * From the strings' own tables, not Intl: runtimes' ICU data disagree on
+ * the pt-PT short forms.
+ */
+export function formatShortDate(
+	iso: string,
+	str: Pick<EditionStrings, 'shortDate' | 'weekdaysShort' | 'monthsShort'>
+): string {
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+	if (!m) return iso;
+	const at = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+	// Date.UTC rolls 2026-02-30 over to March: such a date is not one.
+	if (at.getUTCMonth() !== +m[2] - 1 || at.getUTCDate() !== +m[3]) return iso;
+	const parts: Record<string, string> = {
+		w: str.weekdaysShort[(at.getUTCDay() + 6) % 7],
+		d: String(at.getUTCDate()),
+		m: str.monthsShort[at.getUTCMonth()]
+	};
+	return str.shortDate.replace(/%([wdm])/g, (_, k: string) => parts[k]);
+}
+
+/** How far `timeZone`'s wall clock is ahead of UTC at instant `t`, in ms. */
+function zoneOffset(t: number, timeZone: string): number {
+	const f = dateFormat(
+		'offset|' + timeZone,
+		() =>
+			new Intl.DateTimeFormat('en-US', {
+				year: 'numeric',
+				month: 'numeric',
+				day: 'numeric',
+				hour: 'numeric',
+				minute: 'numeric',
+				second: 'numeric',
+				hourCycle: 'h23',
+				timeZone
+			})
+	);
+	const p: Record<string, number> = {};
+	for (const part of f.formatToParts(t))
+		if (part.type !== 'literal') p[part.type] = Number(part.value);
+	return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
+}
+
+/**
+ * The instant a wall time ("2026-11-23", "14:15") names in an IANA zone.
+ * A time inside a DST gap resolves to a real instant, an hour on; malformed
+ * input, or a zone Intl does not know, gives an invalid Date.
+ */
+export function zonedInstant(date: string, time: string, tz: string): Date {
+	const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+	const t = /^(\d{2}):(\d{2})$/.exec(time);
+	if (!d || !t || +d[2] < 1 || +d[2] > 12 || +d[3] < 1 || +d[3] > 31 || +t[1] > 23 || +t[2] > 59)
+		return new Date(NaN);
+	const wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
+	try {
+		// The offset at the guess may be the other side of a DST change from
+		// the answer; the offset at the first estimate is the right one.
+		const first = wall - zoneOffset(wall, tz);
+		return new Date(wall - zoneOffset(first, tz));
+	} catch {
+		return new Date(NaN);
+	}
 }
 
 /** "22:33" in a time zone. */

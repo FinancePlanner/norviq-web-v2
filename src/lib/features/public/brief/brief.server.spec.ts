@@ -401,6 +401,17 @@ describe('validNarrative', () => {
 		});
 	});
 
+	it('drops an item whose headline or summary is blank after trimming', () => {
+		const n = validNarrative({
+			items: [
+				{ kind: 'story', headline: '   ', summary: 's' },
+				{ kind: 'story', headline: 'h', summary: ' \n ' },
+				{ kind: 'story', headline: 'h', summary: 's' }
+			]
+		});
+		expect(n?.items.map((i) => [i.headline, i.summary])).toEqual([['h', 's']]);
+	});
+
 	it('keeps a narrative with every field empty', () => {
 		expect(validNarrative({ items: [] })).toEqual({ regime: '', read: '', watch: [], items: [] });
 	});

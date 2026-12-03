@@ -98,6 +98,26 @@ export interface EditionStrings extends ExportStrings {
 	sessionNoteEarly: string;
 	/** "%m" is the market. */
 	sessionNoteEarlyNoTime: string;
+	analysisLabel: string;
+	norviqRead: string;
+	whyItMatters: string;
+	catalysts: string;
+	beforeOpen: string;
+	during: string;
+	afterClose: string;
+	untimed: string;
+	/** "%s" is the company's symbol. */
+	earningsTitle: string;
+	/** A catalyst's day: "%w" weekday, "%d" day of the month, "%m" month. */
+	shortDate: string;
+	/** Monday first. */
+	weekdaysShort: string[];
+	/** January first. */
+	monthsShort: string[];
+	/** Narrative story categories by the backend's key. */
+	categories: Record<string, string>;
+	/** Catalyst titles by the backend's key. */
+	catalystTitles: Record<string, string>;
 	/** Display names by catalog symbol. */
 	names: Record<string, string>;
 	/** Market names by the backend's market key. */
@@ -195,6 +215,33 @@ const en: EditionStrings = {
 	sessionNoteClosed: '%m closed today: %n',
 	sessionNoteEarly: '%m closes early, at %t (Lisbon time)',
 	sessionNoteEarlyNoTime: '%m closes early today',
+	analysisLabel: 'Analysis · AI-generated',
+	norviqRead: 'Norviq read',
+	whyItMatters: 'Why it matters',
+	catalysts: 'Catalysts',
+	beforeOpen: 'Before the open',
+	during: 'During the session',
+	afterClose: 'After the close',
+	untimed: 'Time not fixed',
+	earningsTitle: '%s earnings',
+	shortDate: '%w %d %m',
+	weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+	monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+	categories: {
+		equities: 'Equities',
+		rates_macro: 'Rates & macro',
+		cross_asset: 'Cross-asset',
+		policy: 'Policy'
+	},
+	catalystTitles: {
+		us_cpi: 'US CPI',
+		fomc: 'Fed rate decision (FOMC)',
+		ecb: 'ECB rate decision',
+		hicp_flash: 'Euro-area inflation flash (HICP)',
+		boj: 'Bank of Japan rate decision',
+		japan_cpi: 'Japan CPI',
+		china_cpi: 'China CPI'
+	},
 	names: {
 		'^GDAXI': 'DAX',
 		'^FCHI': 'CAC 40',
@@ -330,6 +377,46 @@ const pt: EditionStrings = {
 	sessionNoteClosed: '%m fechada hoje: %n',
 	sessionNoteEarly: '%m fecha mais cedo, às %t (hora de Lisboa)',
 	sessionNoteEarlyNoTime: '%m fecha mais cedo hoje',
+	analysisLabel: 'Análise · gerada por IA',
+	norviqRead: 'Leitura Norviq',
+	whyItMatters: 'Porque importa',
+	catalysts: 'Agenda',
+	beforeOpen: 'Antes da abertura',
+	during: 'Durante a sessão',
+	afterClose: 'Após o fecho',
+	untimed: 'Hora por confirmar',
+	earningsTitle: 'Resultados de %s',
+	shortDate: '%w, %d %m',
+	weekdaysShort: ['seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.', 'dom.'],
+	monthsShort: [
+		'jan.',
+		'fev.',
+		'mar.',
+		'abr.',
+		'mai.',
+		'jun.',
+		'jul.',
+		'ago.',
+		'set.',
+		'out.',
+		'nov.',
+		'dez.'
+	],
+	categories: {
+		equities: 'Ações',
+		rates_macro: 'Taxas e macro',
+		cross_asset: 'Multiativos',
+		policy: 'Política'
+	},
+	catalystTitles: {
+		us_cpi: 'IPC dos EUA',
+		fomc: 'Decisão de taxas da Fed (FOMC)',
+		ecb: 'Decisão de taxas do BCE',
+		hicp_flash: 'Estimativa rápida da inflação na zona euro (IHPC)',
+		boj: 'Decisão de taxas do Banco do Japão',
+		japan_cpi: 'IPC do Japão',
+		china_cpi: 'IPC da China'
+	},
 	names: {
 		...en.names,
 		'NQ=F': 'Futuros do Nasdaq 100',

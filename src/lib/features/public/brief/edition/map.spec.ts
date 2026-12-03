@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
 import { editionId, editionPageVM, headlineFor } from './map.js';
 import { editionStrings } from './strings.js';
-import type { EditionDTO } from './types.js';
+import type { CatalystDTO, EditionDTO, NarrativeDTO } from './types.js';
 
 const MINUS = '−';
 const t = editionStrings('en');
@@ -615,7 +615,10 @@ const LEGACY_PINNED = {
 		text: 'Nvidia led the selloff.',
 		tickers: ['NVDA'],
 		sourceHost: 'cnbc.com',
-		sourceURL: 'https://www.cnbc.com/a'
+		sourceURL: 'https://www.cnbc.com/a',
+		headline: '',
+		category: '',
+		why: ''
 	},
 	developments: [
 		{
@@ -624,7 +627,10 @@ const LEGACY_PINNED = {
 			text: 'Yields eased.',
 			tickers: [],
 			sourceHost: '',
-			sourceURL: ''
+			sourceURL: '',
+			headline: '',
+			category: '',
+			why: ''
 		},
 		{
 			rank: 3,
@@ -632,7 +638,10 @@ const LEGACY_PINNED = {
 			text: 'Oil rose.',
 			tickers: [],
 			sourceHost: 'cnbc.com',
-			sourceURL: 'https://www.cnbc.com/b'
+			sourceURL: 'https://www.cnbc.com/b',
+			headline: '',
+			category: '',
+			why: ''
 		}
 	],
 	earnings: [],
@@ -674,7 +683,13 @@ const LEGACY_PINNED = {
 	],
 	missing: ['Dow Jones — intraday chart', 'Hang Seng — quote'],
 	hasEdition: true,
-	sessionNotes: []
+	sessionNotes: [],
+	regime: '',
+	read: '',
+	watch: [],
+	hasWhy: false,
+	catalysts: [],
+	catalystsDate: ''
 };
 
 describe('TestLegacyEditionUnchanged', () => {
@@ -863,5 +878,274 @@ describe('missing reasons', () => {
 
 	it('adds no suffix for an unknown reason', () => {
 		expect(missing({ 'quote:^GDAXI': 'whatever' })[0]).toBe('DAX — quote');
+	});
+});
+
+function narrative(overrides: Partial<NarrativeDTO> = {}): NarrativeDTO {
+	return {
+		regime: 'Risk-off: growth fears lead rates and equities.',
+		read: 'Chipmakers led the selloff while Treasuries rallied.',
+		watch: ['US CPI on Tuesday', 'Nvidia guidance'],
+		items: [
+			{
+				kind: 'story',
+				category: 'equities',
+				headline: 'Nvidia drags the Nasdaq lower',
+				summary: 'Chipmakers fell after soft guidance.',
+				whyItMatters: 'AI spending carried the index this year.',
+				tickers: ['NVDA'],
+				sourceUrl: 'https://www.reuters.com/markets/a'
+			},
+			{
+				kind: 'earnings',
+				category: 'equities',
+				headline: 'PepsiCo beats',
+				summary: 'Revenue topped estimates.',
+				whyItMatters: '',
+				tickers: ['PEP'],
+				sourceUrl: ''
+			},
+			{
+				kind: 'story',
+				category: 'rates_macro',
+				headline: 'Treasury yields ease',
+				summary: 'The 10-year fell 14 bp.',
+				whyItMatters: '',
+				tickers: [],
+				sourceUrl: ''
+			}
+		],
+		...overrides
+	};
+}
+
+const EARNINGS_NOTE = {
+	kind: 'earnings',
+	text: 'PEP reports.',
+	tickers: ['PEP'],
+	sourceHost: ''
+};
+
+describe('narrative stories', () => {
+	const withEarnings = brief({ notes: [EARNINGS_NOTE] });
+	const vm = editionPageVM(withEarnings, edition(), 'en', t, narrative());
+
+	it('leads with the first narrative item: headline, summary, category and why', () => {
+		expect(vm.lead).toEqual({
+			rank: 1,
+			kind: 'story',
+			text: 'Chipmakers fell after soft guidance.',
+			headline: 'Nvidia drags the Nasdaq lower',
+			category: 'Equities',
+			why: 'AI spending carried the index this year.',
+			tickers: ['NVDA'],
+			sourceHost: 'reuters.com',
+			sourceURL: 'https://www.reuters.com/markets/a'
+		});
+	});
+
+	it('ranks the other non-earnings items as developments, in model order', () => {
+		expect(vm.developments).toEqual([
+			{
+				rank: 2,
+				kind: 'story',
+				text: 'The 10-year fell 14 bp.',
+				headline: 'Treasury yields ease',
+				category: 'Rates & macro',
+				why: '',
+				tickers: [],
+				sourceHost: '',
+				sourceURL: ''
+			}
+		]);
+	});
+
+	it('keeps earnings from the legacy notes', () => {
+		expect(vm.earnings.map((s) => s.text)).toEqual(['PEP reports.']);
+		expect(vm.earnings[0].headline).toBe('');
+	});
+
+	it('flags why it matters and carries the analysis strings', () => {
+		expect(vm.hasWhy).toBe(true);
+		expect(vm.regime).toBe('Risk-off: growth fears lead rates and equities.');
+		expect(vm.read).toBe('Chipmakers led the selloff while Treasuries rallied.');
+		expect(vm.watch).toEqual(['US CPI on Tuesday', 'Nvidia guidance']);
+	});
+
+	it('localizes the category in pt-PT', () => {
+		const pt = editionPageVM(
+			withEarnings,
+			edition(),
+			'pt-PT',
+			editionStrings('pt-PT'),
+			narrative()
+		);
+		expect(pt.lead?.category).toBe('Ações');
+		expect(pt.developments[0].category).toBe('Taxas e macro');
+	});
+
+	it('has no why flag when no shown story has one', () => {
+		const n = narrative();
+		n.items[0].whyItMatters = '';
+		expect(editionPageVM(brief(), edition(), 'en', t, n).hasWhy).toBe(false);
+	});
+
+	it('leaves an unknown category blank, even one named like an Object property', () => {
+		const n = narrative();
+		n.items[0].category = 'constructor';
+		n.items[2].category = '';
+		const v = editionPageVM(brief(), edition(), 'en', t, n);
+		expect(v.lead?.category).toBe('');
+		expect(v.developments[0].category).toBe('');
+	});
+});
+
+describe('narrative fallback', () => {
+	const legacy = editionPageVM(brief(), edition(), 'en', t);
+
+	it('builds the stories from the legacy items when the narrative has none', () => {
+		const vm = editionPageVM(brief(), edition(), 'en', t, narrative({ items: [] }));
+		expect(vm.lead).toEqual(legacy.lead);
+		expect(vm.developments).toEqual(legacy.developments);
+		expect(vm.regime).toBe('Risk-off: growth fears lead rates and equities.');
+		expect(vm.read).toBe('Chipmakers led the selloff while Treasuries rallied.');
+		expect(vm.hasWhy).toBe(false);
+	});
+
+	it('builds them from the legacy items when the narrative has only earnings', () => {
+		const vm = editionPageVM(
+			brief(),
+			edition(),
+			'en',
+			t,
+			narrative({ items: [narrative().items[1]] })
+		);
+		expect(vm.lead).toEqual(legacy.lead);
+		expect(vm.developments).toEqual(legacy.developments);
+		expect(vm.regime).not.toBe('');
+		expect(vm.read).not.toBe('');
+	});
+});
+
+describe('legacy narrative', () => {
+	it('leaves every analysis field empty without a narrative', () => {
+		const vm = editionPageVM(brief(), edition(), 'en', t, null);
+		expect(vm.regime).toBe('');
+		expect(vm.read).toBe('');
+		expect(vm.watch).toEqual([]);
+		expect(vm.catalysts).toEqual([]);
+		expect(vm.catalystsDate).toBe('');
+		expect(vm.hasWhy).toBe(false);
+		for (const s of [vm.lead!, ...vm.developments, ...vm.earnings]) expect(s.headline).toBe('');
+	});
+});
+
+// From the short-date tables in strings.ts, not Intl (Node and Bun differ for pt-PT).
+const MON_23_EN = 'Mon 23 Nov';
+const MON_23_PT = 'seg., 23 nov.';
+const TUE_24_EN = 'Tue 24 Nov';
+
+describe('catalysts', () => {
+	const cat = (c: Partial<CatalystDTO>): CatalystDTO => ({
+		key: 'ecb',
+		date: '2026-11-23',
+		timezone: 'Europe/Berlin',
+		source: 'calendar',
+		...c
+	});
+	const page = (list: CatalystDTO[], lang = 'en') => {
+		const e = edition();
+		e.catalysts = list;
+		return editionPageVM(brief(), e, lang, editionStrings(lang));
+	};
+
+	it('puts the ECB at its Lisbon time under one date', () => {
+		const vm = page([cat({ time: '14:15' })]);
+		expect(vm.catalysts).toEqual([
+			{ date: '', time: '13:15', note: '', title: 'ECB rate decision' }
+		]);
+		expect(vm.catalystsDate).toBe(MON_23_EN);
+		const pt = page([cat({ time: '14:15' })], 'pt-PT');
+		expect(pt.catalysts[0].title).toBe('Decisão de taxas do BCE');
+		expect(pt.catalystsDate).toBe(MON_23_PT);
+	});
+
+	it('converts New York and Shanghai times to Lisbon, across midnight', () => {
+		const vm = page([
+			cat({ key: 'us_cpi', date: '2026-11-24', time: '08:30', timezone: 'America/New_York' }),
+			cat({ key: 'china_cpi', date: '2026-11-24', time: '09:30', timezone: 'Asia/Shanghai' })
+		]);
+		expect(vm.catalysts.map((c) => [c.time, c.title])).toEqual([
+			['13:30', 'US CPI'],
+			['01:30', 'China CPI']
+		]);
+		expect(vm.catalystsDate).toBe(TUE_24_EN);
+	});
+
+	it('says the time is not fixed for an untimed release', () => {
+		const boj = cat({ key: 'boj', timezone: 'Asia/Tokyo' });
+		expect(page([boj]).catalysts).toEqual([
+			{ date: '', time: '', note: 'Time not fixed', title: 'Bank of Japan rate decision' }
+		]);
+		expect(page([boj], 'pt-PT').catalysts[0].note).toBe('Hora por confirmar');
+	});
+
+	it('gives earnings their session note and the company in the title', () => {
+		const nvda = cat({
+			key: 'earnings',
+			symbol: 'NVDA',
+			session: 'after_close',
+			timezone: 'America/New_York',
+			source: 'earnings'
+		});
+		expect(page([nvda]).catalysts[0]).toEqual({
+			date: '',
+			time: '',
+			note: 'After the close',
+			title: 'NVDA earnings'
+		});
+		expect(page([nvda], 'pt-PT').catalysts[0]).toMatchObject({
+			note: 'Após o fecho',
+			title: 'Resultados de NVDA'
+		});
+		expect(
+			page([
+				{ ...nvda, session: 'before_open' },
+				{ ...nvda, session: 'during' }
+			]).catalysts.map((c) => c.note)
+		).toEqual(['Before the open', 'During the session']);
+	});
+
+	it('dates every row when the catalysts span two dates', () => {
+		const vm = page([
+			cat({ time: '14:15' }),
+			cat({ key: 'us_cpi', date: '2026-11-24', time: '08:30', timezone: 'America/New_York' })
+		]);
+		expect(vm.catalystsDate).toBe('');
+		expect(vm.catalysts.map((c) => c.date)).toEqual([MON_23_EN, TUE_24_EN]);
+	});
+
+	it('falls back to the key for an unknown catalyst, even one named like an Object property', () => {
+		expect(page([cat({ key: 'xyz' })]).catalysts[0].title).toBe('xyz');
+		expect(page([cat({ key: 'constructor' })]).catalysts[0].title).toBe('constructor');
+	});
+
+	it('prints a symbol literally and treats a malformed time as untimed', () => {
+		const vm = page([
+			cat({ key: 'earnings', symbol: '$&', session: 'during' }),
+			cat({ time: '25:99' }),
+			Object.assign(cat({}), { time: 830 })
+		]);
+		expect(vm.catalysts[0].title).toBe('$& earnings');
+		expect(vm.catalysts.slice(1).map((c) => [c.time, c.note])).toEqual([
+			['', 'Time not fixed'],
+			['', 'Time not fixed']
+		]);
+	});
+
+	it('is empty without catalysts or without an edition', () => {
+		expect(page([]).catalysts).toEqual([]);
+		expect(page([]).catalystsDate).toBe('');
+		expect(editionPageVM(brief(), null, 'en', t, narrative()).catalysts).toEqual([]);
 	});
 });

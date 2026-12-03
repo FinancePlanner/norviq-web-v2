@@ -6,13 +6,16 @@
 	import ShareBar from '#lib/components/norviq/ShareBar.svelte';
 	import { translator } from '#lib/i18n/index.js';
 	import ExportTrigger from './export/ExportTrigger.svelte';
+	import Catalysts from './edition/Catalysts.svelte';
 	import CrossAsset from './edition/CrossAsset.svelte';
 	import IntradayChart from './edition/IntradayChart.svelte';
 	import Masthead from './edition/Masthead.svelte';
 	import Methodology from './edition/Methodology.svelte';
+	import NorviqRead from './edition/NorviqRead.svelte';
 	import Scorecards from './edition/Scorecards.svelte';
 	import Stories from './edition/Stories.svelte';
 	import StoryMeta from './edition/StoryMeta.svelte';
+	import Watch from './edition/Watch.svelte';
 	import './edition/brief.css';
 	import type { BriefPageVM } from './brief.server.js';
 
@@ -79,6 +82,10 @@
 			{#if ed.dek}
 				<p class="mi-dek">{ed.dek}</p>
 			{/if}
+			{#if ed.regime}
+				<p class="mi-regime">{ed.regime}</p>
+				<p class="mi-label">{L.analysisLabel}</p>
+			{/if}
 			<dl class="mi-meta">
 				{#if ed.publishedTime}
 					<div>
@@ -115,6 +122,9 @@
 				notes={ed.sessionNotes}
 			/>
 		{/if}
+		{#if ed.read}
+			<NorviqRead title={L.norviqRead} label={L.analysisLabel} read={ed.read} />
+		{/if}
 
 		<div class="mi-body">
 			<div class="mi-main">
@@ -131,26 +141,37 @@
 					leadTitle={L.leadStory}
 					developmentsTitle={close ? L.developmentsClose : L.developmentsOpen}
 					sourceLabel={L.source}
+					analysisLabel={L.analysisLabel}
+					whyLabel={L.whyItMatters}
+					hasWhy={ed.hasWhy}
 				/>
-				{#if ed.earnings.length}
+				{#if ed.watch.length || ed.earnings.length}
 					<section aria-labelledby="mi-watch-title">
 						<h2 id="mi-watch-title" class="mi-section-title">{L.whatToWatch}</h2>
-						<h3 class="mi-label">{L.earningsToday}</h3>
-						<ul class="mi-stories" role="list">
-							{#each ed.earnings as story (story.rank)}
-								<li>
-									<span class="mi-rank" aria-hidden="true">·</span>
-									<div>
-										<p>{story.text}</p>
-										<StoryMeta {story} sourceLabel={L.source} />
-									</div>
-								</li>
-							{/each}
-						</ul>
+						{#if ed.watch.length}
+							<Watch items={ed.watch} label={L.analysisLabel} />
+						{/if}
+						{#if ed.earnings.length}
+							<h3 class="mi-label">{L.earningsToday}</h3>
+							<ul class="mi-stories" role="list">
+								{#each ed.earnings as story (story.rank)}
+									<li>
+										<span class="mi-rank" aria-hidden="true">·</span>
+										<div>
+											<p>{story.text}</p>
+											<StoryMeta {story} sourceLabel={L.source} />
+										</div>
+									</li>
+								{/each}
+							</ul>
+						{/if}
 					</section>
 				{/if}
 			</div>
 			<aside class="mi-rail" aria-label={L.context}>
+				{#if ed.catalysts.length}
+					<Catalysts title={L.catalysts} date={ed.catalystsDate} rows={ed.catalysts} />
+				{/if}
 				{#if ed.crossAsset.length}
 					<CrossAsset
 						title={L.acrossAssetClasses}

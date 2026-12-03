@@ -224,6 +224,23 @@ export interface StoryVM {
 	tickers: string[];
 	sourceHost: string;
 	sourceURL: string;
+	/** Narrative stories only; '' for legacy stories. */
+	headline: string;
+	/** The localized category label, or ''. */
+	category: string;
+	/** "Why it matters"; '' when absent. */
+	why: string;
+}
+
+/** One scheduled release or earnings report, in Lisbon time. */
+export interface CatalystVM {
+	/** "Mon 23 Nov"; '' unless the catalysts span more than one date. */
+	date: string;
+	/** "13:15" Lisbon; '' when the time is not fixed. */
+	time: string;
+	/** Shown instead of a time: the earnings session or "Time not fixed". */
+	note: string;
+	title: string;
 }
 
 export interface SourceVM {
