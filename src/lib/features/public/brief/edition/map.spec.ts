@@ -440,3 +440,428 @@ describe('headlineFor', () => {
 		).toBe('US futures point lower; Nasdaq 100 ' + MINUS + '0.40%');
 	});
 });
+
+/** The S1-era fixture's page, pinned before S8: existing fields as they were, new fields empty. */
+const LEGACY_PINNED = {
+	kind: 'close',
+	editionName: 'The Close',
+	editionId: 'MI-2026-11-20-C',
+	revision: 1,
+	dateLong: '20 November 2026',
+	headline: 'Wall Street closes lower as the Nasdaq 100 falls 5.62%',
+	dek: '',
+	publishedTime: '22:33',
+	dataAsOfTime: '21:10',
+	degraded: false,
+	groups: [
+		{
+			id: 'us_close',
+			title: 'Wall Street closed lower',
+			cards: [
+				{
+					symbol: '^NDX',
+					name: 'Nasdaq 100',
+					meta: 'NDX · US',
+					level: '25,029.33',
+					change: '−1,490.32',
+					changePct: '−5.62%',
+					direction: 'down',
+					label: 'Nasdaq 100, 25,029.33, down 5.62%',
+					spark: {
+						path: 'M0 2.4 L50 15.5 L100 30',
+						baseline: 2
+					},
+					asOf: '21:10',
+					session: '',
+					dayRange: '',
+					yearRange: ''
+				},
+				{
+					symbol: '^GSPC',
+					name: 'S&P 500',
+					meta: 'GSPC · US',
+					level: '6,910.12',
+					change: '−265.39',
+					changePct: '−3.70%',
+					direction: 'down',
+					label: 'S&P 500, 6,910.12, down 3.70%',
+					spark: {
+						path: 'M0 2.6 L100 30',
+						baseline: 2
+					},
+					asOf: '21:10',
+					session: '',
+					dayRange: '',
+					yearRange: ''
+				}
+			]
+		},
+		{
+			id: 'eu_close',
+			title: 'Europe closed lower',
+			cards: [
+				{
+					symbol: '^GDAXI',
+					name: 'DAX',
+					meta: 'GDAXI · DE',
+					level: '24,803.20',
+					change: '−661.27',
+					changePct: '−2.60%',
+					direction: 'down',
+					label: 'DAX, 24,803.20, down 2.60%',
+					spark: null,
+					asOf: '16:35',
+					session: '',
+					dayRange: '',
+					yearRange: ''
+				}
+			]
+		}
+	],
+	chart: {
+		title: 'US session, from the previous close',
+		description: 'Nasdaq 100 −5.62%, S&P 500 −3.70% (09:30–16:00 ET).',
+		series: [
+			{
+				symbol: '^NDX',
+				name: 'Nasdaq 100',
+				tone: 'line',
+				path: 'M48 14.5 L315.7 102.5 L628 199.3',
+				last: '−5.62%',
+				direction: 'down'
+			},
+			{
+				symbol: '^GSPC',
+				name: 'S&P 500',
+				tone: 'alt',
+				path: 'M48 14.6 L628 135.3',
+				last: '−3.70%',
+				direction: 'down'
+			}
+		],
+		yTicks: [
+			{
+				y: 212,
+				label: '−6.0%'
+			},
+			{
+				y: 145.3,
+				label: '−4.0%'
+			},
+			{
+				y: 78.7,
+				label: '−2.0%'
+			},
+			{
+				y: 12,
+				label: '0.0%'
+			}
+		],
+		xTicks: [
+			{
+				x: 92.6,
+				label: '10:00'
+			},
+			{
+				x: 181.8,
+				label: '11:00'
+			},
+			{
+				x: 271.1,
+				label: '12:00'
+			},
+			{
+				x: 360.3,
+				label: '13:00'
+			},
+			{
+				x: 449.5,
+				label: '14:00'
+			},
+			{
+				x: 538.8,
+				label: '15:00'
+			},
+			{
+				x: 628,
+				label: '16:00'
+			}
+		],
+		zero: null,
+		table: {
+			columns: ['Time (ET)', 'Nasdaq 100', 'S&P 500'],
+			rows: [
+				['09:30', '−0.07%', '−0.08%'],
+				['10:00', '−0.07%', '−0.08%'],
+				['10:30', '−0.07%', '−0.08%'],
+				['11:00', '−0.07%', '−0.08%'],
+				['11:30', '−0.07%', '−0.08%'],
+				['12:00', '−0.07%', '−0.08%'],
+				['12:30', '−2.71%', '−0.08%'],
+				['13:00', '−2.71%', '−0.08%'],
+				['13:30', '−2.71%', '−0.08%'],
+				['14:00', '−2.71%', '−0.08%'],
+				['14:30', '−2.71%', '−0.08%'],
+				['15:00', '−2.71%', '−0.08%'],
+				['15:30', '−2.71%', '−0.08%'],
+				['16:00', '−5.62%', '−3.70%']
+			]
+		},
+		timezoneLabel: 'ET'
+	},
+	lead: {
+		rank: 1,
+		kind: 'story',
+		text: 'Nvidia led the selloff.',
+		tickers: ['NVDA'],
+		sourceHost: 'cnbc.com',
+		sourceURL: 'https://www.cnbc.com/a'
+	},
+	developments: [
+		{
+			rank: 2,
+			kind: 'story',
+			text: 'Yields eased.',
+			tickers: [],
+			sourceHost: '',
+			sourceURL: ''
+		},
+		{
+			rank: 3,
+			kind: 'story',
+			text: 'Oil rose.',
+			tickers: [],
+			sourceHost: 'cnbc.com',
+			sourceURL: 'https://www.cnbc.com/b'
+		}
+	],
+	earnings: [],
+	crossAsset: [
+		{
+			title: 'Rates',
+			rows: [
+				{
+					symbol: '^TNX',
+					name: 'US 10-year Treasury yield',
+					section: 'Rates',
+					level: '4.910%',
+					change: '−13.9 bp',
+					direction: 'down',
+					label: 'US 10-year Treasury yield, 4.910%, down 13.9 bp'
+				}
+			]
+		},
+		{
+			title: 'Commodities',
+			rows: [
+				{
+					symbol: 'BZ=F',
+					name: 'Brent crude',
+					section: 'Commodities',
+					level: '$89.87',
+					change: '+0.48%',
+					direction: 'up',
+					label: 'Brent crude, $89.87, up 0.48%'
+				}
+			]
+		}
+	],
+	sources: [
+		{
+			host: 'cnbc.com',
+			url: 'https://www.cnbc.com/a'
+		}
+	],
+	missing: ['Dow Jones — intraday chart', 'Hang Seng — quote'],
+	hasEdition: true,
+	sessionNotes: []
+};
+
+describe('TestLegacyEditionUnchanged', () => {
+	it('renders an S1-era edition exactly as before, with every new field empty', () => {
+		expect(editionPageVM(brief(), edition(), 'en', t)).toEqual(LEGACY_PINNED);
+	});
+});
+
+const MID = '–';
+
+describe('scorecard session and ranges', () => {
+	const e = edition();
+	Object.assign(e.instruments[0], {
+		session: 'closed',
+		dayLow: 24810.12,
+		dayHigh: 25120.4,
+		yearLow: 19000,
+		yearHigh: 26300.5
+	});
+	const dax = (lang: string) =>
+		editionPageVM(brief(), e, lang, editionStrings(lang)).groups[1].cards[0];
+
+	it('formats the session tag and both ranges in en', () => {
+		expect(dax('en').session).toBe('Market closed');
+		expect(dax('en').dayRange).toBe(`Day 24,810.12${MID}25,120.40`);
+		expect(dax('en').yearRange).toBe(`52-wk 19,000.00${MID}26,300.50`);
+	});
+
+	it('formats them in pt-PT', () => {
+		expect(dax('pt-PT').session).toBe('Mercado fechado');
+		expect(dax('pt-PT').dayRange).toBe(`Dia 24.810,12${MID}25.120,40`);
+	});
+
+	it('tags an early close and ignores any other session', () => {
+		e.instruments[0].session = 'early_close';
+		expect(dax('en').session).toBe('Early close');
+		e.instruments[0].session = 'weird';
+		expect(dax('en').session).toBe('');
+		e.instruments[0].session = 'closed';
+	});
+
+	it('leaves a range empty unless both ends are present', () => {
+		const one = edition();
+		Object.assign(one.instruments[0], { dayLow: 1, yearHigh: 9 });
+		const card = editionPageVM(brief(), one, 'en', t).groups[1].cards[0];
+		expect(card.dayRange).toBe('');
+		expect(card.yearRange).toBe('');
+	});
+
+	it('appends the tag and ranges to the spoken label', () => {
+		expect(dax('en').label).toContain('Market closed');
+		expect(dax('en').label).toContain('Day 24,810.12');
+	});
+});
+
+describe('crossAsset classes', () => {
+	const e = edition();
+	const add = (symbol: string, assetClass: string, unit: string, last: number, precision = 2) =>
+		e.instruments.push({
+			symbol,
+			name: symbol,
+			assetClass,
+			region: '',
+			unit,
+			precision,
+			last,
+			previousClose: last,
+			change: 0,
+			changePct: 1.5,
+			asOf: '2026-11-20T21:00:00Z',
+			source: 'yahoo'
+		});
+	add('GC=F', 'commodity', 'usd_oz', 4012.3);
+	add('EURUSD=X', 'currency', 'fx', 1.0975, 4);
+	add('DX-Y.NYB', 'currency', 'points', 99.12);
+	add('^VIX', 'volatility', 'points', 16.42);
+	add('BTC-USD', 'crypto', 'usd', 97412, 0);
+	add('^KS11', 'index', 'points', 2500.5);
+	const sections = editionPageVM(brief(), e, 'en', t).crossAsset;
+	const row = (sym: string) => sections.flatMap((s) => s.rows).find((r) => r.symbol === sym);
+
+	it('orders sections Rates, Currencies, Commodities, Volatility, Crypto, Asia', () => {
+		expect(sections.map((s) => s.title)).toEqual([
+			'Rates',
+			'Currencies',
+			'Commodities',
+			'Volatility',
+			'Crypto',
+			'Asia'
+		]);
+	});
+
+	it('formats each unit', () => {
+		expect(row('GC=F')?.level).toBe('$4,012.30');
+		expect(row('EURUSD=X')?.level).toBe('1.0975');
+		expect(row('DX-Y.NYB')?.level).toBe('99.12');
+		expect(row('^VIX')?.level).toBe('16.42');
+		expect(row('BTC-USD')?.level).toBe('$97,412');
+		expect(row('BTC-USD')?.change).toBe('+1.50%');
+		expect(row('EURUSD=X')?.name).toBe('EUR/USD');
+	});
+
+	it('uses the decimal comma in pt-PT', () => {
+		const pt = editionPageVM(brief(), e, 'pt-PT', editionStrings('pt-PT')).crossAsset;
+		expect(pt.flatMap((s) => s.rows).find((r) => r.symbol === 'EURUSD=X')?.level).toBe('1,0975');
+	});
+
+	it('drops empty sections', () => {
+		expect(editionPageVM(brief(), edition(), 'en', t).crossAsset.map((s) => s.title)).toEqual([
+			'Rates',
+			'Commodities'
+		]);
+	});
+});
+
+describe('curve row', () => {
+	it('closes the Rates section with the 5s10s curve', () => {
+		const e = edition();
+		e.curve = { name: '5s10s', bps: 42.13, changeBps: 1.3, asOf: '2026-11-20T21:00:00Z' };
+		const rates = editionPageVM(brief(), e, 'en', t).crossAsset[0];
+		const last = rates.rows[rates.rows.length - 1];
+		expect(rates.title).toBe('Rates');
+		expect(last.name).toBe('US 5s10s curve');
+		expect(last.level).toBe('42.1 bp');
+		expect(last.change).toBe('+1.3\u00a0bp');
+		expect(last.direction).toBe('up');
+	});
+
+	it('creates the Rates section when the curve is the only rate', () => {
+		const e = edition();
+		e.instruments = e.instruments.filter((i) => i.assetClass !== 'rate');
+		e.curve = { name: '5s10s', bps: -3, changeBps: -0.5, asOf: '' };
+		const rates = editionPageVM(brief(), e, 'en', t).crossAsset[0];
+		expect(rates.rows.map((r) => r.name)).toEqual(['US 5s10s curve']);
+		expect(rates.rows[0].direction).toBe('down');
+	});
+});
+
+describe('session notes', () => {
+	const sessions = (list: NonNullable<EditionDTO['marketSessions']>, lang = 'en') => {
+		const e = edition();
+		e.marketSessions = list;
+		return editionPageVM(brief(), e, lang, editionStrings(lang)).sessionNotes;
+	};
+
+	it('names a closed market and its holiday', () => {
+		const s = [{ market: 'nyse', status: 'closed', name: 'Thanksgiving Day' }];
+		expect(sessions(s)).toEqual(['NYSE closed today: Thanksgiving Day']);
+		expect(sessions(s, 'pt-PT')).toEqual(['NYSE fechada hoje: Thanksgiving Day']);
+	});
+
+	it('gives an early close its Lisbon time, or none when unverified', () => {
+		expect(
+			sessions([
+				{ market: 'nyse', status: 'early_close', name: 'x', closeAt: '2026-11-27T18:00:00Z' }
+			])
+		).toEqual(['NYSE closes early, at 18:00 (Lisbon time)']);
+		expect(sessions([{ market: 'sifma', status: 'early_close', name: 'x' }])).toEqual([
+			'US bond market closes early today'
+		]);
+	});
+
+	it('falls back to the key for an unknown market and is empty without sessions', () => {
+		expect(sessions([{ market: 'lse', status: 'closed', name: 'Bank Holiday' }])).toEqual([
+			'lse closed today: Bank Holiday'
+		]);
+		expect(editionPageVM(brief(), edition(), 'en', t).sessionNotes).toEqual([]);
+	});
+});
+
+describe('missing reasons', () => {
+	const missing = (reasons: Record<string, string>, lang = 'en') => {
+		const e = edition();
+		e.quality.missing = ['quote:^GDAXI', 'series:^DJI'];
+		e.quality.missingReasons = reasons;
+		return editionPageVM(brief(), e, lang, editionStrings(lang)).missing;
+	};
+
+	it('appends a known reason', () => {
+		expect(missing({ 'quote:^GDAXI': 'holiday' })).toEqual([
+			'DAX — quote (market holiday)',
+			'Dow Jones — intraday chart'
+		]);
+		expect(missing({ 'series:^DJI': 'no_bars' }, 'pt-PT')[1]).toContain('(sem dados intradiários)');
+	});
+
+	it('adds no suffix for an unknown reason', () => {
+		expect(missing({ 'quote:^GDAXI': 'whatever' })[0]).toBe('DAX — quote');
+	});
+});

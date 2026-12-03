@@ -84,8 +84,26 @@ export interface EditionStrings extends ExportStrings {
 	ctaButton: string;
 	terms: string;
 	privacy: string;
+	sessionClosed: string;
+	sessionEarlyClose: string;
+	dayRange: string;
+	yearRange: string;
+	currencies: string;
+	volatility: string;
+	crypto: string;
+	curve5s10s: string;
+	/** "%m" is the market, "%n" the holiday's name. */
+	sessionNoteClosed: string;
+	/** "%m" is the market, "%t" the Lisbon close time. */
+	sessionNoteEarly: string;
+	/** "%m" is the market. */
+	sessionNoteEarlyNoTime: string;
 	/** Display names by catalog symbol. */
 	names: Record<string, string>;
+	/** Market names by the backend's market key. */
+	markets: Record<string, string>;
+	/** Why a quote or series is missing, by the backend's reason key. */
+	missingReasons: Record<string, string>;
 }
 
 const en: EditionStrings = {
@@ -166,6 +184,17 @@ const en: EditionStrings = {
 	exportSocialAlt: 'Social image of this edition, 1080 × 1350',
 	exportStoryAlt: 'Story image of this edition, 1080 × 1920',
 	exportLinkAlt: 'Link preview image, 1200 × 630',
+	sessionClosed: 'Market closed',
+	sessionEarlyClose: 'Early close',
+	dayRange: 'Day',
+	yearRange: '52-wk',
+	currencies: 'Currencies',
+	volatility: 'Volatility',
+	crypto: 'Crypto',
+	curve5s10s: 'US 5s10s curve',
+	sessionNoteClosed: '%m closed today: %n',
+	sessionNoteEarly: '%m closes early, at %t (Lisbon time)',
+	sessionNoteEarlyNoTime: '%m closes early today',
 	names: {
 		'^GDAXI': 'DAX',
 		'^FCHI': 'CAC 40',
@@ -178,7 +207,34 @@ const en: EditionStrings = {
 		'^N225': 'Nikkei 225',
 		'^HSI': 'Hang Seng',
 		'BZ=F': 'Brent crude',
-		'^TNX': 'US 10-year Treasury yield'
+		'^TNX': 'US 10-year Treasury yield',
+		'DX-Y.NYB': 'US dollar index',
+		'EURUSD=X': 'EUR/USD',
+		'USDJPY=X': 'USD/JPY',
+		'CL=F': 'WTI crude',
+		'GC=F': 'Gold',
+		'HG=F': 'Copper',
+		'^VIX': 'VIX',
+		'BTC-USD': 'Bitcoin',
+		'^KS11': 'KOSPI',
+		'000300.SS': 'CSI 300',
+		'^TWII': 'Taiex',
+		'^FVX': 'US 5-year yield'
+	},
+	markets: {
+		nyse: 'NYSE',
+		sifma: 'US bond market',
+		xetra: 'Xetra',
+		euronext_paris: 'Euronext Paris',
+		jpx: 'Tokyo Stock Exchange',
+		hkex: 'Hong Kong Stock Exchange'
+	},
+	missingReasons: {
+		holiday: 'market holiday',
+		pre_open: 'not yet open',
+		previous_session: 'previous session only',
+		no_bars: 'no intraday data',
+		unavailable: 'provider unavailable'
 	}
 };
 
@@ -263,12 +319,41 @@ const pt: EditionStrings = {
 	exportSocialAlt: 'Imagem para redes sociais desta edição, 1080 × 1350',
 	exportStoryAlt: 'Imagem vertical (story) desta edição, 1080 × 1920',
 	exportLinkAlt: 'Imagem de pré-visualização do link, 1200 × 630',
+	sessionClosed: 'Mercado fechado',
+	sessionEarlyClose: 'Fecho antecipado',
+	dayRange: 'Dia',
+	yearRange: '52 sem.',
+	currencies: 'Moedas',
+	volatility: 'Volatilidade',
+	crypto: 'Cripto',
+	curve5s10s: 'Curva 5s10s dos EUA',
+	sessionNoteClosed: '%m fechada hoje: %n',
+	sessionNoteEarly: '%m fecha mais cedo, às %t (hora de Lisboa)',
+	sessionNoteEarlyNoTime: '%m fecha mais cedo hoje',
 	names: {
 		...en.names,
 		'NQ=F': 'Futuros do Nasdaq 100',
 		'ES=F': 'Futuros do S&P 500',
 		'BZ=F': 'Petróleo Brent',
-		'^TNX': 'Yield do Tesouro dos EUA a 10 anos'
+		'^TNX': 'Yield do Tesouro dos EUA a 10 anos',
+		'DX-Y.NYB': 'Índice do dólar',
+		'CL=F': 'Crude WTI',
+		'GC=F': 'Ouro',
+		'HG=F': 'Cobre',
+		'^FVX': 'Yield a 5 anos dos EUA'
+	},
+	markets: {
+		...en.markets,
+		sifma: 'Mercado obrigacionista dos EUA',
+		jpx: 'Bolsa de Tóquio',
+		hkex: 'Bolsa de Hong Kong'
+	},
+	missingReasons: {
+		holiday: 'feriado no mercado',
+		pre_open: 'ainda não abriu',
+		previous_session: 'só a sessão anterior',
+		no_bars: 'sem dados intradiários',
+		unavailable: 'fornecedor indisponível'
 	}
 };
 

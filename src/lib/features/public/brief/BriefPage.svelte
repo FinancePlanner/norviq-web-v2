@@ -112,6 +112,7 @@
 				title={L.marketsAtAGlance}
 				groups={ed.groups}
 				note={ed.hasEdition ? L.glanceNote : ''}
+				notes={ed.sessionNotes}
 			/>
 		{/if}
 

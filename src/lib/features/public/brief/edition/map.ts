@@ -67,6 +67,8 @@ export interface EditionPageVM {
 	developments: StoryVM[];
 	earnings: StoryVM[];
 	crossAsset: { title: string; rows: CrossAssetRowVM[] }[];
+	/** One line per market closed or closing early today. */
+	sessionNotes: string[];
 	sources: SourceVM[];
 	missing: string[];
 	hasEdition: boolean;
@@ -153,6 +155,17 @@ export function headlineFor(h: HeadlineInput, lang: string): string {
 	return `${subject} ${verb} ${tone} as the ${h.name} ${mover === 'up' ? 'gains' : 'falls'} ${pct}`;
 }
 
+function rangeText(
+	label: string,
+	low: number | null | undefined,
+	high: number | null | undefined,
+	lang: string,
+	precision: number
+): string {
+	if (typeof low !== 'number' || typeof high !== 'number') return '';
+	return `${label} ${formatLevel(low, lang, precision)}–${formatLevel(high, lang, precision)}`;
+}
+
 function instrumentLabel(
 	name: string,
 	level: string,
@@ -167,7 +180,8 @@ function scorecard(
 	row: MarketBriefGroupVM['rows'][number],
 	inst: EditionInstrumentDTO | undefined,
 	series: EditionDTO['series'][number] | undefined,
-	lang: string
+	lang: string,
+	str: EditionStrings
 ): ScorecardVM {
 	if (!inst) {
 		const d = direction(row.direction);
@@ -183,7 +197,10 @@ function scorecard(
 			direction: d,
 			label: instrumentLabel(row.name, row.level, changePct, d, lang),
 			spark: null,
-			asOf: ''
+			asOf: '',
+			session: '',
+			dayRange: '',
+			yearRange: ''
 		};
 	}
 	const d = directionOf(inst.changePct);
@@ -196,6 +213,15 @@ function scorecard(
 			inst.previousClose
 		);
 	}
+	const session =
+		inst.session === 'closed'
+			? str.sessionClosed
+			: inst.session === 'early_close'
+				? str.sessionEarlyClose
+				: '';
+	const dayRange = rangeText(str.dayRange, inst.dayLow, inst.dayHigh, lang, inst.precision);
+	const yearRange = rangeText(str.yearRange, inst.yearLow, inst.yearHigh, lang, inst.precision);
+	const spoken = instrumentLabel(row.name || inst.name, level, changePct, d, lang);
 	return {
 		symbol: inst.symbol,
 		name: row.name || inst.name,
@@ -204,9 +230,12 @@ function scorecard(
 		change: formatSigned(inst.change, lang, Math.min(inst.precision, 2)),
 		changePct,
 		direction: d,
-		label: instrumentLabel(row.name || inst.name, level, changePct, d, lang),
+		label: [spoken, session, dayRange, yearRange].filter(Boolean).join(', '),
 		spark,
-		asOf: formatTime(inst.asOf, LISBON, lang)
+		asOf: formatTime(inst.asOf, LISBON, lang),
+		session,
+		dayRange,
+		yearRange
 	};
 }
 
@@ -295,6 +324,14 @@ function intradayChart(
 	};
 }
 
+const DOLLAR_UNITS = new Set(['usd_bbl', 'usd_oz', 'usd_lb', 'usd']);
+
+function crossAssetLevel(inst: EditionInstrumentDTO, lang: string): string {
+	if (DOLLAR_UNITS.has(inst.unit)) return '$' + formatNumber(inst.last, lang, inst.precision);
+	if (inst.unit === 'fx') return formatNumber(inst.last, lang, inst.precision);
+	return formatLevel(inst.last, lang, inst.precision);
+}
+
 function crossAsset(
 	e: EditionDTO,
 	lang: string,
@@ -302,7 +339,10 @@ function crossAsset(
 ): { title: string; rows: CrossAssetRowVM[] }[] {
 	const sections: { key: string; title: string; rows: CrossAssetRowVM[] }[] = [
 		{ key: 'rate', title: str.rates, rows: [] },
+		{ key: 'currency', title: str.currencies, rows: [] },
 		{ key: 'commodity', title: str.commodities, rows: [] },
+		{ key: 'volatility', title: str.volatility, rows: [] },
+		{ key: 'crypto', title: str.crypto, rows: [] },
 		{ key: 'index', title: str.asia, rows: [] }
 	];
 	for (const inst of e.instruments) {
@@ -324,10 +364,7 @@ function crossAsset(
 			change = '';
 			d = 'flat';
 		} else {
-			level =
-				inst.unit === 'usd_bbl'
-					? '$' + formatNumber(inst.last, lang, 2)
-					: formatLevel(inst.last, lang, inst.precision);
+			level = crossAssetLevel(inst, lang);
 			change = formatPercent(inst.changePct, lang);
 			d = directionOf(inst.changePct);
 		}
@@ -340,6 +377,21 @@ function crossAsset(
 			direction: d,
 			// No move known: say the level only, never "unchanged".
 			label: change ? instrumentLabel(name, level, change, d, lang) : `${name}, ${level}`
+		});
+	}
+	if (e.curve) {
+		const rates = sections[0];
+		const level = formatNumber(e.curve.bps, lang, 1) + ' bp';
+		const change = formatBps(e.curve.changeBps, lang);
+		const d = directionOf(e.curve.changeBps, 1);
+		rates.rows.push({
+			symbol: 'curve:5s10s',
+			name: str.curve5s10s,
+			section: rates.title,
+			level,
+			change,
+			direction: d,
+			label: instrumentLabel(str.curve5s10s, level, change, d, lang)
 		});
 	}
 	return sections.filter((s) => s.rows.length > 0).map(({ title, rows }) => ({ title, rows }));
@@ -370,8 +422,29 @@ function missingNames(e: EditionDTO | null, str: EditionStrings): string[] {
 	return e.quality.missing.map((m) => {
 		const [kind, symbol] = m.split(':');
 		const name = str.names[symbol] ?? symbol;
-		return kind === 'series' ? `${name} — ${str.intradayChart}` : `${name} — ${str.quote}`;
+		const text = kind === 'series' ? `${name} — ${str.intradayChart}` : `${name} — ${str.quote}`;
+		const reason = str.missingReasons[e.quality.missingReasons?.[m] ?? ''];
+		return reason ? `${text} (${reason})` : text;
 	});
+}
+
+function sessionNotes(e: EditionDTO | null, lang: string, str: EditionStrings): string[] {
+	const notes: string[] = [];
+	for (const s of e?.marketSessions ?? []) {
+		const market = str.markets[s.market] ?? s.market;
+		if (s.status === 'closed') {
+			notes.push(str.sessionNoteClosed.replace('%m', market).replace('%n', s.name));
+		} else if (s.status === 'early_close' && s.closeAt) {
+			notes.push(
+				str.sessionNoteEarly
+					.replace('%m', market)
+					.replace('%t', formatTime(s.closeAt, LISBON, lang))
+			);
+		} else if (s.status === 'early_close') {
+			notes.push(str.sessionNoteEarlyNoTime.replace('%m', market));
+		}
+	}
+	return notes;
 }
 
 export function editionPageVM(
@@ -389,7 +462,7 @@ export function editionPageVM(
 		id: g.id,
 		title: g.title,
 		cards: g.rows.map((row) =>
-			scorecard(row, instruments.get(row.symbol), series.get(row.symbol), lang)
+			scorecard(row, instruments.get(row.symbol), series.get(row.symbol), lang, str)
 		)
 	}));
 
@@ -439,6 +512,7 @@ export function editionPageVM(
 		developments: narrative.slice(1).map((it, i) => story(it, i + 2)),
 		earnings: earnings.map((it, i) => story(it, i + 1)),
 		crossAsset: e ? crossAsset(e, lang, str) : [],
+		sessionNotes: sessionNotes(e, lang, str),
 		sources: sources(items),
 		missing: missingNames(e, str),
 		hasEdition: e !== null

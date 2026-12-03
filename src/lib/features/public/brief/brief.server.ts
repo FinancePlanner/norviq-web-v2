@@ -232,9 +232,17 @@ export function validEdition(raw: unknown): EditionDTO | null {
 	};
 	// Each optional part is checked on its own: a bad entry drops that entry,
 	// never the edition.
-	const sessions = (Array.isArray(e.marketSessions) ? e.marketSessions : []).filter(
-		(s): s is MarketSessionDTO => isObject(s) && str(s.market)
-	);
+	// The page prints status, name and closeAt: strings, and closeAt a date.
+	const sessions = (Array.isArray(e.marketSessions) ? e.marketSessions : [])
+		.filter(
+			(s): s is MarketSessionDTO => isObject(s) && str(s.market) && str(s.status) && str(s.name)
+		)
+		.map((s) => {
+			const { closeAt, ...rest } = s;
+			return typeof closeAt === 'string' && !Number.isNaN(Date.parse(closeAt))
+				? { ...rest, closeAt }
+				: rest;
+		});
 	if (sessions.length > 0) out.marketSessions = sessions;
 	const provenance = validProvenance(e.provenance);
 	if (provenance) out.provenance = provenance;

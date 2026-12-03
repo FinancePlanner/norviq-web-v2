@@ -162,6 +162,12 @@ export interface ScorecardVM {
 	label: string;
 	spark: SparkVM | null;
 	asOf: string;
+	/** "Market closed" / "Early close"; '' on a normal session. */
+	session: string;
+	/** "Day 24,810.12–25,120.40"; '' unless both ends are known. */
+	dayRange: string;
+	/** "52-wk 19,000.00–26,300.50"; '' unless both ends are known. */
+	yearRange: string;
 }
 
 export interface SparkVM {

@@ -290,6 +290,10 @@ describe('validEdition S2-S6 parts', () => {
 			marketSessions: [
 				{ market: '', status: 'closed', name: 'n' },
 				{ market: 'nyse', status: 'closed', name: 'n' },
+				{ market: 'sifma', status: 'closed', name: 7 },
+				{ market: 'xetra', status: 5, name: 'n' },
+				{ market: 'jpx', status: 'early_close', name: 'n', closeAt: 'not a date' },
+				{ market: 'hkex', status: 'early_close', name: 'n', closeAt: '2026-11-27T08:00:00Z' },
 				null
 			],
 			curve: { name: '2s10s', bps: null, changeBps: 1, asOf: 'a' },
@@ -307,7 +311,11 @@ describe('validEdition S2-S6 parts', () => {
 		});
 		expect(e?.instruments[0]).toEqual({ ...ndx, yearLow: 80 });
 		expect(e?.instruments[1]).toEqual({ ...ndx, symbol: '^GSPC' });
-		expect(e?.marketSessions?.map((s) => s.market)).toEqual(['nyse']);
+		expect(e?.marketSessions).toEqual([
+			{ market: 'nyse', status: 'closed', name: 'n' },
+			{ market: 'jpx', status: 'early_close', name: 'n' },
+			{ market: 'hkex', status: 'early_close', name: 'n', closeAt: '2026-11-27T08:00:00Z' }
+		]);
 		expect(e).not.toHaveProperty('curve');
 		expect(e?.sources?.map((s) => s.publisher)).toEqual(['OK']);
 		expect(e?.catalysts).toHaveLength(1);
