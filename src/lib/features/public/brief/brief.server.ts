@@ -34,7 +34,7 @@ import {
 	type MarketBriefVM
 } from '#lib/features/dashboard/market-brief/types.js';
 import { editionPageVM, type EditionPageVM } from './edition/map.js';
-import { editionStrings, type EditionStrings } from './edition/strings.js';
+import { editionStrings, pageLabels, type PageLabels } from './edition/strings.js';
 import type {
 	CatalystDTO,
 	CurveDTO,
@@ -495,11 +495,10 @@ export function shareProps(vm: MarketBriefVM, lang: string, surface: string): st
 export interface BriefPageVM {
 	lang: Locale;
 	brief: MarketBriefVM;
+	/** The editorial view model; the narrative, when there is one, is rendered into it on the server. */
 	edition: EditionPageVM;
-	/** The brief's analysis; null when the backend sent none. Rendered through `edition`. */
-	narrative: NarrativeDTO | null;
-	/** The page's own strings, already in its language. */
-	labels: EditionStrings;
+	/** The page's own strings, already in its language; never the server-only tables. */
+	labels: PageLabels;
 	heading: string;
 	title: string;
 	documentTitle: string;
@@ -552,8 +551,7 @@ export function pageVM(
 		lang,
 		brief,
 		edition: ed,
-		narrative,
-		labels,
+		labels: pageLabels(labels),
 		heading: ed.headline,
 		title,
 		documentTitle: ed.headline + ' — ' + title + ' | Norviq',

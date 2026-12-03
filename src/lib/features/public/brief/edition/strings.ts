@@ -495,3 +495,41 @@ const pt: EditionStrings = {
 export function editionStrings(lang: string): EditionStrings {
 	return lang === 'pt-PT' ? pt : en;
 }
+
+/**
+ * The strings only map.ts and format.ts read, on the server: lookup tables,
+ * placeholder templates and the spoken range words. The page data leaves
+ * them out, since everything it carries is serialized into the HTML.
+ */
+const SERVER_ONLY = [
+	'markets',
+	'missingReasons',
+	'categories',
+	'catalystTitles',
+	'names',
+	'weekdaysShort',
+	'monthsShort',
+	'shortDate',
+	'sessionNoteClosed',
+	'sessionNoteEarly',
+	'sessionNoteEarlyNoTime',
+	'earningsTitle',
+	'provWebSearches',
+	'provDuration',
+	'provDropped',
+	'provUntranslated',
+	'provOmitted',
+	'srDayRange',
+	'srYearRange',
+	'srTo'
+] as const satisfies readonly (keyof EditionStrings)[];
+
+/** The strings the page's components render. */
+export type PageLabels = Omit<EditionStrings, (typeof SERVER_ONLY)[number]>;
+
+export function pageLabels(str: EditionStrings): PageLabels {
+	const skip = new Set<string>(SERVER_ONLY);
+	return Object.fromEntries(
+		Object.entries(str).filter(([k]) => !skip.has(k))
+	) as PageLabels;
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// I. Sources and methodology: what the edition is made of, and what it lacks.
-	import type { EditionStrings } from './strings.js';
+	import type { PageLabels } from './strings.js';
 	import type { ProvenanceVM, SourceVM } from './types.js';
 
 	let {
@@ -16,7 +16,7 @@
 		provenance,
 		analysisNote
 	}: {
-		labels: EditionStrings;
+		labels: PageLabels;
 		editionId: string;
 		revision: number;
 		publishedTime: string;

@@ -115,6 +115,39 @@ describe('brief page VM', () => {
 	});
 });
 
+describe('brief page data', () => {
+	const SERVER_ONLY = [
+		'markets',
+		'missingReasons',
+		'categories',
+		'catalystTitles',
+		'weekdaysShort',
+		'monthsShort',
+		'sessionNoteClosed',
+		'sessionNoteEarly',
+		'sessionNoteEarlyNoTime',
+		'earningsTitle',
+		'provWebSearches',
+		'provDuration',
+		'provDropped',
+		'provUntranslated',
+		'provOmitted',
+		'names'
+	];
+	const narrative = validNarrative({ regime: 'Risk-off.', read: 'Chips led.', items: [] });
+
+	for (const lang of ['en', 'pt-PT'] as const) {
+		it(`carries no narrative and no server-only strings (${lang})`, () => {
+			const vm = pageVM(lang, brief, false, null, narrative);
+			expect(Object.keys(vm)).not.toContain('narrative');
+			for (const k of SERVER_ONLY) expect(Object.keys(vm.labels), k).not.toContain(k);
+			expect(vm.labels.lisbonTime).toBe(lang === 'en' ? '(Lisbon time)' : '(hora de Lisboa)');
+			expect(vm.edition.regime).toBe('Risk-off.');
+			expect(vm.edition.read).toBe('Chips led.');
+		});
+	}
+});
+
 describe('brief page export URLs', () => {
 	const withRevision = (revision: number) =>
 		validEdition({
