@@ -167,17 +167,28 @@ describe('Message', () => {
 		const onreply = () => {};
 		const { container, rerender } = await render(Message, { message: { ...row, chart }, onreply });
 		await drawn(container);
-		const canvas = container.querySelector('canvas');
+		await settled();
+		await settled();
+		const canvases = [...container.querySelectorAll('canvas')];
+		expect(canvases).toHaveLength(chart.panels.length);
+		const picture = () => canvases.map((c) => c.toDataURL()).join();
+		const finished = picture();
 		let waited = false;
 		const observer = new MutationObserver(() => {
 			waited ||= container.querySelector('.q-chart-wait') !== null;
 		});
 		observer.observe(container, { childList: true, subtree: true });
 		await rerender({ message: { ...row, chart: structuredClone(chart) }, onreply });
-		await settled();
+		// Not even the entrance animation runs again: every frame shows the finished chart.
+		let redrawn = false;
+		for (let frame = 0; frame < 20; frame++) {
+			await new Promise(requestAnimationFrame);
+			redrawn ||= picture() !== finished;
+		}
+		expect(redrawn).toBe(false);
 		observer.disconnect();
 		expect(waited).toBe(false);
-		expect(container.querySelector('canvas')).toBe(canvas);
+		expect([...container.querySelectorAll('canvas')]).toEqual(canvases);
 	});
 
 	it('keeps the answer when the chart card cannot load', async () => {
