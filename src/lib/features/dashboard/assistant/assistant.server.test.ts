@@ -405,6 +405,20 @@ describe('the chart on an assistant message', () => {
 		expect(mapAssistantMessage({ ...message, chart: missing }).chart).toBeNull();
 	});
 
+	// Go writes an empty slice it never filled as null.
+	const [panel, ...rest] = chart.panels;
+	test.each([
+		['periods', { ...panel, periods: null }],
+		['series', { ...panel, series: null }],
+		['values', { ...panel, series: [panel.series[0], { ...panel.series[1], values: null }] }]
+	])('is null when a panel has null %s, and the text stays', (_, broken) => {
+		// Not only the first panel counts.
+		const panels = [...rest, broken] as typeof chart.panels;
+		const row = mapAssistantMessage({ ...message, chart: { ...chart, panels } });
+		expect(row.chart).toBeNull();
+		expect(row.content).toBe(message.content);
+	});
+
 	test('reaches the conversation that full Q and Quick Q reload after a streamed turn', async () => {
 		apiJSON.mockResolvedValueOnce({ title: 'Q', messages: [message] });
 		apiJSON.mockResolvedValueOnce([]); // no pending actions
