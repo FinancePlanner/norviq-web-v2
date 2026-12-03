@@ -2,6 +2,7 @@
 // the server loaders (assistant.server.ts) and the Svelte components, and
 // sent as JSON by the fragment endpoints that replace the Go HTML fragments.
 
+import type { components } from '#lib/api/schema.js';
 import type { HoldingsReview } from './holdings.js';
 import type { RowError, TradesProposal } from './trades.js';
 
@@ -41,7 +42,12 @@ export interface MessageRow {
 	caption: string;
 	action?: ActionRow | null;
 	memo?: MemoCardRow | null;
+	/** The chart under a reply, as the backend sent it. Null when this client cannot draw it. */
+	chart?: AssistantChartRow | null;
 }
+
+export type AssistantChartRow = components['schemas']['AssistantChart'];
+export type AssistantChartPanel = components['schemas']['AssistantChartPanel'];
 
 /** The position memo a turn wrote. */
 export interface MemoCardRow {

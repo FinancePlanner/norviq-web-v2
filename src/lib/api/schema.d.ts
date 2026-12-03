@@ -12137,6 +12137,58 @@ export interface components {
 			origin?: components['schemas']['AIMessageOrigin'];
 			/** @description Caption shown above a proactive bubble, e.g. "Standing task" or "Daily tip". */
 			sourceLabel?: string | null;
+			/** @description The chart an assistant reply was sent with. Absent when there is none, and when a stored chart can no longer be read. `content` stands alone without it. */
+			chart?: components['schemas']['AssistantChart'] | null;
+		};
+		/** @description A chart of company fundamentals shown under a Q reply. Every number comes from the server's market data, never from the model. */
+		AssistantChart: {
+			/** @description Shape of this object, currently 1. Clients ignore a chart whose version they do not know. */
+			version: number;
+			/** Format: uuid */
+			id: string;
+			title: string;
+			subtitle?: string | null;
+			/** @description The first panel's period range, e.g. "FY2022 – FY2024". Each panel keeps its own `periods`. */
+			periodLabel: string;
+			/** @description Where the data comes from, for attribution. */
+			source: string;
+			/** @description What was left out and which reporting currencies differ. Absent when there is nothing to say. */
+			footnote?: string | null;
+			panels: components['schemas']['AssistantChartPanel'][];
+		};
+		/** @description One metric for one or more companies. */
+		AssistantChartPanel: {
+			title: string;
+			/** @enum {string} */
+			kind: 'line' | 'area' | 'bar';
+			/**
+			 * @description How to show the values. A `percent` value is a fraction, so 0.46 is 46%.
+			 * @enum {string}
+			 */
+			format: 'currency' | 'percent' | 'ratio' | 'perShare' | 'shares';
+			/** @description The currency every series reports in. Absent when the metric has none, or when the companies report in different currencies; the chart's `footnote` then names them. */
+			currency?: string | null;
+			/** @description Present only on a panel with one series. */
+			headline?: components['schemas']['AssistantChartHeadline'] | null;
+			periods: string[];
+			series: components['schemas']['AssistantChartSeries'][];
+		};
+		/** @description The latest reported value, in the panel's `format`. */
+		AssistantChartHeadline: {
+			/** Format: double */
+			value: number;
+			caption: string;
+		};
+		AssistantChartSeries: {
+			symbol: string;
+			label: string;
+			/**
+			 * Format: double
+			 * @description The last value that is not null.
+			 */
+			latest?: number | null;
+			/** @description One entry per panel period, in the same order; null marks a period with no reported value. */
+			values: (number | null)[];
 		};
 		/**
 		 * @description Why an assistant message exists. Absent on user messages and on rows written before standing tasks existed; clients treat absent as `reply`. `proactive` messages were posted by the server (a standing task, a daily tip) and carry `sourceLabel`.
@@ -12211,6 +12263,8 @@ export interface components {
 			memo?: components['schemas']['PositionMemoCard'] | null;
 			/** @description Present when the turn proposes a standing task. `kind` is then `confirmation_required` and `pendingAction.toolName` is `create_watch`. */
 			watchProposal?: components['schemas']['AIWatchProposalResponse'] | null;
+			/** @description The chart to show under the reply, the same value as `message.chart`. Absent when the turn built none, and when `kind` is `confirmation_required`. */
+			chart?: components['schemas']['AssistantChart'] | null;
 		};
 		PositionMemoCard: {
 			/** Format: uuid */

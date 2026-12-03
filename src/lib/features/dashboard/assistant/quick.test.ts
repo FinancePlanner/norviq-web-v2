@@ -127,4 +127,9 @@ describe('needsWideCard', () => {
 		expect(needsWideCard([withAction({ holdings: { rows: [] } })])).toBe(true);
 		expect(needsWideCard([withAction({ holdings: null })])).toBe(false);
 	});
+	test('a chart widens the card', () => {
+		const chart = (value: unknown) => ({ ...row('a', 'assistant'), chart: value }) as MessageRow;
+		expect(needsWideCard([row('q', 'user'), chart({ version: 1 })])).toBe(true);
+		expect(needsWideCard([chart(null)])).toBe(false);
+	});
 });
