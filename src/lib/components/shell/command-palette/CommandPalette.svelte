@@ -13,6 +13,7 @@
 	import type { SearchResultVM } from '#lib/features/dashboard/panels/types.js';
 	import { closePalette, palette } from '../palette-state.svelte.js';
 	import {
+		runPaletteItem,
 		paletteActions,
 		paletteDestinations,
 		rankPalette,
@@ -159,7 +160,7 @@
 
 	function go(item: PaletteItem) {
 		close();
-		void goto(item.href);
+		runPaletteItem(item, (href) => void goto(href));
 	}
 
 	function onKeydown(e: KeyboardEvent) {

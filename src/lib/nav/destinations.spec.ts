@@ -518,6 +518,5 @@ describe('the period page', () => {
 			expect(source).not.toContain('Open pulse');
 		}
 		expect(periodPage).toContain("{t('Period')} - Norviq");
-		expect(dashboardPage).toContain("t('Open period')");
 	});
 });

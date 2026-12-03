@@ -332,7 +332,8 @@ export function patchSeriesList(
 						borderWidth: 2
 					}
 				};
-				next.showSymbol = false;
+				// A points-only series (pointsOnly) keeps its markers.
+				next.showSymbol = item.showSymbol === true;
 			} else if (item.emphasis) {
 				next.emphasis = {
 					...emphasis,

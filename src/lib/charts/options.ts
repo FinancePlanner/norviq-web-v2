@@ -57,14 +57,31 @@ export function spendingLine(
 	return withMoney(trendLine(chartID, labels, values, 'Spending', colorCyan, 0.22), money);
 }
 
-/** Portfolio wealth trend. */
+/** Portfolio wealth trend. `pointsOnly` draws the points without the line (a series too short for a trend). */
 export function wealthLine(
 	chartID: string,
 	labels: readonly string[],
 	values: readonly number[],
-	money?: MoneySeries
+	money?: MoneySeries,
+	pointsOnly = false
 ): ChartSpec | null {
-	return withMoney(trendLine(chartID, labels, values, 'Wealth', colorTint, 0.25), money);
+	const chart = trendLine(chartID, labels, values, 'Wealth', colorTint, 0.25);
+	if (chart && pointsOnly) {
+		// Too few points to draw a trend: dots, no line.
+		const option = chart.option as { series: Record<string, unknown>[] };
+		const [first, ...rest] = option.series;
+		option.series = [
+			{
+				...first,
+				smooth: false,
+				showSymbol: true,
+				areaStyle: undefined,
+				lineStyle: { ...(first.lineStyle as object), width: 0 }
+			},
+			...rest
+		];
+	}
+	return withMoney(chart, money);
 }
 
 /** A single-asset close-price line (crypto coin detail). */

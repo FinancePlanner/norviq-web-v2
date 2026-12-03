@@ -24,7 +24,11 @@
 
 	$effect(() => {
 		if (!openEvent) return;
-		const onOpen = () => (open = true);
+		// preventDefault tells a cancelable dispatcher (the ⌘K palette) the modal took it.
+		const onOpen = (e: Event) => {
+			e.preventDefault();
+			open = true;
+		};
 		const onClose = () => (open = false);
 		window.addEventListener(openEvent, onOpen);
 		if (openEvent === 'openQuickExpense') window.addEventListener('closeQuickExpense', onClose);

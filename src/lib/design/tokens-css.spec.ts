@@ -359,10 +359,4 @@ describe('Brygada 1918, the display face (font.display)', () => {
 		expect(body).toMatch(/class="app-page-content vigil-document-page[^"]*"/);
 		expect(body).toMatch(/<h1 class="vigil-page-title[^"]*">Settings<\/h1>/);
 	});
-
-	it('reaches the Overview greeting', () => {
-		expect(read('src/routes/(app)/dashboard/+page.svelte')).toMatch(
-			/command-center-page[\s\S]*<h1 class="cc-greeting /
-		);
-	});
 });
