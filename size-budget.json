@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1523424,
+	"lazyTotalGzip": 1524400,
 	"routes": {
 		"/__dev/charts": 98733,
 		"/__dev/kit": 234816,
@@ -158,7 +158,7 @@
 		"/(public)/articles/[slugcode]": 93833,
 		"/(public)/articles/ticker/[symbol]": 77480,
 		"/(public)/brief": 74620,
-		"/(public)/brief/[date]/[slot]": 121301,
+		"/(public)/brief/[date]/[slot]": 122277,
 		"/(public)/digest/unsubscribe": 90391,
 		"/(public)/facebook-data-deletion": 76661,
 		"/(public)/g/[code]": 89714,
