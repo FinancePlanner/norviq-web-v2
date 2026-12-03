@@ -33,16 +33,18 @@ const hrefs = (items: readonly PaletteItem[]) => items.map((i) => i.href);
 const item = (label: string): PaletteItem => ({ kind: 'destination', label, href: '/' + label });
 
 describe('paletteActions', () => {
-	it('records spend, adds a holding and asks Q, in that order', () => {
+	it('records spend, adds a holding, asks Q and connects an agent, in that order', () => {
 		expect(hrefs(paletteActions(id))).toEqual([
 			'/expenses/record',
 			'/portfolio?add=position',
-			'/assistant'
+			'/assistant',
+			'/settings/api-access'
 		]);
 		expect(paletteActions(id).map((a) => a.label)).toEqual([
 			'Record spend',
 			'Add holding',
-			'Ask Q'
+			'Ask Q',
+			'Connect your agent'
 		]);
 		expect(paletteActions(id).every((a) => a.kind === 'action')).toBe(true);
 	});
@@ -150,21 +152,21 @@ describe('paletteDestinations', () => {
 });
 
 describe('rankPalette', () => {
-	it('begins an empty query with the three actions, then the picks', () => {
+	it('begins an empty query with the four actions, then the picks', () => {
 		const ranked = rankPalette('', itemsOf(id, allOn));
 		expect(ranked).toHaveLength(8);
-		expect(hrefs(ranked.slice(0, 3))).toEqual([
+		expect(hrefs(ranked.slice(0, 4))).toEqual([
 			'/expenses/record',
 			'/portfolio?add=position',
-			'/assistant'
+			'/assistant',
+			'/settings/api-access'
 		]);
 		// Ask Q is already listed as an action; the Today picks follow without it.
-		expect(hrefs(ranked.slice(3))).toEqual([
+		expect(hrefs(ranked.slice(4))).toEqual([
 			'/dashboard',
 			'/dashboard/pulse',
 			'/dashboard/activity',
-			'/notifications',
-			'/expenses'
+			'/notifications'
 		]);
 	});
 

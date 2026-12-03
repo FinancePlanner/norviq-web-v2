@@ -439,4 +439,19 @@ describe('money series (DS 2.0)', () => {
 		const w = wealthLine('wealth-chart', ['Jan 2', 'Jan 9'], [1, 2]);
 		expect(w).not.toHaveProperty('currency');
 	});
+
+	it('draws points only when asked (pointsOnly)', () => {
+		const lineOf = (pointsOnly?: boolean) => {
+			const w = wealthLine('wealth-chart', ['a', 'b'], [1, 2], undefined, pointsOnly);
+			return JSON.parse(JSON.stringify(w?.option ?? {})).series[0];
+		};
+		const line = lineOf();
+		expect(line.showSymbol).toBe(false);
+		expect(line.lineStyle.width).toBe(2.5);
+		const pts = lineOf(true);
+		expect(pts.showSymbol).toBe(true);
+		expect(pts.lineStyle.width).toBe(0);
+		expect(pts.areaStyle).toBeUndefined();
+		expect(pts.smooth).toBe(false);
+	});
 });

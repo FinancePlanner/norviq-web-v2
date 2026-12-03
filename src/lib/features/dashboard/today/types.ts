@@ -1,0 +1,102 @@
+import type { components } from '#lib/api/schema.js';
+import type { RangeKey } from '#lib/ranges.js';
+import type { PlanningGoalOverview } from '../goals/types.js';
+import type { ActivityItemVM } from '../types.js';
+import type { FocusInput, SetupStep } from './focus.js';
+
+type S = components['schemas'];
+
+/** What the Today loader fetched; every fetch that failed is null. */
+export interface TodayRaw {
+	portfolios: { id: string; name: string; baseCurrency?: string | null }[] | null;
+	/** Unscoped, ?range=<PerfRange>. Its baseCurrency is a backend default and is never read. */
+	performance: S['PortfolioPerformanceResponse'] | null;
+	/** GET /v1/portfolio/summary?portfolioListId= for each portfolio (at most 10): mixed subtotals and the D12 live fallback. */
+	summaries: { baseCurrency: string; totalValue: number }[] | null;
+	/** ?from=<first day of today's month>&to=<today>; only the summary of today's month is read. */
+	reports: S['ReportsOverviewResponse'] | null;
+	budgetCurrency: string | null;
+	goals: PlanningGoalOverview | null;
+	alerts:
+		| {
+				id: string;
+				scopeName: string;
+				driftBasisPoints: number;
+				thresholdBasisPoints: number;
+				status: string;
+		  }[]
+		| null;
+	/** Already filtered to held symbols by the loader. */
+	earnings: { symbol: string; date: string }[] | null;
+	heldSymbols: string[] | null;
+	activities: S['UserActivityResponse'][] | null;
+	/** D13: the first story/highlight text when it is 90 characters or fewer, else null. */
+	brief: { headline: string | null } | null;
+	/** null when the onboarding progress could not be read: setup is unknown, so no setup item. */
+	guided: { cardVisible: boolean; done: SetupStep[] } | null;
+}
+
+export interface HeroVM {
+	label: string;
+	/**
+	 * 'ok' with `stale: true` has `points: []` and the live total (else the last
+	 * point). 'error' covers a failed portfolios or performance fetch, or a mixed
+	 * account whose summaries failed; it may still carry the live total.
+	 */
+	state: 'ok' | 'empty' | 'sparse' | 'error' | 'mixed';
+	total: { value: number; currency: string | null } | null;
+	/** State 'mixed' only, sorted by currency. */
+	subtotals: { value: number; currency: string }[];
+	delta: { fraction: number; amount: number; basis: string } | null;
+	points: { date: string; value: number }[];
+	asOf: string | null;
+	stale: boolean;
+	chartSummary: string | null;
+}
+
+export interface SpendingVM {
+	state: 'ok' | 'no-budget' | 'error';
+	currency: string | null;
+	spent: number;
+	planned: number;
+	remaining: number;
+	daysLeft: number;
+	dailyAllowance: number | null;
+	/** 'yyyy-MM' of today. */
+	month: string;
+}
+
+export interface GoalsTileVM {
+	state: 'ok' | 'empty' | 'error';
+	active: number;
+	behind: number;
+	/** At most 3, behind first. `fraction` is percentComplete as the backend sends it, 0–1. */
+	rows: { id: string; title: string; fraction: number; driftState: string }[];
+}
+
+export type ActivityRowVM = ActivityItemVM & { domainLabel: string };
+
+/** One day of Recent activity: `day` is 'yyyy-MM-dd' (UTC), `label` is Today, Yesterday or the date. */
+export interface ActivityGroupVM {
+	day: string;
+	label: string;
+	rows: ActivityRowVM[];
+}
+
+/** Recent activity: 'error' is a failed fetch (retry), never shown as 'empty'. */
+export interface ActivityVM {
+	state: 'ok' | 'empty' | 'error';
+	groups: ActivityGroupVM[];
+}
+
+export interface TodayViewModel {
+	greeting: string;
+	summary: string | null;
+	range: RangeKey;
+	hero: HeroVM;
+	/** The client computes the focus items; the server never renders focus rows. */
+	focusInput: FocusInput;
+	spending: SpendingVM;
+	goals: GoalsTileVM;
+	activity: ActivityVM;
+}
