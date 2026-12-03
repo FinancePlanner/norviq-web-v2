@@ -1163,8 +1163,8 @@ describe('catalysts', () => {
 			cat({ key: 'china_cpi', date: '2026-11-24', time: '09:30', timezone: 'Asia/Shanghai' })
 		]);
 		expect(vm.catalysts.map((c) => [c.time, c.title])).toEqual([
-			['13:30', 'US CPI'],
-			['01:30', 'China CPI']
+			['01:30', 'China CPI'],
+			['13:30', 'US CPI']
 		]);
 		expect(vm.catalystsDate).toBe(TUE_24_EN);
 	});
@@ -1231,6 +1231,36 @@ describe('catalysts', () => {
 			['Thu 26 Nov', '23:30'],
 			['Fri 27 Nov', '13:15'],
 			['Fri 27 Nov', 'Time not fixed']
+		]);
+	});
+
+	it('orders the rows by Lisbon day, then time, untimed last in backend order', () => {
+		const vm = page([
+			cat({ key: 'boj', date: '2026-11-27', timezone: 'Asia/Tokyo' }),
+			cat({ key: 'us_cpi', date: '2026-11-27', time: '08:30', timezone: 'America/New_York' }),
+			cat({ key: 'china_cpi', date: '2026-11-27', time: '09:30', timezone: 'Asia/Shanghai' }),
+			cat({ key: 'japan_cpi', date: '2026-11-27', time: '08:30', timezone: 'Asia/Tokyo' })
+		]);
+		expect(vm.catalysts.map((c) => [c.date, c.time || c.note, c.title])).toEqual([
+			['Thu 26 Nov', '23:30', 'Japan CPI'],
+			['Fri 27 Nov', '01:30', 'China CPI'],
+			['Fri 27 Nov', '13:30', 'US CPI'],
+			['Fri 27 Nov', 'Time not fixed', 'Bank of Japan rate decision']
+		]);
+	});
+
+	it('puts the earlier of two releases on one day first, whatever the backend order', () => {
+		const vm = page([
+			cat({ date: '2026-12-03', time: '14:15' }),
+			cat({ key: 'hicp_flash', date: '2026-12-03', time: '11:00' }),
+			cat({ key: 'earnings', symbol: 'AAA', date: '2026-12-03', session: 'after_close' }),
+			cat({ key: 'earnings', symbol: 'BBB', date: '2026-12-03', session: 'before_open' })
+		]);
+		expect(vm.catalysts.map((c) => [c.time || c.note, c.title])).toEqual([
+			['10:00', 'Euro-area inflation flash (HICP)'],
+			['13:15', 'ECB rate decision'],
+			['After the close', 'AAA earnings'],
+			['Before the open', 'BBB earnings']
 		]);
 	});
 

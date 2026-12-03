@@ -499,8 +499,18 @@ function catalysts(
 			// A timed release is dated by its Lisbon day, as its time is shown:
 			// 08:30 Tokyo is 23:30 the day before in Lisbon.
 			day: valid ? zonedDate(at, LISBON) : c.date,
+			at: valid ? at.getTime() : null,
 			time: valid ? formatTime(at.toISOString(), LISBON, lang) : ''
 		};
+	});
+	// In the order they happen: day by day, timed rows by their instant, then
+	// the untimed ones in the backend's order (the sort is stable).
+	timed.sort((a, b) => {
+		if (a.day !== b.day) return a.day < b.day ? -1 : 1;
+		if (a.at !== null && b.at !== null) return a.at - b.at;
+		if (a.at !== null) return -1;
+		if (b.at !== null) return 1;
+		return 0;
 	});
 	const oneDate = new Set(timed.map((r) => r.day)).size === 1;
 	const rows = timed.map(({ c, day, time }) => ({
