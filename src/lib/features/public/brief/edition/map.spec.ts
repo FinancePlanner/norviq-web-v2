@@ -756,7 +756,20 @@ describe('scorecard session and ranges', () => {
 
 	it('appends the tag and ranges to the spoken label', () => {
 		expect(dax('en').label).toContain('Market closed');
-		expect(dax('en').label).toContain('Day 24,810.12');
+		expect(dax('en').label).toContain('day range 24,810.12');
+	});
+
+	it('speaks the ranges in words, leaving the visible text as it is', () => {
+		expect(dax('en').label).toContain(
+			'day range 24,810.12 to 25,120.40, 52-week range 19,000.00 to 26,300.50'
+		);
+		expect(dax('en').label).not.toContain(MID);
+		expect(dax('pt-PT').label).toContain(
+			'intervalo do dia 24.810,12 a 25.120,40, intervalo de 52 semanas 19.000,00 a 26.300,50'
+		);
+		expect(dax('pt-PT').label).not.toContain(MID);
+		expect(dax('en').dayRange).toBe(`Day 24,810.12${MID}25,120.40`);
+		expect(dax('pt-PT').yearRange).toBe(`52 sem. 19.000,00${MID}26.300,50`);
 	});
 });
 
@@ -872,9 +885,18 @@ describe('curve row', () => {
 		const last = rates.rows[rates.rows.length - 1];
 		expect(rates.title).toBe('Rates');
 		expect(last.name).toBe('US 5s10s curve');
-		expect(last.level).toBe('42.1 bp');
+		expect(last.level).toBe('42.1\u00a0bp');
 		expect(last.change).toBe('+1.3\u00a0bp');
 		expect(last.direction).toBe('up');
+	});
+
+	it('gives the curve level the same unit as its move in pt-PT', () => {
+		const e = edition();
+		e.curve = { name: '5s10s', bps: 42.13, changeBps: -1.3, asOf: '2026-11-20T21:00:00Z' };
+		const rates = editionPageVM(brief(), e, 'pt-PT', editionStrings('pt-PT')).crossAsset[0];
+		const last = rates.rows[rates.rows.length - 1];
+		expect(last.level).toBe('42,1\u00a0p.b.');
+		expect(last.change).toBe('\u22121,3\u00a0p.b.');
 	});
 
 	it('creates the Rates section when the curve is the only rate', () => {
@@ -897,7 +919,7 @@ describe('session notes', () => {
 	it('names a closed market and its holiday', () => {
 		const s = [{ market: 'nyse', status: 'closed', name: 'Thanksgiving Day' }];
 		expect(sessions(s)).toEqual(['NYSE closed today: Thanksgiving Day']);
-		expect(sessions(s, 'pt-PT')).toEqual(['NYSE fechada hoje: Thanksgiving Day']);
+		expect(sessions(s, 'pt-PT')).toEqual(['NYSE: sem sessão hoje (Thanksgiving Day)']);
 	});
 
 	it('gives an early close its Lisbon time, or none when unverified', () => {

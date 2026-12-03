@@ -20,6 +20,7 @@ import {
 	type PctSeries
 } from './chart.js';
 import {
+	bpsUnit,
 	directionOf,
 	directionWord,
 	formatBps,
@@ -176,15 +177,17 @@ export function headlineFor(h: HeadlineInput, lang: string): string {
 	return `${subject} ${verb} ${tone} as the ${h.name} ${mover === 'up' ? 'gains' : 'falls'} ${pct}`;
 }
 
+/** "Day 24,810.12–25,120.40" shown; "day range 24,810.12 to 25,120.40" spoken. */
 function rangeText(
 	label: string,
 	low: number | null | undefined,
 	high: number | null | undefined,
 	lang: string,
-	precision: number
+	precision: number,
+	sep: string
 ): string {
 	if (typeof low !== 'number' || typeof high !== 'number') return '';
-	return `${label} ${formatLevel(low, lang, precision)}–${formatLevel(high, lang, precision)}`;
+	return `${label} ${formatLevel(low, lang, precision)}${sep}${formatLevel(high, lang, precision)}`;
 }
 
 function instrumentLabel(
@@ -240,9 +243,13 @@ function scorecard(
 			: inst.session === 'early_close'
 				? str.sessionEarlyClose
 				: '';
-	const dayRange = rangeText(str.dayRange, inst.dayLow, inst.dayHigh, lang, inst.precision);
-	const yearRange = rangeText(str.yearRange, inst.yearLow, inst.yearHigh, lang, inst.precision);
+	const p = inst.precision;
+	const dayRange = rangeText(str.dayRange, inst.dayLow, inst.dayHigh, lang, p, '–');
+	const yearRange = rangeText(str.yearRange, inst.yearLow, inst.yearHigh, lang, p, '–');
 	const spoken = instrumentLabel(row.name || inst.name, level, changePct, d, lang);
+	const to = ` ${str.srTo} `;
+	const spokenDay = rangeText(str.srDayRange, inst.dayLow, inst.dayHigh, lang, p, to);
+	const spokenYear = rangeText(str.srYearRange, inst.yearLow, inst.yearHigh, lang, p, to);
 	return {
 		symbol: inst.symbol,
 		name: row.name || inst.name,
@@ -251,7 +258,7 @@ function scorecard(
 		change: formatSigned(inst.change, lang, Math.min(inst.precision, 2)),
 		changePct,
 		direction: d,
-		label: [spoken, session, dayRange, yearRange].filter(Boolean).join(', '),
+		label: [spoken, session, spokenDay, spokenYear].filter(Boolean).join(', '),
 		spark,
 		asOf: formatTime(inst.asOf, LISBON, lang),
 		session,
@@ -402,7 +409,7 @@ function crossAsset(
 	}
 	if (e.curve) {
 		const rates = sections[0];
-		const level = formatNumber(e.curve.bps, lang, 1) + ' bp';
+		const level = formatNumber(e.curve.bps, lang, 1) + bpsUnit(lang);
 		const change = formatBps(e.curve.changeBps, lang);
 		const d = directionOf(e.curve.changeBps, 1);
 		rates.rows.push({

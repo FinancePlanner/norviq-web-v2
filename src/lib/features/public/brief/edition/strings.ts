@@ -100,6 +100,10 @@ export interface EditionStrings extends ExportStrings {
 	sessionEarlyClose: string;
 	dayRange: string;
 	yearRange: string;
+	/** The ranges as a screen reader says them: "day range 1 to 2". */
+	srDayRange: string;
+	srYearRange: string;
+	srTo: string;
 	currencies: string;
 	volatility: string;
 	crypto: string;
@@ -233,6 +237,9 @@ const en: EditionStrings = {
 	sessionEarlyClose: 'Early close',
 	dayRange: 'Day',
 	yearRange: '52-wk',
+	srDayRange: 'day range',
+	srYearRange: '52-week range',
+	srTo: 'to',
 	currencies: 'Currencies',
 	volatility: 'Volatility',
 	crypto: 'Crypto',
@@ -408,11 +415,14 @@ const pt: EditionStrings = {
 	sessionEarlyClose: 'Fecho antecipado',
 	dayRange: 'Dia',
 	yearRange: '52 sem.',
+	srDayRange: 'intervalo do dia',
+	srYearRange: 'intervalo de 52 semanas',
+	srTo: 'a',
 	currencies: 'Moedas',
 	volatility: 'Volatilidade',
 	crypto: 'Cripto',
 	curve5s10s: 'Curva 5s10s dos EUA',
-	sessionNoteClosed: '%m fechada hoje: %n',
+	sessionNoteClosed: '%m: sem sessão hoje (%n)',
 	sessionNoteEarly: '%m fecha mais cedo, às %t (hora de Lisboa)',
 	sessionNoteEarlyNoTime: '%m fecha mais cedo hoje',
 	analysisLabel: 'Análise · gerada por IA',

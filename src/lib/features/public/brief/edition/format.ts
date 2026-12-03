@@ -77,9 +77,14 @@ export function formatPercent(value: number, lang: string, decimals = 2): string
 	return formatSigned(value, lang, decimals) + '%';
 }
 
+/** The basis-point unit with its no-break space: " bp" / " p.b.". */
+export function bpsUnit(lang: string): string {
+	return ' ' + (lang === 'pt-PT' ? 'p.b.' : 'bp');
+}
+
 /** A yield's move: "−13.9 bp". */
 export function formatBps(value: number, lang: string): string {
-	return formatSigned(value, lang, 1) + ' ' + (lang === 'pt-PT' ? 'p.b.' : 'bp');
+	return formatSigned(value, lang, 1) + bpsUnit(lang);
 }
 
 /** "4.910%" for a yield level. */
