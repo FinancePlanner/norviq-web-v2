@@ -264,6 +264,8 @@ export interface StoryVM {
 	category: string;
 	/** "Why it matters"; '' when absent. */
 	why: string;
+	/** The heading's id, the target of a mover's catalyst link; '' for legacy stories. */
+	anchor: string;
 }
 
 /** One scheduled release or earnings report, in Lisbon time. */

@@ -346,6 +346,63 @@ describe('the large-cap movers block', () => {
 		expect(m.match(/catalisador por confirmar/g)).toHaveLength(2);
 	});
 
+	it('links each confirmed catalyst to a story heading on the page', () => {
+		const page = html('en', narrative, withMovers);
+		const m = section(page, 'mi-movers-title');
+		expect(m).toContain('href="#mi-story-0">catalyst: “Nvidia drags the Nasdaq lower”</a>');
+		// The target exists: the lead story's heading carries the id.
+		expect(page).toContain(
+			'<h3 class="mi-story-title" id="mi-story-0">Nvidia drags the Nasdaq lower</h3>'
+		);
+		expect(page).toContain('<h3 class="mi-story-title" id="mi-story-1">Treasury yields ease</h3>');
+		for (const [, id] of m.matchAll(/href="#([^"]+)"/g)) expect(page).toContain(`id="${id}"`);
+	});
+
+	it('links an earnings catalyst to "Earnings today"', () => {
+		const withEarnings: MarketBriefVM = {
+			...brief,
+			notes: [
+				{
+					kind: 'earnings',
+					text: 'PepsiCo reports before the open.',
+					tickers: ['PEP'],
+					sourceHost: ''
+				}
+			]
+		};
+		const n: NarrativeDTO = {
+			...narrative,
+			items: [
+				...narrative.items,
+				{
+					kind: 'earnings',
+					category: 'equities',
+					headline: 'PepsiCo beats',
+					summary: 'PepsiCo beat estimates.',
+					whyItMatters: '',
+					tickers: ['PEP'],
+					sourceUrl: ''
+				}
+			]
+		};
+		const e: EditionDTO = {
+			...withMovers,
+			movers: {
+				...withMovers.movers!,
+				gainers: [{ symbol: 'PEP', name: 'PepsiCo', price: 150, changePct: 3, catalystItem: 2 }],
+				losers: []
+			}
+		};
+		const { body } = render(BriefPage, {
+			props: { vm: pageVM('en', withEarnings, false, e, n) }
+		});
+		const page = body.replace(/<!--[^]*?-->/g, '');
+		expect(section(page, 'mi-movers-title')).toContain(
+			'href="#mi-earnings-title">catalyst: “Earnings today”</a>'
+		);
+		expect(page).toContain('<h3 id="mi-earnings-title" class="mi-label">Earnings today</h3>');
+	});
+
 	it('renders nothing for an edition without movers, and still names them as missing', () => {
 		const missing: EditionDTO = {
 			...edition,

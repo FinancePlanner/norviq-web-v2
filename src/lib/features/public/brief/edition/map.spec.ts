@@ -627,7 +627,8 @@ const LEGACY_PINNED = {
 		sourceURL: 'https://www.cnbc.com/a',
 		headline: '',
 		category: '',
-		why: ''
+		why: '',
+		anchor: ''
 	},
 	developments: [
 		{
@@ -639,7 +640,8 @@ const LEGACY_PINNED = {
 			sourceURL: '',
 			headline: '',
 			category: '',
-			why: ''
+			why: '',
+			anchor: ''
 		},
 		{
 			rank: 3,
@@ -650,7 +652,8 @@ const LEGACY_PINNED = {
 			sourceURL: 'https://www.cnbc.com/b',
 			headline: '',
 			category: '',
-			why: ''
+			why: '',
+			anchor: ''
 		}
 	],
 	earnings: [],
@@ -1077,6 +1080,8 @@ describe('narrative stories', () => {
 			headline: 'Nvidia drags the Nasdaq lower',
 			category: 'Equities',
 			why: 'AI spending carried the index this year.',
+			// The heading a mover's catalyst links to: the backend's index 0.
+			anchor: 'mi-story-0',
 			tickers: ['NVDA'],
 			sourceHost: 'reuters.com',
 			sourceURL: 'https://www.reuters.com/markets/a'
@@ -1092,6 +1097,8 @@ describe('narrative stories', () => {
 				headline: 'Treasury yields ease',
 				category: 'Rates & macro',
 				why: '',
+				// Position 2: the earnings item before it keeps its place.
+				anchor: 'mi-story-2',
 				tickers: [],
 				sourceHost: '',
 				sourceURL: ''

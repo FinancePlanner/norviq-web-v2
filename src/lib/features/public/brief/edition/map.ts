@@ -54,7 +54,7 @@ import type {
 	SourceVM,
 	StoryVM
 } from './types.js';
-import { moversHTML, moversVM } from './movers.js';
+import { moversHTML, moversVM, storyAnchor } from './movers.js';
 import type { EditionStrings } from './strings.js';
 
 export const LISBON = 'Europe/Lisbon';
@@ -442,7 +442,8 @@ function story(item: MarketBriefItemVM, rank: number): StoryVM {
 		sourceURL: item.sourceURL ?? '',
 		headline: '',
 		category: '',
-		why: ''
+		why: '',
+		anchor: ''
 	};
 }
 
@@ -466,7 +467,13 @@ function cleanTickers(raw: string[]): string[] {
 	return [...out];
 }
 
-function narrativeStory(item: NarrativeItemDTO, rank: number, str: EditionStrings): StoryVM {
+/** pos: the item's place in the validated list, when the backend recorded no index. */
+function narrativeStory(
+	item: NarrativeItemDTO,
+	rank: number,
+	pos: number,
+	str: EditionStrings
+): StoryVM {
 	const sourceHost = hostOf(item.sourceUrl);
 	return {
 		rank,
@@ -477,7 +484,8 @@ function narrativeStory(item: NarrativeItemDTO, rank: number, str: EditionString
 		sourceURL: sourceHost ? item.sourceUrl : '',
 		headline: item.headline,
 		category: Object.hasOwn(str.categories, item.category) ? str.categories[item.category] : '',
-		why: item.whyItMatters
+		why: item.whyItMatters,
+		anchor: item.headline ? storyAnchor(item.index ?? pos) : ''
 	};
 }
 
@@ -701,10 +709,12 @@ export function editionPageVM(
 	const earnings = brief.notes.filter((n) => n.kind === 'earnings');
 	// The narrative's own stories when it has any; earnings stay legacy, so
 	// they are never drawn twice.
-	const told = (narrative?.items ?? []).filter((it) => it.kind !== 'earnings');
+	const told = (narrative?.items ?? [])
+		.map((it, pos) => ({ it, pos }))
+		.filter(({ it }) => it.kind !== 'earnings');
 	let shown: StoryVM[];
 	if (told.length) {
-		shown = told.map((it, i) => narrativeStory(it, i + 1, str));
+		shown = told.map(({ it, pos }, i) => narrativeStory(it, i + 1, pos, str));
 	} else {
 		const legacy =
 			kind === 'close' ? brief.stories : brief.notes.filter((n) => n.kind === 'highlight');
@@ -740,7 +750,7 @@ export function editionPageVM(
 		...catalysts(e, lang, str),
 		provenance: provenanceVM(e, lang, str),
 		analysisNote: narrative !== null,
-		moversHTML: moversHTML(moversVM(e?.movers, narrative, lang, str))
+		moversHTML: moversHTML(moversVM(e?.movers, narrative, lang, str, earnings.length > 0))
 	};
 }
 
