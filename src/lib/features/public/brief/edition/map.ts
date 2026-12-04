@@ -614,8 +614,13 @@ function missingNames(e: EditionDTO | null, str: EditionStrings): string[] {
 	const reasons = e.quality.missingReasons;
 	return e.quality.missing.map((m) => {
 		const [kind, symbol] = m.split(':');
+		// A key with no colon names a whole section, not a symbol (e.g. "movers").
 		const name = own(str.names, symbol) ?? symbol;
-		const text = kind === 'series' ? `${name} — ${str.intradayChart}` : `${name} — ${str.quote}`;
+		const text = !m.includes(':')
+			? (own(str.missingKeys, m) ?? m)
+			: kind === 'series'
+				? `${name} — ${str.intradayChart}`
+				: `${name} — ${str.quote}`;
 		const reason = reasons ? own(str.missingReasons, own(reasons, m)) : undefined;
 		return reason ? `${text} (${reason})` : text;
 	});
