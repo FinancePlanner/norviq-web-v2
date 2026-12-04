@@ -704,7 +704,8 @@ const LEGACY_PINNED = {
 	catalysts: [],
 	catalystsDate: '',
 	provenance: null,
-	analysisNote: false
+	analysisNote: false,
+	moversHTML: ''
 };
 
 describe('TestLegacyEditionUnchanged', () => {

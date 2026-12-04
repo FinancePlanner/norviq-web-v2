@@ -99,6 +99,32 @@ export interface ProvenanceDTO {
 	durationMs: number;
 }
 
+/** One US large cap in the close edition's movers block. */
+export interface EditionMoverDTO {
+	symbol: string;
+	name: string;
+	/** Last price, two decimals (USD). */
+	price: number;
+	/** Session change in percent, two decimals. */
+	changePct: number;
+	/**
+	 * 0-based index into the backend's narrative `items` (the same index in
+	 * every language) of the item that names this ticker with a verified
+	 * source. Absent when no item does: 0 is a real index, never "none".
+	 */
+	catalystItem?: number;
+}
+
+/** MarketBriefEditionMovers: the session's largest US large-cap gainers and losers. */
+export interface EditionMoversDTO {
+	/** us_large_cap; the web shows no other universe. */
+	universe: string;
+	/** Newest mover quote time. */
+	asOf: string;
+	gainers: EditionMoverDTO[];
+	losers: EditionMoverDTO[];
+}
+
 export interface EditionDTO {
 	schemaVersion: number;
 	id: string;
@@ -122,6 +148,8 @@ export interface EditionDTO {
 	curve?: CurveDTO;
 	sources?: EditionSourceDTO[];
 	catalysts?: CatalystDTO[];
+	/** Close edition only; absent when `quality.missing` has `movers`. */
+	movers?: EditionMoversDTO;
 }
 
 /** The narrative as validated: every string present, '' when absent. */
@@ -135,6 +163,12 @@ export interface NarrativeItemDTO {
 	tickers: string[];
 	/** https only; '' otherwise. */
 	sourceUrl: string;
+	/**
+	 * The item's position in the backend's list, before invalid items were
+	 * dropped: what a mover's catalystItem points at. Absent in hand-built
+	 * narratives, where the array position stands in.
+	 */
+	index?: number;
 }
 
 export interface NarrativeDTO {

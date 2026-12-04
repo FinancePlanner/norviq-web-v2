@@ -548,6 +548,34 @@
 	text-wrap: pretty;
 }
 
+/* Large-cap movers (close edition; server-built markup, edition/movers.ts) */
+/* Name and catalyst can wrap to several lines: keep the figures on the name's line. */
+.mi-movers__table th,
+.mi-movers__table td {
+	vertical-align: top;
+}
+.mi-mover__name {
+	display: block;
+	font-weight: 600;
+}
+.mi-mover__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.625rem;
+	margin-top: 0.25rem;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--mi-muted);
+}
+.mi-mover__catalyst {
+	min-width: 0;
+	text-wrap: pretty;
+}
+.mi-mover__catalyst--none {
+	font-style: italic;
+}
+
 /* H. What to watch */
 .mi-watch {
 	list-style: disc;

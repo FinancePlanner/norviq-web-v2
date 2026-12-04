@@ -40,6 +40,8 @@ import type {
 	CurveDTO,
 	EditionDTO,
 	EditionInstrumentDTO,
+	EditionMoverDTO,
+	EditionMoversDTO,
 	EditionSourceDTO,
 	MarketSessionDTO,
 	NarrativeDTO,
@@ -252,6 +254,8 @@ export function validEdition(raw: unknown): EditionDTO | null {
 	if (sources.length > 0) out.sources = sources;
 	const catalysts = (Array.isArray(e.catalysts) ? e.catalysts : []).filter(validCatalyst);
 	if (catalysts.length > 0) out.catalysts = catalysts;
+	const movers = validMovers(e.movers);
+	if (movers) out.movers = movers;
 	return out;
 }
 
@@ -333,6 +337,34 @@ function validCatalyst(raw: unknown): raw is CatalystDTO {
 	return isObject(raw) && str(raw.key) && str(raw.date) && validZone(raw.timezone);
 }
 
+/**
+ * The movers block, or null. The block's own fields are required: a block
+ * of another universe, without a parseable asOf or without both lists is
+ * dropped whole. A row without its four required fields is dropped alone. A
+ * catalystItem that is not a non-negative integer is dropped from its row; 0
+ * is an index, the first narrative item.
+ */
+export function validMovers(raw: unknown): EditionMoversDTO | null {
+	if (!isObject(raw)) return null;
+	if (raw.universe !== 'us_large_cap') return null;
+	if (typeof raw.asOf !== 'string' || Number.isNaN(Date.parse(raw.asOf))) return null;
+	if (!Array.isArray(raw.gainers) || !Array.isArray(raw.losers)) return null;
+	const gainers = raw.gainers.flatMap(validMover);
+	const losers = raw.losers.flatMap(validMover);
+	if (gainers.length === 0 && losers.length === 0) return null;
+	return { universe: raw.universe, asOf: raw.asOf, gainers, losers };
+}
+
+function validMover(raw: unknown): EditionMoverDTO[] {
+	if (!isObject(raw)) return [];
+	const { symbol, name, price, changePct, catalystItem } = raw;
+	if (!str(symbol) || !str(name) || !isFiniteNumber(price) || !isFiniteNumber(changePct)) return [];
+	const row: EditionMoverDTO = { symbol, name, price, changePct };
+	if (typeof catalystItem === 'number' && Number.isInteger(catalystItem) && catalystItem >= 0)
+		row.catalystItem = catalystItem;
+	return [row];
+}
+
 const NARRATIVE_CATEGORIES = new Set(['equities', 'rates_macro', 'cross_asset', 'policy']);
 
 /**
@@ -345,7 +377,7 @@ export function validNarrative(raw: unknown): NarrativeDTO | null {
 	const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 	const list = (v: unknown) => (Array.isArray(v) ? v.map(text).filter((s) => s !== '') : []);
 	const kept: NarrativeItemDTO[] = [];
-	for (const it of raw.items) {
+	for (const [index, it] of raw.items.entries()) {
 		if (!isObject(it)) continue;
 		const kind = text(it.kind);
 		const headline = text(it.headline);
@@ -360,7 +392,9 @@ export function validNarrative(raw: unknown): NarrativeDTO | null {
 			summary,
 			whyItMatters: text(it.whyItMatters),
 			tickers: list(it.tickers),
-			sourceUrl: isHTTPS(sourceUrl) ? sourceUrl : ''
+			sourceUrl: isHTTPS(sourceUrl) ? sourceUrl : '',
+			// A mover's catalystItem counts the backend's items, dropped ones too.
+			index
 		});
 	}
 	return { regime: text(raw.regime), read: text(raw.read), watch: list(raw.watch), items: kept };

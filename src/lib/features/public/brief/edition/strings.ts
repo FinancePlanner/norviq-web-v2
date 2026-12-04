@@ -130,6 +130,17 @@ export interface EditionStrings extends ExportStrings {
 	weekdaysShort: string[];
 	/** January first. */
 	monthsShort: string[];
+	/** The close edition's movers block, rendered to HTML on the server. */
+	moversTitle: string;
+	/** "%t" is the Lisbon time of the newest mover quote. */
+	moversAsOf: string;
+	gainers: string;
+	losers: string;
+	company: string;
+	price: string;
+	/** "%s" is the headline of the story the move is linked to. */
+	catalystRef: string;
+	catalystUnconfirmed: string;
 	/** Narrative story categories by the backend's key. */
 	categories: Record<string, string>;
 	/** Catalyst titles by the backend's key. */
@@ -261,6 +272,14 @@ const en: EditionStrings = {
 	shortDate: '%w %d %m',
 	weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 	monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+	moversTitle: 'Large-cap movers',
+	moversAsOf: 'US · as of %t (Lisbon time)',
+	gainers: 'Gainers',
+	losers: 'Losers',
+	company: 'Company',
+	price: 'Price',
+	catalystRef: 'catalyst: “%s”',
+	catalystUnconfirmed: 'catalyst unconfirmed',
 	categories: {
 		equities: 'Equities',
 		rates_macro: 'Rates & macro',
@@ -455,6 +474,14 @@ const pt: EditionStrings = {
 		'nov.',
 		'dez.'
 	],
+	moversTitle: 'Maiores variações (grandes empresas)',
+	moversAsOf: 'EUA · às %t (hora de Lisboa)',
+	gainers: 'Em alta',
+	losers: 'Em queda',
+	company: 'Empresa',
+	price: 'Preço',
+	catalystRef: 'catalisador: “%s”',
+	catalystUnconfirmed: 'catalisador por confirmar',
 	categories: {
 		equities: 'Ações',
 		rates_macro: 'Taxas e macro',
@@ -530,7 +557,15 @@ const SERVER_ONLY = [
 	'provOmitted',
 	'srDayRange',
 	'srYearRange',
-	'srTo'
+	'srTo',
+	'moversTitle',
+	'moversAsOf',
+	'gainers',
+	'losers',
+	'company',
+	'price',
+	'catalystRef',
+	'catalystUnconfirmed'
 ] as const satisfies readonly (keyof EditionStrings)[];
 
 /** The strings the page's components render. */

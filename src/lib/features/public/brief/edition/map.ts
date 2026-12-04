@@ -54,6 +54,7 @@ import type {
 	SourceVM,
 	StoryVM
 } from './types.js';
+import { moversHTML, moversVM } from './movers.js';
 import type { EditionStrings } from './strings.js';
 
 export const LISBON = 'Europe/Lisbon';
@@ -94,6 +95,12 @@ export interface EditionPageVM {
 	provenance: ProvenanceVM | null;
 	/** True when the page carries AI-written analysis: the methodology says what that is. */
 	analysisNote: boolean;
+	/**
+	 * The close edition's large-cap movers as server-built HTML (edition/movers.ts),
+	 * every string escaped; '' without the block. Markup, not a component, so the
+	 * page's client JS does not grow.
+	 */
+	moversHTML: string;
 }
 
 /** Short tickers for the card meta line ("NDX · US"). */
@@ -732,7 +739,8 @@ export function editionPageVM(
 		hasWhy: shown.some((s) => s.why !== ''),
 		...catalysts(e, lang, str),
 		provenance: provenanceVM(e, lang, str),
-		analysisNote: narrative !== null
+		analysisNote: narrative !== null,
+		moversHTML: moversHTML(moversVM(e?.movers, narrative, lang, str))
 	};
 }
 
