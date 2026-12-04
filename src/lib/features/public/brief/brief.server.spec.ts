@@ -17,7 +17,7 @@ vi.mock(
 import type { RequestEvent } from '@sveltejs/kit';
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
 import { load } from '../../../../routes/(public)/brief/[date]/[slot]/+page.server.js';
-import { findEdition, pageVM, validEdition, validNarrative } from './brief.server.js';
+import { findEdition, pageVM, validEdition, validMovers, validNarrative } from './brief.server.js';
 
 const brief: MarketBriefVM = {
 	slot: 'evening',
@@ -422,7 +422,8 @@ describe('validNarrative', () => {
 					summary: 'S',
 					whyItMatters: '',
 					tickers: ['NVDA'],
-					sourceUrl: ''
+					sourceUrl: '',
+					index: 0
 				},
 				{
 					kind: 'k',
@@ -431,7 +432,8 @@ describe('validNarrative', () => {
 					summary: 's',
 					whyItMatters: 'why',
 					tickers: [],
-					sourceUrl: 'https://x.com/a'
+					sourceUrl: 'https://x.com/a',
+					index: 4
 				}
 			]
 		});
@@ -450,6 +452,99 @@ describe('validNarrative', () => {
 
 	it('keeps a narrative with every field empty', () => {
 		expect(validNarrative({ items: [] })).toEqual({ regime: '', read: '', watch: [], items: [] });
+	});
+});
+
+describe('validEdition movers', () => {
+	const shape = { schemaVersion: 2, id: 'MI-2026-12-03-C', instruments: [], series: [] };
+	const movers = {
+		universe: 'us_large_cap',
+		asOf: '2026-12-03T21:00:00Z',
+		gainers: [
+			{ symbol: 'NVDA', name: 'NVIDIA', price: 182.4, changePct: 4.12, catalystItem: 2 },
+			{ symbol: 'AVGO', name: 'Broadcom', price: 410.1, changePct: 3.05, catalystItem: 0 }
+		],
+		losers: [{ symbol: 'INTC', name: 'Intel', price: 20.5, changePct: -6.2 }]
+	};
+
+	it('keeps a well-formed block as it came', () => {
+		expect(validEdition({ ...shape, movers })?.movers).toEqual(movers);
+	});
+
+	it('leaves movers out of an edition without the block', () => {
+		const e = validEdition({
+			...shape,
+			quality: { degraded: false, model: 'm', missing: ['movers'] }
+		});
+		expect(e).not.toBeNull();
+		expect(e).not.toHaveProperty('movers');
+		expect(e?.quality.missing).toEqual(['movers']);
+	});
+
+	it('keeps catalystItem 0, which is an index and not "none"', () => {
+		const m = validMovers(movers);
+		expect(m?.gainers[1].catalystItem).toBe(0);
+		expect(m?.gainers[1]).toHaveProperty('catalystItem', 0);
+	});
+
+	it('leaves catalystItem absent when the backend sent none', () => {
+		expect(validMovers(movers)?.losers[0]).not.toHaveProperty('catalystItem');
+	});
+
+	it('drops a catalystItem that is no index, and keeps its row', () => {
+		for (const bad of [-1, 1.5, '2', null, Number.NaN, true]) {
+			const m = validMovers({
+				...movers,
+				losers: [{ symbol: 'INTC', name: 'Intel', price: 20.5, changePct: -6.2, catalystItem: bad }]
+			});
+			expect(m?.losers, String(bad)).toEqual([
+				{ symbol: 'INTC', name: 'Intel', price: 20.5, changePct: -6.2 }
+			]);
+		}
+	});
+
+	it('keeps an out-of-range catalystItem: only the page knows the narrative', () => {
+		const m = validMovers({
+			...movers,
+			losers: [{ symbol: 'INTC', name: 'Intel', price: 20.5, changePct: -6.2, catalystItem: 99 }]
+		});
+		expect(m?.losers[0].catalystItem).toBe(99);
+	});
+
+	it('drops a row without its required fields, alone', () => {
+		const m = validMovers({
+			...movers,
+			gainers: [
+				...movers.gainers,
+				null,
+				'NVDA',
+				{ name: 'No symbol', price: 1, changePct: 1 },
+				{ symbol: 'X', price: 1, changePct: 1 },
+				{ symbol: 'X', name: 'No price', changePct: 1 },
+				{ symbol: 'X', name: 'Text price', price: '1', changePct: 1 },
+				{ symbol: 'X', name: 'Infinite move', price: 1, changePct: Number.POSITIVE_INFINITY }
+			]
+		});
+		expect(m?.gainers).toEqual(movers.gainers);
+	});
+
+	it('drops a malformed block and keeps the edition', () => {
+		for (const bad of [
+			null,
+			'movers',
+			[],
+			{ ...movers, universe: 'eu_large_cap' },
+			{ ...movers, universe: undefined },
+			{ ...movers, asOf: 'yesterday' },
+			{ ...movers, asOf: undefined },
+			{ ...movers, gainers: 'NVDA' },
+			{ ...movers, losers: undefined },
+			{ ...movers, gainers: [null], losers: [{ symbol: 'INTC' }] }
+		]) {
+			const e = validEdition({ ...shape, movers: bad });
+			expect(e?.id, JSON.stringify(bad)).toBe('MI-2026-12-03-C');
+			expect(e, JSON.stringify(bad)).not.toHaveProperty('movers');
+		}
 	});
 });
 

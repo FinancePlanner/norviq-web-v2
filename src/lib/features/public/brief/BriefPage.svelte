@@ -135,6 +135,8 @@
 						tableLabel={L.showChartData}
 					/>
 				{/if}
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- built and escaped on the server (edition/movers.ts) -->
+				{@html ed.moversHTML}
 				<Stories
 					lead={ed.lead}
 					developments={ed.developments}

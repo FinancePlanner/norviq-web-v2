@@ -298,3 +298,72 @@ describe('the session notes', () => {
 		expect(body.match(/NYSE closed today: Thanksgiving Day/g)).toHaveLength(2);
 	});
 });
+
+describe('the large-cap movers block', () => {
+	const withMovers: EditionDTO = {
+		...edition,
+		movers: {
+			universe: 'us_large_cap',
+			asOf: '2026-11-20T21:00:00Z',
+			gainers: [
+				{ symbol: 'NVDA', name: 'NVIDIA', price: 182.4, changePct: 4.12, catalystItem: 0 },
+				{ symbol: 'T', name: 'AT&T', price: 25, changePct: 1.5 }
+			],
+			losers: [{ symbol: 'INTC', name: 'Intel', price: 20.5, changePct: -6.2, catalystItem: 9 }]
+		}
+	};
+
+	it('renders gainers and losers with catalysts, server-side (en)', () => {
+		const page = html('en', narrative, withMovers);
+		const m = section(page, 'mi-movers-title');
+		expect(m).toContain(
+			'Large-cap movers <span class="mi-section-note">US · as of 21:00 (Lisbon time)</span>'
+		);
+		expect(m).toContain('<h3 id="mi-movers-gainers" class="mi-label">Gainers</h3>');
+		expect(m).toContain('<h3 id="mi-movers-losers" class="mi-label">Losers</h3>');
+		expect(m).toContain('<span class="mi-mover__name">NVIDIA</span>');
+		expect(m).toContain('<td>$182.40</td><td class="mi-move mi-up">+4.12%</td>');
+		expect(m).toContain('<td>$20.50</td><td class="mi-move mi-down">−6.20%</td>');
+		expect(m).toContain('AT&amp;T');
+		// catalystItem 0 is the first narrative item, not "unconfirmed".
+		expect(m).toContain('catalyst: “Nvidia drags the Nasdaq lower”');
+		// Absent (AT&T) and out of range (Intel, 9).
+		expect(m.match(/catalyst unconfirmed/g)).toHaveLength(2);
+		// It sits in the main column, after the chart and before the stories.
+		expect(page.indexOf('mi-movers-title')).toBeLessThan(page.indexOf('mi-lead-title'));
+	});
+
+	it('renders the Portuguese copy (pt-PT)', () => {
+		const m = section(html('pt-PT', narrative, withMovers), 'mi-movers-title');
+		expect(m).toContain(
+			'Maiores variações (grandes empresas) <span class="mi-section-note">EUA · às 21:00 (hora de Lisboa)</span>'
+		);
+		expect(m).toContain('>Em alta</h3>');
+		expect(m).toContain('>Em queda</h3>');
+		expect(m).toContain('<td>$182,40</td><td class="mi-move mi-up">+4,12%</td>');
+		expect(m).toContain('<td>$20,50</td><td class="mi-move mi-down">−6,20%</td>');
+		expect(m).toContain('catalisador: “Nvidia drags the Nasdaq lower”');
+		expect(m.match(/catalisador por confirmar/g)).toHaveLength(2);
+	});
+
+	it('renders nothing for an edition without movers, and still names them as missing', () => {
+		const missing: EditionDTO = {
+			...edition,
+			quality: {
+				degraded: false,
+				model: 'claude',
+				missing: ['movers'],
+				missingReasons: { movers: 'unavailable' }
+			}
+		};
+		for (const [lang, label] of [
+			['en', 'Large-cap movers (provider unavailable)'],
+			['pt-PT', 'Maiores variações (grandes empresas) (fornecedor indisponível)']
+		] as const) {
+			const page = html(lang, narrative, missing);
+			expect(page).not.toContain('mi-movers');
+			expect(section(page, 'mi-method-title')).toContain(label);
+		}
+		expect(html('en', narrative)).not.toContain('mi-movers');
+	});
+});
