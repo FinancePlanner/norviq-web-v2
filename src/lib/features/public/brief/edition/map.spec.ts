@@ -988,6 +988,35 @@ describe('missing reasons', () => {
 		expect(missing({ 'quote:^GDAXI': 'constructor' })[0]).toBe('DAX — quote');
 		expect(missing({ 'quote:^GDAXI': 'toString' }, 'pt-PT')[0]).toBe('DAX — cotação');
 	});
+
+	describe('a bare key without a colon', () => {
+		const bare = (keys: string[], reasons: Record<string, string>, lang = 'en') => {
+			const e = edition();
+			e.quality.missing = keys;
+			e.quality.missingReasons = reasons;
+			return editionPageVM(brief(), e, lang, editionStrings(lang)).missing;
+		};
+
+		it('names movers in English, with its reason', () => {
+			expect(bare(['movers'], { movers: 'unavailable' })).toEqual([
+				'Large-cap movers (provider unavailable)'
+			]);
+		});
+
+		it('names movers in Portuguese, with its reason', () => {
+			expect(bare(['movers'], { movers: 'unavailable' }, 'pt-PT')).toEqual([
+				'Maiores variações (grandes empresas) (fornecedor indisponível)'
+			]);
+		});
+
+		it('shows an unknown bare key as it is', () => {
+			expect(bare(['foo'], {})).toEqual(['foo']);
+		});
+
+		it('never reads a bare key as an Object property', () => {
+			expect(bare(['constructor'], {})).toEqual(['constructor']);
+		});
+	});
 });
 
 function narrative(overrides: Partial<NarrativeDTO> = {}): NarrativeDTO {

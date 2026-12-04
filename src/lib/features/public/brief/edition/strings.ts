@@ -140,6 +140,8 @@ export interface EditionStrings extends ExportStrings {
 	markets: Record<string, string>;
 	/** Why a quote or series is missing, by the backend's reason key. */
 	missingReasons: Record<string, string>;
+	/** What a bare missing key (no colon) names, by the backend's key. */
+	missingKeys: Record<string, string>;
 }
 
 const en: EditionStrings = {
@@ -314,6 +316,9 @@ const en: EditionStrings = {
 		previous_session: 'previous session only',
 		no_bars: 'no intraday data',
 		unavailable: 'provider unavailable'
+	},
+	missingKeys: {
+		movers: 'Large-cap movers'
 	}
 };
 
@@ -489,6 +494,9 @@ const pt: EditionStrings = {
 		previous_session: 'só a sessão anterior',
 		no_bars: 'sem dados intradiários',
 		unavailable: 'fornecedor indisponível'
+	},
+	missingKeys: {
+		movers: 'Maiores variações (grandes empresas)'
 	}
 };
 
@@ -504,6 +512,7 @@ export function editionStrings(lang: string): EditionStrings {
 const SERVER_ONLY = [
 	'markets',
 	'missingReasons',
+	'missingKeys',
 	'categories',
 	'catalystTitles',
 	'names',
