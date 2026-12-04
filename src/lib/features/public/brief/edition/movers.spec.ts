@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
 import { editionPageVM } from './map.js';
-import { catalystHeadline, esc, moversHTML, moversVM } from './movers.js';
+import { catalystFor, esc, moversHTML, moversVM } from './movers.js';
 import { editionStrings } from './strings.js';
 import type { EditionDTO, EditionMoversDTO, NarrativeDTO, NarrativeItemDTO } from './types.js';
 
@@ -81,46 +81,59 @@ const MOVERS: EditionMoversDTO = {
 	losers: [{ symbol: 'INTC', name: 'Intel', price: 20.5, changePct: -6.2, catalystItem: 2 }]
 };
 
-describe('catalystHeadline', () => {
-	it('resolves index 0 to the first item, never to unconfirmed', () => {
-		expect(catalystHeadline(0, THREE)).toBe('Nvidia leads chipmakers higher');
+describe('catalystFor', () => {
+	const at = (i: number | undefined, n: NarrativeDTO | null = THREE, earnings = true) =>
+		catalystFor(i, n, earnings, en);
+	const none = { text: '', href: '' };
+
+	it('resolves index 0 to the first story and links to it, never to unconfirmed', () => {
+		expect(at(0)).toEqual({ text: 'Nvidia leads chipmakers higher', href: '#mi-story-0' });
 	});
 
 	it('is unconfirmed without an index', () => {
-		expect(catalystHeadline(undefined, THREE)).toBe('');
+		expect(at(undefined)).toEqual(none);
 	});
 
 	it('is unconfirmed out of range, or for an index that is no index', () => {
-		expect(catalystHeadline(3, THREE)).toBe('');
-		expect(catalystHeadline(99, THREE)).toBe('');
-		expect(catalystHeadline(-1, THREE)).toBe('');
-		expect(catalystHeadline(1.5, THREE)).toBe('');
+		for (const i of [3, 99, -1, 1.5]) expect(at(i)).toEqual(none);
 	});
 
 	it('is unconfirmed without a narrative', () => {
-		expect(catalystHeadline(0, null)).toBe('');
+		expect(at(0, null)).toEqual(none);
 	});
 
-	it("counts the backend's items, dropped ones too", () => {
+	it('is unconfirmed for an item without a headline', () => {
+		expect(at(0, narrative([item('', 'story', 0)]))).toEqual(none);
+	});
+
+	it("counts the backend's items, dropped ones too, and links by that index", () => {
 		// The backend sent four items; the page dropped item 1 as invalid.
 		const n = narrative([
 			item('Zero', 'story', 0),
 			item('Two', 'story', 2),
 			item('Three', 'story', 3)
 		]);
-		expect(catalystHeadline(2, n)).toBe('Two');
-		expect(catalystHeadline(3, n)).toBe('Three');
-		expect(catalystHeadline(1, n)).toBe('');
+		expect(at(2, n)).toEqual({ text: 'Two', href: '#mi-story-2' });
+		expect(at(3, n)).toEqual({ text: 'Three', href: '#mi-story-3' });
+		expect(at(1, n)).toEqual(none);
 	});
 
-	it('points at an earnings item as well as a story', () => {
-		expect(catalystHeadline(1, THREE)).toBe('PepsiCo beats');
+	it('points an earnings item at "Earnings today" when the page shows it', () => {
+		expect(at(1)).toEqual({ text: 'Earnings today', href: '#mi-earnings-title' });
+		expect(catalystFor(1, THREE, true, pt)).toEqual({
+			text: 'Resultados hoje',
+			href: '#mi-earnings-title'
+		});
+	});
+
+	it('names an earnings item without a link when there is no "Earnings today"', () => {
+		expect(at(1, THREE, false)).toEqual({ text: 'PepsiCo beats', href: '' });
 	});
 
 	it('uses the array position for items without a recorded index', () => {
 		const n = narrative([item('First'), item('Second')]);
-		expect(catalystHeadline(0, n)).toBe('First');
-		expect(catalystHeadline(1, n)).toBe('Second');
+		expect(at(0, n)).toEqual({ text: 'First', href: '#mi-story-0' });
+		expect(at(1, n)).toEqual({ text: 'Second', href: '#mi-story-1' });
 	});
 });
 
@@ -136,7 +149,8 @@ describe('moversVM', () => {
 			price: '$1,182.40',
 			change: '+4.12%',
 			direction: 'up',
-			catalyst: 'Nvidia leads chipmakers higher'
+			catalyst: 'Nvidia leads chipmakers higher',
+			catalystHref: '#mi-story-0'
 		});
 		expect(vmEn.lists[1].rows[0]).toMatchObject({
 			price: '$20.50',
@@ -193,6 +207,28 @@ describe('moversHTML', () => {
 		expect(html).toContain('catalyst: “Chips &lt;b&gt;rally&lt;/b&gt; &amp; &quot;more&quot;”');
 		expect(html).not.toContain('<Inc>');
 		expect(html).not.toContain('<b>');
+	});
+
+	it('links a confirmed catalyst to its story, and only that', () => {
+		const html = moversHTML(moversVM(MOVERS, THREE, 'en', en, true));
+		expect(html).toContain(
+			'<a class="mi-mover__catalyst mi-source" href="#mi-story-0">catalyst: “Nvidia leads chipmakers higher”</a>'
+		);
+		expect(html).toContain('href="#mi-story-2">catalyst: “Intel slides on guidance”</a>');
+		expect(html).toContain(
+			'<span class="mi-mover__catalyst mi-mover__catalyst--none">catalyst unconfirmed</span>'
+		);
+		expect(html.match(/<a /g)).toHaveLength(2);
+	});
+
+	it('links an earnings catalyst to "Earnings today"', () => {
+		const m = { ...MOVERS, gainers: [{ ...MOVERS.gainers[0], catalystItem: 1 }], losers: [] };
+		expect(moversHTML(moversVM(m, THREE, 'en', en, true))).toContain(
+			'href="#mi-earnings-title">catalyst: “Earnings today”</a>'
+		);
+		const bare = moversHTML(moversVM(m, THREE, 'en', en, false));
+		expect(bare).toContain('<span class="mi-mover__catalyst">catalyst: “PepsiCo beats”</span>');
+		expect(bare).not.toContain('<a ');
 	});
 
 	it('is one section with no section inside it', () => {

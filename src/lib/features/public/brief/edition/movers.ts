@@ -21,6 +21,8 @@ export interface MoverVM {
 	direction: Direction;
 	/** The headline of the story the move is tied to; '' when unconfirmed. */
 	catalyst: string;
+	/** In-page link to that story ("#mi-story-2"); '' when there is none. */
+	catalystHref: string;
 }
 
 export interface MoversVM {
@@ -33,28 +35,67 @@ export interface MoversVM {
 	catalystUnconfirmed: string;
 }
 
-/**
- * The headline of the narrative item at the backend's 0-based index, or ''
- * when there is no such item: no index, no narrative, out of range, or an
- * item the page dropped as invalid.
- */
-export function catalystHeadline(
-	index: number | undefined,
-	narrative: NarrativeDTO | null
-): string {
-	if (index === undefined || !Number.isInteger(index) || index < 0 || !narrative) return '';
-	const item = narrative.items.find((it, pos) => (it.index ?? pos) === index);
-	return item ? item.headline : '';
+/** The id of the narrative story at the backend's 0-based index. */
+export function storyAnchor(index: number): string {
+	return `mi-story-${index}`;
 }
 
-function moverVM(m: EditionMoverDTO, narrative: NarrativeDTO | null, lang: string): MoverVM {
+/** The id of the page's "Earnings today" heading (BriefPage.svelte). */
+export const EARNINGS_ANCHOR = 'mi-earnings-title';
+
+export interface CatalystRef {
+	/** The story's headline, or "Earnings today"; '' when unconfirmed. */
+	text: string;
+	/** "#mi-story-2" or "#mi-earnings-title"; '' when the page has no target. */
+	href: string;
+}
+
+const UNCONFIRMED: CatalystRef = { text: '', href: '' };
+
+/**
+ * What a mover's catalystItem points at: the narrative item at the backend's
+ * 0-based index. Unconfirmed when there is no such item: no index, no
+ * narrative, out of range, an item the page dropped as invalid, or one
+ * without a headline. A story links to itself; an earnings item links to
+ * "Earnings today", because the page lists earnings from the legacy notes
+ * and never draws the narrative's earnings items.
+ */
+export function catalystFor(
+	index: number | undefined,
+	narrative: NarrativeDTO | null,
+	earningsShown: boolean,
+	str: EditionStrings
+): CatalystRef {
+	if (index === undefined || !Number.isInteger(index) || index < 0 || !narrative) {
+		return UNCONFIRMED;
+	}
+	const pos = narrative.items.findIndex((it, p) => (it.index ?? p) === index);
+	const item = narrative.items[pos];
+	if (!item || !item.headline) return UNCONFIRMED;
+	if (item.kind === 'earnings') {
+		return earningsShown
+			? { text: str.earningsToday, href: '#' + EARNINGS_ANCHOR }
+			: { text: item.headline, href: '' };
+	}
+	return { text: item.headline, href: '#' + storyAnchor(item.index ?? pos) };
+}
+
+function moverVM(
+	m: EditionMoverDTO,
+	narrative: NarrativeDTO | null,
+	earningsShown: boolean,
+	lang: string,
+	str: EditionStrings
+): MoverVM {
+	const c = catalystFor(m.catalystItem, narrative, earningsShown, str);
 	return {
 		symbol: m.symbol,
 		name: m.name,
 		price: '$' + formatNumber(m.price, lang, 2),
 		change: formatPercent(m.changePct, lang),
 		direction: directionOf(m.changePct),
-		catalyst: catalystHeadline(m.catalystItem, narrative)
+		catalyst: c.text,
+		catalystHref: c.href
 	};
 }
 
@@ -62,7 +103,9 @@ export function moversVM(
 	movers: EditionMoversDTO | undefined,
 	narrative: NarrativeDTO | null,
 	lang: string,
-	str: EditionStrings
+	str: EditionStrings,
+	/** Whether the page renders "Earnings today", the target of an earnings catalyst. */
+	earningsShown = false
 ): MoversVM | null {
 	if (!movers) return null;
 	const lists = (
@@ -71,7 +114,10 @@ export function moversVM(
 			{ id: 'losers', title: str.losers, rows: movers.losers }
 		] as const
 	)
-		.map((l) => ({ ...l, rows: l.rows.map((m) => moverVM(m, narrative, lang)) }))
+		.map((l) => ({
+			...l,
+			rows: l.rows.map((m) => moverVM(m, narrative, earningsShown, lang, str))
+		}))
 		.filter((l) => l.rows.length > 0);
 	if (lists.length === 0) return null;
 	const time = formatTime(movers.asOf, LISBON, lang);
@@ -99,9 +145,12 @@ export function esc(s: string): string {
 }
 
 function row(m: MoverVM, vm: MoversVM): string {
-	const catalyst = m.catalyst
-		? `<span class="mi-mover__catalyst">${esc(vm.catalystRef.replace('%s', () => m.catalyst))}</span>`
-		: `<span class="mi-mover__catalyst mi-mover__catalyst--none">${esc(vm.catalystUnconfirmed)}</span>`;
+	const ref = esc(vm.catalystRef.replace('%s', () => m.catalyst));
+	const catalyst = !m.catalyst
+		? `<span class="mi-mover__catalyst mi-mover__catalyst--none">${esc(vm.catalystUnconfirmed)}</span>`
+		: m.catalystHref
+			? `<a class="mi-mover__catalyst mi-source" href="${esc(m.catalystHref)}">${ref}</a>`
+			: `<span class="mi-mover__catalyst">${ref}</span>`;
 	return (
 		'<tr>' +
 		`<th scope="row" class="font-normal"><span class="mi-mover__name">${esc(m.name)}</span>` +

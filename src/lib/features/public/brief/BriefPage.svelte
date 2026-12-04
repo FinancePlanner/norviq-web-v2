@@ -154,7 +154,8 @@
 							<Watch items={ed.watch} label={L.analysisLabel} />
 						{/if}
 						{#if ed.earnings.length}
-							<h3 class="mi-label">{L.earningsToday}</h3>
+							<!-- id: target of an earnings catalyst link (edition/movers.ts EARNINGS_ANCHOR) -->
+							<h3 id="mi-earnings-title" class="mi-label">{L.earningsToday}</h3>
 							<ul class="mi-stories" role="list">
 								{#each ed.earnings as story (story.rank)}
 									<li>

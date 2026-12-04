@@ -29,7 +29,7 @@
 		{#if story.category}
 			<p class="mi-label">{story.category}</p>
 		{/if}
-		<h3 class="mi-story-title">{story.headline}</h3>
+		<h3 class="mi-story-title" id={story.anchor || undefined}>{story.headline}</h3>
 	{/if}
 	<p>{story.text}</p>
 	{#if story.why}
