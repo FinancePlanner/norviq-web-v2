@@ -375,7 +375,7 @@
 				[
 					'AI insights and advanced research',
 					'Valuation cases and target alerts',
-					'Broker sync and recurring templates',
+					'Recurring expense templates',
 					'Crypto, statistics, and deep market data'
 				],
 				true

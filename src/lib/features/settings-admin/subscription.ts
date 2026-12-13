@@ -156,7 +156,6 @@ function trialDaysRemaining(until: string): number {
 const CATALOG: { key: string; title: string; watch: 'Wealth' | 'Spending' | 'Intelligence' }[] = [
 	{ key: 'holdings', title: 'Holdings and watchlists', watch: 'Wealth' },
 	{ key: 'goal_planning', title: 'One active financial goal', watch: 'Wealth' },
-	{ key: 'broker_sync', title: 'Broker sync', watch: 'Wealth' },
 	{ key: 'target_alerts', title: 'Price, dividend, and earnings alerts', watch: 'Wealth' },
 	{ key: 'market_fundamentals', title: 'Fundamentals, statements, and research', watch: 'Wealth' },
 	{ key: 'valuation_cases', title: 'Chart builder and projections', watch: 'Wealth' },
