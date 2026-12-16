@@ -53,7 +53,7 @@ describe('ChartCard', () => {
 		const series = [revenue.series[0], { ...revenue.series[1], latest: undefined }];
 		render(ChartCard, { chart: { ...chart, panels: [{ ...revenue, series }, margin] } });
 		await expect.element(page.getByText('46.2%')).toBeVisible();
-		await expect.element(page.getByText('Gross Profit Margin · FY2024')).toBeVisible();
+		await expect.element(page.getByText('AAPL · Gross Profit Margin · FY2024')).toBeVisible();
 		const rows = page.getByRole('listitem');
 		await expect.element(rows.nth(0)).toHaveTextContent(/AAPL\s*\$391\.04B/);
 		await expect.element(rows.nth(1)).toHaveTextContent(/MSFT\s*—/);
