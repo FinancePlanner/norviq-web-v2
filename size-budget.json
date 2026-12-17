@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1527426,
+	"lazyTotalGzip": 1530756,
 	"routes": {
 		"/__dev/charts": 98733,
 		"/__dev/kit": 234816,
@@ -112,7 +112,7 @@
 		"/(app)/settings": 240390,
 		"/(app)/settings/about": 239528,
 		"/(app)/settings/ai-providers": 242659,
-		"/(app)/settings/api-access": 245373,
+		"/(app)/settings/api-access": 246388,
 		"/(app)/settings/appearance": 239027,
 		"/(app)/settings/badges": 239639,
 		"/(app)/settings/banks": 243689,
@@ -164,6 +164,7 @@
 		"/(public)/g/[code]": 89714,
 		"/(public)/i/[code]": 89728,
 		"/(public)/legal": 76661,
+		"/(public)/mcp": 77494,
 		"/(public)/p/[slug]": 89986,
 		"/(public)/privacy": 76661,
 		"/(public)/s/[symbol]": 92571,

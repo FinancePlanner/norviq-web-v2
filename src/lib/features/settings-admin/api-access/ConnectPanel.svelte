@@ -4,7 +4,7 @@
 	// plaintext token exists on this one render only.
 	import { untrack } from 'svelte';
 	import { BrandMark, CopyButton } from '#lib/components/norviq/index.js';
-	import type { ConnectClientVM, VerifyStateVM } from './connect.js';
+	import { MUSE_SAFETY_LINE, type ConnectClientVM, type VerifyStateVM } from './connect.js';
 	import ConnectVerify from './ConnectVerify.svelte';
 
 	let {
@@ -68,16 +68,56 @@
 					client = c.id;
 				}}
 			>
-				<span class="mcp-connect-tab-icon" aria-hidden="true">
-					<BrandMark name={c.brand} class="h-5 w-5" />
-				</span>
+				{#if c.brand !== ''}
+					<span class="mcp-connect-tab-icon" aria-hidden="true">
+						<BrandMark name={c.brand} class="h-5 w-5" />
+					</span>
+				{/if}
 				{c.label}
 			</a>
 		{/each}
 	</div>
 	{#each clients as c (c.id)}
 		<div hidden={client !== c.id} role="tabpanel">
-			{#if c.oauthOnly}
+			{#if c.museMessage !== ''}
+				<div class="mcp-connect-muse mt-4">
+					<h3 id="mcp-connect-muse-title" class="text-base font-semibold tracking-tight">
+						Connect Muse
+					</h3>
+					<p class="mt-1 text-sm text-muted-foreground">
+						Muse builds the connection itself when you ask it to. It needs a token. Included with
+						Pro.
+					</p>
+					<div class="mcp-connect-body mt-4" aria-labelledby="mcp-connect-muse-title">
+						<div class="mcp-connect-step">
+							<span class="mcp-connect-step-num" aria-hidden="true">1</span>
+							<div class="mcp-connect-step-copy">
+								<strong>Create a token</strong>
+								<small class="opacity-70">
+									Use New token above, name it Muse and pick Muse under “Connecting from”. Copy it.
+								</small>
+							</div>
+						</div>
+						<div class="mcp-connect-step">
+							<span class="mcp-connect-step-num" aria-hidden="true">2</span>
+							<div class="mcp-connect-step-copy">
+								<strong>Send this to Muse</strong>
+								{@render snippetBlock('mcp-muse-message', c.museMessage)}
+							</div>
+						</div>
+						<div class="mcp-connect-step">
+							<span class="mcp-connect-step-num" aria-hidden="true">3</span>
+							<div class="mcp-connect-step-copy">
+								<strong>Enter the token only in the secure prompt Muse opens</strong>
+								<small class="opacity-70">{MUSE_SAFETY_LINE}</small>
+								{#if verifyTokenID !== '' && verify}
+									<ConnectVerify vm={verify} />
+								{/if}
+							</div>
+						</div>
+					</div>
+				</div>
+			{:else if c.oauthOnly}
 				<div class="mcp-connect-oauth mt-4">
 					<p class="text-sm text-muted-foreground">{c.oauthHint}</p>
 					<div class="mt-3 space-y-2">
@@ -151,7 +191,7 @@
 			{/if}
 		</div>
 	{/each}
-	{#if newToken === ''}
+	{#if newToken === '' && client !== 'muse'}
 		<p class="mt-4 text-xs text-muted-foreground">
 			Snippets show a placeholder because a token is only ever shown once. Create a token above to
 			get one with your real key filled in.

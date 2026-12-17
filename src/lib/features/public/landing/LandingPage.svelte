@@ -312,6 +312,9 @@
 			<span class="landing-pill landing-pill-soft">Personal access tokens</span>
 			<span class="landing-pill landing-pill-soft">OAuth 2.1</span>
 		</div>
+		<p class="mt-4 text-sm">
+			<a href="/mcp" class="underline">Connect your AI assistant &rarr;</a>
+		</p>
 	</section>
 	<section class="landing-section landing-vault" data-landing-section="vault" data-motion-reveal>
 		<div class="landing-vault-grid">

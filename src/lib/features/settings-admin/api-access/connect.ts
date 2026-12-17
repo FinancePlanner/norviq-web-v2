@@ -34,6 +34,8 @@ export interface ConnectClientVM {
 	installer: string;
 	oauthOnly: boolean;
 	oauthHint: string;
+	/** Set only on the Muse tab: the message to send, which never holds a token. */
+	museMessage: string;
 }
 
 export type VerifyStateName = 'waiting' | 'connected' | 'timeout';
@@ -164,8 +166,29 @@ export const CONNECT_CLIENTS: ConnectClient[] = [
 	{ id: 'hermes', label: 'Hermes', brand: 'hermes', modes: ['prompt', 'cli'] },
 	{ id: 'cursor', label: 'Cursor', brand: 'cursor', modes: ['prompt', 'config'] },
 	{ id: 'claude-web', label: 'Claude (web & desktop)', brand: 'claude', modes: ['oauth'] },
-	{ id: 'chatgpt', label: 'ChatGPT', brand: 'openai', modes: ['oauth'] }
+	{ id: 'chatgpt', label: 'ChatGPT', brand: 'openai', modes: ['oauth'] },
+	// No brand mark: Muse is named in text only.
+	{ id: 'muse', label: 'Muse', brand: '', modes: ['muse'] }
 ];
+
+/** Shown wherever a key may be pasted. */
+export const MUSE_SAFETY_LINE =
+	"Paste your key only into your assistant's secure credential prompt, never into a chat.";
+
+/**
+ * What to send Muse (LuminaVault's museMessage with Norviq's name and address).
+ * Muse has no connector form: it builds one when asked, and keeps a key safe
+ * only when the key goes into its own credential prompt. So the message says
+ * where the key goes and never holds one; it takes no token on purpose.
+ */
+export function museMessage(endpoint: string): string {
+	return [
+		`Create a custom connector named Norviq. It is a remote MCP server using streamable HTTP at ${endpoint}.`,
+		'It needs the header "Authorization: Bearer <key>".',
+		'Ask me for the key through your secure credential prompt, not in this chat.',
+		'Then list its tools to check that it works.'
+	].join(' ');
+}
 
 export function mcpConfig(clientID: string, endpoint: string, token: string): string {
 	const tok = resolveToken(token);
@@ -211,7 +234,7 @@ export function setupPrompt(clientID: string, endpoint: string, token: string): 
 	return b;
 }
 
-const oauthHints: Record<string, string> = {
+export const oauthHints: Record<string, string> = {
 	'claude-web':
 		'Settings → Connectors → Add custom connector. Paste the server address below and authorize in your browser — no Norviq token needed. Claude still bills your Anthropic plan for chat tokens.',
 	chatgpt:
@@ -245,7 +268,8 @@ export function buildConnectPanel(
 			config: '',
 			installer: '',
 			oauthOnly: false,
-			oauthHint: ''
+			oauthHint: '',
+			museMessage: ''
 		};
 		for (const mode of c.modes) {
 			switch (mode) {
@@ -264,6 +288,9 @@ export function buildConnectPanel(
 				case 'oauth':
 					row.oauthOnly = true;
 					row.oauthHint = oauthHints[c.id] ?? '';
+					break;
+				case 'muse':
+					row.museMessage = museMessage(mcpEndpoint);
 					break;
 			}
 		}

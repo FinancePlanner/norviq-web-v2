@@ -175,8 +175,8 @@
 							</p>
 						</div>
 						<p class="text-xs text-muted-foreground">
-							Prefer least-privilege scopes. Revoke tokens you no longer use. Engineering reference
-							lives in the project docs under MCP integration.
+							Prefer least-privilege scopes. Revoke tokens you no longer use.
+							<a href="/mcp" class="underline">Read the connection guide</a>.
 						</p>
 					</div>
 				</CollapsibleSection>
