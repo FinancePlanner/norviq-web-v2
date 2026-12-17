@@ -1,15 +1,14 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { config } from '#lib/server/env.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { loadBillingContext } from '#lib/server/app-context.js';
 import { Feature, isPro } from '#lib/billing.js';
 import {
 	API_ACCESS_SCOPES,
-	DEFAULT_MCP_ENDPOINT,
 	buildConnectPanel,
 	type APITokenRow
 } from '#lib/features/settings-admin/api-access/connect.js';
+import { mcpEndpoint } from '#lib/features/settings-admin/api-access/endpoint.server.js';
 import {
 	createPersonalAccessToken,
 	listPersonalAccessTokens,
@@ -28,11 +27,6 @@ import { formValue } from '#lib/form-value.js';
 const FLASH_NEW_TOKEN = 'flashNewToken';
 const FLASH_NEW_TOKEN_CLIENT = 'flashNewTokenClient';
 const FLASH_NEW_TOKEN_ID = 'flashNewTokenID';
-
-function mcpEndpoint(): string {
-	const url = config().mcpPublicURL;
-	return url ? url.replace(/\/+$/, '') + '/mcp' : DEFAULT_MCP_ENDPOINT;
-}
 
 async function popString(event: RequestEvent, key: string): Promise<string> {
 	const value = event.locals.session.get(key);

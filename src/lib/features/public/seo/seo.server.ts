@@ -10,7 +10,16 @@ import { DiscordURL } from '../landing/landing.js';
 // The only routes a crawler should index. Everything under the app shell
 // redirects to /login unauthenticated, so listing it would only produce
 // soft-404s in Search Console.
-const publicSitemapPaths = ['/', '/login', '/signup', '/privacy', '/terms', '/legal', '/security'];
+const publicSitemapPaths = [
+	'/',
+	'/login',
+	'/signup',
+	'/privacy',
+	'/terms',
+	'/legal',
+	'/security',
+	'/mcp'
+];
 
 /** Go's publicBase: PUBLIC_BASE_URL without a trailing slash (defaults to localhost, as in Go). */
 export function publicBase(): string {
