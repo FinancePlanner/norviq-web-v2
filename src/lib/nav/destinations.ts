@@ -473,7 +473,7 @@ export const DESTINATIONS: readonly Destination[] = [
 			{ label: 'Feedback', path: '/settings/feedback' },
 			{ label: 'Brokers and imports', path: '/settings/integrations' },
 			{ label: 'Bank sync', path: '/settings/banks' },
-			{ label: 'API access', path: '/settings/api-access' },
+			{ label: 'Connect your AI assistant', path: '/settings/api-access' },
 			{ label: 'AI providers', path: '/settings/ai-providers' },
 			{ label: 'Data export', path: '/settings/export' },
 			{ label: 'About', path: '/settings/about' }

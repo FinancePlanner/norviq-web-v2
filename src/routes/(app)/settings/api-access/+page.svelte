@@ -17,6 +17,8 @@
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import ConnectPanel from '#lib/features/settings-admin/api-access/ConnectPanel.svelte';
+	import { ASSISTANT_EXAMPLES } from '#lib/features/settings-admin/api-access/connect.js';
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -36,15 +38,40 @@
 </script>
 
 <svelte:head>
-	<title>API access - Norviq</title>
+	<title>{t('Connect your AI assistant')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-api-access settings-modern-page">
-	<vigil.SettingsShell backHref="/settings" backLabel="← Settings" title="API access">
-		<section class="glass-card mcp-engine-room p-6">
+	<vigil.SettingsShell
+		backHref="/settings"
+		backLabel="← Settings"
+		title={t('Connect your AI assistant')}
+	>
+		<!-- Shown on every plan: the why comes before the Pro gate. -->
+		<section class="glass-card mcp-what-it-does p-6" aria-labelledby="mcp-what-title">
+			<h2 id="mcp-what-title" class="text-lg leading-none font-semibold tracking-tight">
+				{t('What can it do?')}
+			</h2>
+			<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+				{t('Ask your assistant about your money in plain words. Included with Pro.')}
+			</p>
+			<ul class="mt-4 space-y-2 text-sm">
+				{#each ASSISTANT_EXAMPLES as example (example.tool)}
+					<li
+						class="rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-3 py-2"
+					>
+						“{t(example.question)}”
+					</li>
+				{/each}
+			</ul>
+			<p class="mt-3 text-sm">
+				<a href="/mcp" class="underline">{t('Full guide')}</a>
+			</p>
+		</section>
+		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
-				title="MCP engine room"
+				title="API access"
 				desc="Mint scoped personal access tokens. Revoke any time — clients stop immediately."
 			/>
 		</section>

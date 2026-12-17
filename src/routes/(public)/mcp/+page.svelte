@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Public guide to connecting an AI assistant to Norviq's MCP server. The
-	// texts come from the same builders as Settings → API access. A plain copy
+	// texts come from the same builders as Settings → Connect your AI assistant. A plain copy
 	// button here: the kit's CopyButton doubles this page's JS (size-budget).
 	import { absolute } from '#lib/features/public/legal/legal.js';
 	import {
@@ -83,8 +83,8 @@
 		</p>
 		<ol class="mt-4 list-decimal space-y-4 pl-5 leading-relaxed">
 			<li>
-				In <a href="/settings/api-access" class="underline">Settings → API access</a>, create a
-				token named Muse and copy it.
+				In <a href="/settings/api-access" class="underline">Settings → Connect your AI assistant</a
+				>, create a token named Muse and copy it.
 			</li>
 			<li>
 				Send this to Muse.
@@ -118,7 +118,7 @@
 		{@render snippetBlock('mcp-public-url', data.endpoint)}
 		{@render snippetBlock('mcp-public-header', header)}
 		<p class="mt-3 text-sm text-muted-foreground">
-			Recipes for Claude Code, Codex, Cursor and Hermes are in Settings → API access.
+			Recipes for Claude Code, Codex, Cursor and Hermes are in Settings → Connect your AI assistant.
 		</p>
 	</section>
 
@@ -126,9 +126,9 @@
 		<h2 id="mcp-access-title" class="text-xl font-semibold">You control access</h2>
 		<p class="mt-3 leading-relaxed opacity-90">
 			Each token carries only the permissions you tick, and you can revoke it anytime in
-			<a href="/settings/api-access" class="underline">Settings → API access</a>. A token unlocks
-			Norviq tools only; your assistant's own account pays for the model. Data your assistant reads
-			goes to that assistant under its own privacy terms, as the
+			<a href="/settings/api-access" class="underline">Settings → Connect your AI assistant</a>. A
+			token unlocks Norviq tools only; your assistant's own account pays for the model. Data your
+			assistant reads goes to that assistant under its own privacy terms, as the
 			<a href="/privacy#mcp" class="underline">privacy policy</a> explains.
 		</p>
 	</section>

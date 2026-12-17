@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
+	API_ACCESS_SCOPES,
+	ASSISTANT_EXAMPLES,
 	DEFAULT_MCP_ENDPOINT,
 	MUSE_SAFETY_LINE,
 	buildConnectPanel,
@@ -66,5 +68,27 @@ describe('buildConnectPanel Muse tab', () => {
 
 	test('Claude Code stays the default tab', () => {
 		expect(buildConnectPanel(DEFAULT_MCP_ENDPOINT, '', '', '', 0).activeClient).toBe('claude-code');
+	});
+});
+
+describe('ASSISTANT_EXAMPLES', () => {
+	const defaultScopes = API_ACCESS_SCOPES.filter((s) => s.checked).map((s) => s.value);
+
+	test('offers two or three questions', () => {
+		expect(ASSISTANT_EXAMPLES.length).toBeGreaterThanOrEqual(2);
+		expect(ASSISTANT_EXAMPLES.length).toBeLessThanOrEqual(3);
+	});
+
+	test.each(ASSISTANT_EXAMPLES)(
+		'"$question" works on a token with the default ticks',
+		(example) => {
+			expect(defaultScopes).toContain(example.scope);
+		}
+	);
+
+	test('avoids budget and goal tools, which check the wrong scopes', () => {
+		for (const example of ASSISTANT_EXAMPLES) {
+			expect(example.tool).not.toMatch(/budget|goal/);
+		}
 	});
 });
