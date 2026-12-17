@@ -172,6 +172,40 @@ export const CONNECT_CLIENTS: ConnectClient[] = [
 ];
 
 /** Shown wherever a key may be pasted. */
+/** A question a user would ask, and the MCP tool (norviq-mcp internal/tools) that answers it. */
+export interface AssistantExample {
+	question: string;
+	tool: string;
+	/** The scope that registers the tool. Must be ticked by default in API_ACCESS_SCOPES. */
+	scope: string;
+}
+
+/**
+ * "What can it do?" examples for Settings. Each must work on a token made with
+ * the default ticks, so no quotes (market:read), insights or tax. Budget and
+ * goal tools are left out on purpose: they check expense scopes, not their own.
+ */
+export const ASSISTANT_EXAMPLES: AssistantExample[] = [
+	// tool: get_portfolio_summary (internal/tools/market.go)
+	{
+		question: 'How is my portfolio split right now?',
+		tool: 'get_portfolio_summary',
+		scope: 'portfolio:read'
+	},
+	// tool: get_spending_report (internal/tools/reports.go)
+	{
+		question: 'Where did my money go last month?',
+		tool: 'get_spending_report',
+		scope: 'reports:read'
+	},
+	// tool: list_transactions (internal/tools/transactions.go)
+	{
+		question: 'Which trades did I record this year?',
+		tool: 'list_transactions',
+		scope: 'transactions:read'
+	}
+];
+
 export const MUSE_SAFETY_LINE =
 	"Paste your key only into your assistant's secure credential prompt, never into a chat.";
 

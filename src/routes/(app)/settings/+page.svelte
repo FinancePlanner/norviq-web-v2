@@ -79,9 +79,9 @@
 			icon: 'landmark'
 		},
 		{
-			title: t('API access'),
+			title: t('Connect your AI assistant'),
 			href: '/settings/api-access',
-			description: t('Connect AI clients with access tokens'),
+			description: t('Ask Claude, Muse or any MCP assistant about your money. Included with Pro.'),
 			icon: 'key-round'
 		},
 		{

@@ -180,7 +180,7 @@
 						<div class="mcp-connect-step-copy">
 							<strong>Connect and start working</strong>
 							<small class="opacity-70">
-								Then ask it something like “list my recent expenses” or “quote AAPL.”
+								Then ask it something like “list my recent expenses” or “summarize my portfolio.”
 							</small>
 							{#if verifyTokenID !== '' && verify}
 								<ConnectVerify vm={verify} />
