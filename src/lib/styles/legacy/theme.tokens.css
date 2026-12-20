@@ -2,6 +2,12 @@
 /* html.dark carries only the tokens whose dark value differs. */
 
 :root {
+	--color-cadence-x4: oklch(0.483 0.106 68); /* #855100 color.cadence.x4 */
+	--color-cadence-x3: oklch(0.659 0.13 84.2); /* #B78A16 color.cadence.x3 */
+	--color-cadence-x2: oklch(0.43 0.11 249.8); /* #125289 color.cadence.x2 */
+	--color-cadence-steady: oklch(0.59 0.012 248); /* #787E84 color.cadence.steady */
+	--color-cadence-extended: oklch(0.67 0.169 294.8); /* #9E7CF1 color.cadence.extended */
+	--color-cadence-very-extended: oklch(0.51 0.201 305.2); /* #8239BF color.cadence.veryExtended */
 	--color-page-bg: oklch(0.968 0.009 84.6); /* #F7F4EE color.surface.page */
 	--color-card-bg: oklch(1 0 0); /* #FFFFFF color.surface.card */
 	--color-elevated-card: oklch(0.941 0.012 84.6); /* #EFEBE3 color.surface.raised */
@@ -50,6 +56,12 @@
 }
 
 html.dark {
+	--color-cadence-x4: oklch(0.699 0.13 83.8); /* #C4962B color.cadence.x4 */
+	--color-cadence-x3: oklch(0.541 0.115 74); /* #966300 color.cadence.x3 */
+	--color-cadence-x2: oklch(0.56 0.14 255); /* #3475C4 color.cadence.x2 */
+	--color-cadence-steady: oklch(0.693 0.019 256.3); /* #959DA8 color.cadence.steady */
+	--color-cadence-extended: oklch(0.541 0.139 295); /* #765BB6 color.cadence.extended */
+	--color-cadence-very-extended: oklch(0.689 0.15 308.1); /* #B57FE2 color.cadence.veryExtended */
 	--color-page-bg: oklch(0.172 0.023 260.4); /* #0A101A color.surface.page */
 	--color-card-bg: oklch(0.221 0.035 259.5); /* #111B2B color.surface.card */
 	--color-elevated-card: oklch(0.28 0.047 260); /* #1B2940 color.surface.raised */
