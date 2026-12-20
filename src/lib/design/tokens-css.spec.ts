@@ -104,6 +104,17 @@ const KNOWN_DRIFT: Record<string, { max: number; why: string }> = {
 	}
 };
 
+// Tokens added after the migration have no "before" literal to match. Each
+// is still declared in both scopes by the test above.
+const ADDED_AFTER_MIGRATION = new Set([
+	'--color-cadence-x4',
+	'--color-cadence-x3',
+	'--color-cadence-x2',
+	'--color-cadence-steady',
+	'--color-cadence-extended',
+	'--color-cadence-very-extended'
+]);
+
 describe('hexToOklch', () => {
 	it('converts champagne gold as DESIGN.md states it', () => {
 		const g = hexToOklch('#D8B477');
@@ -140,7 +151,7 @@ describe('theme.tokens.css', () => {
 	});
 
 	it('changes no colour: each value is within 0.005 OKLab of the old literal', () => {
-		const named = colors.filter((t) => t.css);
+		const named = colors.filter((t) => t.css && !ADDED_AFTER_MIGRATION.has(t.css));
 		expect(Object.keys(before).sort()).toEqual(named.map((t) => t.css!).sort());
 		for (const c of named) {
 			for (const scope of ['light', 'dark'] as const) {
