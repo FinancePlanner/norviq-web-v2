@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { detail, monthly } from '#lib/features/stock/cadence/fixtures.js';
+import { detail, monthly, zone } from '#lib/features/stock/cadence/fixtures.js';
 
 // A plain stub, not vi.fn: the backend's answers by path, and the paths asked.
 let answer: (path: string) => unknown = () => undefined;
@@ -68,6 +68,17 @@ test('404 for a stock with no monthly reading', async () => {
 	backend(detail({ status: 'pending', timeframes: {} }));
 	expect((await GET(event('TEST'))).status).toBe(404);
 	backend(detail({ timeframes: { M: { locked: true } } }));
+	expect((await GET(event('TEST'))).status).toBe(404);
+});
+
+test('404 for a reading with not enough history, which iOS does not share either', async () => {
+	backend(
+		detail({
+			timeframes: {
+				M: monthly({ forming: zone({ zone: 'insufficient', cappedZone: 'insufficient' }) })
+			}
+		})
+	);
 	expect((await GET(event('TEST'))).status).toBe(404);
 });
 

@@ -96,7 +96,7 @@
 					{/each}
 				</div>
 				<!-- The card is the monthly reading, the one every plan includes. -->
-				{#if model.state === 'ready' && timeframe === 'M'}
+				{#if model.shareable && timeframe === 'M'}
 					<SecondaryButton onclick={share} disabled={sharing} aria-busy={sharing}>
 						<Share2 class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
 						Share

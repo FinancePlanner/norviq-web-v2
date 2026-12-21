@@ -27,7 +27,8 @@ export const GET: RequestHandler = async (event) => {
 		return new Response('Cadence is unavailable', { status: 502 });
 	}
 	const model = cadenceTabModel(detail, 'M');
-	if (model.state !== 'ready') return new Response('No Cadence reading', { status: 404 });
+	// Not enough history (or an unknown zone) has nothing to share, as on iOS.
+	if (!model.shareable) return new Response('No Cadence reading', { status: 404 });
 
 	// The listing currency, as the stock page reads it. Unknown prints plain numbers.
 	let currency = '';

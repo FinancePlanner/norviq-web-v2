@@ -169,8 +169,9 @@ export const cadenceCopy = {
 	updatingBody: 'Your Pro timeframes are on their way. Try again in a moment.',
 	noReadingTitle: 'No reading yet',
 	noReadingBody: 'This timeframe needs more price history before Cadence can place it.',
+	// Always plural, as on iOS: a reading needs a 10-month trend first.
 	underFloor: (symbol: string, months: number) =>
-		`${symbol} has ${months} ${months === 1 ? 'month' : 'months'} of price history. Cadence places a stock after ${HISTORY_FLOOR_MONTHS}.`,
+		`${symbol} has ${months} months of price history. Cadence places a stock after ${HISTORY_FLOOR_MONTHS}.`,
 	chartEmpty: 'Not enough price history to draw yet.',
 	errorTitle: "Couldn't load Cadence",
 	shortHistory: 'Short history'
@@ -185,7 +186,11 @@ export type CadenceState =
 	| 'locked'
 	/** A Pro user, but the answer still says locked. */
 	| 'updatingPlan'
-	/** Covered, but no zone for this timeframe yet. */
+	/**
+	 * Covered, but no reading for this timeframe yet, or a monthly one on too
+	 * little history to place (see `noReadingBody`). Any other unranked
+	 * reading is `ready` and shows the "Not enough history" badge, as on iOS.
+	 */
 	| 'noReading'
 	| 'ready';
 
@@ -231,6 +236,8 @@ export interface CadenceTabModel {
 	chartPoints: CadenceChartPoint[];
 	/** The body of the "No reading yet" card. */
 	noReadingBody: string;
+	/** A ready reading in a real zone: the only kind the share card draws. */
+	shareable: boolean;
 }
 
 /** Valuation ranks against 10 years of month-ends; trend against 15 years. */
@@ -247,11 +254,24 @@ export function cadenceTabModel(
 	const reading = tf?.forming ?? tf?.confirmed ?? null;
 	const kind = reading ? zoneKind(reading.cappedZone) : 'unknown';
 
+	// A monthly reading under the floor says how much history there is; that
+	// sentence beats a "Not enough history" badge on an empty chart. An
+	// insufficient reading on more history than the floor (a gap in the
+	// prices), or on a server that doesn't send `historyMonths`, keeps the
+	// badge: the sentence would contradict itself. iOS's rule exactly.
+	const months = reading?.historyMonths;
+	const underFloorMonths =
+		timeframe === 'M' &&
+		kind === 'insufficient' &&
+		typeof months === 'number' &&
+		months < HISTORY_FLOOR_MONTHS
+			? months
+			: null;
+
 	let state: CadenceState;
 	if (detail.status === 'pending') state = 'notCovered';
 	else if (tf?.locked === true) state = opts.isPro ? 'updatingPlan' : 'locked';
-	// A reading with no zone is no reading: there is nothing to place.
-	else if (!reading || unranked(kind)) state = 'noReading';
+	else if (!reading || underFloorMonths !== null) state = 'noReading';
 	else state = 'ready';
 
 	const base: CadenceTabModel = {
@@ -261,16 +281,13 @@ export function cadenceTabModel(
 		headline: null,
 		levels: [],
 		chartPoints: [],
-		noReadingBody: ''
+		noReadingBody: '',
+		shareable: false
 	};
 	if (state === 'noReading') {
-		const months = reading?.historyMonths;
 		base.noReadingBody =
-			timeframe === 'M' &&
-			typeof months === 'number' &&
-			months >= 0 &&
-			months < HISTORY_FLOOR_MONTHS
-				? cadenceCopy.underFloor(symbol, Math.floor(months))
+			underFloorMonths !== null
+				? cadenceCopy.underFloor(symbol, underFloorMonths)
 				: cadenceCopy.noReadingBody;
 	}
 	if (state !== 'ready' || !tf || !reading) return base;
@@ -278,6 +295,8 @@ export function cadenceTabModel(
 	const isValuation = reading.basis === 'valuation';
 	return {
 		...base,
+		// An unranked or unknown zone has nothing to share.
+		shareable: !unranked(kind),
 		headline: headline(reading, tf.forming ? (tf.confirmed ?? null) : null, timeframe, isValuation),
 		// The timeframe's own levels belong to the current reading. An older
 		// server sends levels only inside the valuation, and those are valuation
