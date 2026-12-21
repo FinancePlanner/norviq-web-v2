@@ -14,9 +14,38 @@ import {
 	nearestLevels,
 	shareTitle,
 	zoneStyle,
+	type CadenceLevel,
 	type CadenceTabModel
 } from './model.js';
 import type { CadenceZoneKind } from './types.js';
+
+export interface CadenceCardText {
+	/** "RKLB · Monthly · 18 Dec 2026". */
+	title: string;
+	/** "$60.00", or "60.00" when the currency is unknown. */
+	close: string;
+	/** Up to three, nearest the close: "2x below $55.10". */
+	levels: { level: CadenceLevel; text: string }[];
+}
+
+/**
+ * The card's words and prices, apart from the drawing so they can be tested.
+ * Prices carry the listing currency; an unknown one prints plain numbers,
+ * never a guessed "$".
+ */
+export function cadenceCardText(model: CadenceTabModel, currency: string): CadenceCardText {
+	const headline = model.headline;
+	if (!model.shareable || !headline) throw new Error('cadence card: no reading');
+	const price = (v: number) => cadencePrice(v, currency, 'en');
+	return {
+		title: shareTitle(model),
+		close: price(headline.close),
+		levels: nearestLevels(model.levels, headline.close).map((level) => ({
+			level,
+			text: levelText(level, price(level.price))
+		}))
+	};
+}
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
@@ -64,15 +93,14 @@ const mix = (under: RGB, over: RGB, a: number): RGB => [
 	Math.round(under[2] + (over[2] - under[2]) * a)
 ];
 
-/** The model must be `ready`; `currency` is the listing currency, or empty. */
+/** The model must be `shareable`; `currency` is the listing currency, or empty. */
 export async function renderCadenceCard(
 	model: CadenceTabModel,
 	currency: string
 ): Promise<Uint8Array> {
-	const headline = model.headline;
-	if (model.state !== 'ready' || !headline) throw new Error('cadence card: no reading');
+	const words = cadenceCardText(model, currency);
+	const headline = model.headline!;
 	const { regular, bold } = loadFonts();
-	const price = (v: number) => cadencePrice(v, currency, 'en');
 	const img = new Canvas(CARD_WIDTH, CARD_HEIGHT, page);
 	const pad = 72;
 	const width = CARD_WIDTH - 2 * pad;
@@ -80,7 +108,7 @@ export async function renderCadenceCard(
 	// Mark and title.
 	img.drawText(new Face(bold, 34), pad, 112, 'NORVIQ', gold);
 	const titleFace = new Face(bold, 46);
-	img.drawText(titleFace, pad, 196, fit(titleFace, shareTitle(model), width), foreground);
+	img.drawText(titleFace, pad, 196, fit(titleFace, words.title, width), foreground);
 
 	// Zone badge: the zone word in the text ink on a wash of the zone colour,
 	// led by a dot of that colour. The current 4x or 3x zone gets a gold ring.
@@ -107,11 +135,11 @@ export async function renderCadenceCard(
 
 	// The close.
 	img.drawText(new Face(regular, 30), pad, 372, 'Close', muted);
-	img.drawText(new Face(bold, 60), pad, 440, price(headline.close), foreground);
+	img.drawText(new Face(bold, 60), pad, 440, words.close, foreground);
 
 	// Chart: closes with each period tinted by the zone it closed in, and
 	// dashed lines where the nearest zones start.
-	const levels = nearestLevels(model.levels, headline.close);
+	const levels = words.levels.map((l) => l.level);
 	const box = { x: pad, y: 488, width, height: 520 };
 	img.fillRoundRect(box.x, box.y, box.width, box.height, 24, panel);
 	const plot = { x: box.x + 28, y: box.y + 28, width: box.width - 56, height: box.height - 96 };
@@ -159,15 +187,9 @@ export async function renderCadenceCard(
 	// Up to three levels.
 	const levelFace = new Face(regular, 36);
 	let y = box.y + box.height + 76;
-	for (const l of levels) {
-		img.fillCircle(pad + 10, y - 12, 10, zoneColor(l.kind));
-		img.drawText(
-			levelFace,
-			pad + 40,
-			y,
-			fit(levelFace, levelText(l, price(l.price)), width - 40),
-			foreground
-		);
+	for (const l of words.levels) {
+		img.fillCircle(pad + 10, y - 12, 10, zoneColor(l.level.kind));
+		img.drawText(levelFace, pad + 40, y, fit(levelFace, l.text, width - 40), foreground);
 		y += 58;
 	}
 

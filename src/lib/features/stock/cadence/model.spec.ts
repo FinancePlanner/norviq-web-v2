@@ -31,13 +31,44 @@ describe('state', () => {
 		expect(cadenceTabModel(detail(), 'W', { isPro: true }).state).toBe('updatingPlan');
 	});
 
-	it('has no reading without a timeframe, without a row, or without a zone', () => {
-		expect(cadenceTabModel(detail({ timeframes: {} }), 'M').state).toBe('noReading');
-		expect(m(monthly({ forming: null, confirmed: null })).state).toBe('noReading');
-		const insufficient = zone({ zone: 'insufficient', cappedZone: 'insufficient' });
+	it('has no reading without a timeframe or without a row', () => {
+		for (const model of [
+			cadenceTabModel(detail({ timeframes: {} }), 'M'),
+			m(monthly({ forming: null, confirmed: null }))
+		]) {
+			expect(model.state).toBe('noReading');
+			expect(model.noReadingBody).toBe(cadenceCopy.noReadingBody);
+			expect(model.shareable).toBe(false);
+		}
+	});
+
+	it('shows an insufficient reading as the "Not enough history" badge, as iOS does', () => {
+		const insufficient = zone({
+			zone: 'insufficient',
+			cappedZone: 'insufficient',
+			percentile: null
+		});
+		// No historyMonths (an older server): the badge, not the floor sentence.
 		const model = m(monthly({ forming: insufficient }));
-		expect(model.state).toBe('noReading');
-		expect(model.noReadingBody).toBe(cadenceCopy.noReadingBody);
+		expect(model.state).toBe('ready');
+		expect(model.headline?.kind).toBe('insufficient');
+		expect(zoneStyle(model.headline!.kind).title).toBe('Not enough history');
+		expect(model.headline?.comparison).toBe('');
+		expect(model.noReadingBody).toBe('');
+		// Nothing to share.
+		expect(model.shareable).toBe(false);
+	});
+
+	it('shows an unknown zone as a reading, with nothing to share', () => {
+		const model = m(monthly({ forming: zone({ zone: 'new_zone', cappedZone: 'new_zone' }) }));
+		expect(model.state).toBe('ready');
+		expect(model.headline?.kind).toBe('unknown');
+		expect(model.shareable).toBe(false);
+	});
+
+	it('shares only a ready reading in a real zone', () => {
+		expect(m().shareable).toBe(true);
+		expect(cadenceTabModel(detail(), 'W').shareable).toBe(false);
 	});
 
 	it('reads today’s backend shape, with none of the new fields', () => {
@@ -111,20 +142,39 @@ describe('copy', () => {
 			})
 		);
 		expect(model.state).toBe('noReading');
+		expect(model.headline).toBeNull();
 		expect(model.noReadingBody).toBe(
 			'TEST has 11 months of price history. Cadence places a stock after 24.'
 		);
-		expect(cadenceCopy.underFloor('TEST', 1)).toBe(
-			'TEST has 1 month of price history. Cadence places a stock after 24.'
-		);
+		expect(model.shareable).toBe(false);
 	});
 
-	it('the floor copy is monthly only', () => {
+	it('at or over the floor an insufficient reading keeps the badge', () => {
+		for (const historyMonths of [24, 120]) {
+			const model = m(
+				monthly({
+					forming: zone({ zone: 'insufficient', cappedZone: 'insufficient', historyMonths })
+				})
+			);
+			expect(model.state).toBe('ready');
+			expect(model.headline?.kind).toBe('insufficient');
+		}
+	});
+
+	it('the floor sentence needs an insufficient zone', () => {
+		const model = m(monthly({ forming: zone({ historyMonths: 11 }) }));
+		expect(model.state).toBe('ready');
+		expect(model.headline?.kind).toBe('x2');
+	});
+
+	it('the floor sentence is monthly only; other timeframes keep the badge', () => {
 		const tf = monthly({
 			forming: zone({ zone: 'insufficient', cappedZone: 'insufficient', historyMonths: 11 })
 		});
-		const model = cadenceTabModel(detail({ timeframes: { Q: tf } }), 'Q');
-		expect(model.noReadingBody).toBe(cadenceCopy.noReadingBody);
+		const model = cadenceTabModel(detail({ timeframes: { Q: tf } }), 'Q', { isPro: true });
+		expect(model.state).toBe('ready');
+		expect(model.headline?.kind).toBe('insufficient');
+		expect(model.noReadingBody).toBe('');
 	});
 
 	it('says what a held stock without prices is waiting for', () => {

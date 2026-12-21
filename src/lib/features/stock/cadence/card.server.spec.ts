@@ -1,6 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARD_COLORS, CARD_HEIGHT, CARD_WIDTH, renderCadenceCard } from './card.server.js';
+import {
+	CARD_COLORS,
+	CARD_HEIGHT,
+	CARD_WIDTH,
+	cadenceCardText,
+	renderCadenceCard
+} from './card.server.js';
 import { detail, history, monthly, zone } from './fixtures.js';
 import { cadenceTabModel } from './model.js';
 
@@ -60,6 +66,47 @@ describe('cadence share card', () => {
 	it('refuses a stock with no reading', async () => {
 		const model = cadenceTabModel(detail({ status: 'pending', timeframes: {} }), 'M');
 		await expect(renderCadenceCard(model, 'USD')).rejects.toThrow('no reading');
+	});
+
+	it('refuses a reading with not enough history', async () => {
+		const model = cadenceTabModel(
+			detail({
+				timeframes: {
+					M: monthly({ forming: zone({ zone: 'insufficient', cappedZone: 'insufficient' }) })
+				}
+			}),
+			'M'
+		);
+		expect(model.state).toBe('ready');
+		await expect(renderCadenceCard(model, 'USD')).rejects.toThrow('no reading');
+	});
+
+	it('prints the close and the levels in the listing currency', () => {
+		const model = cadenceTabModel(
+			detail({ timeframes: { M: monthly({ priceLevels: levels }) } }),
+			'M'
+		);
+		const text = cadenceCardText(model, 'USD');
+		expect(text.title).toBe('TEST · Monthly · 18 Dec 2026');
+		expect(text.close).toBe('$60.00');
+		expect(text.levels.map((l) => l.text)).toEqual([
+			'3x below $41.20',
+			'2x below $55.10',
+			'Extended above $90.00'
+		]);
+		expect(cadenceCardText(model, 'EUR').close).toBe('€60.00');
+	});
+
+	it('prints plain numbers when the currency is unknown, never a guessed "$"', () => {
+		const model = cadenceTabModel(
+			detail({ timeframes: { M: monthly({ priceLevels: levels }) } }),
+			'M'
+		);
+		for (const currency of ['', '-']) {
+			const text = cadenceCardText(model, currency);
+			expect(text.close).toBe('60.00');
+			expect(text.levels.map((l) => l.text)).toContain('2x below 55.10');
+		}
 	});
 
 	it('uses the dark-scope colours of design/tokens.json', () => {
