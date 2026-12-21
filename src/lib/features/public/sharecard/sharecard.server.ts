@@ -28,7 +28,7 @@ function dataURLBytes(url: string): Uint8Array {
 }
 
 let fonts: { regular: TTFont; bold: TTFont } | null = null;
-function loadFonts() {
+export function loadFonts() {
 	fonts ??= {
 		regular: new TTFont(dataURLBytes(regularTTF)),
 		bold: new TTFont(dataURLBytes(boldTTF))
@@ -75,12 +75,12 @@ function ellipsize(f: Face, s: string, width: number): string {
 	return trimRight(runes.slice(0, lo).join(''), ' ') + '…';
 }
 
-function fit(f: Face, s: string, width: number): string {
+export function fit(f: Face, s: string, width: number): string {
 	return f.measure(s) <= width ? s : ellipsize(f, s, width);
 }
 
 /** wrap: at most maxLines lines no wider than width; a cut ends in "…". */
-function wrap(f: Face, s: string, width: number, maxLines: number): string[] {
+export function wrap(f: Face, s: string, width: number, maxLines: number): string[] {
 	const lines: string[] = [];
 	let current = '';
 	for (const word of fields(s)) {

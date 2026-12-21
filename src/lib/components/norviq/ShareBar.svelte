@@ -22,6 +22,7 @@
 	// analytics capture of {…eventProps, channel} when `event` is set.
 	import { onMount } from 'svelte';
 	import NativeButton from './NativeButton.svelte';
+	import { shareImage } from './share-image.js';
 	import { captureShare, type ShareLinks } from './share-links.js';
 
 	type Props = {
@@ -99,33 +100,12 @@
 	}
 
 	async function shareCard() {
-		let blob: Blob;
-		try {
-			const response = await fetch(cardImageURL);
-			if (!response.ok) return;
-			blob = await response.blob();
-		} catch {
-			return;
-		}
-		const name = cardFileName || 'norviq-article.png';
-		const file = new File([blob], name, { type: 'image/png' });
-		if (navigator.canShare && navigator.canShare({ files: [file] })) {
-			try {
-				await navigator.share({ files: [file], text: links.instagramCaption });
-				return;
-			} catch (error) {
-				if (error instanceof Error && error.name === 'AbortError') return;
-			}
-		}
-		const objectURL = URL.createObjectURL(blob);
-		const link = document.createElement('a');
-		link.href = objectURL;
-		link.download = name;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
-		await copyText(links.instagramCaption, 'instagram');
+		const result = await shareImage({
+			url: cardImageURL,
+			fileName: cardFileName || 'norviq-article.png',
+			text: links.instagramCaption
+		});
+		if (result === 'downloaded') await copyText(links.instagramCaption, 'instagram');
 	}
 
 	async function shareNative() {

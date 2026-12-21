@@ -132,6 +132,95 @@ export class Canvas {
 		}
 	}
 
+	/**
+	 * Anti-aliased fill of one closed polygon ([x, y] pairs, pixel space), with
+	 * the same coverage accumulation the glyphs use. `alpha` scales the cover.
+	 */
+	fillPolygon(points: readonly (readonly [number, number])[], c: RGB, alpha = 1) {
+		if (points.length < 3) return;
+		let minX = Infinity,
+			minY = Infinity,
+			maxX = -Infinity,
+			maxY = -Infinity;
+		for (const [x, y] of points) {
+			minX = Math.min(minX, x);
+			maxX = Math.max(maxX, x);
+			minY = Math.min(minY, y);
+			maxY = Math.max(maxY, y);
+		}
+		const left = Math.floor(minX);
+		const top = Math.floor(minY);
+		const w = Math.ceil(maxX) - left;
+		const h = Math.ceil(maxY) - top;
+		if (w <= 0 || h <= 0) return;
+		const stride = w + 2;
+		const acc = new Float32Array(stride * h);
+		for (let i = 0; i < points.length; i++) {
+			const [x0, y0] = points[i];
+			const [x1, y1] = points[(i + 1) % points.length];
+			accumulateLine(acc, stride, h, x0 - left, y0 - top, x1 - left, y1 - top);
+		}
+		for (let yy = 0; yy < h; yy++) {
+			let sum = 0;
+			for (let xx = 0; xx < stride; xx++) {
+				sum += acc[yy * stride + xx];
+				const a = Math.abs(sum);
+				if (a > 0.002) this.blend(left + xx, top + yy, c, Math.min(1, a) * alpha);
+			}
+		}
+	}
+
+	/** A filled circle (a 24-gon is round at the sizes the cards draw). */
+	fillCircle(cx: number, cy: number, r: number, c: RGB, alpha = 1) {
+		const pts: [number, number][] = [];
+		for (let i = 0; i < 24; i++) {
+			const t = (i / 24) * 2 * Math.PI;
+			pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+		}
+		this.fillPolygon(pts, c, alpha);
+	}
+
+	/** A round-joined stroke through `points`, `width` pixels wide. */
+	strokePolyline(points: readonly (readonly [number, number])[], width: number, c: RGB) {
+		const r = width / 2;
+		for (let i = 0; i < points.length; i++) {
+			const [x0, y0] = points[i];
+			this.fillCircle(x0, y0, r, c);
+			if (i + 1 === points.length) break;
+			const [x1, y1] = points[i + 1];
+			const len = Math.hypot(x1 - x0, y1 - y0);
+			if (len === 0) continue;
+			const nx = (-(y1 - y0) / len) * r;
+			const ny = ((x1 - x0) / len) * r;
+			this.fillPolygon(
+				[
+					[x0 + nx, y0 + ny],
+					[x1 + nx, y1 + ny],
+					[x1 - nx, y1 - ny],
+					[x0 - nx, y0 - ny]
+				],
+				c
+			);
+		}
+	}
+
+	/** A filled rectangle with corners of radius `r` (a capsule when r is half the height). */
+	fillRoundRect(x: number, y: number, w: number, h: number, r: number, c: RGB, alpha = 1) {
+		const rr = Math.min(r, w / 2, h / 2);
+		const pts: [number, number][] = [];
+		const corner = (cx: number, cy: number, from: number) => {
+			for (let i = 0; i <= 6; i++) {
+				const t = from + (i / 6) * (Math.PI / 2);
+				pts.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]);
+			}
+		};
+		corner(x + w - rr, y + rr, -Math.PI / 2);
+		corner(x + w - rr, y + h - rr, 0);
+		corner(x + rr, y + h - rr, Math.PI / 2);
+		corner(x + rr, y + rr, Math.PI);
+		this.fillPolygon(pts, c, alpha);
+	}
+
 	/** image/png Encode of an opaque image: 8-bit RGB, zlib via CompressionStream. */
 	async png(): Promise<Uint8Array> {
 		const row = this.width * 3 + 1;

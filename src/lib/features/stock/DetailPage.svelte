@@ -8,6 +8,7 @@
 	import { stockDetailTabs, stockTabFeature } from '#lib/nav.js';
 	import AnalysisTab from './analysis/AnalysisTab.svelte';
 	import ChartBuilderTab from './builder/ChartBuilderTab.svelte';
+	import CadenceTab from './cadence/CadenceTab.svelte';
 	import PositionActionsMenu from './PositionActionsMenu.svelte';
 	import { panels } from './panels.svelte.js';
 	import { labelTitle } from './format.js';
@@ -64,6 +65,14 @@
 {#snippet tabContent()}
 	{#if vm.activeTab === 'chart'}
 		<ChartTab chart={vm.chart} />
+	{:else if vm.activeTab === 'cadence'}
+		<CadenceTab
+			vm={vm.cadence}
+			symbol={vm.symbol}
+			currency={vm.currency}
+			isHeld={vm.hasPosition}
+			{isPro}
+		/>
 	{:else if vm.activeTab === 'builder'}
 		<ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} />
 	{:else if vm.activeTab === 'statements'}
