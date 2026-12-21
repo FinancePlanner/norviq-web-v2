@@ -20,6 +20,8 @@ export interface OnboardingProgress {
 	setBudgetCompleted?: boolean;
 	setGoalCompleted?: boolean;
 	guidedStartDismissedAt?: string | null;
+	/** Guided-start step ids in display order, derived from the onboarding goal. */
+	guidedStartOrder?: string[] | null;
 }
 
 export interface OnboardingProgressPatch {
@@ -108,6 +110,62 @@ export async function saveQuestionnaireAnswers(
 	f[OnboardingKey.QuestionnaireHoldingsPref] = holdingsPreference;
 	f[OnboardingKey.QuestionnaireSpendingPref] = spendingPreference;
 	await event.locals.session.save();
+}
+
+/** The questionnaire answers as PUT /v1/onboarding/answers takes them. */
+export interface OnboardingAnswers {
+	goal?: string;
+	painPoints: string[];
+	holdingsPreference: string[];
+	spendingPreference: string[];
+}
+
+/** Trimmed, non-empty, de-duplicated, in the order given. */
+const cleanList = (values: readonly string[]) => [
+	...new Set(values.map((v) => v.trim()).filter(Boolean))
+];
+
+export function onboardingAnswersBody(
+	goal: string,
+	painPoints: readonly string[],
+	holdingsPreference: readonly string[],
+	spendingPreference: readonly string[]
+): OnboardingAnswers {
+	const body: OnboardingAnswers = {
+		painPoints: cleanList(painPoints),
+		holdingsPreference: cleanList(holdingsPreference),
+		spendingPreference: cleanList(spendingPreference)
+	};
+	const g = goal.trim();
+	if (g) body.goal = g;
+	return body;
+}
+
+export const hasOnboardingAnswers = (a: OnboardingAnswers) =>
+	!!a.goal || a.painPoints.length + a.holdingsPreference.length + a.spendingPreference.length > 0;
+
+/**
+ * Stores the questionnaire answers on the account. The questionnaire runs
+ * right after sign-up, so this is the first write; the server keeps the first
+ * write and ignores later ones, so a questionnaire shown again to an existing
+ * account never overwrites its answers. `replace` is never sent from here.
+ * Best-effort with the funnel's 3s budget: a failed write costs the guided
+ * start its goal-based order, not the page. Returns whether the server took it.
+ */
+export async function saveOnboardingAnswers(
+	event: RequestEvent,
+	answers: OnboardingAnswers
+): Promise<boolean> {
+	if (!hasOnboardingAnswers(answers)) return false;
+	try {
+		await apiJSON(event, 'PUT', '/v1/onboarding/answers', answers, {
+			signal: AbortSignal.timeout(CALL_TIMEOUT_MS)
+		});
+		return true;
+	} catch (err) {
+		console.warn('onboarding: save questionnaire answers', err);
+		return false;
+	}
 }
 
 // --- funnel guard ------------------------------------------------------------

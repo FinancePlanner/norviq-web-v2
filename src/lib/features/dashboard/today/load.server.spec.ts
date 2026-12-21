@@ -460,7 +460,27 @@ describe('setup (I3)', () => {
 	it('passes the loaded progress through', async () => {
 		stubBackend(eurAccount);
 		const { focusInput } = await load();
-		expect(focusInput.setup).toEqual({ cardVisible: true, done: ['add_holding', 'set_budget'] });
+		expect(focusInput.setup).toEqual({
+			cardVisible: true,
+			done: ['add_holding', 'set_budget'],
+			order: ['add_holding', 'set_budget', 'set_goal']
+		});
+	});
+
+	it("carries the server's guided-start order, so the setup item names the card's next step", async () => {
+		stubBackend(eurAccount, {
+			'/v1/onboarding': () =>
+				json({
+					funnelStep: 'done',
+					funnelCompletedAt: '2026-01-02T10:00:00Z',
+					addHoldingCompleted: false,
+					setBudgetCompleted: true,
+					setGoalCompleted: false,
+					guidedStartOrder: ['set_budget', 'set_goal', 'add_holding']
+				})
+		});
+		const { focusInput } = await load();
+		expect(focusInput.setup?.order).toEqual(['set_budget', 'set_goal', 'add_holding']);
 	});
 
 	it.each([500, 'throw' as const])(

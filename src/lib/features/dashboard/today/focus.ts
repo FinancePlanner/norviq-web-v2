@@ -16,8 +16,11 @@ export interface FocusInput {
 	}[];
 	earnings: { symbol: string; date: string }[];
 	heldSymbols: string[];
-	/** null when the onboarding progress is unknown (its read failed): no setup item. */
-	setup: { cardVisible: boolean; done: SetupStep[] } | null;
+	/**
+	 * null when the onboarding progress is unknown (its read failed): no setup item.
+	 * order is the guided card's step order (the server's guidedStartOrder); absent, the default.
+	 */
+	setup: { cardVisible: boolean; done: SetupStep[]; order?: SetupStep[] } | null;
 }
 
 export type FocusItem =
@@ -137,7 +140,10 @@ function earningsItem(input: FocusInput, today: string): FocusItem | null {
 function setupItem(input: FocusInput): FocusItem | null {
 	const setup = input.setup;
 	if (!setup || setup.cardVisible) return null;
-	const step = SETUP_ORDER.find((s) => !setup.done.includes(s));
+	// The guided card's order first, so this item names the step the card would; unknown ids are
+	// skipped and any step the order leaves out follows in the default order.
+	const order = [...(setup.order ?? []).filter((s) => SETUP_ORDER.includes(s)), ...SETUP_ORDER];
+	const step = order.find((s) => !setup.done.includes(s));
 	return step ? { kind: 'setup', key: `setup:${step}`, params: { step } } : null;
 }
 

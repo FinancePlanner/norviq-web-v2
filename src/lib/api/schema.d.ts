@@ -428,6 +428,30 @@ export interface paths {
 		patch: operations['updateOnboardingState'];
 		trace?: never;
 	};
+	'/v1/onboarding/answers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * The current user's first-run questionnaire answers
+		 * @description Answers 200 with empty lists and no goal when nothing is stored.
+		 */
+		get: operations['getOnboardingAnswers'];
+		/**
+		 * Store the questionnaire answers once, or replace them on an explicit edit
+		 * @description First write wins. Without replace, the first call stores the answers (201) and every later call answers 200 with what is already stored, unchanged, so signing in to an existing account never overwrites its answers. replace true is the user's explicit edit and overwrites the whole set. Values outside the allowlists and an answer set with nothing in it are rejected. The goal decides guidedStartOrder on /v1/onboarding.
+		 */
+		put: operations['saveOnboardingAnswers'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/users/{id}': {
 		parameters: {
 			query?: never;
@@ -9171,6 +9195,79 @@ export interface components {
 			firstGoalAt?: string | null;
 			/** Format: date-time */
 			guidedStartDismissedAt?: string | null;
+			/** @description The three guided-start steps in the order to show them. The user's onboarding goal puts the closest step first; with no answers it is add_holding, set_budget, set_goal. */
+			guidedStartOrder: components['schemas']['GuidedStartStepId'][];
+		};
+		/** @enum {string} */
+		GuidedStartStepId: 'add_holding' | 'set_budget' | 'set_goal';
+		/**
+		 * @description iOS and web option sets; a client treats a value it does not know as no answer.
+		 * @enum {string}
+		 */
+		OnboardingGoalAnswer:
+			| 'trackEverything'
+			| 'seeWhereMoneyGoes'
+			| 'planLongTerm'
+			| 'saveSpendSmarter'
+			| 'getSeriousAboutPortfolio'
+			| 'justLooking'
+			| 'build_wealth'
+			| 'track_portfolio'
+			| 'control_spending'
+			| 'replace_spreadsheets';
+		/** @enum {string} */
+		OnboardingPainPointAnswer:
+			| 'scattered'
+			| 'mysterySpending'
+			| 'notOnTrack'
+			| 'spreadsheetChore'
+			| 'saveMoreVibe'
+			| 'overweight'
+			| 'forgetExpenses'
+			| 'scattered_accounts'
+			| 'unclear_progress'
+			| 'manual_tracking'
+			| 'budget_blindspots';
+		/** @enum {string} */
+		OnboardingHoldingsPreferenceAnswer:
+			| 'indexFunds'
+			| 'individualStocks'
+			| 'dividendPayers'
+			| 'international'
+			| 'bonds'
+			| 'justFiguringOut'
+			| 'import_csv'
+			| 'manual_entry'
+			| 'later';
+		/** @enum {string} */
+		OnboardingSpendingPreferenceAnswer:
+			| 'dining'
+			| 'subscriptions'
+			| 'shopping'
+			| 'travel'
+			| 'transport'
+			| 'smallDailySpends'
+			| 'monthly_budget'
+			| 'recurring_expenses'
+			| 'partner_expenses';
+		OnboardingAnswersDTO: {
+			goal?: components['schemas']['OnboardingGoalAnswer'];
+			painPoints: components['schemas']['OnboardingPainPointAnswer'][];
+			holdingsPreference: components['schemas']['OnboardingHoldingsPreferenceAnswer'][];
+			spendingPreference: components['schemas']['OnboardingSpendingPreferenceAnswer'][];
+			/**
+			 * Format: date-time
+			 * @description Absent when nothing is stored
+			 */
+			updatedAt?: string;
+		};
+		OnboardingAnswersRequest: {
+			goal?: components['schemas']['OnboardingGoalAnswer'];
+			painPoints?: components['schemas']['OnboardingPainPointAnswer'][];
+			holdingsPreference?: components['schemas']['OnboardingHoldingsPreferenceAnswer'][];
+			spendingPreference?: components['schemas']['OnboardingSpendingPreferenceAnswer'][];
+			/** @description The explicit edit. Omitted or false keeps answers that are already stored. */
+			replace?: boolean;
 		};
 		OnboardingPatchRequest: {
 			/** @enum {string} */
@@ -10022,7 +10119,8 @@ export interface components {
 			referenceLinks?: string[];
 		};
 		/** @enum {string} */
-		ExportType: 'portfolio' | 'transactions' | 'watchlist' | 'insights' | 'all';
+		ExportType:
+			'portfolio' | 'transactions' | 'watchlist' | 'insights' | 'onboardingAnswers' | 'all';
 		/** @enum {string} */
 		ExportFormat: 'csv' | 'json';
 		/** @enum {string} */
@@ -14592,6 +14690,80 @@ export interface operations {
 				};
 			};
 			/** @description A server-owned field was sent, funnelCompleted was false, or the step is unknown */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getOnboardingAnswers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OnboardingAnswersDTO'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	saveOnboardingAnswers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OnboardingAnswersRequest'];
+			};
+		};
+		responses: {
+			/** @description Answers were already stored and are returned unchanged, or replace was true and they were overwritten */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OnboardingAnswersDTO'];
+				};
+			};
+			/** @description First write, stored */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OnboardingAnswersDTO'];
+				};
+			};
+			/** @description A value is not on its allowlist, or there are no answers to save */
 			400: {
 				headers: {
 					[name: string]: unknown;
