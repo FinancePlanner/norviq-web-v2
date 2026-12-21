@@ -24,6 +24,8 @@ import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earning
 import { loadAnalysisTab } from './analysis/load.server.js';
 import { emptyAnalysisTab } from './analysis/types.js';
 import { loadChartBuilderTab } from './builder/load.server.js';
+import { loadCadenceTab } from './cadence/load.server.js';
+import { emptyCadenceTab } from './cadence/types.js';
 import { mapGradesConsensus, type GradesConsensusResponse } from './consensus.js';
 import { emptyConsensus, type StatementRowVM } from './types.js';
 import type { DetailViewModel, EarningsTabVM, SentimentTabVM, TargetRowVM } from './detail.js';
@@ -137,6 +139,7 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		forecast: { hasData: false, scenarios: [], chart: null, currency: null },
 		compare: { hasData: false, peers: [], selectedPeer: '', rows: [], chart: null },
 		news: { hasData: false, articles: [] },
+		cadence: emptyCadenceTab(),
 		sentiment: emptySentiment(),
 		earnings: { hasData: false, error: '', streakHeadline: '', streakTone: '', events: [] },
 		earningsVisualizer: null,
@@ -481,6 +484,9 @@ async function loadStockDetailTabData(
 			return;
 		case 'chart':
 			return loadStockChartTab(event, vm);
+		case 'cadence':
+			vm.cadence = await loadCadenceTab(event, vm.symbol);
+			return;
 		case 'builder':
 			vm.chartBuilder = await loadChartBuilderTab(event, vm.symbol);
 			return;

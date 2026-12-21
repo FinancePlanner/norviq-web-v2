@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1531492,
+	"lazyTotalGzip": 1538230,
 	"routes": {
 		"/__dev/charts": 98849,
 		"/__dev/kit": 235253,
@@ -84,8 +84,8 @@
 		"/(app)/planning/retire": 253691,
 		"/(app)/planning/retire/preview": 253717,
 		"/(app)/portfolio": 272504,
-		"/(app)/portfolio/[symbol]": 278732,
-		"/(app)/portfolio/[symbol]/[tab]": 278731,
+		"/(app)/portfolio/[symbol]": 286640,
+		"/(app)/portfolio/[symbol]/[tab]": 286639,
 		"/(app)/portfolio/allocation": 258164,
 		"/(app)/portfolio/dividends": 249981,
 		"/(app)/portfolio/earnings": 242278,

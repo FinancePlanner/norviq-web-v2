@@ -33,6 +33,11 @@ v2 layout:
 - [x] `GET /portfolio/{symbol}/builder/chart` → `[symbol]/builder/chart/+server.ts` (JSON result VM) → `builder/ChartBuilderResult.svelte`
 - [x] `GET /portfolio/{symbol}/builder/csv` → `[symbol]/builder/csv/+server.ts`
 
+## Beyond Go parity
+
+- `GET /portfolio/{symbol}/cadence` → `[tab]` (no route gate: Month is free, the server locks Week, Quarter and Year per plan) → `cadence/CadenceTab.svelte`. Mirrors iOS's `CadenceStockTab`; the copy and state rules live in `cadence/model.ts`.
+- `GET /portfolio/{symbol}/cadence/card.png` → `[symbol]/cadence/card.png/+server.ts`: the monthly reading as a 1080×1350 PNG share card. Signed-in only, drawn from a detail fetched with the session, `private, no-store`.
+
 ## Notes
 
 - Position menu (Edit / Sell / Price alert) reuses the portfolio feature's `PositionActionPanel` + `positionAction`; its dialog sits next to the menu instead of at the end of the page.

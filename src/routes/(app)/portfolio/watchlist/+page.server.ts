@@ -84,6 +84,8 @@ export const actions: Actions = {
 		try {
 			await apiJSON(event, 'POST', '/v1/watchlist', req);
 		} catch (err) {
+			// Already on the watchlist: that is what was asked for.
+			if (isAPIError(err) && err.status === 409) return { added: true };
 			console.warn('create watchlist item failed', isAPIError(err) ? err.status : err);
 			return fail(502, { addError: 'Failed to add symbol' });
 		}

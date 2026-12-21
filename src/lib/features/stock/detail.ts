@@ -1,6 +1,7 @@
 // pages/stock/viewmodel.go — DetailViewModel and the tab view models this
 // folder renders. analysis/ and builder/ carry their own.
 
+import type { CadenceTabVM } from './cadence/types.js';
 import type { SentimentBadgeVM } from '#lib/components/norviq/sentiment.js';
 import type {
 	CongressVM,
@@ -227,6 +228,7 @@ export interface DetailViewModel {
 	forecast: ForecastTabVM;
 	compare: CompareTabVM;
 	news: NewsTabVM;
+	cadence: CadenceTabVM;
 	sentiment: SentimentTabVM;
 	earnings: EarningsTabVM;
 	earningsVisualizer: VisualizerVM | null;

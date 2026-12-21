@@ -104,6 +104,8 @@ export function stockDetailTabs(symbol: string, locked: FeatureLocked = null): S
 		[
 			tab('Chart', 'chart'),
 			tab('Overview', ''),
+			// Not in stockTabFeatures: Month is free, and the server locks the Pro timeframes one by one.
+			tab('Cadence', 'cadence'),
 			tab('Builder', 'builder'),
 			tab('Statements', 'statements'),
 			tab('Analysis', 'analysis'),
@@ -121,6 +123,7 @@ export function stockDetailTabs(symbol: string, locked: FeatureLocked = null): S
 const validStockTabs = new Set([
 	'chart',
 	'overview',
+	'cadence',
 	'builder',
 	'statements',
 	'analysis',
