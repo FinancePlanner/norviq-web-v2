@@ -33,7 +33,7 @@ export interface TodayRaw {
 	/** D13: the first story/highlight text when it is 90 characters or fewer, else null. */
 	brief: { headline: string | null } | null;
 	/** null when the onboarding progress could not be read: setup is unknown, so no setup item. */
-	guided: { cardVisible: boolean; done: SetupStep[] } | null;
+	guided: { cardVisible: boolean; done: SetupStep[]; order?: SetupStep[] } | null;
 }
 
 export interface HeroVM {

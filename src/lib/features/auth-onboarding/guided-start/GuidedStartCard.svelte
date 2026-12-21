@@ -7,7 +7,6 @@
 	import {
 		COMPLETION,
 		HEADLINE,
-		STEPS,
 		allDone,
 		progressLabel,
 		stepLine,
@@ -27,7 +26,7 @@
 	});
 
 	function rowLabel(i: number, step: Step, done: boolean) {
-		return `Step ${i + 1} of ${STEPS.length}, ${stepTitle(step)}, ${done ? 'Done' : 'Not started'}`;
+		return `Step ${i + 1} of ${vm.progress.steps.length}, ${stepTitle(step)}, ${done ? 'Done' : 'Not started'}`;
 	}
 
 	async function dismiss() {
@@ -70,7 +69,7 @@
 			</NativeButton>
 		</header>
 		<ol class="guided-start-steps mt-4 space-y-2">
-			{#each STEPS as step, i (step)}
+			{#each vm.progress.steps as step, i (step)}
 				<li>
 					<a
 						href={'/guided-start/start?step=' + step}

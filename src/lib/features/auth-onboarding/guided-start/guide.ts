@@ -3,6 +3,7 @@
 // Isomorphic (no server imports).
 
 export type Step = 'add_holding' | 'set_budget' | 'set_goal';
+/** The default order: what a user with no onboarding answers sees. */
 export const STEPS: Step[] = ['add_holding', 'set_budget', 'set_goal'];
 
 export const HEADLINE = 'Get started with Norviq';
@@ -43,7 +44,26 @@ export const stepTarget = (s: Step) => META[s].target;
 /** The page the target lives on. */
 export const stepPath = (s: Step) => META[s].path;
 
+/**
+ * The steps in the order the server asks for (`guidedStartOrder`, which it
+ * derives from the user's onboarding goal). Ids this build does not know and
+ * repeats are dropped, and any step the server left out follows in the default
+ * order, so the result always holds each step once. With no order it is STEPS.
+ */
+export function orderedSteps(order: readonly unknown[] | null | undefined): Step[] {
+	const out: Step[] = [];
+	for (const id of order ?? []) {
+		if (isStep(id) && !out.includes(id)) out.push(id);
+	}
+	for (const step of STEPS) {
+		if (!out.includes(step)) out.push(step);
+	}
+	return out;
+}
+
 export interface GuideProgressInput {
+	/** Step ids in display order; absent from a backend that predates it. */
+	guidedStartOrder?: readonly string[] | null;
 	funnelCompletedAt?: string | null;
 	addHoldingCompleted?: boolean;
 	setBudgetCompleted?: boolean;
@@ -63,8 +83,10 @@ export function stepDone(s: Step, p: GuideProgressInput): boolean {
 }
 
 export interface Progress {
+	/** Every step, in the order to show them. */
+	steps: Step[];
 	done: Record<Step, boolean>;
-	/** '' when everything is done */
+	/** The first step in `steps` that is not done; '' when everything is done */
 	next: Step | '';
 	count: number;
 }
@@ -73,11 +95,12 @@ export const allDone = (p: Progress) => p.next === '';
 
 export function progressOf(p: GuideProgressInput | null): Progress {
 	const out: Progress = {
+		steps: orderedSteps(p?.guidedStartOrder),
 		done: { add_holding: false, set_budget: false, set_goal: false },
 		next: '',
 		count: 0
 	};
-	for (const step of STEPS) {
+	for (const step of out.steps) {
 		const done = !!p && stepDone(step, p);
 		out.done[step] = done;
 		if (done) out.count++;

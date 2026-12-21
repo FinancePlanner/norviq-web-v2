@@ -77,7 +77,8 @@ async function loadGuided(guided: Promise<TodayGuided>): Promise<TodayRaw['guide
 		if (!progress) return null;
 		return {
 			cardVisible: card.visible,
-			done: STEPS.filter((s) => card.progress.done[s])
+			done: STEPS.filter((s) => card.progress.done[s]),
+			order: card.progress.steps
 		};
 	} catch {
 		return null;
