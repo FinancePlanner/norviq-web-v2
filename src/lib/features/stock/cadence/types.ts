@@ -83,6 +83,15 @@ export interface CadenceStockDetailDTO {
 	rules?: unknown;
 }
 
+/** One symbol of GET /v1/cadence/zones?scope=…: its monthly readings. */
+export interface CadenceListItemDTO {
+	symbol: string;
+	/** `pending` for a symbol the zones job has not covered. */
+	status: string;
+	confirmed: CadenceZoneDTO | null;
+	forming: CadenceZoneDTO | null;
+}
+
 /** What the stock page's Cadence tab is given. */
 export interface CadenceTabVM {
 	detail: CadenceStockDetailDTO | null;
