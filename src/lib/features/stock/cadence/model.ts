@@ -197,6 +197,11 @@ export type CadenceState =
 export interface CadenceHeadline {
 	/** From `cappedZone`: the guard decides the badge and the gold. */
 	kind: CadenceZoneKind;
+	/**
+	 * What the zone word means: "High against its own price trend". Empty when
+	 * unranked, and when a guard moved the zone (the guard note explains that).
+	 */
+	explanation: string;
 	/** "Lower than 64% of the last 15 years against its price trend"; empty when unranked. */
 	comparison: string;
 	/** "Based on price trend · As of 18 Dec 2026 · Short history". */
@@ -320,6 +325,7 @@ function headline(
 	const confirmedKind = confirmed ? zoneKind(confirmed.cappedZone) : kind;
 	return {
 		kind,
+		explanation: reading.percentile != null && kind === raw ? explanation(kind, isValuation) : '',
 		comparison: comparison(reading, timeframe, isValuation),
 		basisLine: [basis, asOf ? `As of ${asOf}` : '', shortHistory ? cadenceCopy.shortHistory : '']
 			.filter(Boolean)
@@ -337,6 +343,30 @@ function headline(
 				? "The revenue and free cash flow check couldn't run for this stock."
 				: ''
 	};
+}
+
+/**
+ * iOS's wording exactly. Names the lens every time: a stock at a record price
+ * can still be low against its trend, so a bare "low" would mislead.
+ */
+function explanation(kind: CadenceZoneKind, isValuation: boolean): string {
+	const lens = isValuation ? 'against its own past valuation' : 'against its own price trend';
+	switch (kind) {
+		case 'x4':
+			return `Very low ${lens}`;
+		case 'x3':
+			return `Low ${lens}`;
+		case 'x2':
+			return `A little low ${lens}`;
+		case 'steady':
+			return 'In its usual range';
+		case 'extended':
+			return `High ${lens}`;
+		case 'very_extended':
+			return `Very high ${lens}`;
+		default:
+			return '';
+	}
 }
 
 /** Weekly readings rank week-ends; the rest rank month-ends. */

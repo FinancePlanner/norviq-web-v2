@@ -101,6 +101,43 @@ describe('copy', () => {
 		expect(m(monthly({ forming: zone({ percentile: null }) })).headline?.comparison).toBe('');
 	});
 
+	it('explains each zone in one line that names the lens', () => {
+		const kinds = ['x4', 'x3', 'x2', 'steady', 'extended', 'very_extended'];
+		const lines = (basis: string) =>
+			kinds.map(
+				(k) =>
+					m(monthly({ forming: zone({ zone: k, cappedZone: k, basis }) })).headline?.explanation
+			);
+		expect(lines('trend')).toEqual([
+			'Very low against its own price trend',
+			'Low against its own price trend',
+			'A little low against its own price trend',
+			'In its usual range',
+			'High against its own price trend',
+			'Very high against its own price trend'
+		]);
+		expect(lines('valuation')).toEqual([
+			'Very low against its own past valuation',
+			'Low against its own past valuation',
+			'A little low against its own past valuation',
+			'In its usual range',
+			'High against its own past valuation',
+			'Very high against its own past valuation'
+		]);
+	});
+
+	it('leaves the explanation out when a guard moved the zone or nothing is ranked', () => {
+		const line = (over: Parameters<typeof zone>[0]) =>
+			m(monthly({ forming: zone(over) })).headline?.explanation;
+		// Held at Steady from 4x is not "in its usual range"; the guard note says why.
+		expect(line({ zone: 'x4', cappedZone: 'steady', guardReason: 'fundamentals_weakening' })).toBe(
+			''
+		);
+		expect(line({ percentile: null })).toBe('');
+		expect(line({ zone: 'insufficient', cappedZone: 'insufficient' })).toBe('');
+		expect(line({ zone: 'new_zone', cappedZone: 'new_zone' })).toBe('');
+	});
+
 	it('counts weeks for the weekly timeframe', () => {
 		const model = cadenceTabModel(
 			detail({ timeframes: { W: monthly({ forming: zone({ sampleCount: 520 }) }) } }),
