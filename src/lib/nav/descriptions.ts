@@ -26,6 +26,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	targets: 'Price targets and the alerts they trigger.',
 	'thesis-watch': 'News that tests the thesis behind each holding.',
 	'portfolio-report': "A report on your portfolio's performance and mix.",
+	cadence: 'Where each of your stocks sits against its own history.',
 	goals: 'Your financial goals and whether you are on track.',
 	'net-worth-forecast': 'Where your net worth could be in the years ahead.',
 	retirement: 'When you could retire and what it takes to get there.',

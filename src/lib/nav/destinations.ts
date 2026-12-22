@@ -235,6 +235,13 @@ export const DESTINATIONS: readonly Destination[] = [
 		label: 'Portfolio report',
 		path: '/reports/portfolio'
 	},
+	{
+		id: 'cadence',
+		domain: 'wealth',
+		// A product name: shown as written in every language.
+		label: 'Cadence',
+		path: '/cadence'
+	},
 
 	// Planning: "Where am I heading?"
 	{

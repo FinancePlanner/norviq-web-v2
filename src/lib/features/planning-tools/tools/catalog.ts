@@ -12,6 +12,7 @@ export interface ToolEntry {
 
 export const toolsCatalog: ToolEntry[] = [
 	{ label: 'Grow', question: 'How much will I have in X years?', path: '/planning/grow' },
+	{ label: 'Cadence', question: 'Where does each stock sit?', path: '/cadence' },
 	{ label: 'Retire', question: 'How much do I need to retire?', path: '/planning/retire' },
 	{
 		label: 'Terminal sizing',
