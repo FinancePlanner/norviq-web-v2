@@ -161,6 +161,9 @@
 				<div class="flex flex-wrap items-center gap-2">
 					<CadenceZoneBadge kind={headline.kind} />
 				</div>
+				{#if headline.explanation}
+					<p class="mt-2 text-sm text-muted-foreground">{headline.explanation}</p>
+				{/if}
 				{#if headline.comparison}
 					<p class="mt-3 text-body font-semibold">{headline.comparison}</p>
 				{/if}
