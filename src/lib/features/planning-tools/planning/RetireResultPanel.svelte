@@ -11,7 +11,7 @@
 {#if !vm.result}
 	<EmptyState
 		title="Nothing checked yet"
-		description="Tell it what a month costs you and what you are putting away, and it will say whether that adds up."
+		description="Enter your monthly costs and savings to see whether they are enough."
 	/>
 {:else}
 	{@const result = vm.result}

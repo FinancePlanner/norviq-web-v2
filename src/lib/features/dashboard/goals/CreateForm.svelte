@@ -127,8 +127,7 @@
 		/>
 	</div>
 	<div class="rounded-lg bg-black/5 p-4 text-sm text-muted-foreground dark:bg-white/5">
-		Return assumptions map to the selected risk profile. Target amounts are nominal. No AI is used
-		in this calculation.
+		The risk profile sets the expected return. Targets are not adjusted for inflation.
 	</div>
 	<SubmitButton>Create goal</SubmitButton>
 </form>

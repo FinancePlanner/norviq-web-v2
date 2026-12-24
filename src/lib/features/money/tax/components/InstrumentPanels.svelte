@@ -27,8 +27,8 @@
 	<section class="glass-card mt-8 p-6">
 		<h2 class="text-xl font-semibold">Fund partial exemptions (Germany, InvStG §20)</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			Classify only funds and ETFs using their legal fund documentation. Unknown classifications
-			remain excluded from automated estimates.
+			Classify funds and ETFs from their legal documents. Funds left as Unknown are not included in
+			estimates.
 		</p>
 		<div class="mt-5 grid gap-3 lg:grid-cols-2">
 			{#if instruments.length === 0}
@@ -74,7 +74,7 @@
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 			Listed securities use the two-month reacquisition window. Unlisted securities use one year.
 			Verify the status against a broker statement, regulator registry, or official issuer listing;
-			routing exchange codes are not sufficient.
+			an exchange code alone is not enough.
 		</p>
 		<div class="mt-5 grid gap-3 lg:grid-cols-2">
 			{#if instruments.length === 0}

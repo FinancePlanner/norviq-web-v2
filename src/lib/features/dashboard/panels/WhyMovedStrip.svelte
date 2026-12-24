@@ -23,20 +23,17 @@
 	<section class="why-moved-strip glass-card w-full p-4 md:p-5" aria-labelledby="why-moved-title">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 id="why-moved-title" class="why-moved-title">
-				Agentic intelligence feed
+				Why your portfolio moved
 				{#if vm.changeLabel}
 					<span class="why-moved-change">{vm.changeLabel}</span>
 				{/if}
 			</h2>
 			{#if vm.sourceLine}
 				<span class="why-moved-source">{vm.sourceLine}</span>
-			{:else}
-				<span class="why-moved-source">Why it moved · Hermes signals</span>
 			{/if}
 		</div>
 		{#if vm.aiSummary}
 			<p class="why-moved-summary">
-				<span class="why-moved-spark" aria-hidden="true">✦</span>
 				{vm.aiSummary}
 			</p>
 		{/if}

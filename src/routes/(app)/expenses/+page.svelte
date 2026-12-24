@@ -350,7 +350,7 @@
 					<div class="mt-6 border-t border-black/10 pt-5 dark:border-white/10">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div>
-								<h3 class="font-semibold">Next-month reallocation simulator</h3>
+								<h3 class="font-semibold">Reallocate next month’s targets</h3>
 								<p class="text-sm text-muted-foreground">
 									Move spending targets into Investments. No money is transferred and no trade is
 									placed.
@@ -661,7 +661,7 @@
 				id="expenses-tax-teaser"
 				class="glass-card dash-panel expenses-deck-panel expenses-tax-teaser"
 			>
-				<p class="deck-panel-title">Tax liability forecaster</p>
+				<p class="deck-panel-title">Tax estimate</p>
 				<p class="text-sm text-muted-foreground">Loading estimates…</p>
 			</div>
 		{:then tax}
@@ -669,13 +669,13 @@
 				id="expenses-tax-teaser"
 				class="glass-card dash-panel expenses-deck-panel expenses-tax-teaser"
 			>
-				<p class="deck-panel-title">Tax liability forecaster</p>
+				<p class="deck-panel-title">Tax estimate</p>
 				{#if tax.loadError}
 					<p class="text-sm text-muted-foreground">Tax estimates unavailable.</p>
 					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Open tax strategy</a>
 				{:else if !tax.hasData}
 					<p class="text-sm text-muted-foreground">
-						Complete your tax profile to see jurisdiction-aware estimates.
+						Complete your tax profile to see estimates for your country.
 					</p>
 					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Set up tax profile</a>
 				{:else}
@@ -934,9 +934,7 @@
 			{#if vm.suggestionsError}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.suggestionsError}</p>
 			{:else if vm.suggestions.length === 0}
-				<p class="text-sm text-muted-foreground">
-					Smart tips will appear here once you have spending data.
-				</p>
+				<p class="text-sm text-muted-foreground">Suggestions appear once you record expenses.</p>
 			{:else}
 				<div class="expenses-suggestions mt-4 space-y-3">
 					{#each vm.suggestions.filter((s) => !dismissed.includes(s.id)) as item (item.id)}

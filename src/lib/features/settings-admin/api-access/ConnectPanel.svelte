@@ -53,7 +53,7 @@
 			Connect your agent
 		</h2>
 		<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-			Pick your client, copy the snippet, paste it in. Scoped tools only — revoke any time.
+			Pick your assistant, copy the snippet and paste it in.
 		</p>
 	</div>
 	<div class="mcp-connect-tabs mt-4" role="tablist" aria-label="AI client">

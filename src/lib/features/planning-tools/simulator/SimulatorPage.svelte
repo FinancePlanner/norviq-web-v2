@@ -61,7 +61,7 @@
 <vigil.CanvasPage
 	pageClass="simulator-page"
 	title="Portfolio simulator"
-	subtitle="Price a portfolio before you own it. Pick the positions, set the weights, and see what building it would cost."
+	subtitle="See what a portfolio would cost to build before you buy it."
 >
 	{#if pageVM.error}
 		<div
@@ -84,7 +84,7 @@
 			<vigil.PanelHeader
 				id="simulator-builder-title"
 				title="Positions"
-				desc="Weights are percentages of the finished portfolio. They need not add up to 100% — whatever is left over is held as cash."
+				desc="Weights can add up to less than 100%. The rest is held as cash."
 			/>
 			{#key formKey}
 				<form
@@ -97,10 +97,9 @@
 					<div class="grid gap-4 sm:grid-cols-2">
 						<Field
 							name="targetCapital"
-							label="Capital to deploy"
+							label="Amount to invest"
 							type="number"
 							value={capitalValue(pageVM.draft.targetCapital)}
-							description="The total you would put in."
 							min="0"
 							step="100"
 						/>
@@ -116,7 +115,7 @@
 							name="sourcePortfolioId"
 							label="Compare against"
 							placeholder="Start from scratch"
-							description="Pick a portfolio to seed the starting holdings and see the trades as a diff."
+							description="Start from the holdings of a portfolio and see which trades you would need."
 							options={portfolioOptions}
 						/>
 					{/if}

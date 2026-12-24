@@ -221,7 +221,7 @@
 				<div class="allocation-panel-heading">
 					<div>
 						<h2>Sector weights</h2>
-						<p>Weight compared with a simple equal-sector baseline.</p>
+						<p>Compared with equal weights across your sectors.</p>
 					</div>
 				</div>
 				<div class="allocation-sector-table">
@@ -246,7 +246,7 @@
 	{:else}
 		<EmptyState
 			title="No sector data yet"
-			description="Sector breakdown appears once your holdings have sector metadata."
+			description="Sectors appear once Norviq knows the sector of your holdings."
 			actionLabel="View holdings"
 			actionHref="/portfolio"
 		/>

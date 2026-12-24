@@ -79,15 +79,15 @@
 	</vigil.CommandDeck>
 	{#if atGoalLimit(vm.overview)}
 		<p class="mt-4 text-sm text-muted-foreground">
-			Free includes one active deterministic goal. Pro adds unlimited goals, bulk planning, exports,
-			and linked budget or rebalance drafts.
+			Free includes one active goal. Pro adds unlimited goals, bulk edits, exports, and linked
+			budget or rebalancing drafts.
 		</p>
 	{/if}
 	{#if items.length === 0}
 		<div class="mt-8">
 			<EmptyState
 				title="Build your first financial plan"
-				description="Set a target, timeline, contribution, and risk profile. Every calculation remains visible and deterministic."
+				description="Set a target, a date and a contribution to see whether you are on track."
 				actionLabel="Create a goal"
 				actionHref="#new-goal"
 			/>

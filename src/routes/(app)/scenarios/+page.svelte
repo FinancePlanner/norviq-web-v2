@@ -172,7 +172,7 @@
 										{/each}
 									</div>
 									<p class="mt-2 text-xs text-muted-foreground">
-										Only selected crypto holdings are frozen into this snapshot.
+										Only the crypto you select is included.
 									</p>
 								</fieldset>
 							{/if}

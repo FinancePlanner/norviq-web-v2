@@ -46,7 +46,7 @@
 						<div class="max-w-xl">
 							<p class="font-semibold">Earnings reminders</p>
 							<p class="mt-2 text-sm text-muted-foreground">
-								Receive reminder alerts for companies tracked in Norviq.
+								Get a reminder before the companies you track report earnings.
 							</p>
 						</div>
 						<label class="inline-flex items-center gap-3 text-sm font-semibold">
@@ -76,8 +76,7 @@
 						</div>
 					</div>
 					<p class="text-xs text-muted-foreground">
-						Device push delivery is still managed by the iOS app; this controls the backend earnings
-						reminder preference for your account.
+						Turn phone notifications on or off in the iOS app.
 					</p>
 					<SubmitButton class="w-auto px-6">Save notification settings</SubmitButton>
 				</form>

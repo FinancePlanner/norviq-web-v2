@@ -42,7 +42,7 @@
 		<p class="mt-6 text-footnote font-semibold text-muted-foreground">Intelligence</p>
 		<ul class="mt-4 space-y-3 text-sm">
 			<li>AI assistant, sentiment insights and macro data</li>
-			<li>MCP integrations and live syncing across devices</li>
+			<li>Connections to Claude, ChatGPT and other assistants, and sync across devices</li>
 		</ul>
 	</div>
 	<div class="onboarding-step-card glass-card mt-6 p-6 md:p-8">
@@ -57,8 +57,7 @@
 			<SubscriptionPlanCards options={vm.planOptions} />
 		{:else}
 			<p class="text-sm text-muted-foreground">
-				Web checkout is not configured on this environment. You can still continue with the free
-				tier, or subscribe on iOS.
+				Subscribe in the iOS app, or continue with the free plan.
 			</p>
 			{#if vm.appStoreURL}
 				<a

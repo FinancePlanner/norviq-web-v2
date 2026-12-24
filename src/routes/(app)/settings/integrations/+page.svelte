@@ -62,7 +62,7 @@
 		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
 				title="AI assistants"
-				desc="Let Claude, Cursor, ChatGPT or another assistant read your Norviq data. Your assistant bills you for its own usage."
+				desc="Let Claude, Cursor, ChatGPT or another assistant use your Norviq data. Your assistant bills you for its own usage."
 			/>
 			<div class="mcp-engine-layout mt-5">
 				<div class="mcp-active-scopes">

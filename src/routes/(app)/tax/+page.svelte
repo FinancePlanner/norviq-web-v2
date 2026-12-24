@@ -95,44 +95,36 @@
 		</p>
 		{#if vm.jurisdiction === 'US'}
 			<p class="mt-2 text-sm font-semibold">
-				Actionable US estimates when your profile is complete and <code class="text-xs"
-					>TAX_VALIDATED_JURISDICTIONS</code
-				> includes US.
+				US estimates become actionable once your tax profile is complete.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Opportunities can become actionable. Always review with a tax professional before filing or
-				trading.
+				Always review with a tax professional before filing or trading.
 			</p>
 		{:else if vm.jurisdiction === 'FR' || vm.jurisdiction === 'IT'}
 			<p class="mt-2 text-sm font-semibold">
-				Professional review only — no production capital-gains rule pack yet.
+				Capital gains rules for France and Italy are not available yet.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Norviq will not invent French or Italian tax rates or loss-carryforward ledgers until an
-				evidence-backed pack ships. Imported lots remain available for your records.
+				Your imported lots stay here for your records and for a tax professional.
 			</p>
 		{:else if vm.jurisdiction === 'ES'}
 			<p class="mt-2 text-sm font-semibold">
-				Estimate only until professional validation is enabled for Spain.
+				Estimates only for Spain, until a professional has validated the rules.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Homogeneous-security windows depend on user-attested regulated-market admission (Markets
-				toolbar). Automatic ISIN admission data is not available.
+				You set whether each security is listed or unlisted. Norviq can’t look this up from the
+				ISIN.
 			</p>
 		{:else if vm.jurisdiction === 'PT' || vm.jurisdiction === 'DE'}
 			<p class="mt-2 text-sm font-semibold">
-				Estimate only until professional validation is enabled for {vm.jurisdiction}.
+				Estimates only for {vm.jurisdiction}, until a professional has validated the rules.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Detailed rule packs are implemented, but production remains estimate-only while <code
-					class="text-xs">TAX_VALIDATED_JURISDICTIONS</code
-				> is limited to US. Actionable harvesting stays disabled.
+				Norviq does not suggest loss-harvesting trades here yet.
 			</p>
 		{:else}
 			<p class="mt-2 text-sm font-semibold">Educational estimates only.</p>
-			<p class="mt-1 text-sm text-muted-foreground">
-				Confirm support levels and assumptions below before acting.
-			</p>
+			<p class="mt-1 text-sm text-muted-foreground">Confirm the assumptions below before acting.</p>
 		{/if}
 	</section>
 
@@ -180,19 +172,15 @@
 	{/if}
 	{#if vm.dashboard.assumptions.length > 0}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="tax-assumptions-panel">
-			<p class="command-metric-label">Rule pack assumptions</p>
-			<div class="mt-3 space-y-1">
+			<p class="command-metric-label">Assumptions</p>
+			<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 				{#each vm.dashboard.assumptions as line, i (i)}
-					<vigil.TerminalLine text={'> ' + line} />
+					<li>{line}</li>
 				{/each}
-			</div>
+			</ul>
 		</vigil.Panel>
 	{/if}
 	{#if vm.jurisdiction === 'ES'}
-		<section class="glass-card mt-4 p-4 text-sm text-muted-foreground">
-			<strong>Spain · market admission:</strong> listed vs unlisted status is user-attested from documentary
-			evidence. Norviq does not auto-classify ISINs.
-		</section>
 		<InstrumentPanels {vm} kind="market-admission" />
 	{/if}
 	{#if vm.jurisdiction === 'DE'}
@@ -201,11 +189,10 @@
 
 	{#if !vm.isPro}
 		<section class="glass-card mt-8 p-7">
-			<p class="text-footnote font-semibold text-muted-foreground">Norviq Pro</p>
-			<h2 class="mt-2 text-2xl font-semibold">Unlock your personalized tax workspace</h2>
+			<h2 class="text-2xl font-semibold">Get the full tax workspace with Pro</h2>
 			<p class="mt-2 max-w-2xl opacity-70">
-				Classify accounts, inspect individual opportunities, compare scenarios, configure alerts,
-				and export workpapers.
+				Classify accounts, review each opportunity, compare scenarios, set alerts, and export
+				workpapers.
 			</p>
 			<PrimaryButton href="/settings/subscription" class="mt-5 inline-flex" fullWidth
 				>View Pro plans</PrimaryButton
@@ -224,7 +211,7 @@
 			<section class="mt-10">
 				<h2 class="text-2xl font-semibold">Asset location</h2>
 				<p class="mt-1 opacity-60">
-					Compare tax-aware account placement before creating a rebalancing draft.
+					Compare which account to hold an asset in before you rebalance.
 				</p>
 				<div class="mt-4 grid gap-4 lg:grid-cols-2">
 					{#each vm.dashboard.locationOpportunities as item (item.id)}
@@ -272,10 +259,7 @@
 		{/if}
 		<section class="mt-10">
 			<h2 class="text-2xl font-semibold">Opportunities</h2>
-			<p class="mt-1 opacity-60">
-				Select one or more exact lots, choose reviewed replacements, then compare the combined
-				outcome.
-			</p>
+			<p class="mt-1 opacity-60">Select lots, choose replacements, then compare the result.</p>
 			<form
 				method="get"
 				action="/tax"

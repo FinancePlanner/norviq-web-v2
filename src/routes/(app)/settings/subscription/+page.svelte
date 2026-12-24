@@ -258,9 +258,7 @@
 							>Get Norviq on iOS</a
 						>
 					</div>
-					<p class="mt-3 text-xs text-muted-foreground">
-						Web checkout requires RevenueCat Web Billing configuration.
-					</p>
+
 					{@render couponSection()}
 				{/if}
 			</section>
@@ -273,10 +271,7 @@
 			></div>
 			{#if vm.upgradePlanOptions.length > 0}
 				<section class="subscription-upgrade">
-					<CardHeader
-						title="Change plan"
-						desc="Move to a longer billing interval for a lower effective price. Cancellation is handled from subscription management."
-					/>
+					<CardHeader title="Change plan" desc="Longer billing periods cost less per month." />
 					{@render planCards(vm.upgradePlanOptions)}
 				</section>
 			{/if}

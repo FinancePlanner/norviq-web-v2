@@ -19,7 +19,7 @@
 <vigil.CanvasPage
 	pageClass="planning-grow-page"
 	title="Grow"
-	subtitle="What an investment plan becomes, under assumptions you can see and change."
+	subtitle="Project what your savings and contributions grow to."
 >
 	{#if vm.error}
 		<div
@@ -39,11 +39,7 @@
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 		<vigil.Panel titleID="grow-form-title">
-			<vigil.PanelHeader
-				id="grow-form-title"
-				title="Your plan"
-				desc="Every assumption is editable, and shown in the results rather than hidden."
-			/>
+			<vigil.PanelHeader id="grow-form-title" title="Your plan" />
 			<form
 				method="post"
 				action="/planning/grow/preview"
@@ -116,7 +112,7 @@
 					label="Show in today's money"
 					value="1"
 					checked={vm.draft.adjustForInflation}
-					description="Deflates the result by inflation, so the number means what it would buy today."
+					description="Shows the result in today’s money, after inflation."
 				/>
 				<div class="flex gap-3">
 					<SubmitButton class="w-auto px-6">Project</SubmitButton>
