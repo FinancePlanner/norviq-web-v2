@@ -10,14 +10,12 @@
 	let { data }: PageProps = $props();
 	const vm = $derived(data.vm);
 	const chart = $derived(
-		vm.chart ? sectorGainsBar('sector-gains-chart', vm.chart.labels, vm.chart.values) : null
+		vm.chart
+			? sectorGainsBar('sector-gains-chart', vm.chart.labels.map(tLabel), vm.chart.values)
+			: null
 	);
 
-	function totalClass(total: string): string {
-		if (total.startsWith('-')) return 'text-danger';
-		if (total.startsWith('+')) return 'text-success';
-		return '';
-	}
+	const totalClass = $derived(['text-danger', '', 'text-success'][vm.totalSign + 1]);
 	const valueClass = (positive: boolean) =>
 		positive ? 'text-success font-medium' : 'text-danger font-medium';
 </script>
@@ -35,7 +33,7 @@
 			<p
 				class={[
 					'portfolio-sector-gains-total vigil-mono mt-2 text-2xl font-semibold tabular-nums',
-					totalClass(vm.totalUnrealizedPnl)
+					totalClass
 				]}
 			>
 				{vm.totalUnrealizedPnl}
@@ -55,22 +53,27 @@
 			</SectionCard>
 			<vigil.Panel class="p-5 md:p-6">
 				<h2 class="text-lg font-semibold">{t('Sector breakdown')}</h2>
-				<div class="allocation-sector-table mt-4">
-					<div class="allocation-sector-header sector-gains-header">
-						<span>{t('Sector')}</span>
-						<span>P/L</span>
-						<span>{t('On cost')}</span>
-						<span>{t('Weight')}</span>
-					</div>
-					{#each vm.rows as row, i (i)}
-						<div class="allocation-sector-row sector-gains-row">
-							<span class="font-medium">{row.sector}</span>
-							<span class={valueClass(row.positive)}>{row.unrealizedPnl}</span>
-							<span class={valueClass(row.positive)}>{row.unrealizedPnlPercent}</span>
-							<span>{row.weightPercent}</span>
-						</div>
-					{/each}
-				</div>
+				<vigil.DataTable class="mt-4">
+					<thead>
+						<tr>
+							<th>{t('Sector')}</th>
+							<th class="text-right!">P/L</th>
+							<th class="text-right!">{t('On cost')}</th>
+							<th class="text-right!">{t('Weight')}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each vm.rows as row (row.sector)}
+							<tr>
+								<td class="font-medium">{tLabel(row.sector)}</td>
+								<td class={['text-right!', valueClass(row.positive)]}>{row.unrealizedPnl}</td>
+								<td class={['text-right!', valueClass(row.positive)]}>{row.unrealizedPnlPercent}</td
+								>
+								<td class="text-right!">{row.weightPercent}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</vigil.DataTable>
 			</vigil.Panel>
 		{:else if vm.loadError}
 			<EmptyState

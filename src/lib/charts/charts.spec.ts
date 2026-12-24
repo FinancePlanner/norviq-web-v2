@@ -63,6 +63,11 @@ function expected(name: string): Record<string, unknown> {
 	if (JSON.stringify(opt.toolbox) === '{}') delete opt.toolbox;
 	if (Array.isArray(opt.series))
 		for (const s of opt.series as Record<string, unknown>[]) delete s.markLine;
+	if (name === 'sector') {
+		// Go lost the sector names and showed a legend for the only series.
+		delete opt.legend;
+		(opt.xAxis as Record<string, unknown>[])[0].data = ['Tech', 'Health'];
+	}
 	return opt;
 }
 

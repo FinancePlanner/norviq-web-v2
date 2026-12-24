@@ -189,11 +189,7 @@ export function allocationPie(
 	});
 }
 
-/**
- * Signed bar chart for unrealized P/L by sector. As in Go, the category axis
- * carries no data (go-echarts dropped the sectors passed to XAxis because
- * SetXAxis was never called), so ECharts labels the bars by index.
- */
+/** Signed bar chart for unrealized P/L by sector. */
 export function sectorGainsBar(
 	chartID: string,
 	sectors: readonly string[],
@@ -204,7 +200,6 @@ export function sectorGainsBar(
 	return spec(id, '100%', '220px', {
 		backgroundColor: 'transparent',
 		color: [...goEchartsDefaultColors],
-		legend: {},
 		series: [
 			{
 				name: 'Unrealized P/L',
@@ -222,7 +217,7 @@ export function sectorGainsBar(
 			borderColor: '#e7e0d2',
 			backgroundColor: 'rgba(255,255,255,0.96)'
 		},
-		xAxis: [{ type: 'category', axisLabel: { rotate: 30, ...labelDefaults } }],
+		xAxis: [{ type: 'category', data: [...sectors], axisLabel: { rotate: 30, ...labelDefaults } }],
 		yAxis: [{ type: 'value' }]
 	});
 }

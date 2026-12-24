@@ -86,9 +86,9 @@ CSS selectors keep matching. Use the same id the Go handler used.
 
 ## Go oddities kept (not fixed)
 
-- `sectorGainsBar` has no category data on its x axis (go-echarts dropped it),
-  so bars are labelled 0, 1, 2…
-- Every go-echarts chart has `legend: {}`, so single-series lines show a legend.
+- `sectorGainsBar` names its bars and has no legend, unlike the Go output, which
+  labelled them 0, 1, 2…
+- Every other go-echarts chart has `legend: {}`, so single-series lines show a legend.
 - The theme patch runs on the _current_ (already patched) option, so after a
   light/dark toggle a red (down) line whose `--chart-down` resolves to a non-hex
   color becomes the regular line color — same as Go's `theme-changed` refresh.
