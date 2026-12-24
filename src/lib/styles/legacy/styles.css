@@ -1176,11 +1176,6 @@ html .muse-composer textarea:focus-visible {
   @apply mt-2 text-base leading-relaxed;
 }
 
-.why-moved-spark {
-  color: var(--color-tint);
-  margin-right: 0.35rem;
-}
-
 .why-moved-chips {
   @apply mt-3 flex flex-wrap gap-2;
 }
@@ -5616,18 +5611,6 @@ html.dark .portfolio-allocation-page {
   padding: 0.95rem;
 }
 
-.allocation-metric-icon {
-  display: inline-flex;
-  height: 2rem;
-  width: 2rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--allocation-primary) 24%, var(--allocation-line));
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--allocation-primary) 10%, transparent);
-  color: var(--allocation-info);
-}
-
 .allocation-metric-content {
   min-width: 0;
 }
@@ -5799,7 +5782,6 @@ html.dark .portfolio-allocation-page {
 .allocation-tone-success .allocation-tip-icon,
 .allocation-tone-success .allocation-tip-footer strong,
 .allocation-tone-success .allocation-tip-kicker,
-.allocation-tone-success .allocation-metric-icon,
 .allocation-tone-success .allocation-metric-value,
 .allocation-tone-success .allocation-metric-delta,
 .allocation-tone-success .allocation-inline-metric strong,
@@ -5810,7 +5792,6 @@ html.dark .portfolio-allocation-page {
 .allocation-tone-danger .allocation-tip-icon,
 .allocation-tone-danger .allocation-tip-footer strong,
 .allocation-tone-danger .allocation-tip-kicker,
-.allocation-tone-danger .allocation-metric-icon,
 .allocation-tone-danger .allocation-metric-value,
 .allocation-tone-danger .allocation-metric-delta,
 .allocation-tone-danger .allocation-inline-metric strong,
@@ -6450,15 +6431,6 @@ html.dark .allocation-modern-page .allocation-action {
   .allocation-modern-page .allocation-metric:nth-last-child(-n + 2) {
     border-bottom: 0;
   }
-}
-
-.allocation-modern-page .allocation-metric-icon {
-  height: 1.55rem;
-  width: 1.55rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--allocation-subtle);
 }
 
 .allocation-modern-page .allocation-metric-label {
@@ -7114,10 +7086,6 @@ html.dark .pines-search-results {
 
 .reports-customize-header {
   @apply flex items-start justify-between gap-4;
-}
-
-.reports-customize-hint {
-  @apply text-xs;
 }
 
 .reports-customize-list {

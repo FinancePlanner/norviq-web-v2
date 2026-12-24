@@ -43,9 +43,8 @@ describe('toolsCatalog', () => {
 		const fallback = toolsCatalog.filter((e) => sidebarIcon(e.path) === Circle).map((e) => e.path);
 		expect(fallback).toEqual([]);
 	});
-	it('has pt-PT for every question and the page subtitle', () => {
+	it('has pt-PT for every question', () => {
 		const strings = pt as Record<string, string>;
 		for (const e of toolsCatalog) expect(strings[e.question]).toBeTruthy();
-		expect(strings['Calculators and planners for your money, in one place.']).toBeTruthy();
 	});
 });

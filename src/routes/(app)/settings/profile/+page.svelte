@@ -55,12 +55,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
-	<vigil.SettingsShell
-		backHref="/settings"
-		backLabel={t('← Settings')}
-		title={t('Edit profile')}
-		subtitle={t('Name, email, and password')}
-	>
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Edit profile')}>
 		<div id="profile-feedback">
 			<ToastBanner message={feedback.successMessage} />
 			<FormErrorBanner message={feedback.errorMessage} />

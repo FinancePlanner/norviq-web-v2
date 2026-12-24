@@ -36,12 +36,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-export settings-modern-page">
-	<vigil.SettingsShell
-		backHref="/settings"
-		backLabel="← Settings"
-		title="Data export"
-		subtitle="Download a copy of your portfolio, transactions, or watchlist."
-	>
+	<vigil.SettingsShell backHref="/settings" backLabel="← Settings" title="Data export">
 		<div id="export-feedback">
 			<ToastBanner message={successMessage} />
 			<FormErrorBanner message={errorMessage} />

@@ -22,10 +22,7 @@
 			<p class="mt-3 text-sm text-muted-foreground">{data.group.description}</p>
 		{/if}
 		<p class="mt-3 text-sm text-muted-foreground">
-			{data.group.members} members
-			{#if data.owner}
-				· started by {'@' + data.owner}
-			{/if}
+			{data.group.members} members{data.owner ? `, started by @${data.owner}` : ''}
 		</p>
 		<form method="post" action={'/groups/' + data.group.id + '/join'} class="mt-6">
 			<SubmitButton fullWidth>Join group</SubmitButton>

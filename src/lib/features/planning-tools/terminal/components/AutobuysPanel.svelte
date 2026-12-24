@@ -61,7 +61,7 @@
 									<p class="font-semibold">
 										{item.label}
 										{#if item.ticker}
-											<span class="text-muted-foreground">· {item.ticker}</span>
+											<span class="ml-1 text-muted-foreground">{item.ticker}</span>
 										{/if}
 										{#if !item.active}
 											<span class="ml-1 rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-semibold"

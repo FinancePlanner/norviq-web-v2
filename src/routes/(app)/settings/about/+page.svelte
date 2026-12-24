@@ -21,20 +21,6 @@
 		<div class="text-center">
 			<BrandLogo variant="full-large" />
 		</div>
-		<div class="mt-8 space-y-3">
-			<div class="glass-card px-5 py-4">
-				<p class="font-semibold">Portfolio clarity</p>
-				<p class="mt-1 text-sm text-muted-foreground">
-					Track holdings, cost basis, and valuation changes from one place.
-				</p>
-			</div>
-			<div class="glass-card px-5 py-4">
-				<p class="font-semibold">Research workflow</p>
-				<p class="mt-1 text-sm text-muted-foreground">
-					Keep watchlists, stock insights, targets, and notes close to your decisions.
-				</p>
-			</div>
-		</div>
 		<nav class="mt-8 space-y-2">
 			<a
 				href="https://www.norviq.org/privacy"

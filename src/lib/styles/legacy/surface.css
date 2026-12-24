@@ -1315,10 +1315,6 @@ html .why-moved-summary {
 	margin-top: 0.85rem;
 }
 
-html .why-moved-spark {
-	color: var(--color-tint);
-}
-
 html .why-moved-chip {
 	border: 1px solid var(--border);
 	background: color-mix(in srgb, var(--color-tint) 8%, transparent);

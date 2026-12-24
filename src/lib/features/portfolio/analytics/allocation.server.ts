@@ -73,9 +73,7 @@ export async function loadAllocationViewModel(
 
 	if (summary) {
 		vm.totalValue = formatCurrency(summary.totalValue);
-		if (summary.allocation.length > 0) {
-			vm.subtitle = `${summary.allocation.length} allocation entries · ${vm.totalValue} total value`;
-		}
+
 		[vm.costRows, vm.costChart] = mapSummaryAllocations(
 			summary.allocation,
 			summary.totalValue,
@@ -214,39 +212,16 @@ function buildAllocationDiagnostics(imported: ImportedStats) {
 		);
 	}
 
-	let costMeta: AllocationMetricVM[] = [];
-	if (stocks.length > 0) {
-		costMeta = [
-			m('Top 3 weight', formatPercent(topThreeWeight), concentrationTone(topThreeWeight, 60)),
-			m('Holdings counted', String(stocks.length), 'neutral')
-		];
-		if (largestHoldingLabel) {
-			costMeta.unshift(
-				m(
-					'Largest holding',
-					largestHoldingLabel,
-					concentrationTone(largestHoldingWeight, 25),
-					formatPercent(largestHoldingWeight)
-				)
-			);
-		}
-	}
+	// Largest holding and position count are already in the summary metrics.
+	const costMeta: AllocationMetricVM[] =
+		stocks.length > 0
+			? [m('Top 3 weight', formatPercent(topThreeWeight), concentrationTone(topThreeWeight, 60))]
+			: [];
 
-	let sectorMeta: AllocationMetricVM[] = [];
-	if (sectors.length > 0) {
-		sectorMeta = [m('Sector count', String(sectors.length), sectorCountTone(sectors.length))];
-		if (largestSectorLabel) {
-			sectorMeta.unshift(
-				m(
-					'Largest sector',
-					largestSectorLabel,
-					concentrationTone(largestSectorWeight, 35),
-					formatPercent(largestSectorWeight)
-				)
-			);
-		}
-		sectorMeta.push(m('Equal-weight baseline', formatPercent(100 / sectors.length), 'neutral'));
-	}
+	const sectorMeta: AllocationMetricVM[] =
+		sectors.length > 0
+			? [m('Equal-weight baseline', formatPercent(100 / sectors.length), 'neutral')]
+			: [];
 
 	const tips = buildAllocationTips(
 		stocks,
@@ -367,7 +342,6 @@ function pnlTone(value: number): string {
 
 const concentrationTone = (value: number, threshold: number) =>
 	value >= threshold ? 'warning' : 'neutral';
-const sectorCountTone = (count: number) => (count > 0 && count < 4 ? 'warning' : 'neutral');
 
 /** handlers.formatOverweight */
 function formatOverweight(delta: number): string {

@@ -153,7 +153,7 @@
 	</vigil.CommandDeck>
 	{#if vm.trend.points}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-trend">
-			<CardHeader title="Inflation trend" desc="Official headline rate" />
+			<CardHeader title="Official inflation trend" />
 			<div class="mt-5 overflow-hidden rounded-lg border border-current/10 p-3">
 				<div class="mb-2 flex justify-between text-xs text-muted-foreground">
 					<span>{vm.trend.maxLabel}</span><span>YoY</span>
@@ -184,7 +184,7 @@
 	{/if}
 	{#if vm.components.length > 0}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-components">
-			<CardHeader title="Inflation components" desc="What is moving the basket" />
+			<CardHeader title="Inflation components" />
 			<div class="mt-4 grid gap-3 sm:grid-cols-2">
 				{#each vm.components as component, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
@@ -203,7 +203,7 @@
 	{/if}
 	{#if vm.items.length > 0}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-items">
-			<CardHeader title="Everyday prices" desc="Tracked essentials" />
+			<CardHeader title="Everyday prices" />
 			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each vm.items as item, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">

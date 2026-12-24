@@ -167,9 +167,6 @@
 						{/if}
 					{:else}
 						<p class="subscription-status-label">{vm.statusLabel}</p>
-						<p class="mt-1 text-sm text-muted-foreground">
-							Upgrade to unlock research, bank sync, the assistant, tax, and advanced reports.
-						</p>
 					{/if}
 				</div>
 			</div>
@@ -191,10 +188,7 @@
 			</div>
 		</div>
 		<section class="feature-comparison mt-2" aria-label="What’s included">
-			<CardHeader
-				title="What’s included"
-				desc="Free covers core tracking. Pro adds research, banks, assistant, tax, and advanced reports."
-			/>
+			<CardHeader title="What’s included" />
 			<table class="feature-comparison-table mt-4">
 				<colgroup>
 					<col class="feature-col" />

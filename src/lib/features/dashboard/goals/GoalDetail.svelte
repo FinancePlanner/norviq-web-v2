@@ -131,8 +131,8 @@
 					<div class="rounded-lg bg-success/10 p-4 text-sm">
 						<p class="font-semibold">Scenario result</p>
 						<p class="mt-1">
-							{money(whatIf.scenario.projectedValueAtTarget, whatIf.scenario.currency)} projected at target
-							· {driftLabel(whatIf.scenario.driftState, whatIf.scenario.driftMonths)}
+							{money(whatIf.scenario.projectedValueAtTarget, whatIf.scenario.currency)} projected at target,
+							{driftLabel(whatIf.scenario.driftState, whatIf.scenario.driftMonths)}
 						</p>
 						<p class="mt-2 text-xs text-muted-foreground">
 							Baseline: {money(whatIf.baseline.projectedValueAtTarget, whatIf.baseline.currency)}

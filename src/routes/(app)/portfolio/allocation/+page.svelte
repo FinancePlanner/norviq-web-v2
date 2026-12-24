@@ -71,15 +71,6 @@
 		dialog.openDialog('list-action-dialog');
 	}
 
-	const metricIcons: Record<string, string> = {
-		'Market value': 'wallet',
-		'Cost basis': 'receipt',
-		'Unrealized P/L': 'trending-up-down',
-		Positions: 'rows-3',
-		Sectors: 'chart-pie',
-		'Largest holding': 'target',
-		'Largest sector': 'network'
-	};
 	const tipIcon = (tone: string) =>
 		tone === 'warning' || tone === 'danger'
 			? 'circle-alert'
@@ -156,7 +147,6 @@
 			<div class="allocation-panel-heading">
 				<div>
 					<h2>Cost basis breakdown</h2>
-					<p>Top holdings are shown individually; smaller positions are grouped as Other.</p>
 				</div>
 			</div>
 			{#if vm.costMeta.length > 0}
@@ -207,7 +197,6 @@
 				<div class="allocation-panel-heading">
 					<div>
 						<h2>Sector exposure</h2>
-						<p>Portfolio value grouped by reported sector metadata.</p>
 					</div>
 				</div>
 				{#if vm.sectorMeta.length > 0}
@@ -259,7 +248,6 @@
 			<div class="allocation-list-toolbar mb-4 flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2>Portfolio lists</h2>
-					<p>Organize holdings into separate portfolios.</p>
 				</div>
 				<NativeButton
 					class="btn-secondary px-4 py-2 text-sm"
@@ -321,7 +309,7 @@
 
 <div class="app-page-content vigil-deck-page portfolio-allocation-page allocation-modern-page">
 	<div class="allocation-shell">
-		<vigil.ModernPageHeader title="Allocation" subtitle={vm.subtitle} actions={quickActions} />
+		<vigil.ModernPageHeader title="Allocation" actions={quickActions} />
 		{#if vm.loadError}
 			<div class="allocation-alert mt-4" role="status">
 				<p class="font-semibold">Some allocation data could not be loaded.</p>
@@ -336,16 +324,12 @@
 					<div class="allocation-panel-heading">
 						<div>
 							<h2>Portfolio analytics</h2>
-							<p>Current value, cost basis, concentration, and metadata coverage.</p>
 						</div>
 					</div>
 					{#if vm.summaryMetrics.length > 0}
 						<div class="allocation-metric-strip">
 							{#each vm.summaryMetrics as metric, i (i)}
 								<div class={'allocation-metric allocation-tone-' + metric.tone}>
-									<span class="allocation-metric-icon" aria-hidden="true">
-										<Icon name={metricIcons[metric.label] ?? 'circle-gauge'} class="h-4 w-4" />
-									</span>
 									<div class="allocation-metric-content">
 										<span class="allocation-metric-label">{metric.label}</span>
 										<strong class="allocation-metric-value">{metric.value}</strong>
@@ -365,7 +349,6 @@
 						<div class="allocation-panel-heading">
 							<div>
 								<h2>Concentration review</h2>
-								<p>Actionable checks from current weights and metadata quality.</p>
 							</div>
 						</div>
 						<div class="allocation-tips-grid">

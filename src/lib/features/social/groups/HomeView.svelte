@@ -54,11 +54,11 @@
 						<p class="font-semibold">{invitation.group.name}</p>
 						<p class="text-sm text-muted-foreground">
 							{#if invitation.inviter}
-								{'@' + invitation.inviter} invited you
+								{'@' + invitation.inviter} invited you,
 							{:else}
-								You're invited
+								You're invited,
 							{/if}
-							· {invitation.group.members} members
+							{invitation.group.members} members
 						</p>
 					</div>
 					<form method="post" action={'/groups/invitations/' + invitation.id + '/decline'}>

@@ -540,7 +540,6 @@
 		<div class="modern-section-heading">
 			<div>
 				<h2>Plan items</h2>
-				<p>Line-item budgets within each pillar.</p>
 			</div>
 			<NativeButton
 				class="btn-secondary w-auto px-5 py-2 text-sm"

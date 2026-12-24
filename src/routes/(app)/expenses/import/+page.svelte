@@ -56,10 +56,7 @@
 <svelte:head><title>Import spreadsheet - Norviq</title></svelte:head>
 
 <div class="app-page-content">
-	<vigil.ModernPageHeader
-		title="Import spreadsheet"
-		subtitle="Bring your expenses across from Excel."
-	/>
+	<vigil.ModernPageHeader title="Import spreadsheet" />
 	<section class="glass-card">
 		<FormErrorBanner message="" />
 		<form

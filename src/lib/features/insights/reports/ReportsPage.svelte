@@ -130,7 +130,7 @@
 	{#if cardID === 'net-worth'}
 		{@const c = vm.netWorth}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Net worth" desc="Total wealth over time" />
+			<CardHeader title="Net worth" />
 			{#if c.available}
 				<p
 					class="report-card-hero spring-pop mt-4"
@@ -151,7 +151,7 @@
 	{:else if cardID === 'quick-stats'}
 		{@const c = vm.quickStats}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Quick stats" desc="Key portfolio metrics" />
+			<CardHeader title="Quick stats" />
 			{#if c.error}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{c.error}</p>
 			{:else if c.available}
@@ -170,7 +170,7 @@
 	{:else if cardID === 'insights'}
 		{@const c = vm.insights}
 		<article class="report-card report-card-wide glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Insights" desc="Personalized focus areas" />
+			<CardHeader title="Insights" />
 			{#if c.available && c.financialHealth}
 				<div class="report-insights-stack mt-4 space-y-4">
 					<FinancialHealthCard health={c.financialHealth} />
@@ -183,7 +183,7 @@
 	{:else if cardID === 'performance'}
 		{@const c = vm.performance}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Performance" desc="Returns across your holdings" />
+			<CardHeader title="Performance" />
 			{#if c.error}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{c.error}</p>
 			{:else if c.available}
@@ -205,7 +205,7 @@
 	{:else if cardID === 'allocation'}
 		{@const c = vm.allocation}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Allocation" desc="Sector and asset mix" />
+			<CardHeader title="Allocation" />
 			{#if c.available}
 				<div class="report-allocation mt-4">
 					{#if allocationChart}
@@ -235,7 +235,7 @@
 	{:else if cardID === 'spending'}
 		{@const c = vm.spending}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Spending" desc="Where your money went" />
+			<CardHeader title="Spending" />
 			{#if c.available}
 				{#if c.latestMonth}
 					<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestMonth}</p>
@@ -254,7 +254,7 @@
 	{:else if cardID === 'budget-tracking'}
 		{@const c = vm.budgetTracking}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Budget tracking" desc="Plan vs actual by pillar" />
+			<CardHeader title="Budget tracking" />
 			{#if c.available}
 				<ul class="report-pillar-list mt-4 space-y-4">
 					{#each c.rows as row, i (i)}
@@ -286,7 +286,7 @@
 	{:else if cardID === 'savings-rate'}
 		{@const c = vm.savingsRate}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Savings rate" desc="Income retained over time" />
+			<CardHeader title="Savings rate" />
 			{#if c.available}
 				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestRate}</p>
 				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>{c.changeLabel}</p>{/if}
@@ -300,7 +300,7 @@
 	{:else if cardID === 'household-split'}
 		{@const c = vm.householdSplit}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Household split" desc="Partner contribution share" />
+			<CardHeader title="Household split" />
 			{#if c.available}
 				<dl class="report-stat-grid mt-4">
 					<div class="report-stat">
@@ -334,7 +334,7 @@
 	{:else if cardID === 'cash-flow'}
 		{@const c = vm.cashFlow}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Cash flow" desc="Inflows and outflows" />
+			<CardHeader title="Cash flow" />
 			{#if c.available}
 				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestNet}</p>
 				<p class="text-sm text-muted-foreground">Net this month</p>
@@ -449,9 +449,7 @@
 						<X class="h-5 w-5" data-lucide="icon" />
 					</NativeButton>
 				</div>
-				<p class="reports-customize-hint mt-4 text-xs font-semibold text-muted-foreground">
-					Drag controls reorder globally; eye toggles visibility
-				</p>
+
 				<ul class="reports-customize-list mt-4 space-y-2">
 					{#each store.prefs.order as cardId, index (cardId)}
 						<li class="reports-customize-row glass-card row-hover card-hover px-4 py-3 transition">

@@ -22,12 +22,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
-	<vigil.SettingsShell
-		backHref="/settings"
-		backLabel={t('← Settings')}
-		title="Notifications"
-		subtitle="Earnings reminder preferences"
-	>
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title="Notifications">
 		<div id="notification-settings-panel">
 			{#key vm}
 				<form
@@ -60,17 +55,11 @@
 						</label>
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
-						<div
-							class="rounded-lg border p-4"
-							style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-						>
+						<div>
 							<p class="field-label">Coverage</p>
 							<p class="mt-1 text-sm text-muted-foreground">{vm.scopeLabel}</p>
 						</div>
-						<div
-							class="rounded-lg border p-4"
-							style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-						>
+						<div>
 							<p class="field-label">Reminder timing</p>
 							<p class="mt-1 text-sm text-muted-foreground">{vm.leadDays}</p>
 						</div>

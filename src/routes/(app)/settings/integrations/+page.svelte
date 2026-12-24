@@ -43,12 +43,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-integrations settings-modern-page">
-	<vigil.SettingsShell
-		backHref="/settings"
-		backLabel="← Settings"
-		title={t('Brokers and imports')}
-		subtitle="Every connection is scoped and revocable."
-	>
+	<vigil.SettingsShell backHref="/settings" backLabel="← Settings" title={t('Brokers and imports')}>
 		{#if vm.successMessage !== ''}
 			<div class="mt-4">
 				<ToastBanner message={vm.successMessage} />

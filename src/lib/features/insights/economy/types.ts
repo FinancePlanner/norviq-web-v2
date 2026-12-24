@@ -237,16 +237,10 @@ export function pageTitle(section: EconomySection): string {
 /** page.templ pageSubtitle. */
 export function pageSubtitle(section: EconomySection): string {
 	switch (section) {
-		case 'housing':
-			return 'Home prices, mortgage rates, rent, and supply';
-		case 'growth':
-			return 'Labor market, GDP, and recession-risk signals';
-		case 'fed':
-			return 'Central bank stance, rates, and next meeting';
 		case 'personal':
 			return 'A cost-of-living rate weighted by your actual expenses';
 		default:
-			return 'Headline gauges, movers, and next print countdown';
+			return '';
 	}
 }
 

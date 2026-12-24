@@ -64,10 +64,7 @@
 							{/if}
 						</p>
 						<p class="mt-0.5 truncate text-sm text-muted-foreground">
-							{group.members} members
-							{#if group.description}
-								· {group.description}
-							{/if}
+							{group.members} members{group.description ? `. ${group.description}` : ''}
 						</p>
 					</div>
 					{#if group.member}

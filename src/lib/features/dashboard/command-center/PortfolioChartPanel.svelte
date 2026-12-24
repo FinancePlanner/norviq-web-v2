@@ -28,7 +28,6 @@
 	<div class="activity-panel-header">
 		<div>
 			<p class="dash-panel-label">Portfolio performance</p>
-			<p class="activity-panel-lead">Wealth trajectory · holdings weighted</p>
 		</div>
 		<a href="/portfolio" class="dash-panel-link">Open holdings</a>
 	</div>

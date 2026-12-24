@@ -171,9 +171,6 @@
 					{#if vm.consensus.error !== ''}
 						<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.consensus.error}</p>
 					{:else}
-						<p class="mt-1 text-sm text-muted-foreground">
-							Recommendation mix from covered analysts
-						</p>
 						<div class="portfolio-metric-row mt-4">
 							<HeroMetric label="Consensus" value={vm.consensus.consensus} />
 							<HeroMetric label="Ratings" value={String(vm.consensus.totalRatings)} />
