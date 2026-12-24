@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { api, apiJSON } from './api.js';
+import { api, apiJSON, isAPIError } from './api.js';
 import { config } from './env.js';
 import { featureLockedPredicate, isPro, isTrialExpired, type BillingContext } from '../billing.js';
 import { socialOff, type SocialConfig } from '../nav.js';
@@ -37,6 +37,8 @@ export async function loadSocialConfig(event: RequestEvent): Promise<SocialConfi
 		};
 	} catch (err) {
 		console.debug('social config unavailable; friends features off', err);
+		// A refused token says nothing about the flags, and the cache serves everyone.
+		if (isAPIError(err) && err.unauthorized) return socialOff;
 		ttl = FAIL_TTL;
 	}
 	socialCache = { value, expires: Date.now() + ttl };

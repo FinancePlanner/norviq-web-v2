@@ -136,6 +136,9 @@ export class Session {
 	data: SessionData;
 	#cookies: Cookies;
 	#opts: SessionOptions;
+	// Set once a token refresh failed. A parallel request may have won the refresh
+	// and stored newer tokens, so this one must not re-issue what it loaded.
+	#stale = false;
 
 	constructor(cookies: Cookies, data: SessionData | null, opts: SessionOptions) {
 		this.#cookies = cookies;
@@ -148,11 +151,43 @@ export class Session {
 		let data = raw ? await unseal(raw, opts.secret) : null;
 		const now = Math.floor(Date.now() / 1000);
 		if (data && data.lastSeen && now - data.lastSeen > opts.idleMinutes * 60) data = null;
-		const s = new Session(cookies, data, opts);
-		// Refresh the idle clock at most once a minute, so most requests
-		// don't re-issue the cookie.
-		if (data && now - data.lastSeen > 60) await s.save();
-		return s;
+		return new Session(cookies, data, opts);
+	}
+
+	/**
+	 * Renews the idle clock, at most once a minute so most requests don't
+	 * re-issue the cookie. Call it after the token refresh: a cookie queued
+	 * before would carry the old tokens and cannot be taken back.
+	 */
+	async touch(): Promise<void> {
+		const { lastSeen } = this.data;
+		if (lastSeen && Math.floor(Date.now() / 1000) - lastSeen > 60) await this.save();
+	}
+
+	/** The refresh failed: keep the session for this request, but don't store it again. */
+	keepWithoutSaving(): void {
+		this.#stale = true;
+	}
+
+	/**
+	 * No usable token: signed out for this request, with the cookie left as it is.
+	 * If a parallel request won the refresh, the browser keeps its tokens; if the
+	 * token is really dead, the next sign-in replaces the cookie.
+	 */
+	signOutForRequest(): void {
+		this.data = { flags: {}, lastSeen: 0 };
+		this.#stale = true;
+	}
+
+	/**
+	 * For a page whose token the API refused: true when the refresh failed and the
+	 * token has expired since, so a parallel request may have stored a newer one.
+	 * Then sign out for the request only. Otherwise the token was revoked early and
+	 * the cookie must go, or /login would send the reader straight back.
+	 */
+	get mayBeSuperseded(): boolean {
+		const { auth } = this.data;
+		return this.#stale && !!auth && Date.now() / 1000 >= auth.tokenExpiresAt;
 	}
 
 	get auth(): AuthState | undefined {
@@ -198,6 +233,7 @@ export class Session {
 		email: string;
 	}): Promise<void> {
 		const now = Math.floor(Date.now() / 1000);
+		this.#stale = false;
 		this.data.auth = {
 			accessToken: resp.token,
 			refreshToken: resp.refreshToken,
@@ -212,6 +248,9 @@ export class Session {
 	}
 
 	async saveMFA(challenge: MFAChallenge): Promise<void> {
+		// A sign-in in progress replaces the cookie, but not with spent tokens.
+		if (this.#stale) delete this.data.auth;
+		this.#stale = false;
 		this.data.mfa = challenge;
 		await this.save();
 	}
@@ -221,13 +260,27 @@ export class Session {
 		await this.save();
 	}
 
+	/** session.ClearAuth: drops the tokens, keeps the other session flags. */
+	async clearAuth(): Promise<void> {
+		this.#stale = false;
+		delete this.data.auth;
+		await this.save();
+	}
+
 	// Equivalent of sm.Destroy: drops auth and every flag.
 	destroy(): void {
+		this.#stale = false;
 		this.data = { flags: {}, lastSeen: 0 };
 		this.#clearCookies();
 	}
 
 	async save(): Promise<void> {
+		if (this.#stale) {
+			// Signed out, a sign-in in progress (OAuth state, say) still has to be
+			// stored; the loaded tokens or an empty session never are.
+			const { auth, mfa, flags } = this.data;
+			if (auth || (!mfa && Object.keys(flags).length === 0)) return;
+		}
 		this.data.lastSeen = Math.floor(Date.now() / 1000);
 		const sealed = await seal(this.data, this.#opts.secret);
 		const base = {
