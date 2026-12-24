@@ -2975,6 +2975,7 @@
 	"Some data could not be loaded.": "Não foi possível carregar alguns dados.",
 	"Allocation actions": "Ações da alocação",
 	"Rebalance": "Rebalancear",
+	"Breakdown by position": "Distribuição por posição",
 	"Cost basis breakdown": "Distribuição do custo de aquisição",
 	"Donut grouping": "Agrupamento do gráfico circular",
 	"Other: %@ smaller positions, %@ (%@)": "Outras: %@ posições menores, %@ (%@)",
