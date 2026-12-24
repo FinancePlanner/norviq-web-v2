@@ -163,7 +163,8 @@ PREVIEW_BASIC_AUTH` and `wrangler secret put EDGE_CLIENT_IP_KEY`.
    signed out once, because sessions aren't shared with the Go web.
 4. Smoke production: landing, login, dashboard, a write, `/robots.txt`,
    `/sitemap.xml`, `/.well-known/apple-app-site-association` (universal links
-   for iOS), Apple and Google sign-in, passkeys, and a RevenueCat purchase page.
+   for iOS), `/.well-known/assetlinks.json` (App Links for Android), Apple and Google
+   sign-in, passkeys, and a RevenueCat purchase page.
 5. Keep the Go web running in the cluster for at least a week.
 
 Rollback: remove the custom-domain routes (or delete them in the dashboard) and

@@ -24,6 +24,15 @@ function taxPackCheckoutURLs(raw: string): Record<number, string> {
 	return out;
 }
 
+// SHA-256 certificate fingerprints, comma-separated, as Play Console shows them.
+// Anything that is not 32 colon-separated hex pairs is dropped.
+export function parseFingerprints(raw: string): string[] {
+	return raw
+		.split(',')
+		.map((entry) => entry.trim().toUpperCase())
+		.filter((entry) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(entry));
+}
+
 export const DEFAULT_IOS_APP_STORE_URL =
 	'https://apps.apple.com/app/money-manager-norviq/id6765849578';
 // Empty while Norviq has no Play listing (same as config.go).
@@ -56,6 +65,12 @@ export function config() {
 		// X-Norviq-Client-IP only when this key matches; see api.ts.
 		edgeClientIPKey: str('EDGE_CLIENT_IP_KEY'),
 		previewBasicAuth: str('PREVIEW_BASIC_AUTH'),
+		// Android App Links (/.well-known/assetlinks.json). Empty omits the package.
+		androidCertSHA256: {
+			release: parseFingerprints(str('ANDROID_RELEASE_CERT_SHA256')),
+			beta: parseFingerprints(str('ANDROID_BETA_CERT_SHA256')),
+			debug: parseFingerprints(str('ANDROID_DEBUG_CERT_SHA256'))
+		},
 		// BRD-001: the 3D Vig on sign-in. Set for staging only; empty (production) means off.
 		vig3DModelURL: str('VIG_3D_MODEL_URL')
 	};

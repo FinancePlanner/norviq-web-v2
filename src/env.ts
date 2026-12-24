@@ -26,6 +26,10 @@ export const variables = defineEnvVars({
 	POSTHOG_HOST: { schema: optional },
 	PUBLIC_API_TOKEN: { schema: optional },
 	EDGE_CLIENT_IP_KEY: { schema: optional },
+	// Android App Links: signing certificate SHA-256s, comma-separated (public).
+	ANDROID_RELEASE_CERT_SHA256: { schema: optional },
+	ANDROID_BETA_CERT_SHA256: { schema: optional },
+	ANDROID_DEBUG_CERT_SHA256: { schema: optional },
 	// Staging preview only: "user:pass" puts the whole site behind HTTP basic auth.
 	PREVIEW_BASIC_AUTH: { schema: optional },
 	// Beta only (BRD-001, docs/vig-3d.md): the 3D Vig's vig.glb on cdn.norviq.org. Empty is off.
