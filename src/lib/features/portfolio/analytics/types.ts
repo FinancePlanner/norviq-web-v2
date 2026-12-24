@@ -67,6 +67,8 @@ export interface SectorGainsRowVM {
 export interface SectorGainsViewModel {
 	subtitle: string;
 	totalUnrealizedPnl: string;
+	/** -1, 0 or 1: the colour of the total. The text carries a typographic minus. */
+	totalSign: number;
 	totalMarketValue: string;
 	rows: SectorGainsRowVM[];
 	chart: { labels: string[]; values: number[] } | null;

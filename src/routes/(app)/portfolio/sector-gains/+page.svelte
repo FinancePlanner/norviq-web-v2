@@ -13,11 +13,7 @@
 		vm.chart ? sectorGainsBar('sector-gains-chart', vm.chart.labels, vm.chart.values) : null
 	);
 
-	function totalClass(total: string): string {
-		if (total.startsWith('-')) return 'text-danger';
-		if (total.startsWith('+')) return 'text-success';
-		return '';
-	}
+	const totalClass = $derived(['text-danger', '', 'text-success'][vm.totalSign + 1]);
 	const valueClass = (positive: boolean) =>
 		positive ? 'text-success font-medium' : 'text-danger font-medium';
 </script>
@@ -35,7 +31,7 @@
 			<p
 				class={[
 					'portfolio-sector-gains-total vigil-mono mt-2 text-2xl font-semibold tabular-nums',
-					totalClass(vm.totalUnrealizedPnl)
+					totalClass
 				]}
 			>
 				{vm.totalUnrealizedPnl}
@@ -64,7 +60,7 @@
 					</div>
 					{#each vm.rows as row, i (i)}
 						<div class="allocation-sector-row sector-gains-row">
-							<span class="font-medium">{row.sector}</span>
+							<span class="font-medium">{tLabel(row.sector)}</span>
 							<span class={valueClass(row.positive)}>{row.unrealizedPnl}</span>
 							<span class={valueClass(row.positive)}>{row.unrealizedPnlPercent}</span>
 							<span>{row.weightPercent}</span>

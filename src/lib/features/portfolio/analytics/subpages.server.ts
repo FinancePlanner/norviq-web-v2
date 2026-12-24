@@ -1,12 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import {
-	formatCurrency,
-	formatFloat,
-	formatPercentValue as formatPercent,
-	formatSignedCurrency,
-	formatSignedPercent
-} from '#lib/format.js';
+import { formatFloat } from '#lib/format.js';
 import { loadEarningsVisualizerViewModel } from '../earningsviz/visualizer.server.js';
 import { emptyVisualizer } from '../earningsviz/types.js';
 import {
@@ -28,7 +22,7 @@ import type {
 	SectorGainsRowVM,
 	SectorGainsViewModel
 } from './types.js';
-import { money, type AppLocale } from '#lib/money.js';
+import { money, percentPoints, signedMoney, signedPercent, type AppLocale } from '#lib/money.js';
 import { loadAccountCurrency } from '../account-currency.server.js';
 
 // Port of handlers/portfolio_subpages_data.go LoadSectorGainsViewModel,
@@ -38,36 +32,47 @@ import { loadAccountCurrency } from '../account-currency.server.js';
 type S = components['schemas'];
 
 export async function loadSectorGainsViewModel(event: RequestEvent): Promise<SectorGainsViewModel> {
-	const vm: SectorGainsViewModel = {
+	const res = await tryJSON<S['SectorGainsResponse']>(
+		event,
+		'GET',
+		'/v1/statistics/stocks/sector-gains'
+	);
+	return res.data
+		? mapSectorGains(res.data, event.locals.locale)
+		: { ...emptySectorGainsViewModel(), loadError: true };
+}
+
+export function emptySectorGainsViewModel(): SectorGainsViewModel {
+	return {
 		subtitle: 'Unrealized P/L grouped by sector',
 		totalUnrealizedPnl: '',
+		totalSign: 0,
 		totalMarketValue: '',
 		rows: [],
 		chart: null,
 		hasData: false,
 		loadError: false
 	};
-	const res = await tryJSON<S['SectorGainsResponse']>(
-		event,
-		'GET',
-		'/v1/statistics/stocks/sector-gains'
-	);
-	if (!res.data) {
-		vm.loadError = true;
-		return vm;
-	}
-	const payload = res.data;
-	vm.totalUnrealizedPnl = formatSignedCurrency(payload.totalUnrealizedPnl);
-	vm.totalMarketValue = formatCurrency(payload.totalMarketValue);
+}
 
+/** Every amount is in the response's base currency. */
+export function mapSectorGains(
+	payload: S['SectorGainsResponse'],
+	locale: AppLocale
+): SectorGainsViewModel {
+	const currency = payload.baseCurrency;
 	const sectors = payload.sectors ?? [];
+	const vm = emptySectorGainsViewModel();
+	vm.totalUnrealizedPnl = signedMoney(payload.totalUnrealizedPnl, currency, locale);
+	vm.totalSign = Math.sign(payload.totalUnrealizedPnl);
+	vm.totalMarketValue = money(payload.totalMarketValue, currency, locale);
 	vm.rows = sectors.map((sector): SectorGainsRowVM => ({
 		sector: sector.sector,
-		marketValue: formatCurrency(sector.marketValue),
-		costBasis: formatCurrency(sector.costBasis),
-		unrealizedPnl: formatSignedCurrency(sector.unrealizedPnl),
-		unrealizedPnlPercent: formatSignedPercent(sector.unrealizedPnlPercent),
-		weightPercent: formatPercent(sector.weightPercent),
+		marketValue: money(sector.marketValue, currency, locale),
+		costBasis: money(sector.costBasis, currency, locale),
+		unrealizedPnl: signedMoney(sector.unrealizedPnl, currency, locale),
+		unrealizedPnlPercent: signedPercent(sector.unrealizedPnlPercent / 100, locale, 2),
+		weightPercent: percentPoints(sector.weightPercent, locale),
 		positive: sector.unrealizedPnl >= 0
 	}));
 	vm.hasData = vm.rows.length > 0;
