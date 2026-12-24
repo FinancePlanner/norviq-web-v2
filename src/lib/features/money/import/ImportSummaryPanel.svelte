@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Port of pages/expenses/import.templ ImportSummaryPanel (post-commit).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { PrimaryButton } from '#lib/components/norviq/index.js';
 	import type { ImportSummaryVM } from './vm.js';
 
@@ -7,18 +8,18 @@
 </script>
 
 <section class="glass-card">
-	<h3>{`${vm.imported} expenses imported`}</h3>
+	<h3>{t('%@ expenses imported', vm.imported)}</h3>
 	{#if vm.skipped > 0}
-		<p class="field-hint">{`${vm.skipped} skipped.`}</p>
+		<p class="field-hint">{t('%@ skipped.', vm.skipped)}</p>
 	{/if}
 	{#if vm.failed > 0}
-		<p class="field-hint">{`${vm.failed} could not be written.`}</p>
+		<p class="field-hint">{t('%@ could not be written.', vm.failed)}</p>
 	{/if}
 	{#if vm.createdCategories.length > 0}
-		<p class="field-hint">New categories were created for you.</p>
+		<p class="field-hint">{t('New categories were created for you.')}</p>
 	{/if}
 	{#each vm.months as month (month)}
 		<a class="btn-secondary" href={'/expenses?month=' + month}>{month}</a>
 	{/each}
-	<PrimaryButton href="/expenses" fullWidth>Back to expenses</PrimaryButton>
+	<PrimaryButton href="/expenses" fullWidth>{t('Back to expenses')}</PrimaryButton>
 </section>

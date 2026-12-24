@@ -2,6 +2,7 @@
 	// expenses.PlanItemPanel (modals.templ). Create posts to /expenses/plan-item,
 	// edit to /expenses/plan-item/{id} (Go: hx-put), delete to its ?/delete
 	// action (Go: hx-delete + hx-confirm).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -26,7 +27,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={vm.isEdit ? 'Edit plan item' : 'Add plan item'} />
+	<PanelHeader title={vm.isEdit ? t('Edit plan item') : t('Add plan item')} />
 	{#if vm.error || failure}
 		<p class="mt-4 text-sm text-danger" role="alert">{vm.error || failure}</p>
 	{/if}
@@ -47,7 +48,7 @@
 			<Field
 				id="plan-item-title"
 				name="title"
-				label="Title"
+				label={t('Title')}
 				value={vm.title}
 				required
 				wrapperClass="space-y-2"
@@ -55,7 +56,7 @@
 			<Field
 				id="plan-item-amount"
 				name="planned_amount"
-				label="Planned amount"
+				label={t('Planned amount')}
 				type="number"
 				value={vm.plannedAmount}
 				required
@@ -66,7 +67,7 @@
 			<SelectField
 				id="plan-item-pillar"
 				name="pillar"
-				label="Pillar"
+				label={t('Pillar')}
 				required
 				wrapperClass="space-y-2"
 				options={pillarOptions(vm.pillar)}
@@ -75,14 +76,14 @@
 				<SelectField
 					id="plan-item-split"
 					name="split_mode"
-					label="Split"
+					label={t('Split')}
 					wrapperClass="space-y-2"
 					options={splitModeOptions(vm.splitMode)}
 				/>
 				<Field
 					id="plan-item-share"
 					name="user_share_percent"
-					label="Your share (%)"
+					label={t('Your share (%)')}
 					type="number"
 					value={vm.userSharePercent}
 					wrapperClass="space-y-2"
@@ -101,11 +102,11 @@
 						data-nq-submit={undefined}
 						onclick={(e: MouseEvent) => {
 							if (!confirm('Delete this plan item?')) e.preventDefault();
-						}}>Delete</NativeButton
+						}}>{t('Delete')}</NativeButton
 					>
 				{/if}
 				<CancelButton />
-				<SubmitButton class="portfolio-form-save">Save item</SubmitButton>
+				<SubmitButton class="portfolio-form-save">{t('Save item')}</SubmitButton>
 			</div>
 		</form>
 	{/key}

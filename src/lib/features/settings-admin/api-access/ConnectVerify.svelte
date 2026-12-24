@@ -2,6 +2,7 @@
 	// settings.ConnectVerify: the "Verify connection" step. Go re-fetched the
 	// fragment with hx-trigger="load delay:3s" while waiting; here a query polls
 	// the same URL (now JSON) every 3s until the state is terminal.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -36,16 +37,16 @@
 			<CircleCheck class="h-4 w-4" data-lucide="icon" />
 		</span>
 		<div class="mcp-connect-verify-copy">
-			<strong>Connected</strong>
-			<small>First request received {state.lastUsed}</small>
+			<strong>{t('Connected')}</strong>
+			<small>{t('First request received %@', state.lastUsed)}</small>
 		</div>
 	{:else if state.state === 'timeout'}
 		<span class="mcp-connect-verify-icon" aria-hidden="true">
 			<CircleAlert class="h-4 w-4" data-lucide="icon" />
 		</span>
 		<div class="mcp-connect-verify-copy">
-			<strong>No connection yet</strong>
-			<small>Paste the snippet into your agent, then check again.</small>
+			<strong>{t('No connection yet')}</strong>
+			<small>{t('Paste the snippet into your agent, then check again.')}</small>
 		</div>
 		<Button
 			class="btn-secondary mcp-connect-verify-retry w-auto px-4"
@@ -53,13 +54,13 @@
 			variant="secondary"
 			onclick={() => query.refetch()}
 		>
-			Check again
+			{t('Check again')}
 		</Button>
 	{:else}
 		<span class="mcp-connect-verify-icon mcp-connect-verify-spinner" aria-hidden="true"></span>
 		<div class="mcp-connect-verify-copy">
-			<strong>Waiting for your agent</strong>
-			<small>Paste the snippet above — this flips green on the first tool call.</small>
+			<strong>{t('Waiting for your agent')}</strong>
+			<small>{t('Paste the snippet above — this flips green on the first tool call.')}</small>
 		</div>
 	{/if}
 </div>

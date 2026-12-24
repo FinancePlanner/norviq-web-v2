@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	// Lazy count beside a sidebar label (Go: hx-get badgeURL, "load, every 60s").
@@ -17,7 +18,7 @@
 </script>
 
 {#if (query.data ?? 0) > 0}
-	<span class="nav-unread-badge" aria-label="{query.data} unread"
+	<span class="nav-unread-badge" aria-label={t('%@ unread', query.data)}
 		>{(query.data ?? 0) > 99 ? '99+' : query.data}</span
 	>
 {/if}

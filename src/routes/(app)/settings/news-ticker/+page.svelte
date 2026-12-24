@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>News ticker - Norviq</title>
+	<title>{t('News ticker')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

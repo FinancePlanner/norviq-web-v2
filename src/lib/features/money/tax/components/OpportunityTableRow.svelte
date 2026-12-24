@@ -1,6 +1,7 @@
 <script lang="ts">
 	// tax.opportunityTableRow. The dismiss/restore buttons submit the enclosing
 	// scenario form to /tax?/dismiss|restore&id=… (Go: formaction /tax/opportunities/{id}/dismiss|restore).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { CheckboxField, NativeButton, SelectField } from '#lib/components/norviq/index.js';
 	import { money, replacementOptions } from '../helpers.js';
 	import type { TaxOpportunityResponse } from '../types.js';
@@ -47,7 +48,7 @@
 				formmethod="post"
 				formnovalidate
 			>
-				Restore
+				{t('Restore')}
 			</NativeButton>
 		{:else if item.status === 'actionable' || item.status === 'watch'}
 			<NativeButton
@@ -57,7 +58,7 @@
 				formmethod="post"
 				formnovalidate
 			>
-				Dismiss
+				{t('Dismiss')}
 			</NativeButton>
 		{/if}
 	</td>

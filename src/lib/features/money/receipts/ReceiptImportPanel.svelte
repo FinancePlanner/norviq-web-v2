@@ -13,6 +13,7 @@
 	// DOM). Svelte refuses nested forms, so #receipt-import-review is the
 	// upload form's next sibling, with mt-6 standing in for the form's
 	// space-y-6 gap.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -81,10 +82,12 @@
 	{/if}
 {:else}
 	<div id="receipt-import-panel">
-		<h2 class="text-xl font-semibold">Scan receipts</h2>
+		<h2 class="text-xl font-semibold">{t('Scan receipts')}</h2>
 		<p class="mt-2 text-sm text-muted-foreground">
-			Up to {vm.maxImages} receipts. Itemized receipts become one expense per article. Photos are read
-			and discarded — they are never stored.
+			{t(
+				'Up to %@ receipts. Itemized receipts become one expense per article. Photos are read and discarded — they are never stored.',
+				vm.maxImages
+			)}
 		</p>
 		<form
 			id="receipt-import-form"
@@ -100,20 +103,20 @@
 			<Field
 				id="receipt-import-file"
 				name="file"
-				label="Receipt photos"
+				label={t('Receipt photos')}
 				type="file"
 				required
 				wrapperClass="space-y-2"
-				description="JPEG or PNG, up to 8 MB each."
+				description={t('JPEG or PNG, up to 8 MB each.')}
 				accept="image/*"
 				multiple
 				capture="environment"
 			/>
 			<div class="flex items-center gap-3">
-				<SubmitButton>Read receipts</SubmitButton>
+				<SubmitButton>{t('Read receipts')}</SubmitButton>
 				{#if scanning}
 					<span id="receipt-import-spinner" class="htmx-indicator text-sm text-muted-foreground">
-						Reading…
+						{t('Reading…')}
 					</span>
 				{/if}
 			</div>
@@ -134,7 +137,7 @@
 				{/if}
 				{#if vm.committed}
 					<div class="rounded-lg border border-[var(--color-success)]/30 p-4">
-						<p class="font-semibold text-[var(--color-success)]">Expenses added</p>
+						<p class="font-semibold text-[var(--color-success)]">{t('Expenses added')}</p>
 						<p class="mt-1 text-sm text-muted-foreground">{commitSummary(vm)}</p>
 					</div>
 				{:else if vm.receipts.length > 0}
@@ -178,7 +181,7 @@
 												type="text"
 												name="{lp}_title"
 												value={line.title}
-												aria-label="Description"
+												aria-label={t('Description')}
 											/>
 											<input
 												class="w-24 rounded border bg-transparent px-2 py-1 text-right"
@@ -186,12 +189,12 @@
 												inputmode="decimal"
 												name="{lp}_amount"
 												value={line.amount}
-												aria-label="Amount"
+												aria-label={t('Amount')}
 											/>
 											<select
 												class="rounded border bg-transparent px-2 py-1"
 												name="{lp}_pillar"
-												aria-label="Pillar"
+												aria-label={t('Pillar')}
 											>
 												{#each vm.pillarOptions as option (option.key)}
 													<option value={option.key} selected={option.key === line.pillar}
@@ -205,7 +208,7 @@
 								</div>
 							</div>
 						{/each}
-						<SubmitButton>Add checked expenses</SubmitButton>
+						<SubmitButton>{t('Add checked expenses')}</SubmitButton>
 					</form>
 				{/if}
 			{/if}

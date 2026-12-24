@@ -1,6 +1,7 @@
 <script lang="ts">
 	// pages/earningsviz/visualizer.templ VisualizerCard. Build `vm` with
 	// loadEarningsVisualizerViewModel() (visualizer.server.ts).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import CardHeader from '#lib/components/norviq/CardHeader.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -42,12 +43,12 @@
 	<div class="earnings-flow-header">
 		<div>
 			<CardHeader
-				title="Earnings visualizer"
-				desc="Income statement flow from revenue to net income."
+				title={t('Earnings visualizer')}
+				desc={t('Income statement flow from revenue to net income.')}
 			/>
 		</div>
 		<form method="get" action={vm.action} class="earnings-flow-controls">
-			<label class="sr-only" for="earnings-flow-symbol">Symbol</label>
+			<label class="sr-only" for="earnings-flow-symbol">{t('Symbol')}</label>
 			<Field
 				id="earnings-flow-symbol"
 				name="symbol"
@@ -57,7 +58,7 @@
 				autocomplete="off"
 			/>
 			{#if vm.filings.length > 0}
-				<label class="sr-only" for="earnings-flow-filing">Filing</label>
+				<label class="sr-only" for="earnings-flow-filing">{t('Filing')}</label>
 				<SelectField
 					id="earnings-flow-filing"
 					name="filing"
@@ -65,7 +66,9 @@
 					options={filingOptions}
 				/>
 			{/if}
-			<NativeButton type="submit" class="btn-secondary px-4 py-2 text-sm">Generate</NativeButton>
+			<NativeButton type="submit" class="btn-secondary px-4 py-2 text-sm"
+				>{t('Generate')}</NativeButton
+			>
 		</form>
 	</div>
 	{#if vm.hasData}
@@ -110,11 +113,13 @@
 		{/if}
 	{:else}
 		<div class="earnings-flow-empty">
-			<p class="font-semibold">Income statement data unavailable</p>
+			<p class="font-semibold">{t('Income statement data unavailable')}</p>
 			{#if vm.error}
 				<p class="mt-1 text-sm text-muted-foreground">{vm.error}</p>
 			{:else}
-				<p class="mt-1 text-sm text-muted-foreground">Enter a symbol to generate the flow.</p>
+				<p class="mt-1 text-sm text-muted-foreground">
+					{t('Enter a symbol to generate the flow.')}
+				</p>
 			{/if}
 		</div>
 	{/if}

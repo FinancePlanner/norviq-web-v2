@@ -42,7 +42,7 @@
 </script>
 
 <svelte:head>
-	<title>Leaderboard - Norviq</title>
+	<title>{t('Leaderboard')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

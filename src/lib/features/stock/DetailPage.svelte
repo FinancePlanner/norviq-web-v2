@@ -1,6 +1,7 @@
 <script lang="ts">
 	// stock.DetailPage (page.templ): toolbar, sub-nav, the active tab and the
 	// page's modal shells.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
@@ -112,9 +113,11 @@
 	<StockSubNav symbol={vm.symbol} {tabs} {activePath} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">
-			<p class="font-semibold">Could not load {vm.symbol}</p>
+			<p class="font-semibold">{t('Could not load %@', vm.symbol)}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
-			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">Return to holdings</a>
+			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block"
+				>{t('Return to holdings')}</a
+			>
 		</div>
 	{:else if vm.activeTab === '' || vm.activeTab === 'overview'}
 		<OverviewTab {vm} />

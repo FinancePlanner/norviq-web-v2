@@ -1,6 +1,7 @@
 <script lang="ts">
 	// expenses.BulkTargetsPage (internal/pages/expenses/bulk.templ). A plain
 	// full-page POST, as in Go (no htmx on this form).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
 		CheckboxField,
@@ -17,29 +18,30 @@
 	/** targetTypeOptions (internal/pages/expenses/viewmodel.go) */
 	function targetTypeOptions(selected: string): Option[] {
 		return [
-			{ value: 'fixed', label: 'Fixed amount', selected: selected !== 'percentageIncome' },
+			{ value: 'fixed', label: t('Fixed amount'), selected: selected !== 'percentageIncome' },
 			{ value: 'percentageIncome', label: '% of income', selected: selected === 'percentageIncome' }
 		];
 	}
 </script>
 
 <svelte:head>
-	<title>Bulk budget targets - Norviq</title>
+	<title>{t('Bulk budget targets')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-canvas-page expenses-modern-page">
-	<vigil.ModernPageHeader title="Bulk target editor" subtitle={data.monthLabel}>
+	<vigil.ModernPageHeader title={t('Bulk target editor')} subtitle={data.monthLabel}>
 		{#snippet actions()}
-			<a class="btn-secondary" href={'/expenses?month=' + data.monthQuery}>Back to planner</a>
+			<a class="btn-secondary" href={'/expenses?month=' + data.monthQuery}>{t('Back to planner')}</a
+			>
 		{/snippet}
 	</vigil.ModernPageHeader>
 	{#if data.drift === null}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="bulk-empty-panel">
 			<EmptyState
-				title="No budget targets"
-				description="Create a monthly budget before using bulk editing."
-				actionLabel="Back"
+				title={t('No budget targets')}
+				description={t('Create a monthly budget before using bulk editing.')}
+				actionLabel={t('Back')}
 				actionHref="/expenses"
 			/>
 		</vigil.Panel>
@@ -62,7 +64,7 @@
 									</div>
 									<Field
 										name={'amount_' + item.id}
-										label="Monthly target"
+										label={t('Monthly target')}
 										type="number"
 										value={formatFloat(item.plannedValue, 2)}
 										required
@@ -72,13 +74,13 @@
 									/>
 									<SelectField
 										name={'type_' + item.id}
-										label="Target type"
+										label={t('Target type')}
 										class="mt-1"
 										options={targetTypeOptions(item.targetType)}
 									/>
 									<Field
 										name={'percentage_' + item.id}
-										label="Income %"
+										label={t('Income %')}
 										type="number"
 										value={item.incomePercentage}
 										placeholder="—"
@@ -89,10 +91,10 @@
 									/>
 									<Field
 										name={'threshold_' + item.id}
-										label="Alert drift %"
+										label={t('Alert drift %')}
 										type="number"
 										value={item.thresholdOverride}
-										placeholder="Default"
+										placeholder={t('Default')}
 										class="mt-1"
 										min="0"
 										max="1000"
@@ -100,7 +102,7 @@
 									/>
 									<CheckboxField
 										name={'eligible_' + item.id}
-										label="Eligible for reallocation"
+										label={t('Eligible for reallocation')}
 										value="true"
 										checked={item.reallocationEligible}
 										wrapperClass="text-sm"
@@ -109,18 +111,22 @@
 							{/each}
 						</div>
 						<div class="mt-5 flex justify-end">
-							<SubmitButton>Save all targets</SubmitButton>
+							<SubmitButton>{t('Save all targets')}</SubmitButton>
 						</div>
 					</form>
 				</vigil.Panel>
 			</vigil.CommandSplitMain>
 			<vigil.CommandSplitAside>
 				<vigil.Panel class="rounded-lg p-5" titleID="bulk-help-panel">
-					<p class="command-metric-label">Bulk editing</p>
+					<p class="command-metric-label">{t('Bulk editing')}</p>
 					<p class="mt-3 text-sm text-muted-foreground">
-						Adjust every pillar target in one pass. Changes apply to the current month snapshot.
+						{t(
+							'Adjust every pillar target in one pass. Changes apply to the current month snapshot.'
+						)}
 					</p>
-					<p class="mt-4 text-xs text-muted-foreground">{data.planItems.length} line items</p>
+					<p class="mt-4 text-xs text-muted-foreground">
+						{t('%@ line items', data.planItems.length)}
+					</p>
 				</vigil.Panel>
 			</vigil.CommandSplitAside>
 		</vigil.CommandSplit>

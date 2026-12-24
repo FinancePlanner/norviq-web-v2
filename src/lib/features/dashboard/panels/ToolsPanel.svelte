@@ -1,6 +1,7 @@
 <script lang="ts">
 	// One quiet panel for the tools that configure or sell something, under the
 	// user's own figures. Each row resolves on its own, as the old cards did.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { mcpRow, taxRow, terminalRow, type ToolRow } from './tools.js';
 	import type { MCPStatusVM, TaxPanelVM, TerminalSummaryVM } from './types.js';
@@ -30,13 +31,13 @@
 	<li class="cc-tool-row" aria-busy="true">
 		<div class="min-w-0">
 			<p class="cc-tool-title">{title}</p>
-			<p class="cc-tool-status">Loading…</p>
+			<p class="cc-tool-status">{t('Loading…')}</p>
 		</div>
 	</li>
 {/snippet}
 
 <vigil.Panel class="cc-tools" titleID="cc-tools-title">
-	<h2 id="cc-tools-title" class="cc-panel-title">Tools and connections</h2>
+	<h2 id="cc-tools-title" class="cc-panel-title">{t('Tools and connections')}</h2>
 	<ul class="cc-tool-list">
 		{#await mcp}
 			{@render pending('MCP connections')}

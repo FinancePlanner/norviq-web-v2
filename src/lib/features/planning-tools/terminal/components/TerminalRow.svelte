@@ -6,6 +6,7 @@
 	// value, the error, the footer); here the answer is the same data and only
 	// those slots change, so a cell the reader has moved on to keeps what they
 	// are typing. Inputs are never re-created, so focus stays where it is.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -148,7 +149,7 @@
 					type="text"
 					bind:value={values.ticker}
 					class="w-24"
-					aria-label="Ticker"
+					aria-label={t('Ticker')}
 					autocomplete="off"
 					onchange={(e: Event) =>
 						edit({
@@ -163,7 +164,7 @@
 			<CompactCell
 				rowID={id}
 				name="sharesOutstanding"
-				label="Shares outstanding"
+				label={t('Shares outstanding')}
 				symbol=""
 				bind:value={values.sharesOutstanding}
 				bind:compact={compacts.sharesOutstanding}
@@ -174,7 +175,7 @@
 			<CompactCell
 				rowID={id}
 				name="terminalShareCount"
-				label="Terminal share count"
+				label={t('Terminal share count')}
 				symbol=""
 				bind:value={values.terminalShareCount}
 				bind:compact={compacts.terminalShareCount}
@@ -185,7 +186,7 @@
 			<CompactCell
 				rowID={id}
 				name="terminalMarketCap"
-				label="Terminal market cap"
+				label={t('Terminal market cap')}
 				symbol={initial.currencySymbol}
 				bind:value={values.terminalMarketCap}
 				bind:compact={compacts.terminalMarketCap}
@@ -199,7 +200,7 @@
 			<CompactCell
 				rowID={id}
 				name="valueWanted"
-				label="Value wanted"
+				label={t('Value wanted')}
 				symbol={initial.currencySymbol}
 				bind:value={values.valueWanted}
 				bind:compact={compacts.valueWanted}
@@ -219,7 +220,7 @@
 					type="text"
 					bind:value={values.sharesOwned}
 					class="w-24 tabular-nums"
-					aria-label="Shares owned"
+					aria-label={t('Shares owned')}
 					autocomplete="off"
 					inputmode="decimal"
 					onchange={(e: Event) =>
@@ -237,7 +238,7 @@
 				<ShareCount full={calc.stillNeeded} whole={calc.stillNeededWhole} />
 				{#if calc.valid}
 					<span class="block text-footnote text-muted-foreground"
-						>≈ {calc.gapValueAtTerminal} at terminal</span
+						>{t('≈ %@ at terminal', calc.gapValueAtTerminal)}</span
 					>
 				{/if}
 			</div>
@@ -298,12 +299,12 @@
 						<Field
 							id={`tp-${id}-currentSharePrice`}
 							name="currentSharePrice"
-							label="Current share price (optional)"
+							label={t('Current share price (optional)')}
 							type="text"
 							bind:value={values.currentSharePrice}
 							placeholder="185.50"
 							class="tabular-nums"
-							aria-label="Current share price"
+							aria-label={t('Current share price')}
 							autocomplete="off"
 							inputmode="decimal"
 							onchange={(e: Event) =>
@@ -313,13 +314,12 @@
 					<div id={`tp-${id}-derived-capitalToday`}>
 						{#if calc.capitalAtTodayPrice}
 							<p class="text-footnote">
-								Capital at today's price: <span class="font-semibold tabular-nums"
-									>{calc.capitalAtTodayPrice}</span
-								>
+								{t("Capital at today's price:")}
+								<span class="font-semibold tabular-nums">{calc.capitalAtTodayPrice}</span>
 							</p>
 						{:else}
 							<p class="text-footnote text-muted-foreground">
-								Add a current price to see what these shares cost today.
+								{t('Add a current price to see what these shares cost today.')}
 							</p>
 						{/if}
 					</div>

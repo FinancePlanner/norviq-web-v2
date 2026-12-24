@@ -37,9 +37,9 @@
 </script>
 
 <AuthMeta
-	title="Choose a new password - Norviq"
+	title={t('Choose a new password - Norviq')}
 	keywords="Reset password"
-	description="Choose a new Norviq password."
+	description={t('Choose a new Norviq password.')}
 />
 
 <div class="auth-container auth-container-wide">

@@ -15,21 +15,21 @@
 </script>
 
 <svelte:head>
-	<title>Badges - Norviq</title>
+	<title>{t('Badges')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
-	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title="Badges">
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Badges')}>
 		{#if vm.hasLoadError}
 			<div class="glass-card mt-6 p-6" role="alert">
-				<p class="font-semibold">Could not load badges</p>
+				<p class="font-semibold">{t('Could not load badges')}</p>
 				<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
 			</div>
 		{:else}
 			<div class="settings-badges-summary glass-card mt-6 p-6 text-center">
 				<p class="text-3xl font-bold">{vm.earnedTiers}</p>
-				<p class="text-sm text-muted-foreground">of {vm.totalTiers} tiers earned</p>
+				<p class="text-sm text-muted-foreground">{t('of %@ tiers earned', vm.totalTiers)}</p>
 				{#if vm.totalTiers > 0}
 					<div class="settings-badge-track mt-4" aria-hidden="true">
 						<div class="settings-badge-fill" style={fillStyle(vm.progressPct)}></div>

@@ -3,6 +3,7 @@
 	// /dashboard/quick-expense: 204 closes the modal (Go also refreshed
 	// #activity-feed / #recent-spend-panel, which live on /dashboard/pulse, not
 	// on this page); an error renders the banner into #quick-expense-feedback.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import PinesModalShell from '#lib/components/norviq/PinesModalShell.svelte';
 	import VaultTextField from '#lib/components/norviq/VaultTextField.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -35,9 +36,9 @@
 			}
 			error =
 				((await res.json().catch(() => null)) as { error?: string } | null)?.error ??
-				'Could not save expense. Try again.';
+				t('Could not save expense. Try again.');
 		} catch {
-			error = 'Could not save expense. Try again.';
+			error = t('Could not save expense. Try again.');
 		} finally {
 			busy = false;
 		}
@@ -47,7 +48,7 @@
 <PinesModalShell
 	modalID="quick-expense-modal"
 	openEvent="openQuickExpense"
-	title="Add expense"
+	title={t('Add expense')}
 	bind:open
 >
 	<form
@@ -58,20 +59,20 @@
 		onsubmit={submit}
 	>
 		<div id="quick-expense-feedback"><FormErrorBanner message={error} /></div>
-		<VaultTextField label="Title" name="title" placeholder="Groceries" required />
-		<VaultTextField label="Amount" name="amount" placeholder="42.50" required />
+		<VaultTextField label={t('Title')} name="title" placeholder={t('Groceries')} required />
+		<VaultTextField label={t('Amount')} name="amount" placeholder="42.50" required />
 		<SelectField
 			id="quick-expense-pillar"
 			name="pillar"
-			label="Pillar"
+			label={t('Pillar')}
 			required
 			wrapperClass="space-y-2"
 			{options}
 		/>
-		<VaultTextField label="Date" name="occurred_on" inputType="date" value={today} required />
+		<VaultTextField label={t('Date')} name="occurred_on" inputType="date" value={today} required />
 		<div class="flex flex-wrap gap-3 pt-2">
-			<SubmitButton class="w-auto px-6">Save expense</SubmitButton>
-			<SecondaryButton class="px-6" onclick={() => (open = false)}>Cancel</SecondaryButton>
+			<SubmitButton class="w-auto px-6">{t('Save expense')}</SubmitButton>
+			<SecondaryButton class="px-6" onclick={() => (open = false)}>{t('Cancel')}</SecondaryButton>
 		</div>
 	</form>
 </PinesModalShell>

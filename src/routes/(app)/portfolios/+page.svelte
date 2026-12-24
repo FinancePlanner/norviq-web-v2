@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/workspace.templ WorkspacePage
+	import { t } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -21,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<title>Portfolios - Norviq</title>
+	<title>{t('Portfolios')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
@@ -31,12 +32,12 @@
 {/snippet}
 
 {#snippet pilotsLink()}
-	<a href="/pilots" class="btn-secondary">Follow a pilot</a>
+	<a href="/pilots" class="btn-secondary">{t('Follow a pilot')}</a>
 {/snippet}
 
 <div class="app-page-content vigil-canvas-page portfolio-workspace portfolio-modern-page">
 	<vigil.ModernPageHeader
-		title="Portfolios"
+		title={t('Portfolios')}
 		actions={data.pilotsEnabled ? pilotsLink : undefined}
 	/>
 	{#if data.notice}
@@ -60,9 +61,9 @@
 			<vigil.Panel class="p-5 md:p-6" titleID="portfolio-list-title">
 				<div class="flex items-start justify-between gap-4">
 					<div>
-						<h2 id="portfolio-list-title" class="text-lg font-semibold">Your portfolios</h2>
+						<h2 id="portfolio-list-title" class="text-lg font-semibold">{t('Your portfolios')}</h2>
 						<p class="mt-1 text-sm text-muted-foreground">
-							Actual portfolios affect totals. Sandboxes stay separate.
+							{t('Actual portfolios affect totals. Sandboxes stay separate.')}
 						</p>
 					</div>
 					<span class="text-sm text-muted-foreground tabular-nums"
@@ -107,9 +108,9 @@
 				</div>
 				{#if data.portfolios.length === 0}
 					<div class="mt-5 rounded-lg border border-dashed border-current/20 p-8 text-center">
-						<p class="font-medium">Create your first portfolio</p>
+						<p class="font-medium">{t('Create your first portfolio')}</p>
 						<p class="mt-2 text-sm text-muted-foreground">
-							Start with one personal actual portfolio.
+							{t('Start with one personal actual portfolio.')}
 						</p>
 					</div>
 				{/if}
@@ -117,48 +118,48 @@
 		</div>
 		<vigil.CommandSplitAside>
 			<vigil.Panel class="p-5 md:p-6" titleID="create-portfolio-title">
-				<h2 id="create-portfolio-title" class="text-lg font-semibold">New portfolio</h2>
+				<h2 id="create-portfolio-title" class="text-lg font-semibold">{t('New portfolio')}</h2>
 				<form method="post" action="?/create" class="mt-5 space-y-4" use:enhance={withSpinner()}>
 					{@render workspaceField('Portfolio name', 'name', 'Long-term investments', 'text')}
 					<div class="grid grid-cols-2 gap-3">
 						<SelectField
 							name="purpose"
-							label="Purpose"
+							label={t('Purpose')}
 							required
 							class="w-full"
 							wrapperClass="block text-sm"
 							options={[
-								{ value: 'personal', label: 'Personal' },
-								{ value: 'retirement', label: 'Retirement' }
+								{ value: 'personal', label: t('Personal') },
+								{ value: 'retirement', label: t('Retirement') }
 							]}
 						/>
 						<SelectField
 							name="ownership"
-							label="Ownership"
+							label={t('Ownership')}
 							required
 							class="w-full"
 							wrapperClass="block text-sm"
 							options={[
-								{ value: 'individual', label: 'Individual' },
-								{ value: 'joint', label: 'Joint' }
+								{ value: 'individual', label: t('Individual') },
+								{ value: 'joint', label: t('Joint') }
 							]}
 						/>
 					</div>
 					<div class="grid grid-cols-2 gap-3">
 						<SelectField
 							name="mode"
-							label="Mode"
+							label={t('Mode')}
 							required
 							class="w-full"
 							wrapperClass="block text-sm"
 							options={[
-								{ value: 'actual', label: 'Actual' },
-								{ value: 'hypothetical', label: 'What if' }
+								{ value: 'actual', label: t('Actual') },
+								{ value: 'hypothetical', label: t('What if') }
 							]}
 						/>
 						<Field
 							name="currency"
-							label="Currency"
+							label={t('Currency')}
 							value="USD"
 							required
 							class="w-full"
@@ -168,11 +169,12 @@
 					</div>
 					{#if !data.isPro}
 						<p class="text-xs text-muted-foreground">
-							Free includes one personal actual portfolio. Retirement, joint, and hypothetical
-							portfolios require Pro.
+							{t(
+								'Free includes one personal actual portfolio. Retirement, joint, and hypothetical portfolios require Pro.'
+							)}
 						</p>
 					{/if}
-					<SubmitButton class="w-full">Create portfolio</SubmitButton>
+					<SubmitButton class="w-full">{t('Create portfolio')}</SubmitButton>
 				</form>
 			</vigil.Panel>
 		</vigil.CommandSplitAside>
@@ -182,7 +184,7 @@
 		<section class="glass-card mt-5 p-5 md:p-6">
 			<div class="flex flex-wrap items-start justify-between gap-4">
 				<div>
-					<p class="text-footnote font-semibold text-muted-foreground">Selected portfolio</p>
+					<p class="text-footnote font-semibold text-muted-foreground">{t('Selected portfolio')}</p>
 					<h2 class="mt-2 text-2xl font-semibold">{selected.name}</h2>
 					<MetaLine
 						class="mt-1 text-sm text-muted-foreground capitalize"
@@ -190,24 +192,26 @@
 					/>
 				</div>
 				<div class="flex flex-wrap gap-2">
-					<a class="btn-secondary" href={'/portfolio?portfolio=' + selected.id}>Open holdings</a>
+					<a class="btn-secondary" href={'/portfolio?portfolio=' + selected.id}
+						>{t('Open holdings')}</a
+					>
 					<a
 						class="btn-secondary"
 						href={'/portfolio/import?portfolio_list_id=' + encodeURIComponent(selected.id)}
-						>Import from broker</a
+						>{t('Import from broker')}</a
 					>
 					<a class="btn-secondary" href={'/portfolio/rebalancing?portfolio=' + selected.id}
-						>Rebalancing</a
+						>{t('Rebalancing')}</a
 					>
 					{#if selected.purpose === 'retirement'}
 						<a class="btn-secondary" href={'/portfolio/retirement?portfolio=' + selected.id}
-							>Retirement plan</a
+							>{t('Retirement plan')}</a
 						>
 					{/if}
 					{#if selected.capabilities?.canEdit}
 						<form method="post" action="?/clone" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
-							<SecondarySubmitButton>Create what-if copy</SecondarySubmitButton>
+							<SecondarySubmitButton>{t('Create what-if copy')}</SecondarySubmitButton>
 						</form>
 					{/if}
 				</div>
@@ -217,7 +221,7 @@
 			{/if}
 			<div class="mt-6 grid gap-5 lg:grid-cols-3">
 				<div>
-					<h3 class="font-semibold">Cash balances</h3>
+					<h3 class="font-semibold">{t('Cash balances')}</h3>
 					<div class="mt-3 space-y-2">
 						{#each data.cash as cash (cash.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
@@ -226,11 +230,11 @@
 										>{`${cash.currency} ${formatFloat(cash.balance, 2)}`}</strong
 									>
 								</div>
-								<p class="mt-1 text-xs text-muted-foreground">As of {cash.asOf}</p>
+								<p class="mt-1 text-xs text-muted-foreground">{t('As of %@', cash.asOf)}</p>
 							</div>
 						{/each}
 						{#if data.cash.length === 0}
-							<p class="text-sm text-muted-foreground">No cash balances yet.</p>
+							<p class="text-sm text-muted-foreground">{t('No cash balances yet.')}</p>
 						{/if}
 					</div>
 					{#if selected.capabilities?.canEdit}
@@ -243,7 +247,7 @@
 									value={selected.baseCurrency}
 									class="form-input"
 									maxlength={3}
-									aria-label="Cash currency"
+									aria-label={t('Cash currency')}
 									required
 								/>
 								<NativeInput
@@ -252,16 +256,16 @@
 									class="form-input"
 									step="0.01"
 									placeholder="0.00"
-									aria-label="Cash balance"
+									aria-label={t('Cash balance')}
 									required
 								/>
 							</div>
-							<SecondarySubmitButton class="w-full">Add cash balance</SecondarySubmitButton>
+							<SecondarySubmitButton class="w-full">{t('Add cash balance')}</SecondarySubmitButton>
 						</form>
 					{/if}
 				</div>
 				<div>
-					<h3 class="font-semibold">People</h3>
+					<h3 class="font-semibold">{t('People')}</h3>
 					<div class="mt-3 space-y-2">
 						{#each data.members as member (member.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
@@ -284,27 +288,27 @@
 								'person@example.com',
 								'email'
 							)}
-							<SecondarySubmitButton class="w-full">Invite editor</SecondarySubmitButton>
+							<SecondarySubmitButton class="w-full">{t('Invite editor')}</SecondarySubmitButton>
 						</form>
 					{/if}
 				</div>
 				<div>
-					<h3 class="font-semibold">Pending invitations</h3>
+					<h3 class="font-semibold">{t('Pending invitations')}</h3>
 					<div class="mt-3 space-y-2">
 						{#each data.invitations as invite (invite.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<p class="font-medium">{invite.email}</p>
-								<p class="text-xs text-muted-foreground">Expires {invite.expiresAt}</p>
+								<p class="text-xs text-muted-foreground">{t('Expires %@', invite.expiresAt)}</p>
 							</div>
 						{/each}
 						{#if data.invitations.length === 0}
-							<p class="text-sm text-muted-foreground">No pending invitations.</p>
+							<p class="text-sm text-muted-foreground">{t('No pending invitations.')}</p>
 						{/if}
 					</div>
 					{#if selected.capabilities?.canArchive}
 						<form method="post" action="?/archive" class="mt-6" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
-							<SecondarySubmitButton class="w-full">Archive portfolio</SecondarySubmitButton>
+							<SecondarySubmitButton class="w-full">{t('Archive portfolio')}</SecondarySubmitButton>
 						</form>
 					{/if}
 				</div>

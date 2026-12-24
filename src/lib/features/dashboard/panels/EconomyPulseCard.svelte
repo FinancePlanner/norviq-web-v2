@@ -13,7 +13,7 @@
 <div id="economy-pulse-panel">
 	{#if !vm}
 		<vigil.Panel class="economy-pulse-panel rounded-lg p-5" titleID="economy-pulse-loading">
-			<p class="dash-panel-label">Economy pulse</p>
+			<p class="dash-panel-label">{t('Economy pulse')}</p>
 			<div class="mt-4 space-y-3" aria-hidden="true">
 				<SkeletonBlock heightClass="h-10 rounded-xl" />
 				<SkeletonBlock heightClass="h-10 rounded-xl" />
@@ -28,11 +28,11 @@
 	{:else}
 		<vigil.Panel class="economy-pulse-panel rounded-lg p-5" titleID="economy-pulse-title">
 			<div class="financial-health-panel-header">
-				<p class="dash-panel-label" id="economy-pulse-title">Economy pulse</p>
-				<a href="/economy" class="dash-panel-link">Economy</a>
+				<p class="dash-panel-label" id="economy-pulse-title">{t('Economy pulse')}</p>
+				<a href="/economy" class="dash-panel-link">{t('Economy')}</a>
 			</div>
 			{#if vm.items.length === 0}
-				<p class="overview-empty mt-4">No market headlines right now. Check back soon.</p>
+				<p class="overview-empty mt-4">{t('No market headlines right now. Check back soon.')}</p>
 			{:else}
 				<div class="mt-2">
 					<NewsHeadlineList items={vm.items} />

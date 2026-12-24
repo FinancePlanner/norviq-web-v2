@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/pilots/browse.templ BrowsePage.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { DISCLAIMER } from '#lib/features/settings-admin/pilots/vm.js';
 	import type { PilotCardVM } from '#lib/features/settings-admin/pilots/types.js';
@@ -10,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Pilots - Norviq</title>
+	<title>{t('Pilots')} - Norviq</title>
 </svelte:head>
 
 {#snippet pilotCard(card: PilotCardVM)}
@@ -23,7 +24,7 @@
 			{#if card.followingHref}
 				<a
 					class="rounded-full bg-[var(--color-tint)]/10 px-2 py-1 text-xs font-medium text-[var(--color-tint)]"
-					href={card.followingHref}>Following</a
+					href={card.followingHref}>{t('Following')}</a
 				>
 			{/if}
 		</div>
@@ -32,7 +33,7 @@
 			<p class="mt-1 text-xs text-muted-foreground">{card.updatedLabel}</p>
 		{/if}
 		{#if card.followHref}
-			<a class="btn-secondary mt-4 inline-block" href={card.followHref}>Follow</a>
+			<a class="btn-secondary mt-4 inline-block" href={card.followHref}>{t('Follow')}</a>
 		{/if}
 	</article>
 {/snippet}
@@ -52,8 +53,10 @@
 
 <vigil.CanvasPage
 	pageClass="pilots-browse-page"
-	title="Pilots"
-	subtitle="Follow a politician or a fund. Norviq copies their disclosed trades into a simulation."
+	title={t('Pilots')}
+	subtitle={t(
+		'Follow a politician or a fund. Norviq copies their disclosed trades into a simulation.'
+	)}
 >
 	{#if vm.notice}
 		<div
@@ -66,12 +69,12 @@
 	<p class="mt-4 max-w-2xl text-sm text-muted-foreground">{DISCLAIMER}</p>
 	{#if vm.loadError}
 		<p class="mt-4 text-sm text-muted-foreground">
-			Pilots are unavailable right now. Try again shortly.
+			{t('Pilots are unavailable right now. Try again shortly.')}
 		</p>
 	{:else}
 		{#if vm.follows.length > 0}
 			<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilots-following-title">
-				<vigil.PanelHeader id="pilots-following-title" title="Your follows" />
+				<vigil.PanelHeader id="pilots-following-title" title={t('Your follows')} />
 				<ul class="mt-4 divide-y divide-current/10" role="list">
 					{#each vm.follows as row (row.id)}
 						<li class="flex items-center justify-between gap-3 py-3">
@@ -88,7 +91,7 @@
 			</vigil.Panel>
 		{/if}
 		{#if vm.politicians.length === 0 && vm.funds.length === 0}
-			<p class="mt-4 text-sm text-muted-foreground">No pilots are listed yet.</p>
+			<p class="mt-4 text-sm text-muted-foreground">{t('No pilots are listed yet.')}</p>
 		{/if}
 		{@render pilotSection('pilots-politicians-title', 'Politicians', vm.politicians)}
 		{@render pilotSection('pilots-funds-title', 'Funds', vm.funds)}

@@ -61,7 +61,7 @@
 </script>
 
 <svelte:head>
-	<title>Friends - Norviq</title>
+	<title>{t('Friends')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -90,7 +90,7 @@
 				label={t('Username')}
 				type="search"
 				bind:value={query}
-				placeholder="@username"
+				placeholder={t('@username')}
 				autocomplete="off"
 				spellcheck="false"
 				{oninput}

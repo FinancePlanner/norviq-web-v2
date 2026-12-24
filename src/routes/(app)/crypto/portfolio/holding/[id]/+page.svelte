@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
 	import CryptoHoldingPanel from '#lib/features/planning-tools/crypto/CryptoHoldingPanel.svelte';
 	import type { PageProps } from './$types';
 
@@ -7,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>Crypto - Norviq</title>
+	<title>{t('Crypto')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

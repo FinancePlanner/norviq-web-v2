@@ -1,5 +1,6 @@
 <script lang="ts">
 	// goals.Page(vm) — norviq-web internal/pages/goals/page.templ.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		EmptyState,
@@ -28,7 +29,7 @@
 </script>
 
 <svelte:head>
-	<title>Financial goals - Norviq</title>
+	<title>{t('Financial goals')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -48,13 +49,13 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page goals-modern-page">
-	<vigil.ModernPageHeader title="Financial goals">
+	<vigil.ModernPageHeader title={t('Financial goals')}>
 		{#snippet actions()}
 			<NativeButton
 				class="btn-primary"
 				disabled={atGoalLimit(vm.overview)}
 				data-guide="goal-create"
-				onclick={() => (createOpen = true)}>New goal</NativeButton
+				onclick={() => (createOpen = true)}>{t('New goal')}</NativeButton
 			>
 		{/snippet}
 	</vigil.ModernPageHeader>
@@ -79,30 +80,31 @@
 	</vigil.CommandDeck>
 	{#if atGoalLimit(vm.overview)}
 		<p class="mt-4 text-sm text-muted-foreground">
-			Free includes one active goal. Pro adds unlimited goals, bulk edits, exports, and linked
-			budget or rebalancing drafts.
+			{t(
+				'Free includes one active goal. Pro adds unlimited goals, bulk edits, exports, and linked budget or rebalancing drafts.'
+			)}
 		</p>
 	{/if}
 	{#if items.length === 0}
 		<div class="mt-8">
 			<EmptyState
-				title="Build your first financial plan"
-				description="Set a target, a date and a contribution to see whether you are on track."
-				actionLabel="Create a goal"
+				title={t('Build your first financial plan')}
+				description={t('Set a target, a date and a contribution to see whether you are on track.')}
+				actionLabel={t('Create a goal')}
 				actionHref="#new-goal"
 			/>
 		</div>
 	{:else}
 		<form class="mt-8" method="POST" action="?/bulk" use:enhance={withSpinner()}>
 			<div class="mb-3 flex items-center justify-between">
-				<h2 class="text-lg font-semibold">Your goals</h2>
+				<h2 class="text-lg font-semibold">{t('Your goals')}</h2>
 				<div class="flex gap-2">
 					<!-- Go renders these through NativeButton without a Type, i.e. type="button",
 					     so neither submits the form. Ported as-is; see docs/parity. -->
 					<NativeButton class="btn-secondary text-sm" name="status" value="paused"
-						>Pause selected</NativeButton
+						>{t('Pause selected')}</NativeButton
 					><NativeButton class="btn-secondary text-sm" name="status" value="active"
-						>Activate selected</NativeButton
+						>{t('Activate selected')}</NativeButton
 					>
 				</div>
 			</div>
@@ -137,10 +139,14 @@
 		>
 			<div class="flex items-start justify-between">
 				<div>
-					<p class="text-footnote font-semibold text-muted-foreground">Deterministic plan</p>
-					<h2 id="new-goal-title" class="mt-2 text-2xl font-semibold">Create a financial goal</h2>
+					<p class="text-footnote font-semibold text-muted-foreground">{t('Deterministic plan')}</p>
+					<h2 id="new-goal-title" class="mt-2 text-2xl font-semibold">
+						{t('Create a financial goal')}
+					</h2>
 				</div>
-				<NativeButton class="btn-ghost" onclick={() => (createOpen = false)}>Close</NativeButton>
+				<NativeButton class="btn-ghost" onclick={() => (createOpen = false)}
+					>{t('Close')}</NativeButton
+				>
 			</div>
 			<CreateForm portfolios={vm.portfolios} onsubmitted={() => (createOpen = false)} />
 		</div>

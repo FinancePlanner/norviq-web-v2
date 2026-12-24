@@ -1,5 +1,6 @@
 <script lang="ts">
 	// /chart-builder (internal/pages/stock/chart_builder.templ ChartBuilderStandalonePage).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 
@@ -12,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>Chart builder - Norviq</title>
+	<title>{t('Chart builder')} - Norviq</title>
 	<meta name="keywords" content="Norviq dashboard" />
 	<meta name="description" content="Your Norviq financial dashboard." />
 </svelte:head>
@@ -27,9 +28,9 @@
 
 <div class="app-page-content vigil-canvas-page stock-modern-page">
 	<section class="glass-card p-6 md:p-10">
-		<h1 class="text-3xl font-semibold tracking-tight md:text-4xl">Chart builder</h1>
+		<h1 class="text-3xl font-semibold tracking-tight md:text-4xl">{t('Chart builder')}</h1>
 		<p class="mt-3 max-w-2xl text-sm text-[var(--muted-foreground)]">
-			Chart up to 20 financial metrics for a stock and up to three peers.
+			{t('Chart up to 20 financial metrics for a stock and up to three peers.')}
 		</p>
 		<form method="get" action="/chart-builder" class="mt-7 flex flex-col gap-3 sm:flex-row">
 			<!-- svelte-ignore a11y_autofocus -->
@@ -37,22 +38,22 @@
 				name="q"
 				type="search"
 				value={data.query}
-				placeholder="Search ticker or company"
+				placeholder={t('Search ticker or company')}
 				autocomplete="off"
 				wrapperClass="min-w-0 flex-1"
 				autofocus
-				aria-label="Search stocks"
+				aria-label={t('Search stocks')}
 			/>
-			<SubmitButton class="shrink-0 px-7">Search</SubmitButton>
+			<SubmitButton class="shrink-0 px-7">{t('Search')}</SubmitButton>
 		</form>
 	</section>
 
 	<section class="glass-card mt-4 p-5 md:p-6" aria-live="polite">
 		{#if data.query === ''}
 			<div class="py-8 text-center">
-				<p class="font-semibold">Choose a company to begin</p>
+				<p class="font-semibold">{t('Choose a company to begin')}</p>
 				<p class="mt-2 text-sm text-[var(--muted-foreground)]">
-					Search above, or start from a popular ticker:
+					{t('Search above, or start from a popular ticker:')}
 				</p>
 				<div class="mt-4 flex flex-wrap justify-center gap-2">
 					{@render chip('AAPL')}
@@ -64,9 +65,9 @@
 			</div>
 		{:else if data.results.length === 0}
 			<div class="py-8 text-center">
-				<p class="font-semibold">No matches for “{data.query}”</p>
+				<p class="font-semibold">{t('No matches for “%@”', data.query)}</p>
 				<p class="mt-2 text-sm text-[var(--muted-foreground)]">
-					Try a company name, or one of these:
+					{t('Try a company name, or one of these:')}
 				</p>
 				<div class="mt-4 flex flex-wrap justify-center gap-2">
 					{@render chip('AAPL')}
@@ -76,8 +77,10 @@
 			</div>
 		{:else}
 			<div class="mb-4 flex items-center justify-between gap-3">
-				<h2 class="font-semibold">Search results</h2>
-				<span class="text-xs text-[var(--muted-foreground)]">{data.results.length} found</span>
+				<h2 class="font-semibold">{t('Search results')}</h2>
+				<span class="text-xs text-[var(--muted-foreground)]"
+					>{t('%@ found', data.results.length)}</span
+				>
 			</div>
 			<ul class="divide-y divide-[var(--border)]" role="list">
 				{#each data.results as result, i (i)}

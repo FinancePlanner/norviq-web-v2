@@ -12,7 +12,7 @@
 </script>
 
 <div class="space-y-4">
-	<div class="social-divider">or</div>
+	<div class="social-divider">{t('or')}</div>
 	<div class="space-y-3" {@attach staggerOnMount(':scope > a, :scope > button', 50)}>
 		<a href="/auth/oauth/apple/start" class="btn-social-apple" data-sveltekit-reload>
 			<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true" fill="currentColor">

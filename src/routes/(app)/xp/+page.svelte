@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>XP history - Norviq</title>
+	<title>{t('XP history')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

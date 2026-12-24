@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/subpages.templ AllocationPage (allocationBody and helpers).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { allocationPie } from '#lib/charts/index.js';
@@ -90,39 +91,39 @@
 		}
 	}
 	const sortOptions = [
-		{ value: 'weight', label: 'Weight' },
-		{ value: 'value', label: 'Value' },
-		{ value: 'ticker', label: 'Ticker' }
+		{ value: 'weight', label: t('Weight') },
+		{ value: 'value', label: t('Value') },
+		{ value: 'ticker', label: t('Ticker') }
 	];
 </script>
 
 <svelte:head>
-	<title>Allocation - Norviq</title>
+	<title>{t('Allocation')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
 {#snippet quickActions()}
-	<div class="allocation-actions" aria-label="Allocation actions">
+	<div class="allocation-actions" aria-label={t('Allocation actions')}>
 		<Button href="/portfolio" class="allocation-action allocation-action-primary">
 			<Icon name="plus" class="h-4 w-4" />
-			<span>Add holding</span>
+			<span>{t('Add holding')}</span>
 		</Button>
 		<Button href="/onboarding/import/csv" variant="outline" class="allocation-action">
 			<Icon name="upload" class="h-4 w-4" />
-			<span>Import CSV</span>
+			<span>{t('Import CSV')}</span>
 		</Button>
 		<Button href="/settings/export" variant="outline" class="allocation-action">
 			<Icon name="download" class="h-4 w-4" />
-			<span>Export</span>
+			<span>{t('Export')}</span>
 		</Button>
 		<Button href="/portfolio/targets" variant="outline" class="allocation-action">
 			<Icon name="target" class="h-4 w-4" />
-			<span>Targets</span>
+			<span>{t('Targets')}</span>
 		</Button>
 		<Button href="/reports/portfolio" variant="outline" class="allocation-action">
 			<Icon name="list-filter-plus" class="h-4 w-4" />
-			<span>Rebalance</span>
+			<span>{t('Rebalance')}</span>
 		</Button>
 	</div>
 {/snippet}
@@ -146,7 +147,7 @@
 		<section class="allocation-panel allocation-donut-panel">
 			<div class="allocation-panel-heading">
 				<div>
-					<h2>Cost basis breakdown</h2>
+					<h2>{t('Cost basis breakdown')}</h2>
 				</div>
 			</div>
 
@@ -154,7 +155,7 @@
 				{#if costChart}<EChart {...costChart} />{/if}
 				{#if vm.totalValue !== ''}
 					<div class="allocation-chart-center" aria-hidden="true">
-						<span>Market value</span>
+						<span>{t('Market value')}</span>
 						<strong>{vm.totalValue}</strong>
 					</div>
 				{/if}
@@ -171,18 +172,23 @@
 			</ul>
 			{#if vm.costOtherCount > 0}
 				<div class="allocation-other-footer">
-					<strong>Donut grouping</strong>
+					<strong>{t('Donut grouping')}</strong>
 					<span
-						>{`Other: ${vm.costOtherCount} smaller positions, ${vm.costOtherValue} (${vm.costOtherWeight})`}</span
+						>{t(
+							'Other: %@ smaller positions, %@ (%@)',
+							vm.costOtherCount,
+							vm.costOtherValue,
+							vm.costOtherWeight
+						)}</span
 					>
 				</div>
 			{/if}
 		</section>
 	{:else}
 		<EmptyState
-			title="No positions yet"
-			description="Add positions to your portfolio to see how your wealth is distributed."
-			actionLabel="Add position"
+			title={t('No positions yet')}
+			description={t('Add positions to your portfolio to see how your wealth is distributed.')}
+			actionLabel={t('Add position')}
 			actionHref="/portfolio"
 		/>
 	{/if}
@@ -194,7 +200,7 @@
 			<section class="allocation-panel">
 				<div class="allocation-panel-heading">
 					<div>
-						<h2>Sector exposure</h2>
+						<h2>{t('Sector exposure')}</h2>
 					</div>
 				</div>
 				{#if vm.sectorMeta.length > 0}
@@ -207,15 +213,15 @@
 			<section class="allocation-panel">
 				<div class="allocation-panel-heading">
 					<div>
-						<h2>Sector weights</h2>
-						<p>Compared with equal weights across your sectors.</p>
+						<h2>{t('Sector weights')}</h2>
+						<p>{t('Compared with equal weights across your sectors.')}</p>
 					</div>
 				</div>
 				<div class="allocation-sector-table">
 					<div class="allocation-sector-header">
-						<span>Sector</span>
-						<span>Weight</span>
-						<span>vs equal</span>
+						<span>{t('Sector')}</span>
+						<span>{t('Weight')}</span>
+						<span>{t('vs equal')}</span>
 					</div>
 					{#each vm.sectorRows as row, i (i)}
 						<div class="allocation-sector-row">
@@ -232,9 +238,9 @@
 		</div>
 	{:else}
 		<EmptyState
-			title="No sector data yet"
-			description="Sectors appear once Norviq knows the sector of your holdings."
-			actionLabel="View holdings"
+			title={t('No sector data yet')}
+			description={t('Sectors appear once Norviq knows the sector of your holdings.')}
+			actionLabel={t('View holdings')}
 			actionHref="/portfolio"
 		/>
 	{/if}
@@ -245,7 +251,7 @@
 		{#if vm.hasLists}
 			<div class="allocation-list-toolbar mb-4 flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h2>Portfolio lists</h2>
+					<h2>{t('Portfolio lists')}</h2>
 				</div>
 				<NativeButton
 					class="btn-secondary px-4 py-2 text-sm"
@@ -253,7 +259,7 @@
 					data-tui-dialog-target="list-action-dialog"
 					onclick={() => openListForm()}
 				>
-					New list
+					{t('New list')}
 				</NativeButton>
 			</div>
 			<div class="portfolio-lists-grid grid gap-4 sm:grid-cols-2">
@@ -263,7 +269,7 @@
 							<a href={list.holdingsURL} class="min-w-0 flex-1 transition hover:brightness-[1.02]">
 								<p class="portfolio-list-name font-semibold">{list.name}</p>
 								{#if list.isDefault}
-									<span class="portfolio-list-badge">Default</span>
+									<span class="portfolio-list-badge">{t('Default')}</span>
 								{/if}
 								{#if list.totalValue !== ''}
 									<p class="portfolio-list-value mt-2 font-medium">{list.totalValue}</p>
@@ -278,7 +284,7 @@
 								data-tui-dialog-target="list-action-dialog"
 								onclick={() => openListForm(list)}
 							>
-								Edit
+								{t('Edit')}
 							</NativeButton>
 						</div>
 					</div>
@@ -287,9 +293,11 @@
 		{:else}
 			<div class="allocation-panel p-8 text-center">
 				<EmptyState
-					title="No portfolio lists"
-					description="Create lists to organize positions separately from your default portfolio."
-					actionLabel="New list"
+					title={t('No portfolio lists')}
+					description={t(
+						'Create lists to organize positions separately from your default portfolio.'
+					)}
+					actionLabel={t('New list')}
 					actionHref="#"
 				/>
 				<NativeButton
@@ -298,7 +306,7 @@
 					data-tui-dialog-target="list-action-dialog"
 					onclick={() => openListForm()}
 				>
-					New list
+					{t('New list')}
 				</NativeButton>
 			</div>
 		{/if}
@@ -307,11 +315,11 @@
 
 <div class="app-page-content vigil-deck-page portfolio-allocation-page allocation-modern-page">
 	<div class="allocation-shell">
-		<vigil.ModernPageHeader title="Allocation" actions={quickActions} />
+		<vigil.ModernPageHeader title={t('Allocation')} actions={quickActions} />
 		{#if vm.loadError}
 			<div class="allocation-alert mt-4" role="status">
-				<p class="font-semibold">Some allocation data could not be loaded.</p>
-				<p>Charts and notes use the data that is currently available.</p>
+				<p class="font-semibold">{t('Some allocation data could not be loaded.')}</p>
+				<p>{t('Charts and notes use the data that is currently available.')}</p>
 			</div>
 		{/if}
 	</div>
@@ -321,7 +329,7 @@
 				<section class="allocation-panel allocation-analytics-panel">
 					<div class="allocation-panel-heading">
 						<div>
-							<h2>Portfolio analytics</h2>
+							<h2>{t('Portfolio analytics')}</h2>
 						</div>
 					</div>
 					{#if vm.summaryMetrics.length > 0}
@@ -343,10 +351,10 @@
 					{/if}
 				</section>
 				{#if vm.tips.length > 0}
-					<section class="allocation-notes-panel" aria-label="Concentration review">
+					<section class="allocation-notes-panel" aria-label={t('Concentration review')}>
 						<div class="allocation-panel-heading">
 							<div>
-								<h2>Concentration review</h2>
+								<h2>{t('Concentration review')}</h2>
 							</div>
 						</div>
 						<div class="allocation-tips-grid">
@@ -376,18 +384,18 @@
 					</section>
 				{/if}
 				<div class="allocation-mode-card">
-					<div class="filter-chips" role="group" aria-label="Allocation mode">
+					<div class="filter-chips" role="group" aria-label={t('Allocation mode')}>
 						<NativeButton
 							class={'filter-chip ' + (mode === 'cost' ? 'filter-chip-active' : '')}
-							onclick={() => (mode = 'cost')}>Cost basis</NativeButton
+							onclick={() => (mode = 'cost')}>{t('Cost basis')}</NativeButton
 						>
 						<NativeButton
 							class={'filter-chip ' + (mode === 'sector' ? 'filter-chip-active' : '')}
-							onclick={() => (mode = 'sector')}>Sector</NativeButton
+							onclick={() => (mode = 'sector')}>{t('Sector')}</NativeButton
 						>
 						<NativeButton
 							class={'filter-chip ' + (mode === 'lists' ? 'filter-chip-active' : '')}
-							onclick={() => (mode = 'lists')}>Lists</NativeButton
+							onclick={() => (mode = 'lists')}>{t('Lists')}</NativeButton
 						>
 					</div>
 				</div>
@@ -409,19 +417,19 @@
 				<section class="allocation-full-holdings">
 					<div class="allocation-table-toolbar">
 						<div>
-							<h2>All holdings</h2>
+							<h2>{t('All holdings')}</h2>
 							<p>
-								{`Search and sort ${vm.costRows.length} positions by ticker, value, or weight.`}
+								{t('Search and sort %@ positions by ticker, value, or weight.', vm.costRows.length)}
 							</p>
 						</div>
 						<div class="allocation-table-controls">
 							<label class="allocation-search">
-								<span class="sr-only">Search holdings</span>
+								<span class="sr-only">{t('Search holdings')}</span>
 								<Icon name="search" class="h-4 w-4" />
-								<Field type="search" placeholder="Search ticker" bind:value={query} />
+								<Field type="search" placeholder={t('Search ticker')} bind:value={query} />
 							</label>
 							<label class="allocation-sort">
-								<span>Sort</span>
+								<span>{t('Sort')}</span>
 								<SelectField name="" options={sortOptions} bind:value={sort} />
 							</label>
 						</div>
@@ -429,11 +437,11 @@
 					<div class="allocation-table-wrap">
 						<div class="allocation-holdings-table">
 							<div class="allocation-holdings-header">
-								<span>Ticker</span>
-								<span>Company</span>
-								<span>Sector</span>
-								<span>Value</span>
-								<span>Weight</span>
+								<span>{t('Ticker')}</span>
+								<span>{t('Company')}</span>
+								<span>{t('Sector')}</span>
+								<span>{t('Value')}</span>
+								<span>{t('Weight')}</span>
 							</div>
 							{#each filteredRows as row (row.label)}
 								<div class="allocation-holdings-row">
@@ -441,8 +449,8 @@
 										<span class="allocation-legend-dot" style={'background:' + row.color}></span>
 										<span>{row.label}</span>
 									</span>
-									<span class="allocation-table-muted">Not available</span>
-									<span class="allocation-table-badge">Unclassified</span>
+									<span class="allocation-table-muted">{t('Not available')}</span>
+									<span class="allocation-table-badge">{t('Unclassified')}</span>
 									<span>{row.value}</span>
 									<span>{row.percent}</span>
 								</div>
@@ -452,7 +460,7 @@
 							class="allocation-table-empty"
 							style:display={filteredRows.length === 0 ? undefined : 'none'}
 						>
-							No holdings match that search.
+							{t('No holdings match that search.')}
 						</p>
 					</div>
 				</section>

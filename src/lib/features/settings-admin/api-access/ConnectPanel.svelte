@@ -2,6 +2,7 @@
 	// settings.ConnectPanel: client tabs, a mode toggle and the matching snippet.
 	// Every client's snippets are rendered up front (as in Go) because the
 	// plaintext token exists on this one render only.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { BrandMark, CopyButton } from '#lib/components/norviq/index.js';
 	import { MUSE_SAFETY_LINE, type ConnectClientVM, type VerifyStateVM } from './connect.js';
@@ -27,10 +28,10 @@
 	let mode = $state('prompt');
 
 	const modes = [
-		{ value: 'prompt', label: 'Prompt', key: 'prompt' },
+		{ value: 'prompt', label: t('Prompt'), key: 'prompt' },
 		{ value: 'cli', label: 'CLI', key: 'cli' },
-		{ value: 'config', label: 'Config file', key: 'config' },
-		{ value: 'installer', label: 'Installer', key: 'installer' }
+		{ value: 'config', label: t('Config file'), key: 'config' },
+		{ value: 'installer', label: t('Installer'), key: 'installer' }
 	] as const;
 </script>
 
@@ -50,13 +51,13 @@
 <section class="glass-card mcp-connect-panel mt-6 p-6" aria-labelledby="mcp-connect-title">
 	<div>
 		<h2 id="mcp-connect-title" class="text-lg leading-none font-semibold tracking-tight">
-			Connect your agent
+			{t('Connect your agent')}
 		</h2>
 		<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-			Pick your assistant, copy the snippet and paste it in.
+			{t('Pick your assistant, copy the snippet and paste it in.')}
 		</p>
 	</div>
-	<div class="mcp-connect-tabs mt-4" role="tablist" aria-label="AI client">
+	<div class="mcp-connect-tabs mt-4" role="tablist" aria-label={t('AI client')}>
 		{#each clients as c (c.id)}
 			<a
 				href="#top"
@@ -82,33 +83,36 @@
 			{#if c.museMessage !== ''}
 				<div class="mcp-connect-muse mt-4">
 					<h3 id="mcp-connect-muse-title" class="text-base font-semibold tracking-tight">
-						Connect Muse
+						{t('Connect Muse')}
 					</h3>
 					<p class="mt-1 text-sm text-muted-foreground">
-						Muse builds the connection itself when you ask it to. It needs a token. Included with
-						Pro.
+						{t(
+							'Muse builds the connection itself when you ask it to. It needs a token. Included with Pro.'
+						)}
 					</p>
 					<div class="mcp-connect-body mt-4" aria-labelledby="mcp-connect-muse-title">
 						<div class="mcp-connect-step">
 							<span class="mcp-connect-step-num" aria-hidden="true">1</span>
 							<div class="mcp-connect-step-copy">
-								<strong>Create a token</strong>
+								<strong>{t('Create a token')}</strong>
 								<small class="opacity-70">
-									Use New token above, name it Muse and pick Muse under “Connecting from”. Copy it.
+									{t(
+										'Use New token above, name it Muse and pick Muse under “Connecting from”. Copy it.'
+									)}
 								</small>
 							</div>
 						</div>
 						<div class="mcp-connect-step">
 							<span class="mcp-connect-step-num" aria-hidden="true">2</span>
 							<div class="mcp-connect-step-copy">
-								<strong>Send this to Muse</strong>
+								<strong>{t('Send this to Muse')}</strong>
 								{@render snippetBlock('mcp-muse-message', c.museMessage)}
 							</div>
 						</div>
 						<div class="mcp-connect-step">
 							<span class="mcp-connect-step-num" aria-hidden="true">3</span>
 							<div class="mcp-connect-step-copy">
-								<strong>Enter the token only in the secure prompt Muse opens</strong>
+								<strong>{t('Enter the token only in the secure prompt Muse opens')}</strong>
 								<small class="opacity-70">{MUSE_SAFETY_LINE}</small>
 								{#if verifyTokenID !== '' && verify}
 									<ConnectVerify vm={verify} />
@@ -121,12 +125,12 @@
 				<div class="mcp-connect-oauth mt-4">
 					<p class="text-sm text-muted-foreground">{c.oauthHint}</p>
 					<div class="mt-3 space-y-2">
-						<span class="field-label">Server address</span>
+						<span class="field-label">{t('Server address')}</span>
 						{@render snippetBlock('mcp-endpoint-' + c.id, mcpEndpoint)}
 					</div>
 				</div>
 			{:else}
-				<div class="mcp-connect-modes mt-4" role="tablist" aria-label="Setup method">
+				<div class="mcp-connect-modes mt-4" role="tablist" aria-label={t('Setup method')}>
 					{#each modes as m (m.value)}
 						{#if c[m.key] !== ''}
 							<a
@@ -146,7 +150,7 @@
 					<div class="mcp-connect-step">
 						<span class="mcp-connect-step-num" aria-hidden="true">1</span>
 						<div class="mcp-connect-step-copy">
-							<strong>Copy and send this to your agent</strong>
+							<strong>{t('Copy and send this to your agent')}</strong>
 							{#if c.prompt !== ''}
 								<div hidden={mode !== 'prompt'}>
 									{@render snippetBlock('mcp-prompt-' + c.id, c.prompt)}
@@ -167,7 +171,7 @@
 									{@render snippetBlock('mcp-installer-' + c.id, c.installer)}
 									<p class="mt-2 text-xs text-muted-foreground">
 										<a href="/install.sh" class="underline" data-sveltekit-reload
-											>Read the installer script</a
+											>{t('Read the installer script')}</a
 										>
 										before piping it into your shell.
 									</p>
@@ -178,9 +182,11 @@
 					<div class="mcp-connect-step">
 						<span class="mcp-connect-step-num" aria-hidden="true">2</span>
 						<div class="mcp-connect-step-copy">
-							<strong>Connect and start working</strong>
+							<strong>{t('Connect and start working')}</strong>
 							<small class="opacity-70">
-								Then ask it something like “list my recent expenses” or “summarize my portfolio.”
+								{t(
+									'Then ask it something like “list my recent expenses” or “summarize my portfolio.”'
+								)}
 							</small>
 							{#if verifyTokenID !== '' && verify}
 								<ConnectVerify vm={verify} />
@@ -193,8 +199,9 @@
 	{/each}
 	{#if newToken === '' && client !== 'muse'}
 		<p class="mt-4 text-xs text-muted-foreground">
-			Snippets show a placeholder because a token is only ever shown once. Create a token above to
-			get one with your real key filled in.
+			{t(
+				'Snippets show a placeholder because a token is only ever shown once. Create a token above to get one with your real key filled in.'
+			)}
 		</p>
 	{/if}
 </section>

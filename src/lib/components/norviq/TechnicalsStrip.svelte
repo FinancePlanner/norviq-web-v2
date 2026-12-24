@@ -1,5 +1,6 @@
 <script lang="ts">
 	// components.TechnicalsStrip(vm) — no-op when !vm.present.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { barOffset, type TechnicalsVM } from './market-signals.js';
 
 	let { vm }: { vm: TechnicalsVM } = $props();
@@ -27,7 +28,9 @@
 			</span>
 		{/if}
 		{#if vm.hasMACD}
-			<span class={['rounded-full border px-3 py-1', vm.macdTone]}>MACD {vm.macdLabel}</span>
+			<span class={['rounded-full border px-3 py-1', vm.macdTone]}
+				>{t('MACD %@', vm.macdLabel)}</span
+			>
 		{/if}
 		{#if vm.has52Week}
 			<span class="market-technicals-band flex min-w-[12rem] flex-1 items-center gap-2">
@@ -47,7 +50,7 @@
 			</span>
 		{/if}
 		{#if vm.asOf}
-			<span class="text-xs text-muted-foreground">as of {vm.asOf}</span>
+			<span class="text-xs text-muted-foreground">{t('as of %@', vm.asOf)}</span>
 		{/if}
 	</div>
 {/if}

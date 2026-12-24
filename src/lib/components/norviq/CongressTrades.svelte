@@ -1,5 +1,6 @@
 <script lang="ts">
 	// components.CongressTrades(vm) — the per-symbol list; no-op when !vm.present.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { CongressVM } from './market-signals.js';
 
 	let { vm }: { vm: CongressVM } = $props();
@@ -9,11 +10,11 @@
 	<table class="w-full text-left text-sm" data-market-signal="congress">
 		<thead class="text-muted-foreground">
 			<tr>
-				<th scope="col" class="py-2 font-medium">Filer</th>
-				<th scope="col" class="py-2 font-medium">Chamber</th>
-				<th scope="col" class="py-2 font-medium">Type</th>
-				<th scope="col" class="py-2 font-medium">Amount</th>
-				<th scope="col" class="py-2 font-medium">Traded</th>
+				<th scope="col" class="py-2 font-medium">{t('Filer')}</th>
+				<th scope="col" class="py-2 font-medium">{t('Chamber')}</th>
+				<th scope="col" class="py-2 font-medium">{t('Type')}</th>
+				<th scope="col" class="py-2 font-medium">{t('Amount')}</th>
+				<th scope="col" class="py-2 font-medium">{t('Traded')}</th>
 			</tr>
 		</thead>
 		<tbody>

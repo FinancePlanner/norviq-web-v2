@@ -2,6 +2,7 @@
 	// pages/portfolio/add_position.templ AddPositionPanel. hx-post
 	// /portfolio/positions swapped the panel (with an error) or HX-Redirected;
 	// `onsubmit` posts the form and the page applies the answer.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -42,10 +43,10 @@
 
 <div id="add-position-panel">
 	<div class="portfolio-form-header">
-		<h2 id="add-position-title" class="text-xl font-semibold">Add position</h2>
+		<h2 id="add-position-title" class="text-xl font-semibold">{t('Add position')}</h2>
 		<NativeButton
 			class="portfolio-form-close"
-			aria-label="Close"
+			aria-label={t('Close')}
 			onclick={() => closeDialog('add-position-dialog')}
 		>
 			<span aria-hidden="true">×</span>
@@ -59,33 +60,33 @@
 		<input type="hidden" name="portfolio" value={form.portfolioID} />
 		<input type="hidden" name="current_value" value={form.currentPortfolioValue.toFixed(2)} />
 		<section class="portfolio-form-section glass-card p-4">
-			<h3 class="portfolio-form-section-title">Stock</h3>
+			<h3 class="portfolio-form-section-title">{t('Stock')}</h3>
 			<VaultTextField
-				label="Symbol"
+				label={t('Symbol')}
 				name="symbol"
-				placeholder="e.g. AAPL"
+				placeholder={t('e.g. AAPL')}
 				value={form.symbol}
 				required
 			/>
 		</section>
 		<section class="portfolio-form-section glass-card space-y-4 p-4">
-			<h3 class="portfolio-form-section-title">Position</h3>
+			<h3 class="portfolio-form-section-title">{t('Position')}</h3>
 			<SelectField
 				id="category"
 				name="category"
-				label="Category"
+				label={t('Category')}
 				required
 				options={[
-					{ value: 'stock', label: 'Stock', selected: form.category === 'stock' },
+					{ value: 'stock', label: t('Stock'), selected: form.category === 'stock' },
 					{ value: 'etf', label: 'ETF', selected: form.category === 'etf' },
-					{ value: 'crypto', label: 'Crypto', selected: form.category === 'crypto' }
+					{ value: 'crypto', label: t('Crypto'), selected: form.category === 'crypto' }
 				]}
 				wrapperClass="space-y-2"
 			/>
 			<Field
 				id="shares"
 				name="shares"
-				label="Shares"
+				label={t('Shares')}
 				type="text"
 				bind:value={shares}
 				placeholder="10"
@@ -95,7 +96,7 @@
 			<Field
 				id="buy_price"
 				name="buy_price"
-				label="Buy price"
+				label={t('Buy price')}
 				type="text"
 				bind:value={price}
 				placeholder="150.00"
@@ -103,7 +104,7 @@
 				wrapperClass="space-y-2"
 			/>
 			<div class="space-y-2">
-				<label class="field-label" for="buy_date">Buy date</label>
+				<label class="field-label" for="buy_date">{t('Buy date')}</label>
 				<input
 					id="buy_date"
 					name="buy_date"
@@ -115,42 +116,42 @@
 			</div>
 		</section>
 		<section class="portfolio-form-section glass-card p-4">
-			<h3 class="portfolio-form-section-title">Allocation impact</h3>
+			<h3 class="portfolio-form-section-title">{t('Allocation impact')}</h3>
 			<div class="mt-3 grid gap-3 sm:grid-cols-3">
 				<div class="rounded-lg border border-black/5 p-3 dark:border-white/10">
-					<p class="text-footnote opacity-45">Added cost</p>
+					<p class="text-footnote opacity-45">{t('Added cost')}</p>
 					<p class="mt-1 text-lg font-semibold">{money(addition)}</p>
 				</div>
 				<div class="rounded-lg border border-black/5 p-3 dark:border-white/10">
-					<p class="text-footnote opacity-45">Projected value</p>
+					<p class="text-footnote opacity-45">{t('Projected value')}</p>
 					<p class="mt-1 text-lg font-semibold">{money(projected)}</p>
 				</div>
 				<div class="rounded-lg border border-black/5 p-3 dark:border-white/10">
-					<p class="text-footnote opacity-45">New weight</p>
+					<p class="text-footnote opacity-45">{t('New weight')}</p>
 					<p class="mt-1 text-lg font-semibold"><span>{weight.toFixed(1)}</span>%</p>
 				</div>
 			</div>
 			<p class="mt-3 text-xs text-muted-foreground">
-				Preview uses entered cost basis before live market-price movement.
+				{t('Preview uses entered cost basis before live market-price movement.')}
 			</p>
 		</section>
 		<section class="portfolio-form-section glass-card p-4">
-			<h3 class="portfolio-form-section-title">Notes</h3>
+			<h3 class="portfolio-form-section-title">{t('Notes')}</h3>
 			<TextareaField
 				id="notes"
 				name="notes"
-				label="Optional notes"
+				label={t('Optional notes')}
 				value={form.notes}
-				placeholder="Optional notes"
+				placeholder={t('Optional notes')}
 				class="min-h-[88px] resize-y"
 				wrapperClass="space-y-2"
 			/>
 		</section>
 		<div class="portfolio-form-actions">
 			<NativeButton class="portfolio-form-cancel" onclick={() => closeDialog('add-position-dialog')}
-				>Cancel</NativeButton
+				>{t('Cancel')}</NativeButton
 			>
-			<SubmitButton class="portfolio-form-save">Save</SubmitButton>
+			<SubmitButton class="portfolio-form-save">{t('Save')}</SubmitButton>
 		</div>
 	</form>
 </div>

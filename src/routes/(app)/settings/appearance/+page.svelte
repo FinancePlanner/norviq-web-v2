@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>Appearance - Norviq</title>
+	<title>{t('Appearance')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

@@ -8,6 +8,7 @@
 	// endpoints, so rows have one builder (view.ts buildRows on the server).
 	// There is no replay: on `ready` (every connect and reconnect) the page
 	// catches up from the last seq it shows, exact because seqs have no gaps.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { SkeletonBlock, SubmitButton, TextareaField } from '#lib/components/norviq/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -397,15 +398,15 @@
 </script>
 
 <div class="groups-shell" data-group-id={initial.groupId} data-channel-id={initial.channelId}>
-	<nav id="groups-rail" class="groups-rail" aria-label="Your groups">
+	<nav id="groups-rail" class="groups-rail" aria-label={t('Your groups')}>
 		<Rail items={rail} {invitations} />
 	</nav>
-	<aside id="group-channels" class="groups-channels" aria-label="Channels">
+	<aside id="group-channels" class="groups-channels" aria-label={t('Channels')}>
 		<ChannelPanel vm={panel} />
 	</aside>
 	<section class="groups-chat" aria-label={'#' + initial.channelName}>
 		<header class="groups-chat-header">
-			<a href="/groups" class="groups-back lg:hidden" aria-label="All groups">
+			<a href="/groups" class="groups-back lg:hidden" aria-label={t('All groups')}>
 				<Icon name="chevron-left" class="h-5 w-5" />
 			</a>
 			<details class="groups-channel-switcher lg:hidden">
@@ -432,8 +433,8 @@
 					<a
 						href={'/groups/' + initial.groupId + '/settings#invite'}
 						class="groups-icon-button"
-						aria-label="Invite friends"
-						title="Invite friends"
+						aria-label={t('Invite friends')}
+						title={t('Invite friends')}
 					>
 						<Icon name="user-plus" class="h-4 w-4" />
 					</a>
@@ -441,8 +442,8 @@
 				<a
 					href={'/groups/' + initial.groupId + '/settings'}
 					class="groups-icon-button"
-					aria-label="Group info"
-					title="Group info"
+					aria-label={t('Group info')}
+					title={t('Group info')}
 				>
 					<Icon name="info" class="h-4 w-4" />
 				</a>
@@ -459,12 +460,12 @@
 					{/key}
 				{:else if showStart}
 					<li class={['groups-channel-start', hasMessages && 'has-messages']} data-groups-start>
-						<p class="text-lg font-semibold">Welcome to #{initial.channelName}</p>
+						<p class="text-lg font-semibold">{t('Welcome to #%@', initial.channelName)}</p>
 						<p class="text-sm text-muted-foreground">
 							{#if initial.channelTopic}
 								{initial.channelTopic}
 							{:else}
-								This is the start of the channel.
+								{t('This is the start of the channel.')}
 							{/if}
 						</p>
 					</li>
@@ -489,7 +490,7 @@
 											// Same client id: if the first attempt did land, the
 											// backend answers with that message instead of posting it twice.
 											void post(row.body, row.clientId);
-										}}>Retry</a
+										}}>{t('Retry')}</a
 									>{/if}
 							</p>
 						</div>
@@ -520,7 +521,7 @@
 					bind:value={draft}
 					bind:ref={input}
 				/>
-				<SubmitButton class="groups-send" aria-label="Send">
+				<SubmitButton class="groups-send" aria-label={t('Send')}>
 					<Icon name="send" class="h-4 w-4" />
 				</SubmitButton>
 			</form>
@@ -529,7 +530,7 @@
 				{#if initial.postBlocked}
 					{initial.postBlocked}
 				{:else}
-					You can't post here right now.
+					{t("You can't post here right now.")}
 				{/if}
 			</p>
 		{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// simulator.Result(vm) — internal/pages/simulator/page.templ. Swapped on its
 	// own after a preview.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
 		deltaBasisPoints,
@@ -16,38 +17,43 @@
 </script>
 
 <vigil.Panel titleID="simulator-result-title">
-	<vigil.PanelHeader id="simulator-result-title" title="What it would cost" />
+	<vigil.PanelHeader id="simulator-result-title" title={t('What it would cost')} />
 	{#if !vm.result}
 		<p class="text-footnote text-muted-foreground">
-			Add a position and run the simulation to see the trades and the cash it would take.
+			{t('Add a position and run the simulation to see the trades and the cash it would take.')}
 		</p>
 	{:else}
 		{@const result = vm.result}
 		<vigil.MetricStrip>
-			<vigil.Metric label="Cash needed" value={money(result.totalCashNeeded, result.currency)} />
-			<vigil.Metric label="Left over" value={money(result.leftoverCash, result.currency)} />
-			<vigil.Metric label="Cash weight" value={percent(result.cashBasisPoints)} />
-			<vigil.Metric label="Positions" value={String(result.trades.length)} />
+			<vigil.Metric
+				label={t('Cash needed')}
+				value={money(result.totalCashNeeded, result.currency)}
+			/>
+			<vigil.Metric label={t('Left over')} value={money(result.leftoverCash, result.currency)} />
+			<vigil.Metric label={t('Cash weight')} value={percent(result.cashBasisPoints)} />
+			<vigil.Metric label={t('Positions')} value={String(result.trades.length)} />
 		</vigil.MetricStrip>
 		{#if result.wholeShares && result.leftoverCash > 0}
 			<p class="mt-3 text-footnote text-muted-foreground">
-				Whole-share rounding leaves {money(result.leftoverCash, result.currency)} unspent. Allow fractional
-				shares to deploy it.
+				{t(
+					'Whole-share rounding leaves %@ unspent. Allow fractional shares to deploy it.',
+					money(result.leftoverCash, result.currency)
+				)}
 			</p>
 		{/if}
 		{#each result.warnings as warning, i (i)}
 			<p class="mt-3 text-footnote text-destructive">{warning}</p>
 		{/each}
 		{#if result.trades.length > 0}
-			<h3 class="mt-6 mb-2 text-footnote font-semibold">Trades</h3>
+			<h3 class="mt-6 mb-2 text-footnote font-semibold">{t('Trades')}</h3>
 			<vigil.DataTable>
 				<thead>
 					<tr>
-						<th scope="col">Ticker</th>
-						<th scope="col">Side</th>
-						<th scope="col">Quantity</th>
-						<th scope="col">Price</th>
-						<th scope="col">Amount</th>
+						<th scope="col">{t('Ticker')}</th>
+						<th scope="col">{t('Side')}</th>
+						<th scope="col">{t('Quantity')}</th>
+						<th scope="col">{t('Price')}</th>
+						<th scope="col">{t('Amount')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -55,7 +61,7 @@
 						<tr>
 							<td>{trade.symbol}</td>
 							<td
-								>{#if isBuy(trade)}Buy{:else}Sell{/if}</td
+								>{#if isBuy(trade)}{t('Buy')}{:else}{t('Sell')}{/if}</td
 							>
 							<td>{quantity(trade.quantity)}</td>
 							<td>{money(trade.price, result.currency)}</td>
@@ -66,14 +72,14 @@
 			</vigil.DataTable>
 		{/if}
 		{#if result.diff.length > 0}
-			<h3 class="mt-6 mb-2 text-footnote font-semibold">Against your current portfolio</h3>
+			<h3 class="mt-6 mb-2 text-footnote font-semibold">{t('Against your current portfolio')}</h3>
 			<vigil.DataTable>
 				<thead>
 					<tr>
-						<th scope="col">Ticker</th>
-						<th scope="col">Now</th>
-						<th scope="col">Target</th>
-						<th scope="col">Change</th>
+						<th scope="col">{t('Ticker')}</th>
+						<th scope="col">{t('Now')}</th>
+						<th scope="col">{t('Target')}</th>
+						<th scope="col">{t('Change')}</th>
 					</tr>
 				</thead>
 				<tbody>

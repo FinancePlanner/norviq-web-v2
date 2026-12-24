@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/subpages.templ WatchlistPage (handlers.PortfolioWatchlist).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -134,29 +135,29 @@
 </script>
 
 <svelte:head>
-	<title>Watchlist - Norviq</title>
+	<title>{t('Watchlist')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
 {#snippet addButton()}
 	<dialog.Trigger for="watchlist-add-dialog">
-		<Button class="portfolio-add-btn w-auto px-5">Add symbol</Button>
+		<Button class="portfolio-add-btn w-auto px-5">{t('Add symbol')}</Button>
 	</dialog.Trigger>
 {/snippet}
 
 <div class="app-page-content vigil-canvas-page portfolio-watchlist-page portfolio-modern-page">
-	<vigil.ModernPageHeader title="Watchlist" actions={addButton} />
+	<vigil.ModernPageHeader title={t('Watchlist')} actions={addButton} />
 	<div class="vigil-command-split is-aside-first">
 		<vigil.CommandSplitAside>
 			<aside id="watchlist-lists-sidebar" class="glass-card p-4">
 				<div class="flex items-center justify-between gap-2">
-					<p class="field-label">Themes</p>
+					<p class="field-label">{t('Themes')}</p>
 					<NativeButton
 						class="btn-secondary px-2 py-1 text-xs"
 						data-tui-dialog-trigger=""
 						data-tui-dialog-target="list-action-dialog"
-						onclick={() => openListAction({ kind: 'list', listID: '' })}>New</NativeButton
+						onclick={() => openListAction({ kind: 'list', listID: '' })}>{t('New')}</NativeButton
 					>
 				</div>
 				<ul class="mt-3 space-y-1">
@@ -176,14 +177,15 @@
 								data-tui-dialog-trigger=""
 								data-tui-dialog-target="list-action-dialog"
 								onclick={() => openListAction({ kind: 'csv', listID: list.id })}
-								>Import</NativeButton
+								>{t('Import')}</NativeButton
 							>
 							<NativeButton
 								class="btn-secondary shrink-0 px-2 py-1 text-xs"
 								aria-label={'Edit theme ' + list.name}
 								data-tui-dialog-trigger=""
 								data-tui-dialog-target="list-action-dialog"
-								onclick={() => openListAction({ kind: 'list', listID: list.id })}>Edit</NativeButton
+								onclick={() => openListAction({ kind: 'list', listID: list.id })}
+								>{t('Edit')}</NativeButton
 							>
 						</li>
 					{/each}
@@ -194,13 +196,13 @@
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-3">
 				<QuoteRefreshStatus id="watchlist-quotes-updated" {updatedAt} />
 				<label class="portfolio-sort flex items-center gap-2 text-sm text-muted-foreground">
-					<span>Sort</span>
+					<span>{t('Sort')}</span>
 					<SelectField
 						bind:value={sort}
 						onchange={applySort}
 						options={[
-							{ value: 'name', label: 'Name' },
-							{ value: 'gains', label: 'Gains' },
+							{ value: 'name', label: t('Name') },
+							{ value: 'gains', label: t('Gains') },
 							{ value: 'weight', label: '% of portfolio' }
 						]}
 					/>
@@ -217,7 +219,7 @@
 	<dialog.Dialog id="watchlist-add-dialog" bind:open={addOpen}>
 		<dialog.Content class="glass-card border-0 sm:max-w-lg">
 			<dialog.Header>
-				<dialog.Title>Add to watchlist</dialog.Title>
+				<dialog.Title>{t('Add to watchlist')}</dialog.Title>
 			</dialog.Header>
 			<form
 				class="space-y-4"
@@ -245,7 +247,7 @@
 					{/snippet}
 				</PinesSearchField>
 				<p class="text-sm text-muted-foreground">
-					Pick a symbol from search results to add it to this list.
+					{t('Pick a symbol from search results to add it to this list.')}
 				</p>
 			</form>
 		</dialog.Content>

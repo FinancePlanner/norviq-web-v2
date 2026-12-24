@@ -1,6 +1,7 @@
 <script lang="ts">
 	// AutobuysPanel: the side panel. Every write answers with the whole panel,
 	// so the list, the per-row monthly amounts and the total always agree.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -40,11 +41,11 @@
 	<vigil.Panel class="space-y-4 p-5" titleID="terminal-autobuys-title">
 		<vigil.PanelHeader
 			id="terminal-autobuys-title"
-			title="Autobuys"
-			desc="Recurring buys, shown as a monthly amount."
+			title={t('Autobuys')}
+			desc={t('Recurring buys, shown as a monthly amount.')}
 		/>
 		{#if vm.loadError}
-			<p class="text-footnote text-muted-foreground">Autobuys are unavailable right now.</p>
+			<p class="text-footnote text-muted-foreground">{t('Autobuys are unavailable right now.')}</p>
 		{:else}
 			{#if vm.notice}
 				<p role="alert" class="text-footnote text-destructive">{vm.notice}</p>
@@ -65,7 +66,7 @@
 										{/if}
 										{#if !item.active}
 											<span class="ml-1 rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-semibold"
-												>Paused</span
+												>{t('Paused')}</span
 											>
 										{/if}
 									</p>
@@ -75,10 +76,12 @@
 									/>
 									{#if item.needsBase}
 										<p class="text-footnote text-muted-foreground">
-											Add a monthly base to count this one.
+											{t('Add a monthly base to count this one.')}
 										</p>
 									{:else}
-										<p class="text-footnote tabular-nums">{item.monthlyEquivalent} a month</p>
+										<p class="text-footnote tabular-nums">
+											{t('%@ a month', item.monthlyEquivalent)}
+										</p>
 									{/if}
 								</div>
 								<div class="flex items-center gap-1">
@@ -87,7 +90,7 @@
 										name="active"
 										value="true"
 										checked={item.active}
-										aria-label="Active"
+										aria-label={t('Active')}
 										onchange={(e: Event) =>
 											setActive(item, (e.currentTarget as HTMLInputElement).checked)}
 									/>
@@ -118,13 +121,13 @@
 					{/each}
 				</ul>
 				<p class="flex justify-between border-t border-border pt-2 text-subhead font-semibold">
-					<span>Monthly total</span>
+					<span>{t('Monthly total')}</span>
 					<span class="tabular-nums">{vm.monthlyTotal}</span>
 				</p>
 				<AutobuyForm form={vm.form} {onpanel} />
 			{:else}
 				<p class="text-footnote text-muted-foreground">
-					No autobuys yet. Start from an example, then adjust it.
+					{t('No autobuys yet. Start from an example, then adjust it.')}
 				</p>
 				<AutobuyForm form={vm.form} chips={autobuyChips(vm.currencySymbol)} {onpanel} />
 			{/if}

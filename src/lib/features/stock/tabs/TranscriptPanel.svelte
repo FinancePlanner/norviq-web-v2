@@ -1,6 +1,7 @@
 <script lang="ts">
 	// stock.EarningsTranscriptPanel + the earningsAudioPlayer Alpine component
 	// (assets/scripts.js): speechSynthesis read-aloud of the transcript.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { NativeButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
 	import type { TranscriptViewModel } from '../detail.js';
@@ -90,7 +91,7 @@
 			</h2>
 			<NativeButton
 				class="portfolio-form-close"
-				aria-label="Close"
+				aria-label={t('Close')}
 				onclick={() => {
 					stop();
 					closeDialog('transcript-dialog');
@@ -108,7 +109,7 @@
 					>
 				{/if}
 				{#if playing}
-					<SecondaryButton class="px-4 py-2 text-sm" onclick={stop}>Stop</SecondaryButton>
+					<SecondaryButton class="px-4 py-2 text-sm" onclick={stop}>{t('Stop')}</SecondaryButton>
 				{/if}
 				<p class="text-xs text-muted-foreground">{status}</p>
 			</div>

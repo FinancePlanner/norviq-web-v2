@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>Blocked people - Norviq</title>
+	<title>{t('Blocked people')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

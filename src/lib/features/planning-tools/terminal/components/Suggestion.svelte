@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Suggestion: an AI answer in a row's details. It never writes: Accept
 	// sends the row PATCH with the suggested values, the same as typing them.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
 	import { SuggestionState, type SuggestionVM } from '../types.js';
@@ -14,7 +15,7 @@
 </script>
 
 {#snippet dismissSuggestion()}
-	<GhostButton onclick={ondismiss}>Dismiss</GhostButton>
+	<GhostButton onclick={ondismiss}>{t('Dismiss')}</GhostButton>
 {/snippet}
 
 <div data-terminal-suggestion class="space-y-2 rounded-xl border border-border p-3">
@@ -33,7 +34,7 @@
 			<p class="text-footnote">{vm.rationale}</p>
 		{/if}
 		{#if vm.asOf}
-			<p class="text-footnote text-muted-foreground">As of {vm.asOf}</p>
+			<p class="text-footnote text-muted-foreground">{t('As of %@', vm.asOf)}</p>
 		{/if}
 		{#if vm.sources.length > 0}
 			<ul class="space-y-1 text-footnote">
@@ -47,19 +48,19 @@
 			</ul>
 		{/if}
 		<p class="text-footnote text-muted-foreground">
-			An AI suggestion. Check it against the sources before you accept it.
+			{t('An AI suggestion. Check it against the sources before you accept it.')}
 		</p>
 		<div class="flex gap-2">
 			{#if vm.acceptVals}
 				{@const vals = vm.acceptVals}
-				<PrimaryButton onclick={() => onaccept(vals)}>Accept</PrimaryButton>
+				<PrimaryButton onclick={() => onaccept(vals)}>{t('Accept')}</PrimaryButton>
 			{/if}
 			{@render dismissSuggestion()}
 		</div>
 	{:else if vm.state === SuggestionState.Upgrade}
-		<p class="text-subhead font-semibold">AI lookups are a Pro feature.</p>
-		<p class="text-footnote text-muted-foreground">The table and autobuys stay free.</p>
-		<PrimaryButton href="/settings/subscription">See plans</PrimaryButton>
+		<p class="text-subhead font-semibold">{t('AI lookups are a Pro feature.')}</p>
+		<p class="text-footnote text-muted-foreground">{t('The table and autobuys stay free.')}</p>
+		<PrimaryButton href="/settings/subscription">{t('See plans')}</PrimaryButton>
 	{:else}
 		<p role="alert" class="text-footnote">{vm.message}</p>
 		{@render dismissSuggestion()}

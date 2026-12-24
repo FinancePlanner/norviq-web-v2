@@ -4,6 +4,7 @@
 	// the confirm body is built from the rows as they stand here, so what the
 	// user sees is what gets saved. All text from the model renders as plain
 	// text.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -107,20 +108,20 @@
 </script>
 
 <div id={'assistant-action-' + actionID} class="assistant-action" data-trades-card>
-	<p class="assistant-kicker">Review trades</p>
+	<p class="assistant-kicker">{t('Review trades')}</p>
 	<p class="mt-1 text-xs text-muted-foreground">
-		Check each row against your screenshot. Only ticked rows are saved.
+		{t('Check each row against your screenshot. Only ticked rows are saved.')}
 	</p>
-	<p class="mt-1 text-xs text-muted-foreground">Expires {expiresAt}</p>
+	<p class="mt-1 text-xs text-muted-foreground">{t('Expires %@', expiresAt)}</p>
 
 	{#if options.length > 1}
 		<label class="mt-3 flex items-center gap-2 text-sm">
-			<span>Portfolio</span>
+			<span>{t('Portfolio')}</span>
 			<select
 				class="rounded border bg-transparent px-2 py-1"
 				bind:value={listId}
 				disabled={busy}
-				aria-label="Portfolio"
+				aria-label={t('Portfolio')}
 			>
 				{#each options as list (list.id)}
 					<option value={list.id}>{list.name}</option>
@@ -140,15 +141,15 @@
 			<table.Table class="csv-preview-table w-full text-sm">
 				<thead>
 					<tr>
-						<th class="text-left">Keep</th>
-						<th class="text-left">Side</th>
-						<th class="text-left">Symbol</th>
-						<th class="text-left">Shares</th>
-						<th class="text-left">Price</th>
-						<th class="text-left">Date</th>
-						<th class="text-left">Currency</th>
-						<th class="text-left">Fees</th>
-						<th class="text-left">Notes</th>
+						<th class="text-left">{t('Keep')}</th>
+						<th class="text-left">{t('Side')}</th>
+						<th class="text-left">{t('Symbol')}</th>
+						<th class="text-left">{t('Shares')}</th>
+						<th class="text-left">{t('Price')}</th>
+						<th class="text-left">{t('Date')}</th>
+						<th class="text-left">{t('Currency')}</th>
+						<th class="text-left">{t('Fees')}</th>
+						<th class="text-left">{t('Notes')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -175,11 +176,11 @@
 								<select
 									class="w-[4.5rem] rounded border bg-transparent px-2 py-1"
 									bind:value={row.side}
-									aria-label="Side"
+									aria-label={t('Side')}
 									disabled={recorded}
 								>
-									<option value="buy">Buy</option>
-									<option value="sell">Sell</option>
+									<option value="buy">{t('Buy')}</option>
+									<option value="sell">{t('Sell')}</option>
 								</select>
 							</td>
 							<td>
@@ -187,7 +188,7 @@
 									class="w-20 rounded border bg-transparent px-2 py-1"
 									type="text"
 									bind:value={row.symbol}
-									aria-label="Symbol"
+									aria-label={t('Symbol')}
 									disabled={recorded}
 								/>
 							</td>
@@ -198,7 +199,7 @@
 									inputmode="decimal"
 									bind:value={row.quantity}
 									onblur={() => tidy(row, 'quantity')}
-									aria-label="Shares"
+									aria-label={t('Shares')}
 									disabled={recorded}
 								/>
 								{#if qHint}
@@ -219,7 +220,7 @@
 									inputmode="decimal"
 									bind:value={row.price}
 									onblur={() => tidy(row, 'price')}
-									aria-label="Price"
+									aria-label={t('Price')}
 									disabled={recorded}
 								/>
 								{#if pHint}
@@ -238,7 +239,7 @@
 									class="w-36 rounded border bg-transparent px-2 py-1"
 									type="date"
 									bind:value={row.tradeDate}
-									aria-label="Date"
+									aria-label={t('Date')}
 									disabled={recorded}
 								/>
 							</td>
@@ -249,7 +250,7 @@
 									maxlength={3}
 									placeholder={trades.baseCurrency}
 									bind:value={row.currency}
-									aria-label="Currency"
+									aria-label={t('Currency')}
 									disabled={recorded}
 								/>
 							</td>
@@ -260,7 +261,7 @@
 									inputmode="decimal"
 									bind:value={row.fees}
 									onblur={() => tidy(row, 'fees')}
-									aria-label="Fees"
+									aria-label={t('Fees')}
 									disabled={recorded}
 								/>
 								{#if fHint}
@@ -276,7 +277,7 @@
 							</td>
 							<td class="text-xs text-muted-foreground">
 								{#if isLowConfidence(row)}
-									<p class="text-[var(--color-warning)]">Hard to read — check</p>
+									<p class="text-[var(--color-warning)]">{t('Hard to read — check')}</p>
 								{/if}
 								{#each row.issues as issue, k (k)}
 									<p
@@ -320,8 +321,10 @@
 
 	<div class="assistant-action-controls">
 		<NativeButton class="assistant-confirm" disabled={!canSave} onclick={save}>
-			{kept.length === 1 ? 'Save 1 trade' : `Save ${kept.length} trades`}
+			{kept.length === 1 ? t('Save 1 trade') : t('Save %@ trades', kept.length)}
 		</NativeButton>
-		<NativeButton class="assistant-cancel" disabled={busy} onclick={oncancel}>Cancel</NativeButton>
+		<NativeButton class="assistant-cancel" disabled={busy} onclick={oncancel}
+			>{t('Cancel')}</NativeButton
+		>
 	</div>
 </div>

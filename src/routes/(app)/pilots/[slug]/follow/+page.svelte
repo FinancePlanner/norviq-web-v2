@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/pilots/follow.templ FollowPage.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -44,7 +45,7 @@
 			},
 			{
 				value: TARGET_NEW_WATCHLIST,
-				label: 'New watchlist',
+				label: t('New watchlist'),
 				selected: vm.target === TARGET_NEW_WATCHLIST
 			}
 		];
@@ -71,7 +72,7 @@
 	backHref={vm.pilot.href}
 	backLabel={vm.pilot.name}
 	title={'Follow ' + vm.pilot.name}
-	subtitle="Norviq copies the trades this pilot discloses into a simulation you choose."
+	subtitle={t('Norviq copies the trades this pilot discloses into a simulation you choose.')}
 >
 	{#if !vm.pilot.hasTrades}
 		<p class="text-sm" role="status">
@@ -79,7 +80,7 @@
 		</p>
 	{:else}
 		<vigil.Panel class="p-5 md:p-6" titleID="pilot-follow-form-title">
-			<vigil.PanelHeader id="pilot-follow-form-title" title="Where should the trades go?" />
+			<vigil.PanelHeader id="pilot-follow-form-title" title={t('Where should the trades go?')} />
 			<form
 				method="post"
 				action={vm.pilot.followHref}
@@ -102,13 +103,13 @@
 				<input type="hidden" name="idempotency_key" value={vm.idempotencyKey} />
 				<FormErrorBanner message={vm.error} />
 				{#if vm.showUpgrade}
-					<SecondaryButton href="/settings/subscription">See Pro</SecondaryButton>
+					<SecondaryButton href="/settings/subscription">{t('See Pro')}</SecondaryButton>
 				{/if}
 				{#key vm}
 					<SelectField
 						id="pilot-follow-target"
 						name="target"
-						label="Copy trades into"
+						label={t('Copy trades into')}
 						required
 						class="w-full"
 						wrapperClass="block text-sm"
@@ -117,10 +118,12 @@
 					<Field
 						id="pilot-starting-capital"
 						name="starting_capital"
-						label="Starting capital (USD)"
+						label={t('Starting capital (USD)')}
 						type="text"
 						value={vm.startingCapital}
-						description="Used only for a what-if portfolio. Watchlists track symbols, not money."
+						description={t(
+							'Used only for a what-if portfolio. Watchlists track symbols, not money.'
+						)}
 						autocomplete="off"
 						class="w-full"
 						wrapperClass="block text-sm"
@@ -129,18 +132,19 @@
 				{/key}
 				{#if !vm.isPro}
 					<p class="text-xs text-muted-foreground">
-						Free includes one watchlist follow. What-if portfolio follows, and up to 10 follows,
-						need Pro.
+						{t(
+							'Free includes one watchlist follow. What-if portfolio follows, and up to 10 follows, need Pro.'
+						)}
 					</p>
 				{/if}
 				<div class="rounded-lg bg-current/5 px-4 py-3 text-sm" role="note">
-					<p class="font-medium">This is a simulation</p>
+					<p class="font-medium">{t('This is a simulation')}</p>
 					<p class="mt-1 text-muted-foreground">{DISCLAIMER}</p>
 					{#if vm.lagNote}
 						<p class="mt-1 text-muted-foreground">{vm.lagNote}</p>
 					{/if}
 				</div>
-				<SubmitButton class="w-full" disabled={submitting}>Start following</SubmitButton>
+				<SubmitButton class="w-full" disabled={submitting}>{t('Start following')}</SubmitButton>
 			</form>
 		</vigil.Panel>
 	{/if}

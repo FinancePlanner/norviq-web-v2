@@ -81,7 +81,7 @@
 
 	const TITLES: Record<PaletteKind, string> = {
 		destination: 'Go to',
-		action: 'Actions',
+		action: t('Actions'),
 		symbol: 'Holdings and symbols'
 	};
 	// Groups follow the ranking (the first match's group first), holdings last;

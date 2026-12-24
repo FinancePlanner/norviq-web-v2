@@ -1,6 +1,7 @@
 <script lang="ts">
 	// guidedstart.Card(vm): the dashboard "Get started" card. Build `vm` with
 	// guidedCardVM() / loadGuidedCard() in the dashboard load.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onMount, untrack } from 'svelte';
 	import { capture } from '#lib/analytics/index.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -43,7 +44,7 @@
 			}
 			if (body.card) vm = body.card;
 		} catch {
-			vm = { ...vm, message: "Couldn't hide that just now — try again in a moment." };
+			vm = { ...vm, message: t("Couldn't hide that just now — try again in a moment.") };
 		}
 		hidden = false;
 	}

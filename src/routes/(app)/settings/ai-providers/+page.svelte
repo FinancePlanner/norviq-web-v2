@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-	<title>AI providers - Norviq</title>
+	<title>{t('AI providers')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -83,7 +83,7 @@
 						name="apiKey"
 						label={t('API key')}
 						type="password"
-						placeholder="sk-…"
+						placeholder={t('sk-…')}
 						required
 						wrapperClass="space-y-2"
 						maxlength={512}
@@ -105,7 +105,7 @@
 							id={'ai-model-' + row.provider}
 							name="defaultModel"
 							label={t('Default model')}
-							placeholder="llama-3.3-70b"
+							placeholder={t('llama-3.3-70b')}
 							value={row.defaultModel}
 							required
 							wrapperClass="space-y-2"

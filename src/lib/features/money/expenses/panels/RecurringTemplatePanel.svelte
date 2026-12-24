@@ -2,6 +2,7 @@
 	// expenses.RecurringTemplatePanel (modals.templ). Create posts to
 	// /expenses/recurring, edit to /expenses/recurring/{id} (Go: hx-put), delete
 	// to its ?/delete action (Go: hx-delete + hx-confirm).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -32,7 +33,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={vm.isEdit ? 'Edit recurring expense' : 'Add recurring expense'} />
+	<PanelHeader title={vm.isEdit ? t('Edit recurring expense') : t('Add recurring expense')} />
 	{#if vm.error || failure}
 		<p class="mt-4 text-sm text-danger" role="alert">{vm.error || failure}</p>
 	{/if}
@@ -50,7 +51,7 @@
 			<Field
 				id="recurring-title"
 				name="title"
-				label="Title"
+				label={t('Title')}
 				value={vm.title}
 				required
 				wrapperClass="space-y-2"
@@ -58,7 +59,7 @@
 			<Field
 				id="recurring-amount"
 				name="amount"
-				label="Amount"
+				label={t('Amount')}
 				type="number"
 				value={vm.amount}
 				required
@@ -69,7 +70,7 @@
 			<SelectField
 				id="recurring-pillar"
 				name="pillar"
-				label="Pillar"
+				label={t('Pillar')}
 				required
 				wrapperClass="space-y-2"
 				options={pillarOptions(vm.pillar)}
@@ -77,7 +78,7 @@
 			<SelectField
 				id="recurring-frequency"
 				name="frequency"
-				label="Frequency"
+				label={t('Frequency')}
 				required
 				wrapperClass="space-y-2"
 				options={frequencyOptions(vm.frequency)}
@@ -86,7 +87,7 @@
 				<SelectField
 					id="recurring-category"
 					name="category_id"
-					label="Category (optional)"
+					label={t('Category (optional)')}
 					wrapperClass="space-y-2"
 					options={categoryOptions(vm.categories, vm.categoryID)}
 				/>
@@ -95,14 +96,14 @@
 				<SelectField
 					id="recurring-split"
 					name="split_mode"
-					label="Split"
+					label={t('Split')}
 					wrapperClass="space-y-2"
 					options={splitModeOptions(vm.splitMode)}
 				/>
 				<Field
 					id="recurring-share"
 					name="user_share_percent"
-					label="Your share (%)"
+					label={t('Your share (%)')}
 					type="number"
 					value={vm.userSharePercent}
 					wrapperClass="space-y-2"
@@ -121,11 +122,11 @@
 						data-nq-submit={undefined}
 						onclick={(e: MouseEvent) => {
 							if (!confirm('Delete this recurring template?')) e.preventDefault();
-						}}>Delete</NativeButton
+						}}>{t('Delete')}</NativeButton
 					>
 				{/if}
 				<CancelButton />
-				<SubmitButton class="portfolio-form-save">Save template</SubmitButton>
+				<SubmitButton class="portfolio-form-save">{t('Save template')}</SubmitButton>
 			</div>
 		</form>
 	{/key}

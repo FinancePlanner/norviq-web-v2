@@ -4,6 +4,7 @@
 	// are saved: the confirm body is built from the rows as they stand here, so
 	// what the user sees is what gets saved. All text from the model renders as
 	// plain text.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -98,22 +99,22 @@
 </script>
 
 <div id={'assistant-action-' + actionID} class="assistant-action" data-holdings-card>
-	<p class="assistant-kicker">Review holdings</p>
+	<p class="assistant-kicker">{t('Review holdings')}</p>
 	<p class="mt-1 text-xs text-muted-foreground">
 		{holdings.fromCsv
-			? 'Check each row against your CSV. Only ticked rows are saved.'
-			: 'Check each row against your file. Only ticked rows are saved.'}
+			? t('Check each row against your CSV. Only ticked rows are saved.')
+			: t('Check each row against your file. Only ticked rows are saved.')}
 	</p>
-	<p class="mt-1 text-xs text-muted-foreground">Expires {expiresAt}</p>
+	<p class="mt-1 text-xs text-muted-foreground">{t('Expires %@', expiresAt)}</p>
 
 	{#if options.length > 1}
 		<label class="mt-3 flex items-center gap-2 text-sm">
-			<span>Portfolio</span>
+			<span>{t('Portfolio')}</span>
 			<select
 				class="rounded border bg-transparent px-2 py-1"
 				bind:value={listId}
 				disabled={busy}
-				aria-label="Portfolio"
+				aria-label={t('Portfolio')}
 			>
 				{#each options as list (list.id)}
 					<option value={list.id}>{list.name}</option>
@@ -129,12 +130,12 @@
 			<table.Table class="csv-preview-table w-full text-sm">
 				<thead>
 					<tr>
-						<th class="text-left">Keep</th>
-						<th class="text-left">Symbol</th>
-						<th class="text-left">Shares</th>
-						<th class="text-left">Avg cost</th>
-						<th class="text-left">Buy date</th>
-						<th class="text-left">Notes</th>
+						<th class="text-left">{t('Keep')}</th>
+						<th class="text-left">{t('Symbol')}</th>
+						<th class="text-left">{t('Shares')}</th>
+						<th class="text-left">{t('Avg cost')}</th>
+						<th class="text-left">{t('Buy date')}</th>
+						<th class="text-left">{t('Notes')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -151,7 +152,7 @@
 									class="w-24 rounded border bg-transparent px-2 py-1"
 									type="text"
 									bind:value={row.symbol}
-									aria-label="Symbol"
+									aria-label={t('Symbol')}
 								/>
 							</td>
 							<td>
@@ -161,7 +162,7 @@
 									inputmode="decimal"
 									bind:value={row.shares}
 									onblur={() => tidy(row, 'shares')}
-									aria-label="Shares"
+									aria-label={t('Shares')}
 								/>
 								{#if sHint}
 									<p
@@ -181,7 +182,7 @@
 									inputmode="decimal"
 									bind:value={row.avgPrice}
 									onblur={() => tidy(row, 'avgPrice')}
-									aria-label="Average cost"
+									aria-label={t('Average cost')}
 								/>
 								{#if pHint}
 									<p
@@ -199,7 +200,7 @@
 									class="w-36 rounded border bg-transparent px-2 py-1"
 									type="date"
 									bind:value={row.buyDate}
-									aria-label="Buy date"
+									aria-label={t('Buy date')}
 								/>
 							</td>
 							<td class="text-xs text-muted-foreground">
@@ -238,8 +239,10 @@
 
 	<div class="assistant-action-controls">
 		<NativeButton class="assistant-confirm" disabled={!canSave} onclick={save}>
-			{kept.length === 1 ? 'Save 1 holding' : `Save ${kept.length} holdings`}
+			{kept.length === 1 ? t('Save 1 holding') : t('Save %@ holdings', kept.length)}
 		</NativeButton>
-		<NativeButton class="assistant-cancel" disabled={busy} onclick={oncancel}>Cancel</NativeButton>
+		<NativeButton class="assistant-cancel" disabled={busy} onclick={oncancel}
+			>{t('Cancel')}</NativeButton
+		>
 	</div>
 </div>

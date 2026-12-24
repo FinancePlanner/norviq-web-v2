@@ -3,6 +3,7 @@
 	// and PriceAlertPanel — whichever the last position action answered. The
 	// form posts go through `onsubmit(form, method, url)`, the hx-delete
 	// buttons through `onrequest(method, url)` after the same confirm prompt.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -47,7 +48,7 @@
 {#snippet header(title: string)}
 	<div class="portfolio-form-header">
 		<h2 id="position-action-title" class="text-xl font-semibold">{title}</h2>
-		<NativeButton class="portfolio-form-close" aria-label="Close" onclick={close}>
+		<NativeButton class="portfolio-form-close" aria-label={t('Close')} onclick={close}>
 			<span aria-hidden="true">×</span>
 		</NativeButton>
 	</div>
@@ -67,32 +68,32 @@
 			<input type="hidden" name="range" value={form.range} />
 			<input type="hidden" name="symbol" value={form.symbol} />
 			<section class="portfolio-form-section glass-card p-4">
-				<h3 class="portfolio-form-section-title vigil-modal-section-title">Stock</h3>
+				<h3 class="portfolio-form-section-title vigil-modal-section-title">{t('Stock')}</h3>
 				<p class="text-lg font-semibold">{form.symbol}</p>
 			</section>
 			<section class="portfolio-form-section glass-card space-y-4 p-4">
-				<h3 class="portfolio-form-section-title">Position</h3>
+				<h3 class="portfolio-form-section-title">{t('Position')}</h3>
 				<SelectField
 					id="edit-category"
 					name="category"
-					label="Category"
+					label={t('Category')}
 					required
 					options={[
-						{ value: 'stock', label: 'Stock', selected: form.category === 'stock' },
+						{ value: 'stock', label: t('Stock'), selected: form.category === 'stock' },
 						{ value: 'etf', label: 'ETF', selected: form.category === 'etf' },
-						{ value: 'crypto', label: 'Crypto', selected: form.category === 'crypto' }
+						{ value: 'crypto', label: t('Crypto'), selected: form.category === 'crypto' }
 					]}
 					wrapperClass="space-y-2"
 				/>
 				<VaultTextField
-					label="Shares"
+					label={t('Shares')}
 					name="shares"
 					placeholder="10"
 					value={form.shares}
 					required
 				/>
 				<VaultTextField
-					label="Buy price"
+					label={t('Buy price')}
 					name="buy_price"
 					placeholder="150.00"
 					value={form.buyPrice}
@@ -101,7 +102,7 @@
 				<Field
 					id="edit-buy-date"
 					name="buy_date"
-					label="Buy date"
+					label={t('Buy date')}
 					type="date"
 					value={form.buyDate}
 					required
@@ -109,12 +110,12 @@
 				/>
 			</section>
 			<section class="portfolio-form-section glass-card p-4">
-				<h3 class="portfolio-form-section-title">Notes</h3>
+				<h3 class="portfolio-form-section-title">{t('Notes')}</h3>
 				<TextareaField
 					id="edit-notes"
 					name="notes"
 					value={form.notes}
-					placeholder="Optional notes"
+					placeholder={t('Optional notes')}
 					class="min-h-[88px] resize-y"
 				/>
 			</section>
@@ -127,10 +128,10 @@
 							'Delete this position from your portfolio?',
 							'DELETE',
 							'/portfolio/positions/' + form.id + '?range=' + form.range
-						)}>Delete position</button
+						)}>{t('Delete position')}</button
 				>
-				<NativeButton class="portfolio-form-cancel" onclick={close}>Cancel</NativeButton>
-				<SubmitButton class="portfolio-form-save">Save changes</SubmitButton>
+				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
+				<SubmitButton class="portfolio-form-save">{t('Save changes')}</SubmitButton>
 			</div>
 		</form>
 	{:else if result.panel === 'sell'}
@@ -147,18 +148,18 @@
 			<input type="hidden" name="symbol" value={form.symbol} />
 			<input type="hidden" name="max_shares" value={form.maxShares} />
 			<p class="text-sm text-muted-foreground">
-				You hold {form.maxShares} shares of {form.symbol}.
+				{t('You hold %@ shares of %@.', form.maxShares, form.symbol)}
 			</p>
 			<section class="portfolio-form-section glass-card space-y-4 p-4">
 				<VaultTextField
-					label="Shares to sell"
+					label={t('Shares to sell')}
 					name="shares"
 					placeholder={form.maxShares}
 					value={form.shares}
 					required
 				/>
 				<VaultTextField
-					label="Sell price"
+					label={t('Sell price')}
 					name="sell_price"
 					placeholder="150.00"
 					value={form.sellPrice}
@@ -167,7 +168,7 @@
 				<Field
 					id="sell-date"
 					name="sell_date"
-					label="Sell date"
+					label={t('Sell date')}
 					type="date"
 					value={form.sellDate}
 					required
@@ -175,8 +176,8 @@
 				/>
 			</section>
 			<div class="portfolio-form-actions">
-				<NativeButton class="portfolio-form-cancel" onclick={close}>Cancel</NativeButton>
-				<SubmitButton class="portfolio-form-save">Confirm sell</SubmitButton>
+				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
+				<SubmitButton class="portfolio-form-save">{t('Confirm sell')}</SubmitButton>
 			</div>
 		</form>
 	{:else if result.panel === 'alert'}
@@ -199,7 +200,7 @@
 				<input type="hidden" name="target_id" value={form.targetID} />
 				<section class="portfolio-form-section glass-card space-y-4 p-4">
 					<VaultTextField
-						label="Target price"
+						label={t('Target price')}
 						name="target_price"
 						placeholder="200.00"
 						value={form.targetPrice}
@@ -208,11 +209,11 @@
 					<SelectField
 						id="alert-direction"
 						name="direction"
-						label="Notify when price is"
+						label={t('Notify when price is')}
 						required
 						options={[
-							{ value: 'above', label: 'Above target', selected: form.direction === 'above' },
-							{ value: 'below', label: 'Below target', selected: form.direction === 'below' }
+							{ value: 'above', label: t('Above target'), selected: form.direction === 'above' },
+							{ value: 'below', label: t('Below target'), selected: form.direction === 'below' }
 						]}
 						wrapperClass="space-y-2"
 					/>
@@ -228,11 +229,11 @@
 									'/portfolio/targets/' + form.targetID + alertRangeQuery(form.range)
 								)}
 						>
-							Remove alert
+							{t('Remove alert')}
 						</NativeButton>
 					{/if}
-					<NativeButton class="portfolio-form-cancel" onclick={close}>Cancel</NativeButton>
-					<SubmitButton class="portfolio-form-save">Save alert</SubmitButton>
+					<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
+					<SubmitButton class="portfolio-form-save">{t('Save alert')}</SubmitButton>
 				</div>
 			</form>
 		{/if}

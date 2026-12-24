@@ -4,6 +4,7 @@
 	// itself (hx-trigger="every 2s"); here a TanStack query polls the same URL,
 	// now JSON, until the run settles. "Cancel run" was hx-delete on that URL,
 	// swapping in the returned card; a failed request left the card as it was.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { NativeButton } from '#lib/components/norviq/index.js';
@@ -75,7 +76,7 @@
 		<NativeButton
 			class="mt-4 text-sm font-medium text-danger"
 			disabled={cancelling}
-			onclick={cancel}>Cancel run</NativeButton
+			onclick={cancel}>{t('Cancel run')}</NativeButton
 		>
 	{/if}
 	{#if run.errorMessage != null}
@@ -109,10 +110,10 @@
 		<a
 			class="mt-4 inline-flex text-sm font-medium text-success"
 			href={'/scenarios/runs/' + id + '/report.pdf'}
-			data-sveltekit-reload>Download private PDF</a
+			data-sveltekit-reload>{t('Download private PDF')}</a
 		>
 		<details class="mt-4">
-			<summary class="cursor-pointer text-sm font-medium">Inspect result</summary>
+			<summary class="cursor-pointer text-sm font-medium">{t('Inspect result')}</summary>
 			<pre class="mt-3 max-h-80 overflow-auto rounded-lg bg-black/5 p-4 text-xs">{resultJSON(
 					run.result
 				)}</pre>

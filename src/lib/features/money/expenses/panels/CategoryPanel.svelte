@@ -1,5 +1,6 @@
 <script lang="ts">
 	// expenses.CategoryPanel (modals.templ). Posts to /expenses/category.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -15,7 +16,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title="Add category" />
+	<PanelHeader title={t('Add category')} />
 	{#if vm.error}
 		<p class="mt-4 text-sm text-danger" role="alert">{vm.error}</p>
 	{/if}
@@ -26,14 +27,14 @@
 			action="/expenses/category"
 			use:enhance={panelEnhance<CategoryFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (vm = { ...vm, error: msg || 'Could not save category.' })
+				(_, msg) => (vm = { ...vm, error: msg || t('Could not save category.') })
 			)}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
 			<Field
 				id="category-name"
 				name="name"
-				label="Name"
+				label={t('Name')}
 				value={vm.name}
 				required
 				wrapperClass="space-y-2"
@@ -41,13 +42,13 @@
 			<SelectField
 				id="category-pillar"
 				name="pillar"
-				label="Pillar (optional)"
+				label={t('Pillar (optional)')}
 				wrapperClass="space-y-2"
 				options={pillarOptionsWithAll(vm.pillar)}
 			/>
 			<div class="portfolio-form-actions">
 				<CancelButton />
-				<SubmitButton class="portfolio-form-save">Save category</SubmitButton>
+				<SubmitButton class="portfolio-form-save">{t('Save category')}</SubmitButton>
 			</div>
 		</form>
 	{/key}

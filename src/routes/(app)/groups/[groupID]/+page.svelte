@@ -1,5 +1,6 @@
 <script lang="ts">
 	// groups.templ PreviewPage: a public group seen by someone not in it.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { SubmitButton } from '#lib/components/norviq/index.js';
 	import GroupTile from '#lib/features/social/groups/GroupTile.svelte';
 	import GroupsMeta from '#lib/features/social/groups/GroupsMeta.svelte';
@@ -25,7 +26,7 @@
 			{data.group.members} members{data.owner ? `, started by @${data.owner}` : ''}
 		</p>
 		<form method="post" action={'/groups/' + data.group.id + '/join'} class="mt-6">
-			<SubmitButton fullWidth>Join group</SubmitButton>
+			<SubmitButton fullWidth>{t('Join group')}</SubmitButton>
 		</form>
 	</section>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { PilotFollowingVM } from './pilot-following.js';
 
 	// components.PilotFollowingBanner(vm)
@@ -17,9 +18,9 @@
 		{/if}
 	</p>
 	<p class="mt-1 text-muted-foreground">
-		Trades here are simulated copies of disclosed trades. Stop following to edit by hand.
+		{t('Trades here are simulated copies of disclosed trades. Stop following to edit by hand.')}
 	</p>
 	<a class="mt-2 inline-block font-medium hover:text-[var(--color-tint)]" href={vm.followHref}
-		>View follow</a
+		>{t('View follow')}</a
 	>
 </div>

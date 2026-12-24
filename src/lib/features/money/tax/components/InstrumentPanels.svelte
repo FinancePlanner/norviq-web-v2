@@ -2,6 +2,7 @@
 	// tax.marketAdmissionPanel (ES) and tax.fundClassificationPanel (DE).
 	// Go posted to /tax/instruments/{id}/market-admission | fund-classification;
 	// here /tax?/marketAdmission&id=… | /tax?/fundClassification&id=….
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		CheckboxField,
@@ -25,15 +26,16 @@
 
 {#if kind === 'fund-classification'}
 	<section class="glass-card mt-8 p-6">
-		<h2 class="text-xl font-semibold">Fund partial exemptions (Germany, InvStG §20)</h2>
+		<h2 class="text-xl font-semibold">{t('Fund partial exemptions (Germany, InvStG §20)')}</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			Classify funds and ETFs from their legal documents. Funds left as Unknown are not included in
-			estimates.
+			{t(
+				'Classify funds and ETFs from their legal documents. Funds left as Unknown are not included in estimates.'
+			)}
 		</p>
 		<div class="mt-5 grid gap-3 lg:grid-cols-2">
 			{#if instruments.length === 0}
 				<p class="rounded-lg border border-current/10 p-4 text-sm text-muted-foreground">
-					No investment instruments are available for classification.
+					{t('No investment instruments are available for classification.')}
 				</p>
 			{/if}
 			{#each instruments as instrument (instrument.id)}
@@ -62,7 +64,7 @@
 								['foreign_real_estate', 'Foreign real-estate fund (80%)'],
 								['other', 'Other fund (0%)']
 							)}
-						/><SecondarySubmitButton>Save</SecondarySubmitButton>
+						/><SecondarySubmitButton>{t('Save')}</SecondarySubmitButton>
 					</div>
 				</form>
 			{/each}
@@ -70,16 +72,16 @@
 	</section>
 {:else}
 	<section class="glass-card mt-8 p-6">
-		<h2 class="text-xl font-semibold">Market admission (Spain)</h2>
+		<h2 class="text-xl font-semibold">{t('Market admission (Spain)')}</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			Listed securities use the two-month reacquisition window. Unlisted securities use one year.
-			Verify the status against a broker statement, regulator registry, or official issuer listing;
-			an exchange code alone is not enough.
+			{t(
+				'Listed securities use the two-month reacquisition window. Unlisted securities use one year. Verify the status against a broker statement, regulator registry, or official issuer listing; an exchange code alone is not enough.'
+			)}
 		</p>
 		<div class="mt-5 grid gap-3 lg:grid-cols-2">
 			{#if instruments.length === 0}
 				<p class="rounded-lg border border-current/10 p-4 text-sm text-muted-foreground">
-					No investment instruments are available for classification.
+					{t('No investment instruments are available for classification.')}
 				</p>
 			{/if}
 			{#each instruments as instrument (instrument.id)}
@@ -98,11 +100,13 @@
 						<div>
 							<p class="font-semibold">{instrument.symbol}</p>
 							<p class="text-xs text-muted-foreground">
-								Primary listing: {listingExchange(instrument)}
+								{t('Primary listing: %@', listingExchange(instrument))}
 							</p>
 						</div>
 						{#if instrument.marketAdmissionStatus === 'unknown'}
-							<span class="rounded-full bg-warning px-2.5 py-1 text-xs text-warning">Review</span>
+							<span class="rounded-full bg-warning px-2.5 py-1 text-xs text-warning"
+								>{t('Review')}</span
+							>
 						{/if}
 					</div>
 					<div class="mt-3 flex gap-2">
@@ -115,11 +119,11 @@
 								['regulated', 'Listed / regulated'],
 								['unlisted', 'Unlisted']
 							)}
-						/><SecondarySubmitButton>Save</SecondarySubmitButton>
+						/><SecondarySubmitButton>{t('Save')}</SecondarySubmitButton>
 					</div>
 					<CheckboxField
 						name="verified"
-						label="I verified this status against a broker statement or official listing."
+						label={t('I verified this status against a broker statement or official listing.')}
 						value="true"
 						wrapperClass="mt-3 items-start text-xs text-muted-foreground"
 						required

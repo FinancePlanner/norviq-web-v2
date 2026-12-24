@@ -125,7 +125,7 @@
 						<a
 							href="/login"
 							class="text-subhead text-muted-foreground hover:text-foreground"
-							aria-label="Close sign up">✕</a
+							aria-label={t('Close sign up')}>✕</a
 						>
 					</div>
 					<AuthMobileBrand />
@@ -147,7 +147,7 @@
 							<Field
 								name="username"
 								label={t('Username')}
-								placeholder="johndoe"
+								placeholder={t('johndoe')}
 								autocomplete="username"
 								required
 								wrapperClass="space-y-2"

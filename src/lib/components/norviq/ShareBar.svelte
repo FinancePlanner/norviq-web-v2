@@ -20,6 +20,7 @@
 	// Instagram card (OS share sheet with the PNG, else download + copy caption),
 	// the native share button (only shown where navigator.share exists) and
 	// analytics capture of {…eventProps, channel} when `event` is set.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onMount } from 'svelte';
 	import NativeButton from './NativeButton.svelte';
 	import { shareImage } from './share-image.js';
@@ -171,7 +172,7 @@
 			void copyText(links.discordText, 'discord');
 		}}
 	>
-		{flashed.discord ? text.copied || 'Copied' : text.discord}
+		{flashed.discord ? text.copied || t('Copied') : text.discord}
 	</NativeButton>
 	{#if cardImageURL}
 		<NativeButton
@@ -187,7 +188,7 @@
 				void shareCard();
 			}}
 		>
-			{flashed.instagram ? text.copied || 'Copied' : text.instagram}
+			{flashed.instagram ? text.copied || t('Copied') : text.instagram}
 		</NativeButton>
 	{/if}
 	<NativeButton
@@ -200,6 +201,6 @@
 			void copyText(links.copy, 'copy');
 		}}
 	>
-		{flashed.copy ? text.copied || 'Copied' : text.copy}
+		{flashed.copy ? text.copied || t('Copied') : text.copy}
 	</NativeButton>
 </div>

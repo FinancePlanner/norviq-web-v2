@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ BoardPage (+
 	// boardActions, sortTab, kindChip).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -12,13 +13,13 @@
 	let { data }: PageProps = $props();
 
 	const sorts = [
-		{ sort: 'new', label: 'New' },
-		{ sort: 'top', label: 'Top' },
-		{ sort: 'active', label: 'Comments' }
+		{ sort: 'new', label: t('New') },
+		{ sort: 'top', label: t('Top') },
+		{ sort: 'active', label: t('Comments') }
 	];
 	const kinds = [
-		{ kind: 'ask', label: 'Ask' },
-		{ kind: 'show', label: 'Show' }
+		{ kind: 'ask', label: t('Ask') },
+		{ kind: 'show', label: t('Show') }
 	];
 
 	const confirmDelete = withSpinner(({ cancel }) => {
@@ -34,12 +35,12 @@
 <div class="app-page-content vigil-canvas-page boards-page">
 	<vigil.ModernPageHeader title={data.board.name} subtitle={data.board.description}>
 		{#snippet actions()}
-			<a href="/boards" class="btn-secondary px-4">All boards</a>
+			<a href="/boards" class="btn-secondary px-4">{t('All boards')}</a>
 			{#if data.viewer.canWrite}
 				<a
 					href={'/boards/' + data.board.slug + '/submit'}
 					class="btn-primary px-5"
-					data-board-post-button>Post</a
+					data-board-post-button>{t('Post')}</a
 				>
 			{/if}
 			{#if data.viewer.isAdmin}
@@ -49,14 +50,14 @@
 					use:enhance={confirmDelete}
 				>
 					<SecondarySubmitButton class="px-3 text-[var(--color-danger)]"
-						>Delete board</SecondarySubmitButton
+						>{t('Delete board')}</SecondarySubmitButton
 					>
 				</form>
 			{/if}
 		{/snippet}
 	</vigil.ModernPageHeader>
 	<Banners viewer={data.viewer} notice={data.notice} />
-	<nav class="mb-4 flex flex-wrap items-center gap-2" aria-label="Sort and filter">
+	<nav class="mb-4 flex flex-wrap items-center gap-2" aria-label={t('Sort and filter')}>
 		<div class="inline-flex rounded-full border border-[var(--color-border)] p-1">
 			{#each sorts as s (s.sort)}
 				<a
@@ -86,9 +87,12 @@
 			>
 		{/if}
 	</nav>
-	<section class="glass-card dash-panel divide-y divide-[var(--color-border)]" aria-label="Posts">
+	<section
+		class="glass-card dash-panel divide-y divide-[var(--color-border)]"
+		aria-label={t('Posts')}
+	>
 		{#if data.posts.length === 0}
-			<p class="p-6 text-sm text-muted-foreground">Nothing here yet.</p>
+			<p class="p-6 text-sm text-muted-foreground">{t('Nothing here yet.')}</p>
 		{/if}
 		{#each data.posts as post (post.id)}
 			<PostRowView {post} viewer={data.viewer} backURL={data.backURL} />
@@ -99,7 +103,7 @@
 			<a
 				class="btn-secondary px-4"
 				href={boardURL(data.board.slug, data.sort, data.kind, data.tag) + '&cursor=' + data.next}
-				>More</a
+				>{t('More')}</a
 			>
 		</div>
 	{/if}

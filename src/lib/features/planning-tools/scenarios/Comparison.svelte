@@ -1,5 +1,6 @@
 <script lang="ts">
 	// scenarios.Comparison(runs): the POST /scenarios/compare fragment.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { formatFloat } from '#lib/format.js';
 	import { comparisonChart, comparisonFanChart, comparisonMetricChart } from './comparison.js';
@@ -26,15 +27,15 @@
 </script>
 
 <section class="glass-card p-5">
-	<h3 class="font-semibold">Normalized comparison</h3>
+	<h3 class="font-semibold">{t('Normalized comparison')}</h3>
 	<p class="mt-1 text-sm text-muted-foreground">
-		Runs are aligned by elapsed time. Values are never mixed across snapshot currencies.
+		{t('Runs are aligned by elapsed time. Values are never mixed across snapshot currencies.')}
 	</p>
 	<div class="mt-4 grid gap-3 sm:grid-cols-2">
 		{#each runs as run, index (index)}
 			{#if run.result != null}
 				<div class="rounded-lg border p-4">
-					<p class="text-footnote font-semibold text-muted-foreground">Run {index + 1}</p>
+					<p class="text-footnote font-semibold text-muted-foreground">{t('Run %@', index + 1)}</p>
 					<p class="mt-2 text-sm">
 						Portfolio Δ <strong
 							>{formatOptionalPercent(
@@ -66,23 +67,23 @@
 			{/if}
 		{/each}
 	</div>
-	<h4 class="mt-6 text-sm font-semibold">Absolute value</h4>
+	<h4 class="mt-6 text-sm font-semibold">{t('Absolute value')}</h4>
 	<div class="mt-2">
 		{#if valueChart}<EChart {...valueChart} />{/if}
 	</div>
-	<h4 class="mt-6 text-sm font-semibold">Percentage return</h4>
+	<h4 class="mt-6 text-sm font-semibold">{t('Percentage return')}</h4>
 	<div class="mt-2">
 		{#if returnChart}<EChart {...returnChart} />{/if}
 	</div>
-	<h4 class="mt-6 text-sm font-semibold">Percentile fan</h4>
+	<h4 class="mt-6 text-sm font-semibold">{t('Percentile fan')}</h4>
 	<div class="mt-2">
 		{#if fanChart}<EChart {...fanChart} />{/if}
 	</div>
-	<h4 class="mt-6 text-sm font-semibold">Maximum drawdown</h4>
+	<h4 class="mt-6 text-sm font-semibold">{t('Maximum drawdown')}</h4>
 	<div class="mt-2">
 		{#if drawdownChart}<EChart {...drawdownChart} />{/if}
 	</div>
-	<h4 class="mt-6 text-sm font-semibold">Goal success</h4>
+	<h4 class="mt-6 text-sm font-semibold">{t('Goal success')}</h4>
 	<div class="mt-2">
 		{#if goalChart}<EChart {...goalChart} />{/if}
 	</div>

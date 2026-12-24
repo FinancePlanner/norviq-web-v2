@@ -5,7 +5,7 @@
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import SymbolLink from '#lib/features/settings-admin/pilots/SymbolLink.svelte';
 	import { DISCLAIMER } from '#lib/features/settings-admin/pilots/vm.js';
 	import type { PageProps } from './$types';
@@ -70,32 +70,34 @@
 		</div>
 	{/if}
 	<div class="mt-4 rounded-lg bg-current/5 px-4 py-3 text-sm" role="note">
-		<p class="font-medium">Simulated trades</p>
+		<p class="font-medium">{t('Simulated trades')}</p>
 		<p class="mt-1 text-muted-foreground">{DISCLAIMER}</p>
 	</div>
 	{#if vm.paused}
 		<p class="mt-4 text-sm" role="status">
-			Paused. Norviq is not copying new trades until you resume.
+			{t('Paused. Norviq is not copying new trades until you resume.')}
 		</p>
 	{/if}
 	{#if vm.waiting}
 		<p class="mt-4 text-sm text-muted-foreground">
-			Waiting for the first copied trades. Norviq applies the latest disclosures within a few hours.
+			{t(
+				'Waiting for the first copied trades. Norviq applies the latest disclosures within a few hours.'
+			)}
 		</p>
 	{/if}
 	{#if vm.isPortfolio}
 		<div class="mt-6">
 			<vigil.MetricStrip>
-				<vigil.Metric label="Started with" value={vm.startingCapital} />
-				<vigil.Metric label="Value now" value={vm.latestValue} sentiment={vm.changeTone} />
-				<vigil.Metric label="Change" value={vm.change} sentiment={vm.changeTone} />
+				<vigil.Metric label={t('Started with')} value={vm.startingCapital} />
+				<vigil.Metric label={t('Value now')} value={vm.latestValue} sentiment={vm.changeTone} />
+				<vigil.Metric label={t('Change')} value={vm.change} sentiment={vm.changeTone} />
 			</vigil.MetricStrip>
 		</div>
 		<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-follow-value-title">
 			<vigil.PanelHeader
 				id="pilot-follow-value-title"
-				title="Simulated value"
-				desc="Daily, from the copied trades"
+				title={t('Simulated value')}
+				desc={t('Daily, from the copied trades')}
 			/>
 			{#if chart}
 				<EChart {...chart} />
@@ -107,25 +109,25 @@
 	<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-follow-events-title">
 		<vigil.PanelHeader
 			id="pilot-follow-events-title"
-			title="Copied trades"
-			desc="Newest first. Priced when Norviq saw the disclosure."
+			title={t('Copied trades')}
+			desc={t('Newest first. Priced when Norviq saw the disclosure.')}
 		/>
 		{#if vm.eventsError}
 			<p class="mt-4 text-sm text-muted-foreground">
-				The trade log is unavailable right now. Try again shortly.
+				{t('The trade log is unavailable right now. Try again shortly.')}
 			</p>
 		{:else if vm.events.length === 0}
-			<p class="mt-4 text-sm text-muted-foreground">No trades copied yet.</p>
+			<p class="mt-4 text-sm text-muted-foreground">{t('No trades copied yet.')}</p>
 		{:else}
 			<vigil.DataTable>
 				<thead>
 					<tr>
-						<th>Date</th>
-						<th>Change</th>
-						<th>Symbol</th>
-						<th>Shares</th>
-						<th>Price</th>
-						<th>Note</th>
+						<th>{t('Date')}</th>
+						<th>{t('Change')}</th>
+						<th>{t('Symbol')}</th>
+						<th>{t('Shares')}</th>
+						<th>{t('Price')}</th>
+						<th>{t('Note')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -153,15 +155,15 @@
 		{/if}
 	</vigil.Panel>
 	<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-follow-manage-title">
-		<vigil.PanelHeader id="pilot-follow-manage-title" title="Manage" />
+		<vigil.PanelHeader id="pilot-follow-manage-title" title={t('Manage')} />
 		<div class="mt-4 flex flex-wrap gap-3">
 			<form method="post" action="?/status" use:enhance={withSpinner()}>
 				{#if vm.paused}
 					<input type="hidden" name="status" value="active" />
-					<SecondarySubmitButton>Resume</SecondarySubmitButton>
+					<SecondarySubmitButton>{t('Resume')}</SecondarySubmitButton>
 				{:else}
 					<input type="hidden" name="status" value="paused" />
-					<SecondarySubmitButton>Pause</SecondarySubmitButton>
+					<SecondarySubmitButton>{t('Pause')}</SecondarySubmitButton>
 				{/if}
 			</form>
 			<form
@@ -172,12 +174,13 @@
 					if (!window.confirm(stopConfirm)) cancel();
 				})}
 			>
-				<SecondarySubmitButton>Stop following</SecondarySubmitButton>
+				<SecondarySubmitButton>{t('Stop following')}</SecondarySubmitButton>
 			</form>
 		</div>
 		<p class="mt-3 text-xs text-muted-foreground">
-			Stopping keeps the portfolio or watchlist and everything already copied into it. While you
-			follow, hand edits to the portfolio are blocked so the simulation stays consistent.
+			{t(
+				'Stopping keeps the portfolio or watchlist and everything already copied into it. While you follow, hand edits to the portfolio are blocked so the simulation stays consistent.'
+			)}
 		</p>
 	</vigil.Panel>
 </vigil.CanvasPage>

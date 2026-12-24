@@ -1,5 +1,6 @@
 <script lang="ts">
 	// groups.templ groupListRow(group).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import GroupTile from './GroupTile.svelte';
 	import { badgeText, topicLabel } from './view.js';
@@ -21,7 +22,7 @@
 				<span class="groups-ticker-chip">{'$' + group.ticker}</span>
 			{/if}
 			{#if group.muted}
-				<span class="text-muted-foreground" title="Notifications off">
+				<span class="text-muted-foreground" title={t('Notifications off')}>
 					<Icon name="bell-off" class="h-3.5 w-3.5" />
 				</span>
 			{/if}
@@ -31,7 +32,7 @@
 			{#if group.preview}
 				{group.preview}
 			{:else}
-				{group.members} members, {topicLabel(group.topic)}
+				{t('%@ members, %@', group.members, topicLabel(group.topic))}
 			{/if}
 		</p>
 	</div>

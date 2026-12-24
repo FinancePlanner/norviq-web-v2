@@ -1,6 +1,7 @@
 <script lang="ts">
 	// research.MemoSaveButton(id, bookmarked): toggles the bookmark in place by
 	// posting bookmarked=!current to /research/memos/{id}/bookmark, like Go's hx-vals.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import type { PositionMemoCard } from './types.js';
@@ -35,6 +36,6 @@
 
 <span id={'memo-save-' + id}>
 	<NativeButton class="btn-secondary px-3 py-1 text-xs" data-memo-save="" onclick={toggle}>
-		{#if saved}Saved{:else}Save{/if}
+		{#if saved}{t('Saved')}{:else}{t('Save')}{/if}
 	</NativeButton>
 </span>

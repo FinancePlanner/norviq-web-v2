@@ -3,6 +3,7 @@
 	// theme. Go hx-post/hx-put'd and answered HX-Redirect (success) or this
 	// panel again with the error; here the page's ?/createList / ?/updateList
 	// actions redirect on success and the failure is shown in place.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -31,15 +32,15 @@
 <div id="list-action-panel">
 	<div class="portfolio-form-header">
 		{#if vm.isEdit}
-			<h2 id="list-action-title" class="text-xl font-semibold">Edit theme</h2>
+			<h2 id="list-action-title" class="text-xl font-semibold">{t('Edit theme')}</h2>
 		{:else}
-			<h2 id="list-action-title" class="text-xl font-semibold">New theme</h2>
+			<h2 id="list-action-title" class="text-xl font-semibold">{t('New theme')}</h2>
 		{/if}
 		<NativeButton
 			class="portfolio-form-close"
 			data-tui-dialog-close=""
 			data-tui-dialog-target={DIALOG}
-			aria-label="Close"
+			aria-label={t('Close')}
 			onclick={close}
 		>
 			<span aria-hidden="true">×</span>
@@ -66,13 +67,15 @@
 		<Field
 			id="watchlist-list-name"
 			name="name"
-			label="Name"
+			label={t('Name')}
 			bind:value={name}
 			required
 			wrapperClass="space-y-2"
 		/>
 		{#if vm.isDefault}
-			<p class="text-sm text-muted-foreground">This is your default theme and cannot be deleted.</p>
+			<p class="text-sm text-muted-foreground">
+				{t('This is your default theme and cannot be deleted.')}
+			</p>
 		{/if}
 		<div class="portfolio-form-actions">
 			{#if vm.isEdit && vm.canDelete}
@@ -91,16 +94,16 @@
 						close();
 					}}
 				>
-					Delete
+					{t('Delete')}
 				</NativeButton>
 			{/if}
 			<NativeButton
 				class="portfolio-form-cancel"
 				data-tui-dialog-close=""
 				data-tui-dialog-target={DIALOG}
-				onclick={close}>Cancel</NativeButton
+				onclick={close}>{t('Cancel')}</NativeButton
 			>
-			<SubmitButton class="portfolio-form-save">Save theme</SubmitButton>
+			<SubmitButton class="portfolio-form-save">{t('Save theme')}</SubmitButton>
 		</div>
 	</form>
 </div>

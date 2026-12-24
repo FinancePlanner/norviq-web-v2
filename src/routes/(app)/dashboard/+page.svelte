@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>Dashboard - Norviq</title>
+	<title>{t('Dashboard')} - Norviq</title>
 	<meta name="keywords" content="Norviq dashboard" />
 	<meta name="description" content="Your Norviq financial dashboard." />
 </svelte:head>

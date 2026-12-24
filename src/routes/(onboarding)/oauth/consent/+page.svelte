@@ -1,6 +1,7 @@
 <script lang="ts">
 	// oauth.ConsentPage. Deny / Authorize are plain form posts: the response is
 	// a redirect to the MCP client's (possibly custom-scheme) redirect URI.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import AuthShell from '#lib/components/norviq/vigil/AuthShell.svelte';
 	import AuthBrandColumn from '#lib/components/norviq/vigil/AuthBrandColumn.svelte';
 	import AuthFormColumn from '#lib/components/norviq/vigil/AuthFormColumn.svelte';
@@ -15,7 +16,7 @@
 </script>
 
 <svelte:head>
-	<title>Authorize access - Norviq</title>
+	<title>{t('Authorize access')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -28,16 +29,17 @@
 			<div class="auth-form-card glass-card space-y-5">
 				<header class="auth-modern-header flex flex-col items-center text-center">
 					<BrandLogo variant="icon" />
-					<h1 class="auth-modern-title mt-4">Authorize access</h1>
+					<h1 class="auth-modern-title mt-4">{t('Authorize access')}</h1>
 					<p class="mt-2 text-subhead text-muted-foreground">
-						<span class="font-semibold">{vm.clientName}</span> wants to access your Norviq account.
+						<span class="font-semibold">{vm.clientName}</span>
+						{t('wants to access your Norviq account.')}
 					</p>
 				</header>
 				{#if vm.errorMessage}
 					<FormErrorBanner message={vm.errorMessage} />
 				{/if}
 				<div class="space-y-2">
-					<p class="field-label">This will allow it to:</p>
+					<p class="field-label">{t('This will allow it to:')}</p>
 					<ul class="space-y-1">
 						{#each vm.scopeDescriptions as desc, i (i)}
 							<li class="flex items-start gap-2">
@@ -50,11 +52,11 @@
 				<div class="flex gap-3">
 					<form method="POST" action="/oauth/consent/deny" class="flex-1">
 						<input type="hidden" name="flow_id" value={vm.flowId} />
-						<NativeButton type="submit" class="btn-secondary w-full">Deny</NativeButton>
+						<NativeButton type="submit" class="btn-secondary w-full">{t('Deny')}</NativeButton>
 					</form>
 					<form method="POST" action="/oauth/consent/approve" class="flex-1">
 						<input type="hidden" name="flow_id" value={vm.flowId} />
-						<NativeButton type="submit" class="btn-primary w-full">Authorize</NativeButton>
+						<NativeButton type="submit" class="btn-primary w-full">{t('Authorize')}</NativeButton>
 					</form>
 				</div>
 			</div>

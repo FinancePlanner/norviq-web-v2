@@ -5,6 +5,7 @@
 	// component renders the list. Each bank posts to the page's connectEU
 	// action, which redirects to the bank's hosted consent page (a full
 	// navigation, so no use:enhance).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onMount } from 'svelte';
 	import { NativeButton } from '#lib/components/norviq/index.js';
 	import { bankCountries, type BankInstitutionRow } from './types.js';
@@ -31,9 +32,9 @@
 </script>
 
 <details class="rounded-xl border border-[var(--border)] p-4">
-	<summary class="cursor-pointer text-sm font-semibold">Connect a European bank</summary>
+	<summary class="cursor-pointer text-sm font-semibold">{t('Connect a European bank')}</summary>
 	<div class="mt-3 space-y-3">
-		<label class="field-label" for="bank-country">Country</label>
+		<label class="field-label" for="bank-country">{t('Country')}</label>
 		<select
 			id="bank-country"
 			name="country"
@@ -48,7 +49,7 @@
 		<div id="eu-institutions" class="space-y-2">
 			{#if institutions !== null}
 				{#if institutions.length === 0}
-					<p class="text-sm text-muted-foreground">No banks found for this country.</p>
+					<p class="text-sm text-muted-foreground">{t('No banks found for this country.')}</p>
 				{:else}
 					<ul class="space-y-2">
 						{#each institutions as inst (inst.id)}
@@ -64,11 +65,11 @@
 											{#if inst.beta}
 												<span
 													class="ml-2 rounded-full border border-[var(--border)] px-1.5 py-0.5 text-xs opacity-70"
-													>Beta</span
+													>{t('Beta')}</span
 												>
 											{/if}
 										</span>
-										<span class="opacity-50">Connect →</span>
+										<span class="opacity-50">{t('Connect →')}</span>
 									</NativeButton>
 								</form>
 							</li>

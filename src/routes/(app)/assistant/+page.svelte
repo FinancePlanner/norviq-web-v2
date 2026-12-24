@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
 	import AIConsentPage from '#lib/components/norviq/AIConsentPage.svelte';
 	import AssistantPage from '#lib/features/dashboard/assistant/components/AssistantPage.svelte';
 	import type { PageProps } from './$types';
@@ -8,9 +9,9 @@
 
 <svelte:head>
 	{#if data.aiConsentRequired}
-		<title>Allow AI features - Norviq</title>
+		<title>{t('Allow AI features')} - Norviq</title>
 	{:else}
-		<title>Assistant - Norviq</title>
+		<title>{t('Assistant')} - Norviq</title>
 		<meta
 			name="description"
 			content="Private AI guidance grounded in your Norviq financial data."

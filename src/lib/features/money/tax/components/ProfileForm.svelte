@@ -1,5 +1,6 @@
 <script lang="ts">
 	// tax.profileForm (POST /tax/profile → /tax?/profile).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { Field, SelectField, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
@@ -15,10 +16,10 @@
 		name="taxYear"
 		value={vm.taxYear}
 	/>
-	<h2 class="text-xl font-semibold">Tax profile</h2>
+	<h2 class="text-xl font-semibold">{t('Tax profile')}</h2>
 	{#if vm.jurisdiction === 'PT'}
 		<label class="field-label mt-4"
-			>Securities taxation
+			>{t('Securities taxation')}
 			<SelectField
 				name="capitalGainsTaxationMode"
 				class="mt-2"
@@ -31,45 +32,47 @@
 			/>
 		</label>
 		<p class="mt-2 text-xs text-muted-foreground">
-			Aggregation can enable eligible five-year loss carryforwards. Short-term gains at the top
-			income band may be aggregated by law.
+			{t(
+				'Aggregation can enable eligible five-year loss carryforwards. Short-term gains at the top income band may be aggregated by law.'
+			)}
 		</p>
 	{/if}
 	{#if vm.jurisdiction === 'DE'}
 		<div class="mt-4 rounded-lg border border-black/10 bg-warning/70 p-4">
-			<p class="text-sm font-semibold">German capital income</p>
+			<p class="text-sm font-semibold">{t('German capital income')}</p>
 			<div class="mt-3 grid gap-4 sm:grid-cols-2">
 				<Field
 					name="remainingCapitalIncomeAllowance"
-					label="Remaining saver allowance"
+					label={t('Remaining saver allowance')}
 					type="number"
 					value={profileValue(vm, 'remainingAllowance')}
-					placeholder="Leave blank if unknown"
+					placeholder={t('Leave blank if unknown')}
 					class="mt-2"
 					step="0.01"
 					min="0"
 				/>
 				<SelectField
 					name="churchTaxRate"
-					label="Church tax"
+					label={t('Church tax')}
 					class="mt-2"
 					options={[
-						{ value: '', label: 'None', selected: profileValue(vm, 'churchTax') === '' },
+						{ value: '', label: t('None'), selected: profileValue(vm, 'churchTax') === '' },
 						{ value: '8', label: '8%', selected: profileValue(vm, 'churchTax') === '8.00' },
 						{ value: '9', label: '9%', selected: profileValue(vm, 'churchTax') === '9.00' }
 					]}
 				/>
 			</div>
 			<p class="mt-2 text-xs text-muted-foreground">
-				Enter only the allowance still unused across all banks and brokers. German securities use
-				FIFO separately per depot.
+				{t(
+					'Enter only the allowance still unused across all banks and brokers. German securities use FIFO separately per depot.'
+				)}
 			</p>
 		</div>
 	{/if}
 	<div class="mt-4 grid gap-4 sm:grid-cols-2">
 		<SelectField
 			name="filingStatus"
-			label="Filing status"
+			label={t('Filing status')}
 			class="mt-2"
 			options={staticOptions(
 				profileValue(vm, 'filing'),
@@ -81,28 +84,28 @@
 		/>
 		<Field
 			name="reportingCurrency"
-			label="Reporting currency"
+			label={t('Reporting currency')}
 			value={profileValue(vm, 'currency')}
 			class="mt-2"
 			maxlength={3}
 		/>
 		<Field
 			name="primaryName"
-			label="Primary taxpayer"
+			label={t('Primary taxpayer')}
 			value={profileValue(vm, 'primary')}
 			required
 			class="mt-2"
 		/>
 		<Field
 			name="partnerName"
-			label="Spouse or partner"
+			label={t('Spouse or partner')}
 			value={profileValue(vm, 'partner')}
-			placeholder="Optional for single filers"
+			placeholder={t('Optional for single filers')}
 			class="mt-2"
 		/>
 		<Field
 			name="income"
-			label="Estimated taxable income"
+			label={t('Estimated taxable income')}
 			type="number"
 			value={profileValue(vm, 'income')}
 			required
@@ -112,7 +115,7 @@
 		/>
 		<Field
 			name="marginalRate"
-			label="Marginal rate (%)"
+			label={t('Marginal rate (%)')}
 			type="number"
 			value={profileValue(vm, 'marginal')}
 			class="mt-2"
@@ -122,7 +125,7 @@
 		/>
 		<Field
 			name="shortTermRate"
-			label="Short-term rate (%)"
+			label={t('Short-term rate (%)')}
 			type="number"
 			value={profileValue(vm, 'short')}
 			class="mt-2"
@@ -132,7 +135,7 @@
 		/>
 		<Field
 			name="longTermRate"
-			label="Long-term rate (%)"
+			label={t('Long-term rate (%)')}
 			type="number"
 			value={profileValue(vm, 'long')}
 			class="mt-2"
@@ -142,7 +145,7 @@
 		/>
 		<Field
 			name="priorShortLoss"
-			label="Short-term carryover"
+			label={t('Short-term carryover')}
 			type="number"
 			value={profileValue(vm, 'shortLoss')}
 			class="mt-2"
@@ -150,14 +153,14 @@
 		/>
 		<Field
 			name="priorLongLoss"
-			label="Long-term carryover"
+			label={t('Long-term carryover')}
 			type="number"
 			value={profileValue(vm, 'longLoss')}
 			class="mt-2"
 			step="0.01"
 		/>
 	</div>
-	<h3 class="mt-6 font-semibold">Account classification</h3>
+	<h3 class="mt-6 font-semibold">{t('Account classification')}</h3>
 	<div class="mt-3 space-y-3">
 		{#each vm.context.accounts as account (account.id)}
 			<div class="rounded-lg border border-current/10 p-4">
@@ -167,20 +170,24 @@
 				<div class="mt-3 grid gap-3 sm:grid-cols-3">
 					<SelectField
 						name={'owner_' + account.id}
-						label="Owner"
+						label={t('Owner')}
 						class="mt-1"
 						options={[
 							{
 								value: 'primary',
-								label: 'Primary',
+								label: t('Primary'),
 								selected: account.ownerMemberId == null || account.ownerMemberId === 'primary'
 							},
-							{ value: 'partner', label: 'Partner', selected: account.ownerMemberId === 'partner' }
+							{
+								value: 'partner',
+								label: t('Partner'),
+								selected: account.ownerMemberId === 'partner'
+							}
 						]}
 					/>
 					<SelectField
 						name={'wrapper_' + account.id}
-						label="Wrapper"
+						label={t('Wrapper')}
 						class="mt-1"
 						options={staticOptions(
 							account.wrapper,
@@ -195,13 +202,13 @@
 					{#if vm.jurisdiction === 'DE'}
 						<label class="field-label"
 							>Lot matching<input type="hidden" name={'lot_' + account.id} value="fifo" /><span
-								class="field-input mt-1 block">FIFO per depot</span
+								class="field-input mt-1 block">{t('FIFO per depot')}</span
 							></label
 						>
 					{:else}
 						<SelectField
 							name={'lot_' + account.id}
-							label="Lot matching"
+							label={t('Lot matching')}
 							class="mt-1"
 							options={staticOptions(
 								account.lotSelectionMethod,
@@ -216,5 +223,5 @@
 			</div>
 		{/each}
 	</div>
-	<SubmitButton class="mt-5">Save profile</SubmitButton>
+	<SubmitButton class="mt-5">{t('Save profile')}</SubmitButton>
 </form>

@@ -108,12 +108,15 @@
 	<vigil.Panel class="p-5 md:p-6">
 		<h2 class="text-lg font-semibold">{title}</h2>
 		{#if rows.length === 0}
-			<p class="mt-4 text-sm text-muted-foreground">No coins moved this way over {periodLabel}.</p>
+			<p class="mt-4 text-sm text-muted-foreground">
+				{t('No coins moved this way over %@.', periodLabel)}
+			</p>
 		{:else}
 			<vigil.DataTable class="mt-4">
 				<thead>
 					<tr
-						><th>Coin</th><th class="hidden sm:table-cell">7d</th><th class="text-right">Price</th
+						><th>{t('Coin')}</th><th class="hidden sm:table-cell">7d</th><th class="text-right"
+							>{t('Price')}</th
 						><th class="text-right">{periodLabel}</th></tr
 					>
 				</thead>
@@ -145,7 +148,7 @@
 	<div>
 		<h3 class="text-sm font-semibold">{title}</h3>
 		{#if rows.length === 0}
-			<p class="mt-2 text-sm text-muted-foreground">None right now.</p>
+			<p class="mt-2 text-sm text-muted-foreground">{t('None right now.')}</p>
 		{:else}
 			<ul class="mt-2 space-y-2">
 				{#each rows as row, i (i)}
@@ -188,14 +191,14 @@
 		{#if vm.unavailable}
 			<div class="mt-6">
 				<EmptyState
-					title="Crypto markets are warming up"
-					description="Market data is temporarily unavailable. Try again in a minute."
+					title={t('Crypto markets are warming up')}
+					description={t('Market data is temporarily unavailable. Try again in a minute.')}
 				/>
 			</div>
 		{:else}
 			{#if vm.isStale}
 				<p class="mt-4 text-sm text-muted-foreground" role="status">
-					Showing the last available data; live prices are catching up.
+					{t('Showing the last available data; live prices are catching up.')}
 				</p>
 			{/if}
 			<MetaLine
@@ -209,7 +212,9 @@
 			{#if vm.view === 'bubbles'}
 				<vigil.Panel class="mt-4 p-3 md:p-4">
 					{#if !bubbles}
-						<p class="p-4 text-sm text-muted-foreground">No coins have data for this timeframe.</p>
+						<p class="p-4 text-sm text-muted-foreground">
+							{t('No coins have data for this timeframe.')}
+						</p>
 					{:else}
 						<EChart {...bubbles} />
 					{/if}
@@ -218,9 +223,9 @@
 				{#if heatmap}
 					<vigil.Panel class="mt-4 p-4 md:p-5" titleID="crypto-heatmap-title">
 						<div class="flex items-end justify-between gap-3 px-1">
-							<h2 id="crypto-heatmap-title" class="text-lg font-semibold">Heat-map</h2>
+							<h2 id="crypto-heatmap-title" class="text-lg font-semibold">{t('Heat-map')}</h2>
 							<span class="text-footnote text-muted-foreground"
-								>Size shows market cap, color shows the {vm.timeframeLabel} change.</span
+								>{t('Size shows market cap, color shows the %@ change.', vm.timeframeLabel)}</span
 							>
 						</div>
 						<div class="markets-heatmap mt-3">
@@ -233,8 +238,8 @@
 					{@render performersTable(vm.losersTitle, vm.timeframeLabel, vm.losers)}
 				</vigil.CommandDeck>
 				<vigil.Panel class="mt-6 p-5 md:p-6">
-					<h2 class="text-lg font-semibold">All-time highs</h2>
-					<p class="mt-1 text-sm text-muted-foreground">Coins with real liquidity only.</p>
+					<h2 class="text-lg font-semibold">{t('All-time highs')}</h2>
+					<p class="mt-1 text-sm text-muted-foreground">{t('Coins with real liquidity only.')}</p>
 					<div class="mt-4 grid gap-6 md:grid-cols-3">
 						{@render athList('New highs (30 days)', vm.recentAths)}
 						{@render athList('Closest to their high', vm.nearAth)}

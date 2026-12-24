@@ -1,5 +1,6 @@
 <script lang="ts">
 	// reports.DeepDiveReportPage
+	import { t } from '#lib/i18n/context.svelte.js';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
@@ -20,15 +21,16 @@
 		href="/reports/deep-dive"
 		class="mb-2 flex items-center gap-1 text-sm text-muted-foreground hover:opacity-100"
 	>
-		<ArrowLeft class="h-4 w-4" data-lucide="icon" /> Back to Deep Dives
+		<ArrowLeft class="h-4 w-4" data-lucide="icon" />
+		{t('Back to Deep Dives')}
 	</a>
 	<vigil.ModernPageHeader title={vm.title} subtitle={vm.description} />
 
 	{#if !vm.dataAvailable}
 		<div class="mt-8">
 			<EmptyState
-				title="Not enough data yet"
-				description="Norviq doesn’t have enough data for this report yet."
+				title={t('Not enough data yet')}
+				description={t('Norviq doesn’t have enough data for this report yet.')}
 			/>
 		</div>
 	{:else}
@@ -72,7 +74,7 @@
 					{/each}
 				</div>
 			{:else}
-				<p class="opacity-70">Report generated successfully.</p>
+				<p class="opacity-70">{t('Report generated successfully.')}</p>
 			{/if}
 		</div>
 	{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// goals.goalCard(item, selected)
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { CheckboxField } from '#lib/components/norviq/index.js';
 	import type { PlanningGoalOverviewItem } from './types.js';
 	import { driftClass, driftLabel, fundedWidth, money, percent } from './view.js';
@@ -15,9 +16,10 @@
 				<div>
 					<h3 class="font-semibold">{item.goal.name}</h3>
 					<p class="mt-1 text-sm text-muted-foreground">
-						{money(item.progress.currentValue, item.goal.baseCurrency)} of {money(
-							item.goal.targetAmount,
-							item.goal.baseCurrency
+						{t(
+							'%@ of %@',
+							money(item.progress.currentValue, item.goal.baseCurrency),
+							money(item.goal.targetAmount, item.goal.baseCurrency)
 						)}
 					</p>
 				</div>
@@ -32,8 +34,8 @@
 				></div>
 			</div>
 			<div class="mt-2 flex justify-between text-xs text-muted-foreground">
-				<span>{percent(item.progress.percentComplete)} funded</span><span
-					>Target {item.goal.targetDate}</span
+				<span>{t('%@ funded', percent(item.progress.percentComplete))}</span><span
+					>{t('Target %@', item.goal.targetDate)}</span
 				>
 			</div>
 		</a>

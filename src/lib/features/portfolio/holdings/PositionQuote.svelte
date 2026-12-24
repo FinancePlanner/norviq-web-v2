@@ -1,6 +1,7 @@
 <script lang="ts">
 	// pages/portfolio/row.templ PositionQuote. The quote poll replaces `row`;
 	// flashOnChange stands in for NorviqMotion's flash after the htmx OOB swap.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { flashOnChange } from '#lib/motion.js';
 	import type { PositionQuoteVM } from './types.js';
 
@@ -26,9 +27,9 @@
 		data-direction={direction(row.changePositive)}
 		{@attach flashOnChange(() => row.todayGL + row.chgPct, { direction: () => row.changePositive })}
 	>
-		Today: {row.todayGL} ({row.chgPct})
+		{t('Today: %@ (%@)', row.todayGL, row.chgPct)}
 	</p>
 	<p class={changeClass(row.totalPositive)}>
-		Total: {row.totalGL} ({row.totalGLPct})
+		{t('Total: %@ (%@)', row.totalGL, row.totalGLPct)}
 	</p>
 </div>

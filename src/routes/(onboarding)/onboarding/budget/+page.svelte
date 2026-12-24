@@ -1,5 +1,6 @@
 <script lang="ts">
 	// onboarding.BudgetPage + BudgetForm
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
@@ -17,17 +18,22 @@
 	);
 </script>
 
-<svelte:head><title>Budget setup - Norviq</title></svelte:head>
+<svelte:head><title>{t('Budget setup')} - Norviq</title></svelte:head>
 
 <div class="onboarding-page onboarding-modern-page">
-	<h1 class="onboarding-title">Monthly budget</h1>
+	<h1 class="onboarding-title">{t('Monthly budget')}</h1>
 	<p class="onboarding-lead mt-2">
-		Split your net salary across pillars. You can refine this later in Expenses.
+		{t('Split your net salary across pillars. You can refine this later in Expenses.')}
 	</p>
 	<div class="onboarding-step-card glass-card mt-8 p-6 md:p-8">
 		<form method="POST" action="/onboarding/budget" id="budget-form" use:enhance={submit}>
 			<FormErrorBanner message={vm.error} />
-			<VaultTextField label="Net monthly salary" name="net_salary" placeholder="5000" required />
+			<VaultTextField
+				label={t('Net monthly salary')}
+				name="net_salary"
+				placeholder="5000"
+				required
+			/>
 			<input type="hidden" name="month" value={vm.month} />
 			<div class="mt-6 space-y-4">
 				{#each vm.pillars as p (p.key)}
@@ -51,9 +57,9 @@
 				{/each}
 			</div>
 			<p class="mt-4 text-xs text-muted-foreground">
-				Enter percentage for each pillar (should total 100%).
+				{t('Enter percentage for each pillar (should total 100%).')}
 			</p>
-			<SubmitButton class="mt-6 w-auto px-6">Save budget</SubmitButton>
+			<SubmitButton class="mt-6 w-auto px-6">{t('Save budget')}</SubmitButton>
 		</form>
 	</div>
 	<form method="POST" action="/onboarding/skip" class="mt-6 text-center">
@@ -61,7 +67,7 @@
 		<NativeButton
 			type="submit"
 			class="onboarding-skip-link text-sm text-muted-foreground hover:opacity-100"
-			>Skip budget setup</NativeButton
+			>{t('Skip budget setup')}</NativeButton
 		>
 	</form>
 </div>

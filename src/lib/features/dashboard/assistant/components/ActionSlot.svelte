@@ -5,6 +5,7 @@
 	// same routes answer with an ActionOutcome and this slot re-renders.
 	// A WatchResult's reply joins the transcript through `onreply` (Go's
 	// hx-swap-oob="beforeend:#assistant-transcript").
+	import { t } from '#lib/i18n/context.svelte.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import type { ActionOutcome, ActionRow, MessageRow } from '../types.js';
@@ -85,7 +86,7 @@
 				message: refused
 					? verb === 'confirm' && copy
 						? copy.retry
-						: 'That did not go through. Try again.'
+						: t('That did not go through. Try again.')
 					: TRADES_UNCONFIRMED,
 				rowErrors: []
 			};
@@ -126,9 +127,9 @@
 	<div id={'assistant-action-' + outcome.vm.id} class="assistant-action">
 		<p class="assistant-kicker">
 			{#if outcome.vm.success}
-				<span>Applied</span>
+				<span>{t('Applied')}</span>
 			{:else}
-				<span>Not applied</span>
+				<span>{t('Not applied')}</span>
 			{/if}
 		</p>
 		<p class="mt-2 text-sm font-semibold">{outcome.vm.message}</p>
@@ -141,7 +142,7 @@
 		data-watch-card
 		data-watch-state={vm.state}
 	>
-		<p class="muse-watch-kicker">Standing task</p>
+		<p class="muse-watch-kicker">{t('Standing task')}</p>
 		{#if vm.title !== ''}
 			<p class="muse-watch-title">{vm.title}</p>
 		{/if}
@@ -165,7 +166,7 @@
 	/>
 {:else if outcome?.kind === 'tradesExpired'}
 	<div id={'assistant-action-' + outcome.id} class="assistant-action">
-		<p class="assistant-kicker"><span>Not applied</span></p>
+		<p class="assistant-kicker"><span>{t('Not applied')}</span></p>
 		<p class="mt-2 text-sm font-semibold">{outcome.message}</p>
 	</div>
 {:else if action.trades}
@@ -201,9 +202,9 @@
 		/>
 	{:catch}
 		<div id={'assistant-action-' + action.id} class="assistant-action">
-			<p class="assistant-kicker"><span>Not loaded</span></p>
+			<p class="assistant-kicker"><span>{t('Not loaded')}</span></p>
 			<p class="mt-2 text-sm font-semibold">
-				Couldn't load this card. Reload the page to review it.
+				{t("Couldn't load this card. Reload the page to review it.")}
 			</p>
 		</div>
 	{/await}
@@ -212,15 +213,15 @@
 	<WatchCard actionID={action.id} {watch} {busy} onanswer={(verb) => answer(verb, watch)} />
 {:else}
 	<div id={'assistant-action-' + action.id} class="assistant-action">
-		<p class="assistant-kicker">Confirmation required</p>
+		<p class="assistant-kicker">{t('Confirmation required')}</p>
 		<p class="mt-2 text-sm font-semibold">{action.summary}</p>
-		<p class="mt-1 text-xs text-muted-foreground">Expires {action.expiresAt}</p>
+		<p class="mt-1 text-xs text-muted-foreground">{t('Expires %@', action.expiresAt)}</p>
 		<div class="assistant-action-controls">
 			<NativeButton class="assistant-confirm" onclick={() => answer('confirm', null)}
-				>Confirm</NativeButton
+				>{t('Confirm')}</NativeButton
 			>
 			<NativeButton class="assistant-cancel" onclick={() => answer('cancel', null)}
-				>Cancel</NativeButton
+				>{t('Cancel')}</NativeButton
 			>
 		</div>
 	</div>

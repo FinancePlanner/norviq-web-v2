@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
+
 	// components.GooglePlayBadge(href): empty → muted "Coming soon", else a link.
 	let { href = '' }: { href?: string | null } = $props();
 </script>
@@ -18,18 +20,18 @@
 		<span
 			class="store-badge store-badge-play store-badge-soon"
 			role="img"
-			aria-label="Google Play — coming soon"
+			aria-label={t('Google Play — coming soon')}
 		>
 			{@render art()}
 		</span>
-		<span class="store-badge-caption" aria-hidden="true">Coming soon</span>
+		<span class="store-badge-caption" aria-hidden="true">{t('Coming soon')}</span>
 	{:else}
 		<a
 			{href}
 			class="store-badge store-badge-play"
 			rel="noopener noreferrer"
 			target="_blank"
-			aria-label="Get it on Google Play"
+			aria-label={t('Get it on Google Play')}
 		>
 			{@render art()}
 		</a>

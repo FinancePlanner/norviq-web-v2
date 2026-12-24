@@ -4,6 +4,7 @@
 	// CustomEvent of that name opens it (Alpine `$dispatch('openQuickExpense')`
 	// → `window.dispatchEvent(new CustomEvent('openQuickExpense'))`), and for
 	// openQuickExpense, `closeQuickExpense` closes it. Escape closes.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import X from '@lucide/svelte/icons/x';
 	import type { Snippet } from 'svelte';
 	import NativeButton from './NativeButton.svelte';
@@ -58,7 +59,11 @@
 	>
 		<div class="pines-modal-header">
 			<h2 id={modalID + '-title'} class="pines-modal-title">{title}</h2>
-			<NativeButton class="pines-modal-close" aria-label="Close" onclick={() => (open = false)}>
+			<NativeButton
+				class="pines-modal-close"
+				aria-label={t('Close')}
+				onclick={() => (open = false)}
+			>
 				<X class="h-5 w-5" data-lucide="icon" />
 			</NativeButton>
 		</div>

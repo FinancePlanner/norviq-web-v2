@@ -4,7 +4,7 @@
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { CompareTabVM } from '../detail.js';
 
@@ -24,7 +24,7 @@
 
 <div class="mt-6 space-y-4">
 	{#if vm.peers.length > 0}
-		<SectionCard title="Compare with peer">
+		<SectionCard title={t('Compare with peer')}>
 			<div
 				class="stock-compare-peers mt-4 flex flex-wrap gap-2"
 				{@attach staggerOnMount(':scope > a', 20)}
@@ -43,7 +43,7 @@
 		</SectionCard>
 	{/if}
 	{#if vm.hasData && vm.selectedPeer !== ''}
-		<SectionCard title={`${symbol} vs ${vm.selectedPeer}`}>
+		<SectionCard title={t('%@ vs %@', symbol, vm.selectedPeer)}>
 			{#if spec}
 				<div class="stock-chart-wrap overview-chart-wrap mt-2 mb-4">
 					<EChart {...spec} />
@@ -53,9 +53,9 @@
 				<table.Table class="stock-forecast-table">
 					<thead>
 						<tr>
-							<th>Metric</th>
-							<th>Primary</th>
-							<th>Peer</th>
+							<th>{t('Metric')}</th>
+							<th>{t('Primary')}</th>
+							<th>{t('Peer')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -71,10 +71,10 @@
 			</div>
 		</SectionCard>
 	{:else}
-		<SectionCard title="Compare">
+		<SectionCard title={t('Compare')}>
 			<EmptyState
-				title="Pick a peer"
-				description="Select a peer symbol above to compare fundamentals side by side."
+				title={t('Pick a peer')}
+				description={t('Select a peer symbol above to compare fundamentals side by side.')}
 			/>
 		</SectionCard>
 	{/if}

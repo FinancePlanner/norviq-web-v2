@@ -1,6 +1,7 @@
 <script lang="ts">
 	// crypto.Page(vm) — internal/pages/crypto/page.templ (overview, news,
 	// portfolio) with the Markets/Bubbles body from markets.templ.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { preloadData } from '$app/navigation';
 	import {
@@ -19,11 +20,11 @@
 	let { vm }: { vm: PageViewModel } = $props();
 
 	const cryptoTabs: SegmentItem[] = [
-		{ label: 'Overview', path: '/crypto' },
-		{ label: 'Markets', path: '/crypto/market' },
-		{ label: 'Bubbles', path: '/crypto/bubbles' },
-		{ label: 'News', path: '/crypto/news' },
-		{ label: 'Portfolio', path: '/crypto/portfolio' }
+		{ label: t('Overview'), path: '/crypto' },
+		{ label: t('Markets'), path: '/crypto/market' },
+		{ label: t('Bubbles'), path: '/crypto/bubbles' },
+		{ label: t('News'), path: '/crypto/news' },
+		{ label: t('Portfolio'), path: '/crypto/portfolio' }
 	];
 
 	// ---- #crypto-action-dialog: hx-get the holding form into #crypto-action-panel ----
@@ -48,7 +49,7 @@
 		const pageData =
 			result.type === 'loaded' ? (result.data as { vm?: HoldingFormVM } | undefined) : undefined;
 		if (result.type !== 'loaded' || result.status >= 400 || !pageData?.vm) {
-			panel = { kind: 'error', message: 'Failed to render form' };
+			panel = { kind: 'error', message: t('Failed to render form') };
 			return;
 		}
 		panel = { kind: 'panel', vm: pageData.vm, seq };
@@ -90,22 +91,25 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page crypto-page crypto-modern-page">
-	<vigil.ModernPageHeader title="Crypto" />
+	<vigil.ModernPageHeader title={t('Crypto')} />
 	<div>
 		<SegmentedControl items={cryptoTabs} activePath={vm.activePath} />
 	</div>
 	{#if vm.hasLoadError && vm.tab !== 'news' && vm.tab !== 'portfolio'}
 		<div class="glass-card mt-6 p-6" role="alert">
-			<p class="font-semibold">Could not load crypto data</p>
+			<p class="font-semibold">{t('Could not load crypto data')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
 		</div>
 	{:else if (vm.tab === 'market' || vm.tab === 'bubbles') && vm.markets}
 		<CryptoMarkets view={vm.markets.view} tf={vm.markets.tf} size={vm.markets.size} />
 	{:else if vm.tab === 'news'}
 		<vigil.Panel class="mt-6 p-6">
-			<h2 class="font-semibold">Crypto news</h2>
+			<h2 class="font-semibold">{t('Crypto news')}</h2>
 			{#if vm.news.length === 0}
-				<EmptyState title="No headlines yet" description="Check back later for market updates." />
+				<EmptyState
+					title={t('No headlines yet')}
+					description={t('Check back later for market updates.')}
+				/>
 			{:else}
 				<div class="vigil-dense-list mt-4">
 					{#each vm.news as item, i (i)}
@@ -119,28 +123,30 @@
 			<vigil.Panel class="p-6">
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div>
-						<h2 class="font-semibold">Crypto portfolio</h2>
+						<h2 class="font-semibold">{t('Crypto portfolio')}</h2>
 						<p class="mt-1 text-sm text-muted-foreground">
-							Track quantities and average buy price.
+							{t('Track quantities and average buy price.')}
 						</p>
 					</div>
 					<NativeButton
 						class="btn-primary w-auto px-5 py-2 text-sm"
 						onclick={() => openPanel('/crypto/portfolio/holding')}
 					>
-						Add holding
+						{t('Add holding')}
 					</NativeButton>
 				</div>
 				<!-- CryptoHoldingsBody -->
 				<div id="crypto-holdings-body" class="mt-4">
 					{#if vm.holdings.length === 0}
 						<EmptyState
-							title="No digital assets yet"
-							description="Add your first digital asset to track cost basis and portfolio value."
+							title={t('No digital assets yet')}
+							description={t(
+								'Add your first digital asset to track cost basis and portfolio value.'
+							)}
 						/>
 					{:else}
 						<p class="vigil-mono text-2xl font-bold tabular-nums">{vm.portfolioValue}</p>
-						<p class="mt-1 text-sm text-muted-foreground">{`${vm.holdingCount} holding(s)`}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{t('%@ holding(s)', vm.holdingCount)}</p>
 						<vigil.InsetList class="crypto-holdings mt-2">
 							{#each vm.holdings as row (row.id)}
 								<vigil.ListRow title={row.symbol} subtitle={row.name}>
@@ -148,13 +154,13 @@
 										<div class="flex items-center gap-3">
 											<div class="text-right">
 												<p class="nq-row-value">{row.quantity}</p>
-												<p class="nq-row-caption">Avg {row.avgCost}</p>
+												<p class="nq-row-caption">{t('Avg %@', row.avgCost)}</p>
 											</div>
 											<NativeButton
 												class="btn-secondary px-3 py-1 text-xs"
 												onclick={() => openPanel('/crypto/portfolio/holding/' + row.id)}
 											>
-												Edit
+												{t('Edit')}
 											</NativeButton>
 										</div>
 									{/snippet}
@@ -184,21 +190,23 @@
 		<div class="crypto-overview-section">
 			<vigil.CommandDeck class="is-2col mt-6">
 				<vigil.Panel class="p-6">
-					<CardHeader title="Your crypto" />
+					<CardHeader title={t('Your crypto')} />
 					<p class="vigil-mono mt-2 text-3xl font-bold tabular-nums">{vm.portfolioValue}</p>
-					<p class="mt-1 text-sm text-muted-foreground">{`${vm.holdingCount} holding(s)`}</p>
+					<p class="mt-1 text-sm text-muted-foreground">{t('%@ holding(s)', vm.holdingCount)}</p>
 					<a href="/crypto/portfolio" class="btn-secondary mt-4 inline-flex px-4 py-2 text-sm"
-						>View portfolio</a
+						>{t('View portfolio')}</a
 					>
 				</vigil.Panel>
 				<vigil.Panel class="p-6">
-					<CardHeader title="Market snapshot" />
+					<CardHeader title={t('Market snapshot')} />
 					{#if vm.snapshotFromMarkets}
 						<p class="mt-2 text-sm text-muted-foreground">
-							Largest coins by market cap, last 24 hours.
+							{t('Largest coins by market cap, last 24 hours.')}
 						</p>
 					{:else}
-						<p class="mt-2 text-sm text-muted-foreground">Top assets by coverage in Norviq.</p>
+						<p class="mt-2 text-sm text-muted-foreground">
+							{t('Top assets by coverage in Norviq.')}
+						</p>
 					{/if}
 					<div class="vigil-dense-list mt-4">
 						{#each vm.assets.slice(0, 5) as asset, i (i)}
@@ -207,15 +215,18 @@
 					</div>
 					<a
 						href="/crypto/market"
-						class="mt-2 inline-flex text-sm font-semibold text-muted-foreground">All markets</a
+						class="mt-2 inline-flex text-sm font-semibold text-muted-foreground"
+						>{t('All markets')}</a
 					>
 				</vigil.Panel>
 			</vigil.CommandDeck>
 			{#if vm.news.length > 0}
 				<vigil.Panel class="mt-6 p-6">
 					<div class="flex items-center justify-between gap-3">
-						<CardHeader title="Latest news" />
-						<a href="/crypto/news" class="text-sm font-semibold text-muted-foreground">View all</a>
+						<CardHeader title={t('Latest news')} />
+						<a href="/crypto/news" class="text-sm font-semibold text-muted-foreground"
+							>{t('View all')}</a
+						>
 					</div>
 					<div class="vigil-dense-list mt-4">
 						{#each vm.news.slice(0, 4) as item, i (i)}

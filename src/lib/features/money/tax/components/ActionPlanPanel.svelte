@@ -1,5 +1,6 @@
 <script lang="ts">
 	// tax.ActionPlanPanel — swapped into #tax-workspace after POST /tax/action-plans or /tax/placement-plans.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { money } from '../helpers.js';
 	import type { TaxActionPlanResponse } from '../types.js';
 
@@ -9,9 +10,9 @@
 <section class="glass-card p-6">
 	<div class="flex items-start justify-between">
 		<div>
-			<h3 class="text-xl font-semibold">Action plan</h3>
+			<h3 class="text-xl font-semibold">{t('Action plan')}</h3>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Accepted. Your next broker import marks the trades it can match.
+				{t('Accepted. Your next broker import marks the trades it can match.')}
 			</p>
 		</div>
 		<span class="rounded-full border border-current/10 px-3 py-1 text-xs">{plan.status}</span>
@@ -21,8 +22,9 @@
 			<table class="w-full text-left text-sm">
 				<thead
 					><tr class="border-b border-current/10"
-						><th class="py-2">Side</th><th>Symbol</th><th>Notional</th><th>Lots</th><th>Status</th
-						></tr
+						><th class="py-2">{t('Side')}</th><th>{t('Symbol')}</th><th>{t('Notional')}</th><th
+							>{t('Lots')}</th
+						><th>{t('Status')}</th></tr
 					></thead
 				>
 				<tbody>
@@ -38,7 +40,7 @@
 	{/if}
 	{#if plan.rebalancingPlanIds && plan.rebalancingPlanIds.length > 0}
 		<p class="mt-4 text-sm text-success">
-			Created {plan.rebalancingPlanIds.length} linked rebalancing draft(s).
+			{t('Created %@ linked rebalancing draft(s).', plan.rebalancingPlanIds.length)}
 		</p>
 	{/if}
 	<ol class="mt-4 space-y-3">

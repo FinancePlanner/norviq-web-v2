@@ -1,5 +1,6 @@
 <script lang="ts">
 	// components.InstitutionalOwnership(vm) — no-op when !vm.present.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { institutionalSummaryLabel, type InstitutionalVM } from './market-signals.js';
 
 	let { vm }: { vm: InstitutionalVM } = $props();
@@ -12,9 +13,9 @@
 			<table class="mt-4 w-full text-left text-sm">
 				<thead class="text-muted-foreground">
 					<tr>
-						<th scope="col" class="py-2 font-medium">Holder</th>
-						<th scope="col" class="py-2 text-right font-medium">Shares</th>
-						<th scope="col" class="py-2 text-right font-medium">Change</th>
+						<th scope="col" class="py-2 font-medium">{t('Holder')}</th>
+						<th scope="col" class="py-2 text-right font-medium">{t('Shares')}</th>
+						<th scope="col" class="py-2 text-right font-medium">{t('Change')}</th>
 					</tr>
 				</thead>
 				<tbody>

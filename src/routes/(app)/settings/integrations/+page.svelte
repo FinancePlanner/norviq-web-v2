@@ -43,7 +43,11 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-integrations settings-modern-page">
-	<vigil.SettingsShell backHref="/settings" backLabel="← Settings" title={t('Brokers and imports')}>
+	<vigil.SettingsShell
+		backHref="/settings"
+		backLabel={t('← Settings')}
+		title={t('Brokers and imports')}
+	>
 		{#if vm.successMessage !== ''}
 			<div class="mt-4">
 				<ToastBanner message={vm.successMessage} />
@@ -56,18 +60,20 @@
 		{/if}
 		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
-				title="AI assistants"
-				desc="Let Claude, Cursor, ChatGPT or another assistant use your Norviq data. Your assistant bills you for its own usage."
+				title={t('AI assistants')}
+				desc={t(
+					'Let Claude, Cursor, ChatGPT or another assistant use your Norviq data. Your assistant bills you for its own usage.'
+				)}
 			/>
 			<div class="mcp-engine-layout mt-5">
 				{#if !vm.mcp.needsPro}
 					<div>
-						<p class="command-metric-label">What they can access</p>
+						<p class="command-metric-label">{t('What they can access')}</p>
 						{#if vm.mcp.scopes.length === 0}
 							<ul class="mcp-status-list mt-2">
 								<li>
-									<span class="mcp-scope">Nothing yet</span>
-									<MCPStateBadge state="off">Off</MCPStateBadge>
+									<span class="mcp-scope">{t('Nothing yet')}</span>
+									<MCPStateBadge state="off">{t('Off')}</MCPStateBadge>
 								</li>
 							</ul>
 						{:else}
@@ -76,37 +82,41 @@
 									<li>
 										<span class="mcp-scope">{scope.label}</span>
 										<MCPStateBadge state={scope.state}>
-											{#if scope.state === 'live'}Active{:else if scope.state === 'ready'}On{:else}Off{/if}
+											{#if scope.state === 'live'}{t('Active')}{:else if scope.state === 'ready'}{t(
+													'On'
+												)}{:else}{t('Off')}{/if}
 										</MCPStateBadge>
 									</li>
 								{/each}
 							</ul>
 						{/if}
 						{#if vm.mcp.lastActivity !== ''}
-							<p class="mcp-last-activity mt-3">Last activity {vm.mcp.lastActivity}</p>
+							<p class="mcp-last-activity mt-3">{t('Last activity %@', vm.mcp.lastActivity)}</p>
 						{/if}
 					</div>
 				{/if}
 				<div>
-					<p class="command-metric-label">Access tokens</p>
+					<p class="command-metric-label">{t('Access tokens')}</p>
 					{#if vm.mcp.needsPro}
-						<p class="mt-3 text-sm text-muted-foreground">Creating access tokens needs Pro.</p>
+						<p class="mt-3 text-sm text-muted-foreground">
+							{t('Creating access tokens needs Pro.')}
+						</p>
 						<PrimaryButton href="/settings/subscription" class="mt-3 inline-block px-5"
-							>See plans</PrimaryButton
+							>{t('See plans')}</PrimaryButton
 						>
 					{:else if vm.mcp.empty || vm.mcp.agents.length === 0}
-						<p class="mt-3 text-sm text-muted-foreground">No access tokens yet.</p>
+						<p class="mt-3 text-sm text-muted-foreground">{t('No access tokens yet.')}</p>
 						<PrimaryButton href="/settings/api-access" class="mt-3 inline-block px-5"
-							>Create token</PrimaryButton
+							>{t('Create token')}</PrimaryButton
 						>
 					{:else}
 						<vigil.DataTable class="mt-3">
 							<thead>
 								<tr>
-									<th>Token</th>
-									<th>Access</th>
-									<th>Last activity</th>
-									<th>Status</th>
+									<th>{t('Token')}</th>
+									<th>{t('Access')}</th>
+									<th>{t('Last activity')}</th>
+									<th>{t('Status')}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -125,15 +135,15 @@
 							</tbody>
 						</vigil.DataTable>
 						<PrimaryButton href="/settings/api-access" class="mt-4 inline-block px-5"
-							>Manage tokens</PrimaryButton
+							>{t('Manage tokens')}</PrimaryButton
 						>
 					{/if}
 				</div>
 			</div>
 		</section>
 		<CollapsibleSection
-			title="Broker connections"
-			desc="Import holdings from your broker with screenshots, a CSV export, or Q."
+			title={t('Broker connections')}
+			desc={t('Import holdings from your broker with screenshots, a CSV export, or Q.')}
 		>
 			<div class="mt-4">
 				<CSVImportFormatHint />
@@ -141,8 +151,8 @@
 			{#if vm.brokers.length === 0}
 				<div class="mt-4">
 					<EmptyState
-						title="No broker connections yet"
-						description="Use Import from broker to add your holdings."
+						title={t('No broker connections yet')}
+						description={t('Use Import from broker to add your holdings.')}
 					/>
 				</div>
 			{:else}
@@ -162,23 +172,24 @@
 			{/if}
 			<div class="mt-6 flex flex-wrap gap-3">
 				<PrimaryButton href="/onboarding/import/csv" class="px-5" fullWidth
-					>Import CSV</PrimaryButton
+					>{t('Import CSV')}</PrimaryButton
 				>
-				<a href="/onboarding/import/manual" class="btn-secondary px-5">Add manually</a>
+				<a href="/onboarding/import/manual" class="btn-secondary px-5">{t('Add manually')}</a>
 			</div>
 		</CollapsibleSection>
-		<CollapsibleSection title="Interactive Brokers (IBKR)" open>
+		<CollapsibleSection title={t('Interactive Brokers (IBKR)')} open>
 			<div
 				class="mt-4 rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm text-muted-foreground"
 				role="note"
 			>
-				<p class="font-medium">Import IBKR holdings</p>
+				<p class="font-medium">{t('Import IBKR holdings')}</p>
 				<p class="mt-1 opacity-90">
-					Screenshot your positions in the IBKR app or Client Portal and import them from your
-					portfolio. Statement import with full trade history is coming next.
+					{t(
+						'Screenshot your positions in the IBKR app or Client Portal and import them from your portfolio. Statement import with full trade history is coming next.'
+					)}
 				</p>
 				<PrimaryButton href="/portfolio/import" class="mt-3 inline-block px-5">
-					Import from broker
+					{t('Import from broker')}
 				</PrimaryButton>
 			</div>
 			{#if vm.ibkr.status === 'connected' || vm.ibkr.status === 'error'}
@@ -197,7 +208,7 @@
 						class="btn-secondary px-5 text-[var(--color-danger)]"
 						onclick={confirmIBKRDisconnect}
 					>
-						Disconnect
+						{t('Disconnect')}
 					</NativeButton>
 				</form>
 			{/if}

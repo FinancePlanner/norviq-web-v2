@@ -20,7 +20,7 @@
 </script>
 
 <svelte:head>
-	<title>Invite friends - Norviq</title>
+	<title>{t('Invite friends')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

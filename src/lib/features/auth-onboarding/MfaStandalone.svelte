@@ -1,6 +1,7 @@
 <script lang="ts">
 	// No-JS fallback for a POST to /mfa/verify or /mfa/resend: the modal on its
 	// own, inside the auth container. With JS the login page handles the result.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import MfaModal from './MfaModal.svelte';
@@ -12,9 +13,9 @@
 </script>
 
 <AuthMeta
-	title="Sign in - Norviq"
+	title={t('Sign in - Norviq')}
 	keywords="Norviq sign in"
-	description="Securely access your Norviq account."
+	description={t('Securely access your Norviq account.')}
 />
 <div class="auth-container auth-container-wide">
 	<div class="flex items-center justify-center p-4">

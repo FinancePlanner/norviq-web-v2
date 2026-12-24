@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ SubmitPage.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		Field,
@@ -23,7 +24,7 @@
 <div class="app-page-content vigil-document-page boards-page">
 	<vigil.ModernPageHeader
 		title={'Post to ' + data.board.name}
-		subtitle="Link something worth reading, ask a question, or show what you built."
+		subtitle={t('Link something worth reading, ask a question, or show what you built.')}
 	/>
 	<Banners viewer={data.viewer} errorText={form?.error ?? ''} />
 	{#key form}
@@ -37,33 +38,33 @@
 						update({ reset: false })
 			)}
 		>
-			<SelectField name="kind" label="Kind" options={form?.kindOptions ?? data.kindOptions} />
-			<Field name="title" label="Title" value={form?.title ?? ''} required />
+			<SelectField name="kind" label={t('Kind')} options={form?.kindOptions ?? data.kindOptions} />
+			<Field name="title" label={t('Title')} value={form?.title ?? ''} required />
 			<Field
 				name="url"
-				label="Link"
+				label={t('Link')}
 				type="url"
 				value={form?.url ?? ''}
 				placeholder="https://"
-				description="Only for link posts."
+				description={t('Only for link posts.')}
 			/>
 			<TextareaField
 				name="body"
-				label="Text"
+				label={t('Text')}
 				value={form?.body ?? ''}
 				rows={6}
-				description="Optional for links."
+				description={t('Optional for links.')}
 			/>
 			<Field
 				name="tags"
-				label="Tags"
+				label={t('Tags')}
 				value={form?.tags ?? ''}
-				placeholder="dividends, etf"
-				description="Up to 5, comma separated."
+				placeholder={t('dividends, etf')}
+				description={t('Up to 5, comma separated.')}
 			/>
 			<div class="flex gap-3">
-				<SubmitButton>Post</SubmitButton>
-				<a href={'/boards/' + data.board.slug} class="btn-secondary px-4">Cancel</a>
+				<SubmitButton>{t('Post')}</SubmitButton>
+				<a href={'/boards/' + data.board.slug} class="btn-secondary px-4">{t('Cancel')}</a>
 			</div>
 		</form>
 	{/key}

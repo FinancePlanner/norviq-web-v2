@@ -26,7 +26,7 @@
 </script>
 
 <svelte:head>
-	<title>Friends privacy - Norviq</title>
+	<title>{t('Friends privacy')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

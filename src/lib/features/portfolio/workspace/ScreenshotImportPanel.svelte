@@ -2,6 +2,7 @@
 	// pages/portfolio/screenshot_import.templ ScreenshotImportPanel — the upload
 	// step. Preview (?/preview) and commit (?/commit) both post this form; the
 	// result replaces #portfolio-screenshot-preview like the htmx swap did.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		AIConsentCard,
@@ -26,20 +27,22 @@
 
 <div id="list-action-panel">
 	<div class="portfolio-form-header">
-		<h2 id="list-action-title" class="text-xl font-semibold">Import from screenshots</h2>
+		<h2 id="list-action-title" class="text-xl font-semibold">{t('Import from screenshots')}</h2>
 		<NativeButton
 			class="portfolio-form-close"
 			data-tui-dialog-close=""
 			data-tui-dialog-target="list-action-dialog"
-			aria-label="Close"
+			aria-label={t('Close')}
 			onclick={() => closeDialog('list-action-dialog')}
 		>
 			<span aria-hidden="true">×</span>
 		</NativeButton>
 	</div>
 	<p class="mt-2 text-sm text-muted-foreground">
-		Upload up to {vm.maxImages} screenshots of your broker's holdings or trade history. Everything read
-		from them is shown for you to check before anything is saved.
+		{t(
+			"Upload up to %@ screenshots of your broker's holdings or trade history. Everything read from them is shown for you to check before anything is saved.",
+			vm.maxImages
+		)}
 	</p>
 	<form
 		id="portfolio-screenshot-form"
@@ -67,23 +70,25 @@
 		<Field
 			id="portfolio-screenshot-file"
 			name="file"
-			label="Screenshots"
+			label={t('Screenshots')}
 			type="file"
 			required
 			wrapperClass="space-y-2"
-			description="PNG or JPEG, up to 8 MB each. Images are read and discarded — they are never stored."
+			description={t(
+				'PNG or JPEG, up to 8 MB each. Images are read and discarded — they are never stored.'
+			)}
 			accept="image/*"
 			multiple
 		/>
 		<div class="flex items-center gap-3">
-			<SubmitButton class="portfolio-form-save">Read screenshots</SubmitButton>
+			<SubmitButton class="portfolio-form-save">{t('Read screenshots')}</SubmitButton>
 			<span
 				id="portfolio-screenshot-spinner"
 				class={['htmx-indicator text-sm text-muted-foreground', reading && 'htmx-request']}
 				style:opacity={reading ? 1 : 0}
 				style:transition="opacity 200ms ease-in"
 			>
-				Reading…
+				{t('Reading…')}
 			</span>
 		</div>
 		<div id="portfolio-screenshot-preview">

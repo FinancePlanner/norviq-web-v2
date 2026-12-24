@@ -2,6 +2,7 @@
 	// components.PinesSearchField("/dashboard/search", "asset-search-results")
 	// + dashboard.AssetSearchResults. Results come from GET /dashboard/search
 	// (JSON; Go aggregated search + period returns server-side).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import PinesSearchField from '#lib/components/norviq/PinesSearchField.svelte';
 	import type { SearchResultVM } from '../panels/types.js';
@@ -41,9 +42,9 @@
 {#snippet list(_typed: string)}
 	{@const q = searched.trim()}
 	{#if q === ''}
-		<p class="pines-search-empty">Type a symbol or company name</p>
+		<p class="pines-search-empty">{t('Type a symbol or company name')}</p>
 	{:else if results.data && results.data.length === 0}
-		<p class="pines-search-empty">No matches for “{q}”</p>
+		<p class="pines-search-empty">{t('No matches for “%@”', q)}</p>
 	{:else if results.data}
 		<ul class="pines-search-list" role="listbox">
 			{#each results.data as row, i (i)}
@@ -57,7 +58,7 @@
 							{/if}
 						</span>
 						{#if row.return3M || row.return6M || row.returnYTD}
-							<span class="pines-search-returns" aria-label="Period returns">
+							<span class="pines-search-returns" aria-label={t('Period returns')}>
 								{@render chip('3M', row.return3M, row.return3MClass)}
 								{@render chip('6M', row.return6M, row.return6MClass)}
 								{@render chip('YTD', row.returnYTD, row.returnYTDClass)}

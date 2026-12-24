@@ -65,7 +65,7 @@
 		{/each}
 	</div>
 	<footer class="q-chart-note">
-		<p>{t('Source:')} {chart.source} · Norviq</p>
+		<p>{t('%@%@ · Norviq', t('Source:'), chart.source)}</p>
 		{#if chart.footnote}<p>{chart.footnote}</p>{/if}
 	</footer>
 </div>

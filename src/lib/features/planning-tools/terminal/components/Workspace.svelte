@@ -3,6 +3,7 @@
 	// Go swapped #terminal-workspace's outerHTML; a new `vm` re-creates it here
 	// the same way (keyed on `version`), while a cell edit only updates its row
 	// and the footer.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import CreateForm from './CreateForm.svelte';
 	import TerminalRow from './TerminalRow.svelte';
@@ -20,15 +21,15 @@
 </script>
 
 {#if vm.loadError}
-	<section id="terminal-workspace" aria-label="Terminal scenarios">
+	<section id="terminal-workspace" aria-label={t('Terminal scenarios')}>
 		<vigil.Panel class="p-5">
 			<p role="alert" class="text-subhead">
-				Terminal sizing is unavailable right now. Try again shortly.
+				{t('Terminal sizing is unavailable right now. Try again shortly.')}
 			</p>
 		</vigil.Panel>
 	</section>
 {:else}
-	<section id="terminal-workspace" class="space-y-4" aria-label="Terminal scenarios">
+	<section id="terminal-workspace" class="space-y-4" aria-label={t('Terminal scenarios')}>
 		{#if vm.notice}
 			<p role="alert" class="text-footnote text-destructive">{vm.notice}</p>
 		{/if}
@@ -36,25 +37,25 @@
 		<vigil.DataTable class="terminal-table">
 			<thead>
 				<tr>
-					<th scope="col">Ticker</th>
-					<th scope="col">Shares outstanding</th>
-					<th scope="col">Terminal share count</th>
-					<th scope="col">Terminal market cap</th>
+					<th scope="col">{t('Ticker')}</th>
+					<th scope="col">{t('Shares outstanding')}</th>
+					<th scope="col">{t('Terminal share count')}</th>
+					<th scope="col">{t('Terminal market cap')}</th>
 					<th scope="col" class="terminal-calc"
-						>Terminal share price<span class="sr-only"> (calculated)</span></th
+						>Terminal share price<span class="sr-only"> {t('(calculated)')}</span></th
 					>
-					<th scope="col">Value wanted</th>
+					<th scope="col">{t('Value wanted')}</th>
 					<th scope="col" class="terminal-calc"
-						>Shares needed<span class="sr-only"> (calculated)</span></th
+						>Shares needed<span class="sr-only"> {t('(calculated)')}</span></th
 					>
-					<th scope="col">Owned</th>
+					<th scope="col">{t('Owned')}</th>
 					<th scope="col" class="terminal-calc"
-						>Progress<span class="sr-only"> (calculated)</span></th
+						>Progress<span class="sr-only"> {t('(calculated)')}</span></th
 					>
 					<th scope="col" class="terminal-calc"
-						>Still needed<span class="sr-only"> (calculated)</span></th
+						>Still needed<span class="sr-only"> {t('(calculated)')}</span></th
 					>
-					<th scope="col"><span class="sr-only">Actions</span></th>
+					<th scope="col"><span class="sr-only">{t('Actions')}</span></th>
 				</tr>
 			</thead>
 			{#if vm.showSample && vm.sample}
@@ -73,11 +74,11 @@
 		     shaded read-only surface. Nothing here changes how a value is computed. -->
 		<p class="terminal-calc-legend text-footnote text-muted-foreground">
 			<span class="terminal-calc-swatch" aria-hidden="true"></span>
-			Shaded columns are calculated from your inputs.
+			{t('Shaded columns are calculated from your inputs.')}
 		</p>
 		{#if vm.rows.length === 0 && !vm.showSample}
 			<p class="text-subhead text-muted-foreground">
-				No scenarios yet. Add one to see how many shares your target takes.
+				{t('No scenarios yet. Add one to see how many shares your target takes.')}
 			</p>
 		{/if}
 		<Footer vm={footer} />

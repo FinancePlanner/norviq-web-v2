@@ -45,7 +45,7 @@
 <div class="app-page-content vigil-document-page settings-api-access settings-modern-page">
 	<vigil.SettingsShell
 		backHref="/settings"
-		backLabel="← Settings"
+		backLabel={t('← Settings')}
 		title={t('Connect your AI assistant')}
 	>
 		<!-- Shown on every plan: the why comes before the Pro gate. -->
@@ -71,14 +71,16 @@
 		</section>
 		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
-				title="Access tokens"
-				desc="Create a token for each assistant. Revoke it and the assistant loses access immediately."
+				title={t('Access tokens')}
+				desc={t(
+					'Create a token for each assistant. Revoke it and the assistant loses access immediately.'
+				)}
 			/>
 			<div class="mt-4 text-sm text-muted-foreground" role="note">
-				<p class="font-medium text-foreground">Who pays for AI usage</p>
+				<p class="font-medium text-foreground">{t('Who pays for AI usage')}</p>
 				<p class="mt-1">
-					A token opens your Norviq data only. It is <strong>not</strong> an OpenAI or Anthropic API key.
-					Your assistant bills you for its own usage.
+					A token opens your Norviq data only. It is <strong>{t('not')}</strong> an OpenAI or Anthropic
+					API key. Your assistant bills you for its own usage.
 				</p>
 				<p class="mt-2">
 					Data accessed with a token goes to the AI client you connect and is handled under that
@@ -86,7 +88,7 @@
 						href="/privacy#mcp"
 						class="underline"
 						target="_blank"
-						rel="noopener">Privacy policy</a
+						rel="noopener">{t('Privacy policy')}</a
 					>
 				</p>
 			</div>
@@ -97,20 +99,24 @@
 		</div>
 		{#if !data.isPro}
 			<div class="glass-card mt-6 p-6">
-				<h2 class="text-lg leading-none font-semibold tracking-tight">Norviq Pro required</h2>
+				<h2 class="text-lg leading-none font-semibold tracking-tight">
+					{t('Norviq Pro required')}
+				</h2>
 				<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-					Connecting external AI clients is a Pro feature. Upgrade to create access tokens.
+					{t('Connecting external AI clients is a Pro feature. Upgrade to create access tokens.')}
 				</p>
 				<PrimaryButton href="/settings/subscription" class="mt-4 inline-block px-6"
-					>See plans</PrimaryButton
+					>{t('See plans')}</PrimaryButton
 				>
 			</div>
 		{:else}
 			{#if data.newToken !== ''}
 				<div class="glass-card mt-6 space-y-2 border border-success/40 p-6">
-					<h2 class="text-lg leading-none font-semibold tracking-tight">Copy your new token now</h2>
+					<h2 class="text-lg leading-none font-semibold tracking-tight">
+						{t('Copy your new token now')}
+					</h2>
 					<p class="text-xs text-muted-foreground">
-						This is the only time it will be shown. Store it somewhere safe.
+						{t('This is the only time it will be shown. Store it somewhere safe.')}
 					</p>
 					<div class="mcp-snippet">
 						<code
@@ -124,19 +130,19 @@
 					</div>
 				</div>
 			{/if}
-			<CollapsibleSection title="New token">
+			<CollapsibleSection title={t('New token')}>
 				<form class="space-y-4" method="POST" action="?/create" use:enhance={withSpinner()}>
 					<Field
 						id="token-name"
 						name="name"
-						label="Name"
-						placeholder="e.g. Claude desktop, Hermes VPS"
+						label={t('Name')}
+						placeholder={t('e.g. Claude desktop, Hermes VPS')}
 						required
 						wrapperClass="space-y-2"
 						maxlength={100}
 					/>
 					<div class="space-y-2">
-						<span class="field-label">Permissions</span>
+						<span class="field-label">{t('Permissions')}</span>
 						{#each data.availableScopes as scope (scope.value)}
 							<label class="flex items-center gap-2">
 								<CheckboxField
@@ -153,28 +159,28 @@
 					<SelectField
 						id="token-client"
 						name="client"
-						label="Connecting from"
+						label={t('Connecting from')}
 						wrapperClass="space-y-2"
 						options={clientOptions}
 					/>
 					<Field
 						id="token-expiry"
 						name="expiresInDays"
-						label="Expires in (days)"
+						label={t('Expires in (days)')}
 						type="number"
 						value="90"
 						wrapperClass="space-y-2"
 						min="1"
 						max="365"
 					/>
-					<SubmitButton class="w-auto px-6">Create token</SubmitButton>
+					<SubmitButton class="w-auto px-6">{t('Create token')}</SubmitButton>
 				</form>
 			</CollapsibleSection>
 			{#if data.mcpEndpoint !== ''}
-				<CollapsibleSection title="Connection details">
+				<CollapsibleSection title={t('Connection details')}>
 					<div class="space-y-4">
 						<div class="space-y-2">
-							<span class="field-label">Server address</span>
+							<span class="field-label">{t('Server address')}</span>
 							<code class="mcp-code-block block rounded-xl p-3 font-mono text-sm break-all"
 								>{data.mcpEndpoint}</code
 							>
@@ -182,20 +188,20 @@
 						<div
 							class="rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm"
 						>
-							<p class="font-medium">What you can ask for</p>
+							<p class="font-medium">{t('What you can ask for')}</p>
 							<ul class="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-								<li>Expenses, categories, recurring, CSV import/export</li>
-								<li>Spending reports, budgets, and goals</li>
-								<li>Quotes, symbol search, market insights</li>
-								<li>Tax dashboard and loss carryforwards</li>
+								<li>{t('Expenses, categories, recurring, CSV import/export')}</li>
+								<li>{t('Spending reports, budgets, and goals')}</li>
+								<li>{t('Quotes, symbol search, market insights')}</li>
+								<li>{t('Tax dashboard and loss carryforwards')}</li>
 							</ul>
 							<p class="mt-2 text-xs text-muted-foreground">
-								This depends on the permissions you give the token.
+								{t('This depends on the permissions you give the token.')}
 							</p>
 						</div>
 						<p class="text-xs text-muted-foreground">
 							Give a token only the permissions it needs, and revoke tokens you no longer use.
-							<a href="/mcp" class="underline">Read the connection guide</a>.
+							<a href="/mcp" class="underline">{t('Read the connection guide')}</a>.
 						</p>
 					</div>
 				</CollapsibleSection>
@@ -209,21 +215,21 @@
 				/>
 			{/if}
 			<div class="mt-6 space-y-3">
-				<h2 class="text-lg leading-none font-semibold tracking-tight">Active tokens</h2>
+				<h2 class="text-lg leading-none font-semibold tracking-tight">{t('Active tokens')}</h2>
 				{#if data.tokens.length === 0}
 					<EmptyState
-						title="No access tokens yet"
-						description="Create a token above to connect Claude, Cursor or another assistant."
+						title={t('No access tokens yet')}
+						description={t('Create a token above to connect Claude, Cursor or another assistant.')}
 					/>
 				{:else}
 					<vigil.DataTable>
 						<thead>
 							<tr>
-								<th>Token</th>
-								<th>Scopes</th>
-								<th>Created</th>
-								<th>Expires</th>
-								<th>Last used</th>
+								<th>{t('Token')}</th>
+								<th>{t('Scopes')}</th>
+								<th>{t('Created')}</th>
+								<th>{t('Expires')}</th>
+								<th>{t('Last used')}</th>
 								<th></th>
 							</tr>
 						</thead>
@@ -238,7 +244,7 @@
 									<td class="text-right">
 										<form method="POST" action="?/revoke" use:enhance={confirmRevoke}>
 											<input type="hidden" name="id" value={row.id} />
-											<SubmitButton class="btn-revoke w-auto px-4">Revoke</SubmitButton>
+											<SubmitButton class="btn-revoke w-auto px-4">{t('Revoke')}</SubmitButton>
 										</form>
 									</td>
 								</tr>

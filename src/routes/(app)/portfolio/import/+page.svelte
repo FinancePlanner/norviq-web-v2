@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Broker picker: choose a broker and portfolio, read a short guide, then go
 	// to the import flow (screenshots, Ask Q or CSV) that already exists.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { SelectField } from '#lib/components/norviq/index.js';
 	import CSVImportFormatHint from '#lib/components/norviq/CSVImportFormatHint.svelte';
@@ -36,15 +37,15 @@
 	}
 </script>
 
-<svelte:head><title>Import from broker - Norviq</title></svelte:head>
+<svelte:head><title>{t('Import from broker')} - Norviq</title></svelte:head>
 
 <div class="app-page-content vigil-canvas-page portfolio-modern-page">
 	<vigil.ModernPageHeader
-		title="Import from broker"
-		subtitle="Pick your broker and portfolio, then choose how to bring your holdings in."
+		title={t('Import from broker')}
+		subtitle={t('Pick your broker and portfolio, then choose how to bring your holdings in.')}
 	/>
 	<vigil.Panel class="p-5 md:p-6" titleID="import-broker-title">
-		<h2 id="import-broker-title" class="text-lg font-semibold">Broker</h2>
+		<h2 id="import-broker-title" class="text-lg font-semibold">{t('Broker')}</h2>
 		<div class="mt-3 flex flex-wrap gap-2">
 			{#each BROKERS as b (b.id)}
 				<button
@@ -59,7 +60,7 @@
 			<SelectField
 				id="import-portfolio"
 				name="portfolio_list_id"
-				label="Portfolio"
+				label={t('Portfolio')}
 				wrapperClass="mt-5 max-w-sm space-y-2"
 				options={portfolioOptions}
 				bind:value={portfolioId}

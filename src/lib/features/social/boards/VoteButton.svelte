@@ -2,6 +2,7 @@
 	// boards.templ VoteButton. Go hx-posts to /boards/p/{id}/vote and swaps the
 	// returned fragment; here the endpoint answers {score, voted} and the button
 	// updates in place. A refusal (422) leaves it unchanged, like HX-Reswap: none.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { NativeButton } from '#lib/components/norviq/index.js';
 	import { pathEscape, voteClass } from './boards.js';
 
@@ -35,7 +36,7 @@
 		<NativeButton
 			class={voteClass(current.voted)}
 			aria-pressed={current.voted ? 'true' : 'false'}
-			aria-label="Upvote"
+			aria-label={t('Upvote')}
 			onclick={vote}
 		>
 			▲

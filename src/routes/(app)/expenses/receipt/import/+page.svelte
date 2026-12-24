@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Direct navigation to the receipt import (Go only served it as an htmx
 	// fragment for the planner dialog). Same component the planner embeds.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import ReceiptImportPanel from '#lib/features/money/receipts/ReceiptImportPanel.svelte';
 	import type { PageProps } from './$types';
 
@@ -10,7 +11,7 @@
 	const panelData = $derived(form?.state ? { state: form.state } : data);
 </script>
 
-<svelte:head><title>Scan receipts - Norviq</title></svelte:head>
+<svelte:head><title>{t('Scan receipts')} - Norviq</title></svelte:head>
 
 {#if panelData.state.kind === 'consent'}
 	<ReceiptImportPanel data={panelData} page={true} />

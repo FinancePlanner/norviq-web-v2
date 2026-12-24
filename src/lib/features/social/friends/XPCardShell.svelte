@@ -58,7 +58,9 @@
 			{:else}
 				<div class="mt-2 flex items-baseline justify-between gap-3">
 					<span class="text-title3 font-semibold">{t('Level')} {vm.xp.level}</span>
-					<span class="text-subhead text-muted-foreground tabular-nums">{vm.xp.total} XP</span>
+					<span class="text-subhead text-muted-foreground tabular-nums"
+						>{t('%@ XP', vm.xp.total)}</span
+					>
 				</div>
 				<div
 					class="settings-badge-track mt-3"
@@ -76,7 +78,7 @@
 				<div class="mt-4 grid grid-cols-2 gap-4">
 					<div class="command-metric">
 						<span class="command-metric-label">{t('This week')}</span>
-						<span class="command-metric-value">+{vm.xp.weekXP} XP</span>
+						<span class="command-metric-value">{t('+%@ XP', vm.xp.weekXP)}</span>
 					</div>
 					{#if vm.streaks}
 						<div class="command-metric">

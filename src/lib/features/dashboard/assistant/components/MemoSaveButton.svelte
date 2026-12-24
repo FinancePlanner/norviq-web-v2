@@ -3,6 +3,7 @@
 	// Go posted to /research/memos/{id}/bookmark (a research-domain route);
 	// this calls the same backend endpoint through the /api proxy and swaps
 	// the label from the card the backend returns.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 
 	let { id, bookmarked }: { id: string; bookmarked: boolean } = $props();
@@ -33,6 +34,6 @@
 
 <span id={'memo-save-' + id}>
 	<NativeButton class="btn-secondary px-3 py-1 text-xs" data-memo-save="" onclick={toggle}>
-		{#if saved}Saved{:else}Save{/if}
+		{#if saved}{t('Saved')}{:else}{t('Save')}{/if}
 	</NativeButton>
 </span>

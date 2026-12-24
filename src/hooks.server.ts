@@ -1,4 +1,5 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import '#lib/i18n/register-pt-PT.ts';
 import { LANG_COOKIE, resolveRequestLanguage, translator } from '#lib/i18n/index.ts';
 import { Session } from '#lib/server/session.js';
 import { config } from '#lib/server/env.js';

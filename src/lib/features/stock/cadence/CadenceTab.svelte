@@ -8,7 +8,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { SecondaryButton, SubmitButton } from '#lib/components/norviq/index.js';
 	import { shareImage } from '#lib/components/norviq/share-image.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import CadenceChart from './CadenceChart.svelte';
 	import CadenceZoneBadge from './CadenceZoneBadge.svelte';
 	import {
@@ -70,18 +70,20 @@
 	{#if !model}
 		<section class="glass-card p-4 md:p-5" role="alert">
 			{@render message(cadenceCopy.errorTitle, vm.error)}
-			<SecondaryButton class="mt-4" onclick={() => invalidateAll()}>Try again</SecondaryButton>
+			<SecondaryButton class="mt-4" onclick={() => invalidateAll()}
+				>{t('Try again')}</SecondaryButton
+			>
 		</section>
 	{:else}
 		{#if model.state !== 'notCovered'}
 			<div class="flex flex-wrap items-center justify-between gap-3">
-				<div class="segmented-control" role="group" aria-label="Timeframe">
+				<div class="segmented-control" role="group" aria-label={t('Timeframe')}>
 					{#each TIMEFRAMES as tf (tf)}
 						{#if tf !== 'M' && !isPro}
 							<a href="/settings/subscription" class="segmented-link gap-1">
 								{timeframeTitle(tf)}
 								<Lock class="h-3 w-3" aria-hidden="true" data-lucide="icon" />
-								<span class="sr-only">Part of Pro</span>
+								<span class="sr-only">{t('Part of Pro')}</span>
 							</a>
 						{:else}
 							<button
@@ -99,20 +101,20 @@
 				{#if model.shareable && timeframe === 'M'}
 					<SecondaryButton onclick={share} disabled={sharing} aria-busy={sharing}>
 						<Share2 class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
-						Share
+						{t('Share')}
 					</SecondaryButton>
 				{/if}
 			</div>
 			{#if shareFailed}
 				<p class="text-sm text-muted-foreground" role="status">
-					Couldn't make the share card. Try again.
+					{t("Couldn't make the share card. Try again.")}
 				</p>
 			{/if}
 		{/if}
 
 		<section
 			class={['glass-card p-4 md:p-5', model.headline?.isGolden && 'cadence-golden']}
-			aria-label="Cadence"
+			aria-label={t('Cadence')}
 		>
 			{#if model.state === 'notCovered'}
 				<p class="font-semibold">{cadenceCopy.notCoveredTitle(model.symbol)}</p>
@@ -144,16 +146,18 @@
 					>
 						<input type="hidden" name="symbol" value={model.symbol} />
 						<SubmitButton disabled={watchlist === 'adding'} loading={watchlist === 'adding'}>
-							Add to watchlist
+							{t('Add to watchlist')}
 						</SubmitButton>
 					</form>
 				{/if}
 			{:else if model.state === 'locked'}
 				{@render message(cadenceCopy.lockedTitle, cadenceCopy.lockedBody)}
-				<SecondaryButton class="mt-4" href="/settings/subscription">See Pro</SecondaryButton>
+				<SecondaryButton class="mt-4" href="/settings/subscription">{t('See Pro')}</SecondaryButton>
 			{:else if model.state === 'updatingPlan'}
 				{@render message(cadenceCopy.updatingTitle, cadenceCopy.updatingBody)}
-				<SecondaryButton class="mt-4" onclick={() => invalidateAll()}>Try again</SecondaryButton>
+				<SecondaryButton class="mt-4" onclick={() => invalidateAll()}
+					>{t('Try again')}</SecondaryButton
+				>
 			{:else if model.state === 'noReading' || !model.headline}
 				{@render message(cadenceCopy.noReadingTitle, model.noReadingBody)}
 			{:else}

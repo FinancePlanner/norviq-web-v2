@@ -2,6 +2,7 @@
 	// pages/portfolio/onepage.templ SharePanel. Go swapped this section in place
 	// on hx-post / hx-delete /portfolio/one-page/share-link; the endpoints now
 	// answer the ShareLinkVM and the panel re-renders from it.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import type { ShareLinkVM } from './types.js';
 
@@ -28,7 +29,7 @@
 
 	function norviqShare(url: string) {
 		if (navigator.share) {
-			navigator.share({ title: 'My portfolio on Norviq', url }).catch(() => {});
+			navigator.share({ title: t('My portfolio on Norviq'), url }).catch(() => {});
 			return;
 		}
 		navigator.clipboard.writeText(url);
@@ -36,9 +37,9 @@
 </script>
 
 <section id="share-panel" class="rounded-[var(--radius)] border p-4">
-	<h2 class="font-medium">Share</h2>
+	<h2 class="font-medium">{t('Share')}</h2>
 	<p class="text-sm text-muted-foreground">
-		People with the link see weights and returns only — never amounts.
+		{t('People with the link see weights and returns only — never amounts.')}
 	</p>
 	{#if vm.error !== ''}
 		<p class="mt-2 text-sm text-danger" role="alert">{vm.error}</p>
@@ -48,7 +49,7 @@
 			<PrimaryButton
 				onclick={() => request('POST', '/portfolio/one-page/share-link?portfolio=' + vm.scope)}
 			>
-				Create public link
+				{t('Create public link')}
 			</PrimaryButton>
 		</div>
 	{:else}
@@ -60,19 +61,19 @@
 		</p>
 		<div class="mt-3 flex flex-wrap gap-2">
 			<PrimaryButton data-share-url={vm.url} onclick={() => norviqShare(vm.url)}
-				>Share</PrimaryButton
+				>{t('Share')}</PrimaryButton
 			>
-			<SecondaryButton href={vm.url} target="_blank" rel="noopener">Preview</SecondaryButton>
+			<SecondaryButton href={vm.url} target="_blank" rel="noopener">{t('Preview')}</SecondaryButton>
 			<SecondaryButton
 				onclick={() => request('DELETE', '/portfolio/one-page/share-link?portfolio=' + vm.scope)}
 			>
-				Stop sharing
+				{t('Stop sharing')}
 			</SecondaryButton>
 		</div>
 	{/if}
 	{#if vm.others.length > 0}
 		<div class="mt-4 border-t pt-3" data-share-others>
-			<p class="text-sm text-muted-foreground">Also shared</p>
+			<p class="text-sm text-muted-foreground">{t('Also shared')}</p>
 			{#each vm.others as other (other.scope)}
 				<div class="mt-2 flex items-center justify-between gap-3">
 					<span class="min-w-0 text-sm break-all">{other.label}: {other.url}</span>
@@ -83,7 +84,7 @@
 								'/portfolio/one-page/share-link?portfolio=' + vm.scope + '&revoke=' + other.scope
 							)}
 					>
-						Stop
+						{t('Stop')}
 					</SecondaryButton>
 				</div>
 			{/each}

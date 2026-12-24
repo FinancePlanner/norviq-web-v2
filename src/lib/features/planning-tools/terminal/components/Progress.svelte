@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
+
 	let { pct, label, valid }: { pct: number; label: string; valid: boolean } = $props();
 </script>
 
@@ -7,7 +9,7 @@
 		<div
 			class="h-1 flex-1 overflow-hidden rounded-full bg-muted"
 			role="progressbar"
-			aria-label="Progress"
+			aria-label={t('Progress')}
 			aria-valuemin="0"
 			aria-valuemax="100"
 			aria-valuenow={Number(pct.toFixed(0))}

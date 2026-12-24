@@ -1,6 +1,7 @@
 <script lang="ts">
 	// boards.templ commentView: one comment, indented by depth, with reply,
 	// report, delete and (for admins) the moderation link.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { commentSubmit } from './comment-submit.js';
 	import {
@@ -28,7 +29,7 @@
 >
 	<p class="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
 		{#if comment.deleted}
-			<span>[deleted]</span>
+			<span>{t('[deleted]')}</span>
 		{:else}
 			<span class="font-medium text-[var(--color-accent)]">{comment.author}</span>
 		{/if}
@@ -39,7 +40,9 @@
 		<div class="mt-1 flex flex-wrap items-start gap-3 text-xs">
 			{#if comment.canReply}
 				<details>
-					<summary class="cursor-pointer text-muted-foreground hover:underline">Reply</summary>
+					<summary class="cursor-pointer text-muted-foreground hover:underline"
+						>{t('Reply')}</summary
+					>
 					<form
 						method="post"
 						action={'/boards/p/' + pathEscape(post.id) + '/comments'}
@@ -47,13 +50,14 @@
 						use:enhance={commentSubmit(post)}
 					>
 						<input type="hidden" name="parent_id" value={comment.id} />
-						<TextareaField name="body" label="Reply" rows={2} required />
-						<SubmitButton class="text-xs">Reply</SubmitButton>
+						<TextareaField name="body" label={t('Reply')} rows={2} required />
+						<SubmitButton class="text-xs">{t('Reply')}</SubmitButton>
 					</form>
 				</details>
 			{/if}
 			<details>
-				<summary class="cursor-pointer text-muted-foreground hover:underline">Report</summary>
+				<summary class="cursor-pointer text-muted-foreground hover:underline">{t('Report')}</summary
+				>
 				<div class="mt-2 w-56">
 					<ReportForm field="comment_id" id={comment.id} {backURL} />
 				</div>
@@ -66,14 +70,14 @@
 				>
 					<input type="hidden" name="post_id" value={post.id} />
 					<SecondarySubmitButton class="px-2 py-0 text-xs text-[var(--color-danger)]"
-						>Delete</SecondarySubmitButton
+						>{t('Delete')}</SecondarySubmitButton
 					>
 				</form>
 			{/if}
 			{#if viewer.isAdmin && comment.author !== '' && comment.author !== viewer.username}
 				<a
 					href={'/admin/community?username=' + comment.author}
-					class="text-muted-foreground underline">Mute or ban</a
+					class="text-muted-foreground underline">{t('Mute or ban')}</a
 				>
 			{/if}
 		</div>

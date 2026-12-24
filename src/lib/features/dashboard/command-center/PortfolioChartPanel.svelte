@@ -2,7 +2,7 @@
 	// dashboard.PortfolioChartPanel.
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import type { OverviewViewModel } from './types.js';
 
 	let { vm }: { vm: OverviewViewModel } = $props();
@@ -27,9 +27,9 @@
 <div class="dash-panel overview-chart-card">
 	<div class="activity-panel-header">
 		<div>
-			<p class="dash-panel-label">Portfolio performance</p>
+			<p class="dash-panel-label">{t('Portfolio performance')}</p>
 		</div>
-		<a href="/portfolio" class="dash-panel-link">Open holdings</a>
+		<a href="/portfolio" class="dash-panel-link">{t('Open holdings')}</a>
 	</div>
 	<div class="overview-wealth-chart">
 		{#if vm.loadErrors.dashboard && vm.loadErrors.reports}

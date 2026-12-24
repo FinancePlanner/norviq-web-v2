@@ -3,6 +3,7 @@
 	// tools rail. Clicking a conversation swaps the workspace in place, without
 	// a navigation, like Go's hx-get into #assistant-workspace. Like Go, the
 	// rail's .active marker stays where the page load put it.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onDestroy } from 'svelte';
 	import AIConsentCard from '#lib/components/norviq/AIConsentCard.svelte';
 	import ConnectAgentPill from '#lib/components/norviq/ConnectAgentPill.svelte';
@@ -73,7 +74,7 @@
 				<ConnectAgentPill />
 			</div>
 			<form method="post" action="/assistant/conversations">
-				<NativeButton type="submit" class="assistant-new">New conversation</NativeButton>
+				<NativeButton type="submit" class="assistant-new">{t('New conversation')}</NativeButton>
 			</form>
 			<div class="assistant-conversations">
 				{#each vm.conversations as conversation (conversation.id)}
@@ -113,10 +114,11 @@
 				<div class="muse-stage">
 					<div class="muse-scrim" aria-hidden="true"></div>
 					<div class="muse-transcript muse-empty">
-						<h2 class="assistant-title">Ask Q. Answers come from your data.</h2>
+						<h2 class="assistant-title">{t('Ask Q. Answers come from your data.')}</h2>
 						<p class="mt-3 text-sm text-muted-foreground">
-							Create a conversation to review spending, budgets, holdings, or goals. Your data stays
-							on your account.
+							{t(
+								'Create a conversation to review spending, budgets, holdings, or goals. Your data stays on your account.'
+							)}
 						</p>
 						<form method="post" action="/assistant/conversations" class="assistant-suggestions">
 							{#each suggestions as message (message)}
@@ -135,9 +137,11 @@
 				<p class="mt-2 text-sm text-muted-foreground">{vm.usage.remaining}</p>
 			</div>
 			<div class="assistant-card">
-				<h3>Proactive tips</h3>
+				<h3>{t('Proactive tips')}</h3>
 				{#if vm.tips.length === 0}
-					<p class="mt-2 text-sm text-muted-foreground">No material changes need your attention.</p>
+					<p class="mt-2 text-sm text-muted-foreground">
+						{t('No material changes need your attention.')}
+					</p>
 				{/if}
 				{#each vm.tips as tip (tip.id)}
 					<Tip {tip} />

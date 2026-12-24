@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/holdings.templ HoldingsPage (+ scripts.js holdingsPage()).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
@@ -159,7 +160,7 @@
 </script>
 
 <svelte:head>
-	<title>Portfolio - Norviq</title>
+	<title>{t('Portfolio')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
@@ -171,44 +172,44 @@
 			name="portfolio"
 			class="min-w-48"
 			options={scopeOptions}
-			aria-label="Portfolio"
+			aria-label={t('Portfolio')}
 			onchange={(e) =>
 				(window.location.href =
 					'/portfolio?portfolio=' + encodeURIComponent(e.currentTarget.value))}
 		/>
 	{/if}
 	<SecondaryButton href={'/portfolio/one-page?portfolio=' + vm.selectedPortfolio}
-		>One page</SecondaryButton
+		>{t('One page')}</SecondaryButton
 	>
-	<SecondaryButton href="/portfolios">Manage</SecondaryButton>
-	<SecondaryButton href={importHref}>Import from broker</SecondaryButton>
+	<SecondaryButton href="/portfolios">{t('Manage')}</SecondaryButton>
+	<SecondaryButton href={importHref}>{t('Import from broker')}</SecondaryButton>
 	<PrimaryButton
 		class="portfolio-add-btn"
 		data-guide="holding-add"
 		onclick={() => dialog.openDialog('add-position-dialog')}
 	>
-		Add position
+		{t('Add position')}
 	</PrimaryButton>
 {/snippet}
 
 <div class="app-page-content vigil-deck-page portfolio-page portfolio-modern-page">
 	{#if vm.hasLoadError}
 		<div class="portfolio-error glass-card" role="alert">
-			<p class="font-semibold">Could not load portfolio</p>
+			<p class="font-semibold">{t('Could not load portfolio')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
-			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">Try again</a>
+			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">{t('Try again')}</a>
 		</div>
 	{:else}
-		<vigil.ModernPageHeader title="Holdings" actions={toolbarActions} />
+		<vigil.ModernPageHeader title={t('Holdings')} actions={toolbarActions} />
 		{#if vm.followingPilot}
 			<PilotFollowingBanner vm={vm.followingPilot} />
 		{/if}
 		<!-- The figure first, then its supporting KPIs as type — the iOS order. -->
 		<HeroCard {vm} />
 		<vigil.MetricStrip>
-			<vigil.Metric label="Holdings" value={vm.holdingsValue} />
-			<vigil.Metric label="Cash" value={vm.cashBalance} />
-			<vigil.Metric label="Cost basis" value={vm.costBasis} />
+			<vigil.Metric label={t('Holdings')} value={vm.holdingsValue} />
+			<vigil.Metric label={t('Cash')} value={vm.cashBalance} />
+			<vigil.Metric label={t('Cost basis')} value={vm.costBasis} />
 		</vigil.MetricStrip>
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div class="portfolio-filter-row">
@@ -222,16 +223,16 @@
 				{/each}
 			</div>
 			<div class="portfolio-sort flex items-center gap-2 text-subhead text-muted-foreground">
-				<span class="whitespace-nowrap">Sort</span>
+				<span class="whitespace-nowrap">{t('Sort')}</span>
 				<SelectField
 					id="portfolio-sort"
 					name="sort"
 					options={[
-						{ value: 'name', label: 'Name' },
-						{ value: 'gains', label: 'Gains' },
+						{ value: 'name', label: t('Name') },
+						{ value: 'gains', label: t('Gains') },
 						{ value: 'weight', label: '% of portfolio' }
 					]}
-					aria-label="Sort holdings"
+					aria-label={t('Sort holdings')}
 					bind:value={() => sort, (v) => (sort = parseHoldingsSort(typeof v === 'string' ? v : ''))}
 					onchange={applySort}
 				/>
@@ -245,14 +246,17 @@
 			<div class="portfolio-positions" {@attach staggerOnMount(':scope > div', 28)}>
 				{#if vm.positions.length === 0}
 					<div class="portfolio-empty empty-state-inline">
-						<p class="empty-state-inline-title">No positions</p>
-						<p class="empty-state-inline-desc">Add your first holding or change your filter.</p>
+						<p class="empty-state-inline-title">{t('No positions')}</p>
+						<p class="empty-state-inline-desc">
+							{t('Add your first holding or change your filter.')}
+						</p>
 						<div class="mt-4 flex flex-wrap gap-2">
 							<NativeButton
 								class="btn-primary"
-								onclick={() => dialog.openDialog('add-position-dialog')}>Add position</NativeButton
+								onclick={() => dialog.openDialog('add-position-dialog')}
+								>{t('Add position')}</NativeButton
 							>
-							<a class="btn-secondary" href={importHref}>Import from broker</a>
+							<a class="btn-secondary" href={importHref}>{t('Import from broker')}</a>
 						</div>
 					</div>
 				{:else}

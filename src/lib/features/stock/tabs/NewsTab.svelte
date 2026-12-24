@@ -1,5 +1,6 @@
 <script lang="ts">
 	// stock.NewsTab + StockNewsCard
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { NewsArticleVM, NewsTabVM } from '../detail.js';
@@ -48,8 +49,8 @@
 		{/each}
 	{:else}
 		<EmptyState
-			title="No news yet"
-			description="Recent headlines for this symbol will appear here."
+			title={t('No news yet')}
+			description={t('Recent headlines for this symbol will appear here.')}
 		/>
 	{/if}
 </div>

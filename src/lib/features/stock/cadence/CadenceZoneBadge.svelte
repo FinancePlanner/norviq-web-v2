@@ -2,6 +2,7 @@
 	// A zone chip: the zone word in the text ink on a 12% fill of the zone
 	// colour, led by a dot of that colour. Chip text stays in the text ink
 	// because six zone colours cannot all pass 4.5:1 as text.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { zoneStyle } from './model.js';
 	import type { CadenceZoneKind } from './types.js';
 
@@ -11,7 +12,7 @@
 
 <span class="cadence-badge" style:--zone="var({style.cssVar})">
 	<span class="cadence-dot" aria-hidden="true"></span>
-	<span class="sr-only">Zone: </span>{style.title}
+	<span class="sr-only">{t('Zone:')} </span>{style.title}
 </span>
 
 <style>

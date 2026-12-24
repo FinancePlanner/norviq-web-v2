@@ -1,6 +1,7 @@
 <script lang="ts">
 	// dashboard.WhyMovedShell / WhyMovedStrip. `vm` undefined = shell; null =
 	// nothing to show (Go's empty 200 collapsed the shell).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import type { WhyMovedVM } from './types.js';
 
@@ -78,7 +79,7 @@
 				{/each}
 				{#if !vm.isPro && vm.moverChips.length > 0}
 					<a href="/settings/subscription" class="why-moved-teaser"
-						>See the posts behind the sentiment →</a
+						>{t('See the posts behind the sentiment →')}</a
 					>
 				{/if}
 			</div>

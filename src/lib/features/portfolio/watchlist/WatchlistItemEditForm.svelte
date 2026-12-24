@@ -3,6 +3,7 @@
 	// /portfolio/watchlist/items/{id} and swapped the rows panel; the dialog
 	// itself stayed open after a save (kept as-is). Here: ?/updateNote, then the
 	// page data reloads.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
@@ -17,7 +18,7 @@
 </script>
 
 <div id="watchlist-edit-panel" class="portfolio-modal-panel glass-card p-6 md:p-8">
-	<h2 class="text-lg font-semibold">Edit {vm.symbol}</h2>
+	<h2 class="text-lg font-semibold">{t('Edit %@', vm.symbol)}</h2>
 	<form
 		class="mt-4 space-y-4"
 		method="POST"
@@ -32,7 +33,7 @@
 		<TextareaField
 			id="watchlist-note"
 			name="note"
-			label="Note"
+			label={t('Note')}
 			value={vm.note}
 			wrapperClass="space-y-2"
 			rows={4}
@@ -42,9 +43,9 @@
 				class="portfolio-form-cancel"
 				data-tui-dialog-close=""
 				data-tui-dialog-target={DIALOG}
-				onclick={() => closeDialog(DIALOG)}>Cancel</NativeButton
+				onclick={() => closeDialog(DIALOG)}>{t('Cancel')}</NativeButton
 			>
-			<SubmitButton class="portfolio-form-save">Save note</SubmitButton>
+			<SubmitButton class="portfolio-form-save">{t('Save note')}</SubmitButton>
 		</div>
 	</form>
 </div>

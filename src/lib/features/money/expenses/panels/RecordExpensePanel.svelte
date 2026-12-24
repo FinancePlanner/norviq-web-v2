@@ -1,5 +1,6 @@
 <script lang="ts">
 	// expenses.RecordExpensePanel (modals.templ). Posts to /expenses/record.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -27,12 +28,12 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title="Record spend" />
+	<PanelHeader title={t('Record spend')} />
 	{#if vm.error || gateError}
 		<p class="mt-4 text-sm text-danger" role="alert">{vm.error || gateError}</p>
 	{/if}
 	<div class="mt-4">
-		<SecondaryButton fullWidth onclick={() => scan.start()}>Scan receipt QR</SecondaryButton>
+		<SecondaryButton fullWidth onclick={() => scan.start()}>{t('Scan receipt QR')}</SecondaryButton>
 		<NativeInput
 			type="file"
 			class="hidden"
@@ -42,7 +43,7 @@
 			onchange={(e: Event) => scan.submitPhoto(e)}
 		/>
 		<SecondaryButton class="mt-2" fullWidth onclick={() => scan.photoInput?.click()}
-			>Scan receipt photo</SecondaryButton
+			>{t('Scan receipt photo')}</SecondaryButton
 		>
 		{#if scan.open}
 			<div class="mt-3">
@@ -50,7 +51,7 @@
 				<video bind:this={scan.video} class="w-full rounded-lg bg-black" playsinline muted></video>
 				{#if scan.error}<p class="mt-2 text-sm text-danger">{scan.error}</p>{/if}
 				<SecondaryButton class="mt-2" fullWidth onclick={() => scan.stop()}
-					>Cancel scan</SecondaryButton
+					>{t('Cancel scan')}</SecondaryButton
 				>
 			</div>
 		{/if}
@@ -62,14 +63,14 @@
 			action="/expenses/record"
 			use:enhance={panelEnhance<RecordExpenseFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (gateError = msg || 'Could not save expense. Try again.')
+				(_, msg) => (gateError = msg || t('Could not save expense. Try again.'))
 			)}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
 			<Field
 				id="expense-title"
 				name="title"
-				label="Title"
+				label={t('Title')}
 				value={vm.title}
 				required
 				wrapperClass="space-y-2"
@@ -77,7 +78,7 @@
 			<Field
 				id="expense-amount"
 				name="amount"
-				label="Amount"
+				label={t('Amount')}
 				type="number"
 				value={vm.amount}
 				required
@@ -88,7 +89,7 @@
 			<SelectField
 				id="expense-pillar"
 				name="pillar"
-				label="Pillar"
+				label={t('Pillar')}
 				required
 				wrapperClass="space-y-2"
 				options={pillarOptions(vm.pillar)}
@@ -97,7 +98,7 @@
 				<SelectField
 					id="expense-category"
 					name="category_id"
-					label="Category (optional)"
+					label={t('Category (optional)')}
 					wrapperClass="space-y-2"
 					options={categoryOptions(vm.categories, vm.selectedCategory)}
 				/>
@@ -105,7 +106,7 @@
 			<Field
 				id="expense-date"
 				name="occurred_on"
-				label="Date"
+				label={t('Date')}
 				type="date"
 				wrapperClass="space-y-2"
 			/>
@@ -121,14 +122,14 @@
 				<SelectField
 					id="expense-split"
 					name="split_mode"
-					label="Split"
+					label={t('Split')}
 					wrapperClass="space-y-2"
 					options={splitModeOptions(vm.splitMode)}
 				/>
 				<Field
 					id="expense-share"
 					name="user_share_percent"
-					label="Your share (%)"
+					label={t('Your share (%)')}
 					type="number"
 					value={vm.userSharePercent}
 					wrapperClass="space-y-2"
@@ -139,7 +140,7 @@
 			{/if}
 			<div class="portfolio-form-actions">
 				<CancelButton />
-				<SubmitButton class="portfolio-form-save">Save expense</SubmitButton>
+				<SubmitButton class="portfolio-form-save">{t('Save expense')}</SubmitButton>
 			</div>
 		</form>
 	{/key}

@@ -30,12 +30,12 @@
 	{#if liquidity || vm.spendingThisMonth}
 		<vigil.MetricStrip>
 			{#if liquidity}
-				<vigil.Metric label="Liquid reserve" value={liquidity} />
+				<vigil.Metric label={t('Liquid reserve')} value={liquidity} />
 			{/if}
 			{#if vm.spendingThisMonth}
-				<vigil.Metric label="Spend this month" value={vm.spendingThisMonth} />
+				<vigil.Metric label={t('Spend this month')} value={vm.spendingThisMonth} />
 			{/if}
 		</vigil.MetricStrip>
 	{/if}
-	<a href="/expenses" class="link-tint text-subhead font-semibold">Plan monthly surplus</a>
+	<a href="/expenses" class="link-tint text-subhead font-semibold">{t('Plan monthly surplus')}</a>
 </vigil.Hero>

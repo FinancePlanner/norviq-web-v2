@@ -1,5 +1,6 @@
 <script lang="ts">
 	// markets.SentimentPage + markets.SentimentBoard
+	import { t } from '#lib/i18n/context.svelte.js';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -12,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>Retail sentiment - Norviq</title>
+	<title>{t('Retail sentiment')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -24,7 +25,7 @@
 		</card.Header>
 		<card.Content>
 			{#if rows.length === 0}
-				<p class="text-sm text-muted-foreground">Nothing to show yet.</p>
+				<p class="text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>
 			{:else}
 				<ul class="divide-y divide-border">
 					{#each rows as row, i (i)}
@@ -56,7 +57,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page markets-page">
-	<vigil.ModernPageHeader title="Retail sentiment" />
+	<vigil.ModernPageHeader title={t('Retail sentiment')} />
 	<div id="markets-sentiment">
 		{#await data.board}
 			<div class="grid gap-4 md:grid-cols-2">
@@ -93,8 +94,10 @@
 					)}
 				</div>
 				<p class="mt-6 text-xs text-muted-foreground">
-					Sentiment reflects what retail investors are posting, not whether they are right. It is
-					not investment advice. Measured {vm.asOf}.
+					{t(
+						'Sentiment reflects what retail investors are posting, not whether they are right. It is not investment advice. Measured %@.',
+						vm.asOf
+					)}
 				</p>
 			{/if}
 		{/await}

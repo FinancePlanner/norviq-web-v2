@@ -1,5 +1,6 @@
 <script lang="ts">
 	// boards.templ banners(viewer, notice, errorText).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { Viewer } from './boards.js';
 
 	let {
@@ -24,14 +25,14 @@
 {/if}
 {#if viewer.mutedUntil}
 	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
-		You're muted {viewer.mutedUntil}. You can still read, report and block.
+		{t("You're muted %@. You can still read, report and block.", viewer.mutedUntil)}
 	</p>
 {:else if viewer.needsUsername}
 	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
-		Pick a username in <a class="underline" href="/settings/profile">Edit Profile</a> to post.
+		Pick a username in <a class="underline" href="/settings/profile">{t('Edit Profile')}</a> to post.
 	</p>
 {:else if viewer.needsSetup}
 	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
-		<a class="underline" href="/boards/guidelines">Read the community guidelines</a> to start posting.
+		<a class="underline" href="/boards/guidelines">{t('Read the community guidelines')}</a> to start posting.
 	</p>
 {/if}

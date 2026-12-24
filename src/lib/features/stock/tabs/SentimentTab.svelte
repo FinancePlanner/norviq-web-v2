@@ -1,5 +1,6 @@
 <script lang="ts">
 	// stock.SentimentTab, SentimentDailyPanel, SentimentAggregateHeader, SentimentPostCard
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, SentimentBadge } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -36,13 +37,13 @@
 					<div class="flex items-center gap-3">
 						<SentimentBadge vm={vm.badge} />
 						<div>
-							<div class="text-sm font-semibold">Retail chatter</div>
+							<div class="text-sm font-semibold">{t('Retail chatter')}</div>
 							{#if vm.sourceLabel !== ''}<div class="text-xs text-muted-foreground">
 									{vm.sourceLabel}
 								</div>{/if}
 						</div>
 					</div>
-					<div class="text-xs text-muted-foreground">Measured {vm.asOf}</div>
+					<div class="text-xs text-muted-foreground">{t('Measured %@', vm.asOf)}</div>
 				</div>
 				{#if vm.summary !== ''}<p class="mt-3 text-sm text-muted-foreground">{vm.summary}</p>{/if}
 				{#if vm.themes.length > 0}
@@ -87,13 +88,16 @@
 			{/each}
 		{/if}
 		<p class="mt-4 text-xs text-muted-foreground">
-			Sentiment describes what retail investors are posting, not whether they are right. Not
-			investment advice.
+			{t(
+				'Sentiment describes what retail investors are posting, not whether they are right. Not investment advice.'
+			)}
 		</p>
 	{:else}
 		<EmptyState
-			title="No sentiment yet"
-			description="Retail posts for this symbol will appear here once there is chatter to measure."
+			title={t('No sentiment yet')}
+			description={t(
+				'Retail posts for this symbol will appear here once there is chatter to measure.'
+			)}
 		/>
 	{/if}
 </div>

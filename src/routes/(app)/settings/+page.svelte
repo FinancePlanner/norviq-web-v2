@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-	<title>Settings - Norviq</title>
+	<title>{t('Settings')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

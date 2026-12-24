@@ -1,5 +1,6 @@
 <script lang="ts">
 	// stock.OverviewTab and its cards (overview.templ).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { CardHeader, NativeButton, TechnicalsStrip } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { staggerOnMount } from '#lib/motion.js';
@@ -43,28 +44,28 @@
 			<ChartTab chart={vm.chart} />
 			{#if vm.hasPosition}
 				<section class="stock-section-card glass-card p-6 md:p-8">
-					<CardHeader title="Your position" />
+					<CardHeader title={t('Your position')} />
 					<dl class="stock-detail-grid mt-4">
 						<div>
-							<dt>Shares</dt>
+							<dt>{t('Shares')}</dt>
 							<dd>{vm.shares}</dd>
 						</div>
 						<div>
-							<dt>Buy price</dt>
+							<dt>{t('Buy price')}</dt>
 							<dd>{vm.buyPrice}</dd>
 						</div>
 						<div>
-							<dt>Buy date</dt>
+							<dt>{t('Buy date')}</dt>
 							<dd>{vm.buyDate}</dd>
 						</div>
 						<div>
-							<dt>Category</dt>
+							<dt>{t('Category')}</dt>
 							<dd>{vm.category}</dd>
 						</div>
 					</dl>
 					{#if vm.notes !== ''}
 						<div class="stock-notes mt-4">
-							<p class="stock-notes-label">Notes</p>
+							<p class="stock-notes-label">{t('Notes')}</p>
 							<p class="stock-notes-body">{vm.notes}</p>
 						</div>
 					{/if}
@@ -78,8 +79,8 @@
 				class="stock-section-card glass-card stock-thesis-drift-panel p-6 md:p-8"
 				aria-labelledby="thesis-drift-title"
 			>
-				<p class="command-metric-label">AI drift monitoring</p>
-				<h2 id="thesis-drift-title" class="stock-section-title mt-1">Thesis confidence</h2>
+				<p class="command-metric-label">{t('AI drift monitoring')}</p>
+				<h2 id="thesis-drift-title" class="stock-section-title mt-1">{t('Thesis confidence')}</h2>
 				{#if vm.sentiment.hasData}
 					<div class="mt-4 flex flex-wrap items-center gap-3">
 						<SentimentLabelBadge label={vm.sentiment.aggregateLabel} />
@@ -90,19 +91,21 @@
 					{#if vm.consensus.hasData}
 						<p class="mt-3 text-sm">
 							Analyst consensus <span class="font-semibold">{vm.consensus.consensus}</span>
-							<span class="opacity-60"> ({vm.consensus.totalRatings} ratings)</span>
+							<span class="opacity-60"> {t('(%@ ratings)', vm.consensus.totalRatings)}</span>
 						</p>
 					{/if}
 					<a href={'/portfolio/' + vm.symbol + '/sentiment'} class="mcp-status-cta mt-4"
-						>Open sentiment feed</a
+						>{t('Open sentiment feed')}</a
 					>
 				{:else}
 					<p class="mt-3 text-sm text-muted-foreground">
-						No live sentiment drift for {vm.symbol} yet. Posts from tracked accounts will surface thesis
-						shifts here.
+						{t(
+							'No live sentiment drift for %@ yet. Posts from tracked accounts will surface thesis shifts here.',
+							vm.symbol
+						)}
 					</p>
 					<a href={'/portfolio/' + vm.symbol + '/sentiment'} class="mcp-status-cta mt-4"
-						>Monitor sentiment</a
+						>{t('Monitor sentiment')}</a
 					>
 				{/if}
 			</section>
@@ -111,63 +114,63 @@
 			{#if vm.hasValuation}
 				<section class="stock-section-card glass-card p-6 md:p-8">
 					<div class="flex flex-wrap items-start justify-between gap-3">
-						<h2 class="stock-section-title">Valuation ranges</h2>
+						<h2 class="stock-section-title">{t('Valuation ranges')}</h2>
 						{#if vm.isPro}
 							<NativeButton
 								class="btn-secondary px-4 py-2 text-sm"
-								onclick={() => openValuation(vm.symbol)}>Edit valuation</NativeButton
+								onclick={() => openValuation(vm.symbol)}>{t('Edit valuation')}</NativeButton
 							>
 						{/if}
 					</div>
 					<dl class="stock-detail-grid mt-4">
 						<div>
-							<dt>Bear case</dt>
+							<dt>{t('Bear case')}</dt>
 							<dd class="spring-pop" data-motion="spring">{vm.bearRange}</dd>
 						</div>
 						<div>
-							<dt>Base case</dt>
+							<dt>{t('Base case')}</dt>
 							<dd class="spring-pop" data-motion="spring">{vm.baseRange}</dd>
 						</div>
 						<div>
-							<dt>Bull case</dt>
+							<dt>{t('Bull case')}</dt>
 							<dd class="spring-pop" data-motion="spring">{vm.bullRange}</dd>
 						</div>
 						{#if vm.valuationTargetDate !== ''}
 							<div>
-								<dt>Target date</dt>
+								<dt>{t('Target date')}</dt>
 								<dd>{vm.valuationTargetDate}</dd>
 							</div>
 						{/if}
 					</dl>
 					{#if vm.valuationRationale !== ''}
 						<div class="stock-notes mt-4">
-							<p class="stock-notes-label">Rationale</p>
+							<p class="stock-notes-label">{t('Rationale')}</p>
 							<p class="stock-notes-body">{vm.valuationRationale}</p>
 						</div>
 					{/if}
 				</section>
 			{:else if vm.isPro}
 				<section class="stock-section-card glass-card p-6 md:p-8">
-					<h2 class="stock-section-title">Valuation ranges</h2>
+					<h2 class="stock-section-title">{t('Valuation ranges')}</h2>
 					<p class="mt-2 text-sm text-muted-foreground">
-						Add bear, base, and bull price ranges for your thesis.
+						{t('Add bear, base, and bull price ranges for your thesis.')}
 					</p>
 					<NativeButton
 						class="btn-secondary mt-4 px-4 py-2 text-sm"
-						onclick={() => openValuation(vm.symbol)}>Add valuation</NativeButton
+						onclick={() => openValuation(vm.symbol)}>{t('Add valuation')}</NativeButton
 					>
 				</section>
 			{/if}
 			{#if vm.consensus.hasData}
 				<section class="stock-section-card glass-card p-6 md:p-8">
-					<h2 class="stock-section-title">Analyst consensus</h2>
+					<h2 class="stock-section-title">{t('Analyst consensus')}</h2>
 					{#if vm.consensus.error !== ''}
 						<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.consensus.error}</p>
 					{:else}
 						<div class="portfolio-metric-row mt-4">
-							<HeroMetric label="Consensus" value={vm.consensus.consensus} />
-							<HeroMetric label="Ratings" value={String(vm.consensus.totalRatings)} />
-							<HeroMetric label="Bullish" value={vm.consensus.bullishPct} />
+							<HeroMetric label={t('Consensus')} value={vm.consensus.consensus} />
+							<HeroMetric label={t('Ratings')} value={String(vm.consensus.totalRatings)} />
+							<HeroMetric label={t('Bullish')} value={vm.consensus.bullishPct} />
 						</div>
 						<dl class="stock-consensus-list mt-4 space-y-2">
 							{#each vm.consensus.buckets as bucket (bucket.label)}
@@ -185,9 +188,11 @@
 			{#if vm.targets.length > 0}
 				<section class="stock-section-card glass-card card-hover p-6 md:p-8">
 					<div class="flex items-baseline justify-between">
-						<h2 class="stock-section-title">Scenario targets</h2>
+						<h2 class="stock-section-title">{t('Scenario targets')}</h2>
 						{#if vm.currentPrice !== '' && vm.currentPrice !== 'Pending'}
-							<span class="text-xs text-muted-foreground">vs current {vm.currentPrice}</span>
+							<span class="text-xs text-muted-foreground"
+								>{t('vs current %@', vm.currentPrice)}</span
+							>
 						{/if}
 					</div>
 					<div
@@ -231,18 +236,18 @@
 	</vigil.CommandSplit>
 	{#if vm.hasProfile}
 		<section class="stock-section-card glass-card p-6 md:p-8">
-			<CardHeader title="Company profile" />
+			<CardHeader title={t('Company profile')} />
 			<dl class="stock-detail-grid mt-4">
 				<div>
-					<dt>Exchange</dt>
+					<dt>{t('Exchange')}</dt>
 					<dd>{vm.exchange}</dd>
 				</div>
 				<div>
-					<dt>Industry</dt>
+					<dt>{t('Industry')}</dt>
 					<dd>{vm.industry}</dd>
 				</div>
 				<div>
-					<dt>Country</dt>
+					<dt>{t('Country')}</dt>
 					<dd>{vm.country}</dd>
 				</div>
 				<div>
@@ -250,19 +255,19 @@
 					<dd>{vm.ipo}</dd>
 				</div>
 				<div>
-					<dt>Currency</dt>
+					<dt>{t('Currency')}</dt>
 					<dd>{vm.currency}</dd>
 				</div>
 				<div>
-					<dt>Estimate currency</dt>
+					<dt>{t('Estimate currency')}</dt>
 					<dd>{vm.estimateCurrency}</dd>
 				</div>
 				<div>
-					<dt>Market cap</dt>
+					<dt>{t('Market cap')}</dt>
 					<dd>{vm.marketCap}</dd>
 				</div>
 				<div>
-					<dt>Shares outstanding</dt>
+					<dt>{t('Shares outstanding')}</dt>
 					<dd>{vm.sharesOutstanding}</dd>
 				</div>
 			</dl>
@@ -277,11 +282,11 @@
 	{/if}
 	{#if vm.basicFinancials.hasData}
 		<section class="stock-section-card glass-card p-6 md:p-8">
-			<h2 class="stock-section-title">Key ratios</h2>
+			<h2 class="stock-section-title">{t('Key ratios')}</h2>
 			{#if vm.basicFinancials.error !== ''}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.basicFinancials.error}</p>
 			{:else}
-				<p class="mt-1 text-sm text-muted-foreground">Latest market fundamentals</p>
+				<p class="mt-1 text-sm text-muted-foreground">{t('Latest market fundamentals')}</p>
 				<StatementTable rows={vm.basicFinancials.metrics} />
 			{/if}
 		</section>

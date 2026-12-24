@@ -3,6 +3,7 @@
 	// create_watch pending action, so its buttons go through the same
 	// confirm/cancel routes as any other action; kind=watch (plus the proposal,
 	// Go's hx-vals) makes the handler answer with a WatchResult.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SecondaryButton from '#lib/components/norviq/SecondaryButton.svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -25,7 +26,7 @@
 </script>
 
 <div id={'assistant-action-' + actionID} class="assistant-action muse-watch-card" data-watch-card>
-	<p class="muse-watch-kicker">Standing task</p>
+	<p class="muse-watch-kicker">{t('Standing task')}</p>
 	<p class="muse-watch-title">{watch.title}</p>
 	<p class="muse-watch-schedule">
 		<span class="muse-watch-icon" aria-hidden="true">
@@ -46,7 +47,7 @@
 			disabled={busy}
 			onclick={() => onanswer('confirm')}
 		>
-			Confirm
+			{t('Confirm')}
 		</PrimaryButton>
 		<SecondaryButton
 			class="muse-watch-dismiss"
@@ -54,7 +55,7 @@
 			disabled={busy}
 			onclick={() => onanswer('cancel')}
 		>
-			Not now
+			{t('Not now')}
 		</SecondaryButton>
 	</div>
 </div>

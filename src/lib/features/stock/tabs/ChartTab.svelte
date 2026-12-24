@@ -3,7 +3,7 @@
 	// history for the chart tab, so the overview always shows the empty state.
 	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import type { ChartTabVM } from '../detail.js';
 	import { priceChartSpec } from '../price-chart.js';
 
@@ -13,7 +13,7 @@
 </script>
 
 <div class="mt-6">
-	<SectionCard title="Price history">
+	<SectionCard title={t('Price history')}>
 		{#if chart.hasData}
 			<div class="stock-chart-wrap overview-chart-wrap mt-2">
 				{#if spec}<EChart {...spec} />{/if}
@@ -22,8 +22,8 @@
 			<p class="mt-2 text-sm text-[var(--color-danger)]">{chart.error}</p>
 		{:else}
 			<EmptyState
-				title="No price history"
-				description="Market history will appear once data is available for this symbol."
+				title={t('No price history')}
+				description={t('Market history will appear once data is available for this symbol.')}
 			/>
 		{/if}
 	</SectionCard>

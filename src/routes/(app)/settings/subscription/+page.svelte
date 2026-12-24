@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { capture } from '#lib/analytics/index.js';
@@ -33,14 +34,14 @@
 			const res = await fetch('/billing/restore', { method: 'POST', credentials: 'same-origin' });
 			if (!res.ok) {
 				const body = (await res.json().catch(() => ({}))) as { error?: string };
-				restoreError = body.error || 'Could not restore purchases.';
+				restoreError = body.error || t('Could not restore purchases.');
 				return;
 			}
 			capture('subscription_restored');
-			restoreSuccess = 'Purchases restored.';
+			restoreSuccess = t('Purchases restored.');
 			await invalidateAll();
 		} catch {
-			restoreError = 'Could not restore purchases.';
+			restoreError = t('Could not restore purchases.');
 		} finally {
 			restoring = false;
 		}
@@ -51,7 +52,7 @@
 </script>
 
 <svelte:head>
-	<title>Subscription - Norviq</title>
+	<title>{t('Subscription')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -102,11 +103,11 @@
 		<Field
 			name="code"
 			type="text"
-			placeholder="Enter code"
+			placeholder={t('Enter code')}
 			class="min-w-[180px] flex-1"
 			autocomplete="off"
 		/>
-		<SecondarySubmitButton class="px-5">Redeem</SecondarySubmitButton>
+		<SecondarySubmitButton class="px-5">{t('Redeem')}</SecondarySubmitButton>
 	</form>
 	<div id="coupon-result" class="mt-3">
 		{#if form?.couponError}
@@ -127,7 +128,7 @@
 	data-app-store-url={vm.appStoreURL}
 	{@attach billingPage()}
 >
-	<vigil.SettingsShell backHref="/settings" backLabel="← Settings" title="Subscription">
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Subscription')}>
 		<div class="subscription-status-block">
 			<div id="billing-status" class="subscription-status">
 				<!-- SubscriptionStatusPartial. data-billing-settled stays as the explicit "entitled" signal. -->
@@ -142,27 +143,29 @@
 							<p class="mt-2 text-sm text-muted-foreground">
 								Scheduled change: {vm.pendingPlanLabel}
 								{#if vm.pendingPlanDate !== ''}
-									<span> on {vm.pendingPlanDate}</span>
+									<span> {t('on %@', vm.pendingPlanDate)}</span>
 								{/if}
 							</p>
 						{/if}
 						{#if vm.renewsAt !== ''}
 							{#if vm.isCancelledButActive}
 								<p class="mt-2 text-sm text-muted-foreground">
-									Canceled. Pro access continues until {vm.accessEndsAt}.
+									{t('Canceled. Pro access continues until %@.', vm.accessEndsAt)}
 								</p>
 							{:else}
-								<p class="mt-2 text-sm text-muted-foreground">Renews or expires {vm.renewsAt}</p>
+								<p class="mt-2 text-sm text-muted-foreground">
+									{t('Renews or expires %@', vm.renewsAt)}
+								</p>
 							{/if}
 						{/if}
 						{#if vm.trialDaysRemaining !== ''}
 							<p class="mt-2 text-sm text-muted-foreground">
-								Trial: {vm.trialDaysRemaining} day(s) remaining
+								{t('Trial: %@ day(s) remaining', vm.trialDaysRemaining)}
 							</p>
 						{/if}
 						{#if vm.hasBillingIssue}
 							<p class="mt-3 text-sm text-[var(--color-danger)]">
-								There is a billing issue on your subscription.
+								{t('There is a billing issue on your subscription.')}
 							</p>
 						{/if}
 					{:else}
@@ -174,7 +177,7 @@
 				{#if vm.isPro}
 					<!-- The billing portal also lists past invoices; naming it makes them findable. -->
 					<a href="/billing/manage" class="btn-secondary px-5" data-sveltekit-reload
-						>Manage, invoices, or cancel</a
+						>{t('Manage, invoices, or cancel')}</a
 					>
 				{/if}
 				<NativeButton
@@ -183,12 +186,12 @@
 					disabled={restoring}
 					onclick={onRestore}
 				>
-					Restore purchases
+					{t('Restore purchases')}
 				</NativeButton>
 			</div>
 		</div>
-		<section class="feature-comparison mt-2" aria-label="What’s included">
-			<CardHeader title="What’s included" />
+		<section class="feature-comparison mt-2" aria-label={t('What’s included')}>
+			<CardHeader title={t('What’s included')} />
 			<table class="feature-comparison-table mt-4">
 				<colgroup>
 					<col class="feature-col" />
@@ -197,8 +200,8 @@
 				</colgroup>
 				<thead>
 					<tr>
-						<th scope="col">Feature</th>
-						<th scope="col">Free</th>
+						<th scope="col">{t('Feature')}</th>
+						<th scope="col">{t('Free')}</th>
 						<th scope="col">Pro</th>
 					</tr>
 				</thead>
@@ -210,8 +213,8 @@
 						{#each group.rows as row (row.title)}
 							<tr>
 								<th scope="row">{row.title}</th>
-								<td>{row.includedFree ? 'Yes' : '—'}</td>
-								<td>{row.includedPro ? 'Yes' : '—'}</td>
+								<td>{row.includedFree ? t('Yes') : '—'}</td>
+								<td>{row.includedPro ? t('Yes') : '—'}</td>
 							</tr>
 						{/each}
 					{/each}
@@ -228,20 +231,22 @@
 			<section class="subscription-upgrade">
 				{#if vm.trialExpired}
 					<CardHeader
-						title="Your free trial has ended"
-						desc="Subscribe to keep research, bank sync, the assistant, tax, and advanced reports."
+						title={t('Your free trial has ended')}
+						desc={t(
+							'Subscribe to keep research, bank sync, the assistant, tax, and advanced reports.'
+						)}
 					/>
 				{:else}
 					<CardHeader
-						title="Upgrade to Pro"
-						desc="Unlock research, bank sync, the assistant, tax, and advanced reports."
+						title={t('Upgrade to Pro')}
+						desc={t('Unlock research, bank sync, the assistant, tax, and advanced reports.')}
 					/>
 				{/if}
 				{#if vm.canWebCheckout}
 					{@render planCards(vm.planOptions)}
 					<div class="mt-4 flex flex-wrap gap-3">
 						<NativeButton class="btn-secondary px-5" data-action="paywall"
-							>Browse all plans</NativeButton
+							>{t('Browse all plans')}</NativeButton
 						>
 					</div>
 					<div id="paywall-container" class="mt-4"></div>
@@ -249,7 +254,7 @@
 				{:else}
 					<div class="mt-4 flex flex-wrap gap-3">
 						<a href={vm.appStoreURL} class="btn-primary px-5" target="_blank" rel="noopener"
-							>Get Norviq on iOS</a
+							>{t('Get Norviq on iOS')}</a
 						>
 					</div>
 
@@ -265,15 +270,20 @@
 			></div>
 			{#if vm.upgradePlanOptions.length > 0}
 				<section class="subscription-upgrade">
-					<CardHeader title="Change plan" desc="Longer billing periods cost less per month." />
+					<CardHeader
+						title={t('Change plan')}
+						desc={t('Longer billing periods cost less per month.')}
+					/>
 					{@render planCards(vm.upgradePlanOptions)}
 				</section>
 			{/if}
 			{#if vm.downgradePlanOptions.length > 0}
 				<section class="subscription-upgrade">
 					<CardHeader
-						title="Switch to a shorter plan"
-						desc="Takes effect at the end of your current billing period. You keep Pro until then."
+						title={t('Switch to a shorter plan')}
+						desc={t(
+							'Takes effect at the end of your current billing period. You keep Pro until then.'
+						)}
 					/>
 					{@render planCards(vm.downgradePlanOptions)}
 				</section>

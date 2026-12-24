@@ -1,5 +1,6 @@
 <script lang="ts">
 	// tax.notificationForm (POST /tax/notifications → /tax?/notifications).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		CheckboxField,
@@ -19,10 +20,10 @@
 	use:enhance={withSpinner()}
 	class="glass-card self-start p-6"
 >
-	<h2 class="text-xl font-semibold">Opportunity alerts</h2>
+	<h2 class="text-xl font-semibold">{t('Opportunity alerts')}</h2>
 	<CheckboxField
 		name="enabled"
-		label="Notify me about actionable opportunities"
+		label={t('Notify me about actionable opportunities')}
 		checked={vm.notifications.enabled}
 		wrapperClass="mt-4"
 	/>
@@ -33,7 +34,7 @@
 	/>
 	<Field
 		name="minimumBenefit"
-		label="Minimum benefit"
+		label={t('Minimum benefit')}
 		type="number"
 		value={optionalFloat(vm.notifications.minimumBenefit)}
 		class="mt-2"
@@ -43,7 +44,7 @@
 	/>
 	<Field
 		name="cooldownDays"
-		label="Cooldown days"
+		label={t('Cooldown days')}
 		type="number"
 		value={String(vm.notifications.cooldownDays)}
 		class="mt-2"
@@ -52,7 +53,9 @@
 		max="30"
 	/>
 	<p class="mt-3 text-sm text-muted-foreground">
-		The platform minimum remains 250 or 0.5% of taxable portfolio value, whichever is greater.
+		{t(
+			'The platform minimum remains 250 or 0.5% of taxable portfolio value, whichever is greater.'
+		)}
 	</p>
-	<SecondarySubmitButton class="mt-5">Save alerts</SecondarySubmitButton>
+	<SecondarySubmitButton class="mt-5">{t('Save alerts')}</SecondarySubmitButton>
 </form>

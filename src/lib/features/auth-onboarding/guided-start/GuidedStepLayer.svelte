@@ -6,6 +6,7 @@
 	//
 	// The htmx poller (hx-get /guided-start/poll, load delay 1/2/4/8/10s) is a
 	// timer loop on the JSON endpoint; Skip posts /guided-start/skip.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { capture } from '#lib/analytics/index.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -186,8 +187,10 @@
 {:else if phase === 'finished'}
 	<div id="guided-step-layer" class="guided-step-layer is-finished">
 		<div class="guided-step-bubble" role="status" aria-live="polite">
-			<p class="text-sm font-semibold">Done.</p>
-			<a href="/dashboard" class="link-tint text-subhead font-semibold">Back to Get started</a>
+			<p class="text-sm font-semibold">{t('Done.')}</p>
+			<a href="/dashboard" class="link-tint text-subhead font-semibold"
+				>{t('Back to Get started')}</a
+			>
 		</div>
 	</div>
 {/if}

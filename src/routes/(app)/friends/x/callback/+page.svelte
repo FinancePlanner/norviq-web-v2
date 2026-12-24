@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Find people you follow on X - Norviq</title>
+	<title>{t('Find people you follow on X')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

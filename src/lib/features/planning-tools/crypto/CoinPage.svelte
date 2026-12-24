@@ -20,7 +20,9 @@
 </script>
 
 <div class="app-page-content vigil-deck-page crypto-page crypto-modern-page">
-	<a href="/crypto/market" class="text-sm font-semibold text-muted-foreground">← Crypto markets</a>
+	<a href="/crypto/market" class="text-sm font-semibold text-muted-foreground"
+		>{t('← Crypto markets')}</a
+	>
 	<div class="mt-3 flex flex-wrap items-end justify-between gap-3">
 		<div>
 			<h1 class="text-2xl font-bold">{vm.name}</h1>
@@ -29,13 +31,13 @@
 		{#if vm.price !== ''}
 			<div class="vigil-mono text-right tabular-nums">
 				<p class="text-3xl font-bold">{vm.price}</p>
-				<p class={['text-sm font-semibold', vm.changeClass]}>{vm.change} today</p>
+				<p class={['text-sm font-semibold', vm.changeClass]}>{t('%@ today', vm.change)}</p>
 			</div>
 		{/if}
 	</div>
 	{#if vm.errorMessage !== ''}
 		<div class="mt-6">
-			<EmptyState title={vm.errorMessage} description="Try again in a minute." />
+			<EmptyState title={vm.errorMessage} description={t('Try again in a minute.')} />
 		</div>
 	{:else}
 		<vigil.Panel class="mt-6 p-4 md:p-5">
@@ -46,7 +48,7 @@
 				label={t('Chart range')}
 			/>
 			{#if !chart}
-				<p class="mt-4 text-sm text-muted-foreground">No price history for {vm.range}.</p>
+				<p class="mt-4 text-sm text-muted-foreground">{t('No price history for %@.', vm.range)}</p>
 			{:else}
 				<div class="mt-4">
 					<EChart {...chart} />

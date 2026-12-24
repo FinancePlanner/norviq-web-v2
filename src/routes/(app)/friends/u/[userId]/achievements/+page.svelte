@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>Achievements - Norviq</title>
+	<title>{t('Achievements')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

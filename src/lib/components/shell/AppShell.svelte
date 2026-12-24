@@ -134,7 +134,7 @@
 	<div class="app-frame vigil-app-shell">
 		<header class="app-topbar vigil-topbar lg:hidden">
 			<div class="app-topbar-brand flex min-w-0 items-center gap-2 sm:gap-3">
-				<a href="/dashboard" class="flex shrink-0 items-center gap-2" aria-label="Norviq home">
+				<a href="/dashboard" class="flex shrink-0 items-center gap-2" aria-label={t('Norviq home')}>
 					<NorviqLogo />
 				</a>
 			</div>
@@ -163,8 +163,8 @@
 					<Settings class="h-5 w-5" />
 				</a>
 				<form method="post" action="/logout" data-sveltekit-reload>
-					<button type="submit" class="app-logout-btn" aria-label="Log out">
-						<span class="sm:hidden">Out</span>
+					<button type="submit" class="app-logout-btn" aria-label={t('Log out')}>
+						<span class="sm:hidden">{t('Out')}</span>
 						<span class="hidden sm:inline">{t('Log out')}</span>
 					</button>
 				</form>
@@ -182,7 +182,7 @@
 						<a
 							href="/dashboard"
 							class="flex min-w-0 shrink items-center gap-2 sidebar-collapsed:hidden [&_.norviq-logo]:mx-0 [&_.norviq-logo]:size-7"
-							aria-label="Norviq home"
+							aria-label={t('Norviq home')}
 						>
 							<NorviqLogo />
 						</a>
@@ -190,7 +190,7 @@
 							type="button"
 							onclick={() => shell.toggleSidebar()}
 							class="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sidebar-collapsed:ml-0"
-							aria-label="Toggle sidebar"
+							aria-label={t('Toggle sidebar')}
 							aria-keyshortcuts="Meta+B Control+B"
 						>
 							<PanelLeft class="h-4 w-4" />
@@ -198,7 +198,7 @@
 					</div>
 					<nav
 						class="app-sidebar-nav min-h-0 flex-1 overflow-y-auto p-2"
-						aria-label="Main navigation"
+						aria-label={t('Main navigation')}
 					>
 						{#each sidebar as group (group.key)}
 							{@const open = shell.isOpen(group.key, domain)}
@@ -369,7 +369,7 @@
 			{/await}
 		{/if}
 
-		<nav class="app-bottom-tabs" aria-label="Primary navigation">
+		<nav class="app-bottom-tabs" aria-label={t('Primary navigation')}>
 			{#each bottomBar(t) as tab (tab.key)}
 				{@const active = tab.key === 'more' ? moreActive : domain === tab.key}
 				{@const Icon = tab.key === 'more' ? Ellipsis : domainIcon(tab.key)}

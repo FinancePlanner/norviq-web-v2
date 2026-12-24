@@ -1,6 +1,7 @@
 <script lang="ts">
 	// assistant.Tip. Dismiss deletes the tip and removes the card (Go swapped
 	// the empty 200 body over it); a failed dismiss leaves it in place.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import type { TipRow } from '../types.js';
 
@@ -24,9 +25,9 @@
 		<p>{tip.body}</p>
 		<div class="assistant-tip-actions">
 			{#if tip.actionPath !== ''}
-				<a href={tip.actionPath}>Review</a>
+				<a href={tip.actionPath}>{t('Review')}</a>
 			{/if}
-			<NativeButton onclick={dismiss}>Dismiss</NativeButton>
+			<NativeButton onclick={dismiss}>{t('Dismiss')}</NativeButton>
 		</div>
 	</div>
 {/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// stock.ValuationEditForm / ValuationFormError — whatever the last
 	// valuation request answered (hx-target #valuation-edit-panel).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		NativeButton,
@@ -38,7 +39,7 @@
 				name={lowName}
 				type="number"
 				value={lowVal}
-				placeholder="Low"
+				placeholder={t('Low')}
 				required
 				step="0.01"
 				min="0"
@@ -48,7 +49,7 @@
 				name={highName}
 				type="number"
 				value={highVal}
-				placeholder="High"
+				placeholder={t('High')}
 				required
 				step="0.01"
 				min="0"
@@ -61,9 +62,9 @@
 {#if result && 'panel' in result && result.panel === 'form'}
 	{@const vm = result.vm}
 	<div id="valuation-edit-panel" class="portfolio-modal-panel glass-card p-6 md:p-8">
-		<h2 class="text-lg font-semibold">Edit valuation - {vm.symbol}</h2>
+		<h2 class="text-lg font-semibold">{t('Edit valuation - %@', vm.symbol)}</h2>
 		<p class="mt-2 text-sm text-muted-foreground">
-			Set bear, base, and bull price ranges for your thesis.
+			{t('Set bear, base, and bull price ranges for your thesis.')}
 		</p>
 		<form
 			class="mt-6 space-y-4"
@@ -79,7 +80,7 @@
 			<Field
 				id="valuation-target-date"
 				name="target_date"
-				label="Target date"
+				label={t('Target date')}
 				type="date"
 				value={vm.targetDate}
 				wrapperClass="space-y-2"
@@ -87,15 +88,15 @@
 			<TextareaField
 				id="valuation-rationale"
 				name="rationale"
-				label="Rationale"
+				label={t('Rationale')}
 				value={vm.rationale}
 				rows={4}
 				wrapperClass="space-y-2"
 			/>
 			<div class="portfolio-form-actions">
-				<NativeButton class="portfolio-form-cancel" onclick={close}>Cancel</NativeButton>
+				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
 				<SubmitButton class="portfolio-form-save"
-					>{vm.exists ? 'Save valuation' : 'Create valuation'}</SubmitButton
+					>{vm.exists ? t('Save valuation') : t('Create valuation')}</SubmitButton
 				>
 			</div>
 		</form>
@@ -103,7 +104,7 @@
 {:else if result && 'panel' in result && result.panel === 'error'}
 	<div id="valuation-edit-panel" class="portfolio-modal-panel glass-card p-6 md:p-8">
 		<div class="error-banner" role="alert">{result.message}</div>
-		<SecondaryButton class="mt-4 px-5" onclick={close}>Close</SecondaryButton>
+		<SecondaryButton class="mt-4 px-5" onclick={close}>{t('Close')}</SecondaryButton>
 	</div>
 {:else}
 	<div id="valuation-edit-panel"></div>

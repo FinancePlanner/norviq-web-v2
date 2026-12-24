@@ -3,6 +3,7 @@
 	// composer streams the turn (window.streamAssistantTurn); on the `turn`
 	// frame the page reloads this conversation and re-keys the workspace,
 	// which is Go's htmx outerHTML swap of #assistant-workspace.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { onDestroy } from 'svelte';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import FileText from '@lucide/svelte/icons/file-text';
@@ -241,12 +242,12 @@
 		{#if attachments.length > 0 || preparing > 0}
 			<ul
 				class="muse-attachments"
-				aria-label={documentsEnabled ? 'Attached files' : 'Attached images'}
+				aria-label={documentsEnabled ? t('Attached files') : t('Attached images')}
 			>
 				{#each attachments as attachment (attachment.key)}
 					<li class="muse-attachment">
 						{#if attachment.kind === 'image'}
-							<img src={attachment.url} alt="Attached screenshot" />
+							<img src={attachment.url} alt={t('Attached screenshot')} />
 						{:else}
 							<span class="muse-attachment-file"
 								><FileText class="size-4" /><span>{attachment.file.name}</span></span
@@ -255,7 +256,7 @@
 						<button
 							type="button"
 							class="muse-attachment-remove"
-							aria-label={attachment.kind === 'image' ? 'Remove image' : 'Remove file'}
+							aria-label={attachment.kind === 'image' ? t('Remove image') : t('Remove file')}
 							disabled={sending}
 							onclick={() => removeAttachment(attachment.key)}
 						>
@@ -264,7 +265,7 @@
 					</li>
 				{/each}
 				{#if preparing > 0}
-					<li class="muse-attachment-pending" role="status">Preparing…</li>
+					<li class="muse-attachment-pending" role="status">{t('Preparing…')}</li>
 				{/if}
 			</ul>
 		{/if}
@@ -277,18 +278,18 @@
 			<TextareaField
 				name="content"
 				bind:value={content}
-				placeholder="Ask about your spending, budget, portfolio, or goals…"
+				placeholder={t('Ask about your spending, budget, portfolio, or goals…')}
 				required={attachments.length === 0}
 				readonly={sending && !accepted}
 				maxlength={12000}
 				autofocus={vm.seed !== ''}
-				aria-label="Message Q"
+				aria-label={t('Message Q')}
 			/>
 			{#if canAttach}
 				<label
 					class="muse-attach"
 					class:muse-attach-disabled={attachFull}
-					title={documentsEnabled ? 'Attach files' : 'Attach images'}
+					title={documentsEnabled ? t('Attach files') : t('Attach images')}
 				>
 					<input
 						type="file"
@@ -296,7 +297,7 @@
 						accept={acceptTypes(imagesEnabled, documentsEnabled)}
 						multiple
 						disabled={attachFull}
-						aria-label={documentsEnabled ? 'Attach files' : 'Attach images'}
+						aria-label={documentsEnabled ? t('Attach files') : t('Attach images')}
 						onchange={onPick}
 					/>
 					<Paperclip class="size-5" />
@@ -304,12 +305,12 @@
 			{/if}
 			<div>
 				<NativeButton type="submit" class="assistant-send" disabled={sending || preparing > 0}
-					>Send</NativeButton
+					>{t('Send')}</NativeButton
 				>
 			</div>
 		</form>
 		<p class="muse-privacy">
-			AI-generated, not verified financial data. Encrypted and kept for 30 days.
+			{t('AI-generated, not verified financial data. Encrypted and kept for 30 days.')}
 		</p>
 	</div>
 </main>

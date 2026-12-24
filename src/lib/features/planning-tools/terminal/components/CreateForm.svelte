@@ -1,6 +1,7 @@
 <script lang="ts">
 	// CreateForm: the "Add scenario" form. Values echo what was typed when a
 	// submit is rejected (the workspace answer carries them back).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -38,7 +39,7 @@
 		aria-controls="terminal-create-form"
 	>
 		<Icon name="plus" class="h-4 w-4" />
-		Add scenario
+		{t('Add scenario')}
 	</SecondaryButton>
 	<form
 		id="terminal-create-form"
@@ -53,7 +54,7 @@
 		<Field
 			id="terminal-create-ticker"
 			name="ticker"
-			label="Ticker"
+			label={t('Ticker')}
 			type="text"
 			value={vm.ticker}
 			placeholder="AMZN"
@@ -63,7 +64,7 @@
 		<Field
 			id="terminal-create-share-count"
 			name="terminalShareCount"
-			label="Terminal share count"
+			label={t('Terminal share count')}
 			type="text"
 			value={vm.terminalShareCount}
 			placeholder="11B"
@@ -73,7 +74,7 @@
 		<Field
 			id="terminal-create-market-cap"
 			name="terminalMarketCap"
-			label="Terminal market cap"
+			label={t('Terminal market cap')}
 			type="text"
 			value={vm.terminalMarketCap}
 			placeholder="10T"
@@ -83,7 +84,7 @@
 		<Field
 			id="terminal-create-value-wanted"
 			name="valueWanted"
-			label="Value wanted"
+			label={t('Value wanted')}
 			type="text"
 			value={vm.valueWanted}
 			placeholder="1M"
@@ -93,13 +94,13 @@
 		<Field
 			id="terminal-create-owned"
 			name="sharesOwned"
-			label="Shares owned (optional)"
+			label={t('Shares owned (optional)')}
 			type="text"
 			value={vm.sharesOwned}
 			placeholder="0"
 			inputmode="decimal"
 		/>
-		<SubmitButton>Add</SubmitButton>
+		<SubmitButton>{t('Add')}</SubmitButton>
 		{#if vm.error}
 			<p role="alert" class="text-footnote text-destructive sm:col-span-2 lg:col-span-6">
 				{vm.error}

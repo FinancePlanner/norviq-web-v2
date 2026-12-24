@@ -61,7 +61,7 @@
 </script>
 
 <svelte:head>
-	<title>Friends feed - Norviq</title>
+	<title>{t('Friends feed')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

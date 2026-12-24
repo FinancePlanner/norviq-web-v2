@@ -1,5 +1,6 @@
 <script lang="ts">
 	// reports.DeepDiveIndexPage
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { Icon, SegmentedControl } from '#lib/components/norviq/index.js';
 	import { reportTabs } from '#lib/features/insights/reports/cards.js';
@@ -9,50 +10,50 @@
 	// current names.
 	const cards = [
 		{
-			title: 'Calendar Performance',
-			desc: 'Analyze historical returns by day and month.',
+			title: t('Calendar Performance'),
+			desc: t('Analyze historical returns by day and month.'),
 			href: '/reports/deep-dive/calendar',
 			icon: 'calendar'
 		},
 		{
-			title: 'Sector Allocation',
-			desc: 'Breakdown of exposure across market sectors.',
+			title: t('Sector Allocation'),
+			desc: t('Breakdown of exposure across market sectors.'),
 			href: '/reports/deep-dive/sectors',
 			icon: 'chart-pie'
 		},
 		{
-			title: 'Winners vs. Losers',
-			desc: 'Compare top performing assets against laggards.',
+			title: t('Winners vs. Losers'),
+			desc: t('Compare top performing assets against laggards.'),
 			href: '/reports/deep-dive/winners',
 			icon: 'trending-up'
 		},
 		{
-			title: 'Stock Scorecard',
-			desc: 'Comprehensive metrics for individual holdings.',
+			title: t('Stock Scorecard'),
+			desc: t('Comprehensive metrics for individual holdings.'),
 			href: '/reports/deep-dive/scorecard',
 			icon: 'clipboard-list'
 		},
 		{
-			title: 'Contribution Analysis',
-			desc: 'See which assets drove your portfolio returns.',
+			title: t('Contribution Analysis'),
+			desc: t('See which assets drove your portfolio returns.'),
 			href: '/reports/deep-dive/contribution',
 			icon: 'chart-column'
 		},
 		{
-			title: 'Currency Split',
-			desc: 'View portfolio exposure by fiat currency.',
+			title: t('Currency Split'),
+			desc: t('View portfolio exposure by fiat currency.'),
 			href: '/reports/deep-dive/currency',
 			icon: 'coins'
 		},
 		{
-			title: 'Notes Quality',
-			desc: 'Analyze the depth and recency of your research.',
+			title: t('Notes Quality'),
+			desc: t('Analyze the depth and recency of your research.'),
 			href: '/reports/deep-dive/notes',
 			icon: 'book-open'
 		},
 		{
-			title: 'Volatility Snapshot',
-			desc: 'Understand portfolio risk and beta.',
+			title: t('Volatility Snapshot'),
+			desc: t('Understand portfolio risk and beta.'),
 			href: '/reports/deep-dive/volatility',
 			icon: 'activity'
 		}
@@ -60,12 +61,12 @@
 </script>
 
 <svelte:head>
-	<title>Deep Dive Reports - Norviq</title>
+	<title>{t('Deep Dive Reports')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-deck-page reports-page reports-modern-page">
-	<vigil.ModernPageHeader title="Deep Dive" />
+	<vigil.ModernPageHeader title={t('Deep Dive')} />
 	<div>
 		<SegmentedControl items={reportTabs()} activePath="/reports/deep-dive" />
 	</div>

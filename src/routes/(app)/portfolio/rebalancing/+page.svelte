@@ -2,6 +2,7 @@
 	// pages/portfolio/rebalancing.templ RebalancingPage. The Go simulate/plan/model
 	// forms were hx-post swaps of #rebalancing-page; here they are form actions
 	// with use:enhance (simulate keeps the page, the others redirect back).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -55,7 +56,7 @@
 </script>
 
 <svelte:head>
-	<title>Portfolio rebalancing - Norviq</title>
+	<title>{t('Portfolio rebalancing')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
@@ -95,7 +96,7 @@
 {/snippet}
 
 <div id="rebalancing-page" class="app-page-content vigil-canvas-page portfolio-modern-page">
-	<vigil.ModernPageHeader title="Rebalancing" />
+	<vigil.ModernPageHeader title={t('Rebalancing')} />
 	{#if vm.notice}
 		<div
 			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
@@ -112,7 +113,7 @@
 			{vm.error}
 		</div>
 	{/if}
-	<nav class="mt-5 flex flex-wrap gap-2" aria-label="Portfolio scope">
+	<nav class="mt-5 flex flex-wrap gap-2" aria-label={t('Portfolio scope')}>
 		{#each vm.portfolios as item (item.id)}
 			{@const active = sel !== null && sel.id === item.id}
 			<a
@@ -127,12 +128,12 @@
 	</nav>
 	{#if sel === null}
 		<section class="mt-6 rounded-lg border border-dashed border-current/20 p-10 text-center">
-			<h2 class="text-xl font-semibold">Create a portfolio first</h2>
+			<h2 class="text-xl font-semibold">{t('Create a portfolio first')}</h2>
 			<p class="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-				Each portfolio has its own allocation policy.
+				{t('Each portfolio has its own allocation policy.')}
 			</p>
 			<PrimaryButton href="/portfolios" class="mt-5 inline-flex" fullWidth
-				>Open portfolios</PrimaryButton
+				>{t('Open portfolios')}</PrimaryButton
 			>
 		</section>
 	{:else}
@@ -150,7 +151,7 @@
 									<p class="text-4xl font-semibold tabular-nums">
 										{money(vm.overview.totalValue, vm.overview.baseCurrency)}
 									</p>
-									<p class="mt-2 text-sm text-muted-foreground">Current portfolio value</p>
+									<p class="mt-2 text-sm text-muted-foreground">{t('Current portfolio value')}</p>
 								</div>
 								<div class="text-right">
 									<p
@@ -158,7 +159,7 @@
 									>
 										{basisPoints(vm.overview.totalDriftBasisPoints)}
 									</p>
-									<p class="mt-2 text-sm text-muted-foreground">total allocation drift</p>
+									<p class="mt-2 text-sm text-muted-foreground">{t('total allocation drift')}</p>
 								</div>
 							</div>
 							<div class="mt-6 flex flex-wrap items-center gap-3 text-sm">
@@ -166,17 +167,17 @@
 									class={['rounded-lg px-2.5 py-1 font-medium', driftBadge(vm.overview.severity)]}
 									>{severityLabel(vm.overview.severity)}</span
 								>
-								<span class="opacity-55">Prices: {vm.overview.priceQuality}</span>
+								<span class="opacity-55">{t('Prices: %@', vm.overview.priceQuality)}</span>
 								{#if vm.overview.pricedAt}
-									<span class="opacity-55">as of {vm.overview.pricedAt}</span>
+									<span class="opacity-55">{t('as of %@', vm.overview.pricedAt)}</span>
 								{/if}
 							</div>
 						</div>
 						<div class="bg-[var(--color-card-bg)] p-6 md:p-8">
-							<h2 id="drift-title" class="text-lg font-semibold">Current vs target</h2>
+							<h2 id="drift-title" class="text-lg font-semibold">{t('Current vs target')}</h2>
 							{#if !vm.overview.model}
 								<p class="mt-3 text-sm leading-6 text-muted-foreground">
-									Set target weights to see how far each holding has drifted.
+									{t('Set target weights to see how far each holding has drifted.')}
 								</p>
 							{:else}
 								<div class="mt-4 space-y-4">
@@ -221,22 +222,26 @@
 					<section class="glass-card p-5 md:p-6" aria-labelledby="allocation-drift-title">
 						<div class="flex items-end justify-between gap-4">
 							<div>
-								<h2 id="allocation-drift-title" class="text-lg font-semibold">Allocation drift</h2>
+								<h2 id="allocation-drift-title" class="text-lg font-semibold">
+									{t('Allocation drift')}
+								</h2>
 								<p class="mt-1 text-sm text-muted-foreground">
-									Positive drift is overweight; negative drift is underweight.
+									{t('Positive drift is overweight; negative drift is underweight.')}
 								</p>
 							</div>
 							<span class="text-sm text-muted-foreground tabular-nums"
-								>{vm.overview.openAlertCount} alerts</span
+								>{t('%@ alerts', vm.overview.openAlertCount)}</span
 							>
 						</div>
 						<div class="mt-5 overflow-x-auto">
 							<vigil.DataTable>
 								<thead
 									><tr
-										><th>Group / holding</th><th class="text-right">Current</th><th
-											class="text-right">Target</th
-										><th class="text-right">Drift</th><th class="text-right">Value gap</th></tr
+										><th>{t('Group / holding')}</th><th class="text-right">{t('Current')}</th><th
+											class="text-right">{t('Target')}</th
+										><th class="text-right">{t('Drift')}</th><th class="text-right"
+											>{t('Value gap')}</th
+										></tr
 									></thead
 								>
 								<tbody>
@@ -254,14 +259,15 @@
 					<section class="glass-card p-5 md:p-6" aria-labelledby="simulator-title">
 						<div class="flex flex-wrap items-start justify-between gap-4">
 							<div>
-								<h2 id="simulator-title" class="text-lg font-semibold">What-if simulator</h2>
+								<h2 id="simulator-title" class="text-lg font-semibold">{t('What-if simulator')}</h2>
 								<p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-									Try a deposit, a withdrawal or exact trades. Nothing is ordered and no holding
-									changes.
+									{t(
+										'Try a deposit, a withdrawal or exact trades. Nothing is ordered and no holding changes.'
+									)}
 								</p>
 							</div>
 							<span class="rounded-lg bg-current/5 px-2.5 py-1 text-xs font-medium"
-								>Planning only</span
+								>{t('Planning only')}</span
 							>
 						</div>
 						<form
@@ -278,13 +284,13 @@
 							<div class="flex flex-col gap-3 sm:flex-row">
 								<Field
 									name="cashFlow"
-									label="Cash contribution or withdrawal"
+									label={t('Cash contribution or withdrawal')}
 									type="number"
 									value={fixed(vm.cashFlow, 2)}
 									class="w-full tabular-nums"
 									wrapperClass="flex-1 text-sm"
 									step="0.01"
-								/><SubmitButton class="self-end">Calculate plan</SubmitButton>
+								/><SubmitButton class="self-end">{t('Calculate plan')}</SubmitButton>
 							</div>
 							{#if vm.simulation}
 								<div class="mt-6 grid gap-3 sm:grid-cols-4">
@@ -320,19 +326,24 @@
 											<div>
 												<p class="font-semibold tabular-nums">{trade.symbol}</p>
 												<p class="text-xs text-muted-foreground">
-													{fixed(trade.quantity, 4)} shares @ {money(trade.price, trade.currency)}
+													{t(
+														'%@ shares @ %@',
+														fixed(trade.quantity, 4),
+														money(trade.price, trade.currency)
+													)}
 												</p>
 											</div>
 											<span class="text-right tabular-nums"
 												>{money(trade.notional, trade.currency)}</span
 											><label
-												><span class="sr-only">Override {trade.symbol} amount</span><NativeInput
+												><span class="sr-only">{t('Override %@ amount', trade.symbol)}</span
+												><NativeInput
 													name="overrideAmount[]"
 													type="number"
 													value={fixed(signedTradeAmount(trade), 2)}
 													class="w-full text-right tabular-nums"
 													step="0.01"
-													aria-label="Override amount"
+													aria-label={t('Override amount')}
 												/><input
 													type="hidden"
 													name="overrideSymbol[]"
@@ -362,11 +373,11 @@
 								{/each}
 								<Field
 									name="name"
-									label="Plan name"
-									placeholder="Plan name (optional)"
+									label={t('Plan name')}
+									placeholder={t('Plan name (optional)')}
 									class="w-full"
 									wrapperClass="flex-1"
-								/><SubmitButton>Save planning record</SubmitButton>
+								/><SubmitButton>{t('Save planning record')}</SubmitButton>
 							</form>
 						{/if}
 					</section>
@@ -381,9 +392,9 @@
 					<section class="glass-card p-5 md:p-6">
 						<div class="flex items-center justify-between gap-4">
 							<div>
-								<h2 class="text-lg font-semibold">Drift alerts</h2>
+								<h2 class="text-lg font-semibold">{t('Drift alerts')}</h2>
 								<p class="mt-1 text-sm text-muted-foreground">
-									Resolve automatically below 80% of the threshold.
+									{t('Resolve automatically below 80% of the threshold.')}
 								</p>
 							</div>
 							<span class="text-2xl font-semibold tabular-nums">{vm.alerts.length}</span>
@@ -395,8 +406,10 @@
 										<div>
 											<p class="font-medium">{alert.scopeName}</p>
 											<p class="mt-1 text-xs text-muted-foreground">
-												{signedBasisPoints(alert.driftBasisPoints)}, threshold {basisPoints(
-													alert.thresholdBasisPoints
+												{t(
+													'%@, threshold %@',
+													signedBasisPoints(alert.driftBasisPoints),
+													basisPoints(alert.thresholdBasisPoints)
 												)}
 											</p>
 										</div>
@@ -409,7 +422,7 @@
 												<NativeButton
 													type="submit"
 													class="text-xs font-medium text-muted-foreground hover:opacity-100"
-													>Acknowledge</NativeButton
+													>{t('Acknowledge')}</NativeButton
 												>
 											</form>
 										{/if}
@@ -425,15 +438,15 @@
 						>
 							<CheckboxField
 								name="pushEnabled"
-								label="Push notifications"
+								label={t('Push notifications')}
 								checked={vm.preferences.pushEnabled}
 								wrapperClass="flex items-center gap-2 text-sm"
-							/><SecondarySubmitButton>Save</SecondarySubmitButton>
+							/><SecondarySubmitButton>{t('Save')}</SecondarySubmitButton>
 						</form>
 					</section>
 					<!-- rebalancingDiscipline -->
 					<section class="glass-card p-5 md:p-6">
-						<h2 class="text-lg font-semibold">Discipline record</h2>
+						<h2 class="text-lg font-semibold">{t('Discipline record')}</h2>
 						<div class="mt-4 grid grid-cols-2 gap-3">
 							{@render simMetric('Completed', String(vm.history.completedCount))}
 							{@render simMetric(
@@ -458,9 +471,9 @@
 		<!-- rebalancingPlanHistory -->
 		<section class="glass-card mt-5 p-5 md:p-6" aria-labelledby="plan-history-title">
 			<div>
-				<h2 id="plan-history-title" class="text-lg font-semibold">Plan history</h2>
+				<h2 id="plan-history-title" class="text-lg font-semibold">{t('Plan history')}</h2>
 				<p class="mt-1 text-sm text-muted-foreground">
-					Exports are instructions for manual review. Norviq never places these orders.
+					{t('Exports are instructions for manual review. Norviq never places these orders.')}
 				</p>
 			</div>
 			<div class="mt-5 grid gap-3 lg:grid-cols-2">
@@ -476,17 +489,17 @@
 						</div>
 						<div class="mt-4 grid grid-cols-3 gap-3 text-sm">
 							<div>
-								<p class="text-xs text-muted-foreground">Trades</p>
+								<p class="text-xs text-muted-foreground">{t('Trades')}</p>
 								<p class="mt-1 font-semibold tabular-nums">{(plan.trades ?? []).length}</p>
 							</div>
 							<div>
-								<p class="text-xs text-muted-foreground">Before</p>
+								<p class="text-xs text-muted-foreground">{t('Before')}</p>
 								<p class="mt-1 font-semibold tabular-nums">
 									{basisPoints(plan.driftBeforeBasisPoints)}
 								</p>
 							</div>
 							<div>
-								<p class="text-xs text-muted-foreground">After</p>
+								<p class="text-xs text-muted-foreground">{t('After')}</p>
 								<p class="mt-1 font-semibold tabular-nums">
 									{basisPoints(plan.driftAfterBasisPoints)}
 								</p>
@@ -511,11 +524,11 @@
 								>
 									<Field
 										name="note"
-										placeholder="Completion note"
+										placeholder={t('Completion note')}
 										class="min-w-0"
 										wrapperClass="flex-1"
-										aria-label="Completion note"
-									/><SubmitButton>Log complete</SubmitButton>
+										aria-label={t('Completion note')}
+									/><SubmitButton>{t('Log complete')}</SubmitButton>
 								</form>
 							{/if}
 						</div>
@@ -524,9 +537,9 @@
 			</div>
 			{#if vm.plans.length === 0}
 				<div class="mt-5 rounded-lg border border-dashed border-current/20 p-8 text-center">
-					<p class="font-medium">No planning records yet</p>
+					<p class="font-medium">{t('No planning records yet')}</p>
 					<p class="mt-2 text-sm text-muted-foreground">
-						Run the simulator, review the exact trades, then save a plan.
+						{t('Run the simulator, review the exact trades, then save a plan.')}
 					</p>
 				</div>
 			{/if}

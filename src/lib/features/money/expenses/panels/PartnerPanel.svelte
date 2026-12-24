@@ -1,5 +1,6 @@
 <script lang="ts">
 	// expenses.PartnerPanel (modals.templ). Posts to /expenses/partner.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -14,7 +15,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title="Household partner" />
+	<PanelHeader title={t('Household partner')} />
 	{#if vm.error}
 		<p class="mt-4 text-sm text-danger" role="alert">{vm.error}</p>
 	{/if}
@@ -25,20 +26,20 @@
 			action="/expenses/partner"
 			use:enhance={panelEnhance<PartnerFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (vm = { ...vm, error: msg || 'Could not save partner profile.' })
+				(_, msg) => (vm = { ...vm, error: msg || t('Could not save partner profile.') })
 			)}
 		>
 			<Field
 				id="partner-name"
 				name="display_name"
-				label="Display name"
+				label={t('Display name')}
 				value={vm.displayName}
 				wrapperClass="space-y-2"
 			/>
 			<Field
 				id="partner-default-share"
 				name="default_share_percent"
-				label="Your default share (%)"
+				label={t('Your default share (%)')}
 				type="number"
 				value={vm.defaultSharePercent}
 				wrapperClass="space-y-2"
@@ -48,12 +49,13 @@
 				aria-describedby="partner-default-share-hint"
 			/>
 			<p id="partner-default-share-hint" class="text-sm text-muted-foreground">
-				New shared items start at this split. Leave blank to keep starting them at 100%. Existing
-				items are not changed.
+				{t(
+					'New shared items start at this split. Leave blank to keep starting them at 100%. Existing items are not changed.'
+				)}
 			</p>
 			<div class="portfolio-form-actions">
 				<CancelButton />
-				<SubmitButton class="portfolio-form-save">Save partner</SubmitButton>
+				<SubmitButton class="portfolio-form-save">{t('Save partner')}</SubmitButton>
 			</div>
 		</form>
 	{/key}

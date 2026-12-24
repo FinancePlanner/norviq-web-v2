@@ -1,5 +1,6 @@
 <script lang="ts">
 	// components.InsiderActivity(vm) — no-op when !vm.present.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { insiderFlowLabel, type InsiderVM } from './market-signals.js';
 
 	let { vm }: { vm: InsiderVM } = $props();
@@ -25,11 +26,11 @@
 			<table class="mt-4 w-full text-left text-sm">
 				<thead class="text-muted-foreground">
 					<tr>
-						<th scope="col" class="py-2 font-medium">Date</th>
-						<th scope="col" class="py-2 font-medium">Insider</th>
-						<th scope="col" class="py-2 font-medium">Type</th>
-						<th scope="col" class="py-2 text-right font-medium">Shares</th>
-						<th scope="col" class="py-2 text-right font-medium">Value</th>
+						<th scope="col" class="py-2 font-medium">{t('Date')}</th>
+						<th scope="col" class="py-2 font-medium">{t('Insider')}</th>
+						<th scope="col" class="py-2 font-medium">{t('Type')}</th>
+						<th scope="col" class="py-2 text-right font-medium">{t('Shares')}</th>
+						<th scope="col" class="py-2 text-right font-medium">{t('Value')}</th>
 					</tr>
 				</thead>
 				<tbody>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// markets.EarningsCalendarPage
+	import { t } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { earningsEmptyMessage, scopeIsMine } from '#lib/features/insights/markets/types.js';
 	import type { PageProps } from './$types';
@@ -10,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Earnings calendar - Norviq</title>
+	<title>{t('Earnings calendar')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -18,46 +19,46 @@
 	<a
 		href={vm.prevHref}
 		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
-		rel="prev">← Previous week</a
+		rel="prev">{t('← Previous week')}</a
 	>
 	<a href={vm.thisWeekHref} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
-		>This week</a
+		>{t('This week')}</a
 	>
 	<a
 		href={vm.nextHref}
 		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
-		rel="next">Next week →</a
+		rel="next">{t('Next week →')}</a
 	>
 {/snippet}
 
 <vigil.CanvasPage
 	pageClass="markets-earnings-page"
-	title="Earnings calendar"
+	title={t('Earnings calendar')}
 	subtitle={vm.weekLabel}
 	{actions}
 >
 	<nav
 		class="markets-earnings-scope flex flex-wrap items-center gap-2"
-		aria-label="Earnings calendar scope"
+		aria-label={t('Earnings calendar scope')}
 	>
 		<a
 			href={vm.allHref}
 			class={['rounded-full border px-3 py-1 text-sm', !mine && 'bg-muted font-semibold']}
 			aria-current={!mine ? 'page' : undefined}
 		>
-			All companies
+			{t('All companies')}
 		</a>
 		<a
 			href={vm.mineHref}
 			class={['rounded-full border px-3 py-1 text-sm', mine && 'bg-muted font-semibold']}
 			aria-current={mine ? 'page' : undefined}
 		>
-			My symbols
+			{t('My symbols')}
 		</a>
 	</nav>
 	{#if vm.loadError}
 		<p class="mt-4 text-sm text-muted-foreground">
-			The calendar is unavailable right now. Try again shortly.
+			{t('The calendar is unavailable right now. Try again shortly.')}
 		</p>
 	{:else if vm.rowCount === 0}
 		<p class="mt-4 text-sm text-muted-foreground">{earningsEmptyMessage(vm)}</p>
@@ -73,7 +74,7 @@
 					<time class="text-xs text-muted-foreground" datetime={day.isoDate}>{day.dateLabel}</time>
 				</header>
 				{#if day.rows.length === 0}
-					<p class="mt-3 text-xs text-muted-foreground">No reports</p>
+					<p class="mt-3 text-xs text-muted-foreground">{t('No reports')}</p>
 				{:else}
 					<ul class="mt-3 space-y-3">
 						{#each day.rows as row, i (i)}
@@ -82,7 +83,8 @@
 									>{row.symbol}</a
 								>
 								{#if row.isMine}
-									<span class="ml-2 rounded-full border px-2 py-0.5 text-xs font-medium">Yours</span
+									<span class="ml-2 rounded-full border px-2 py-0.5 text-xs font-medium"
+										>{t('Yours')}</span
 									>
 								{/if}
 								{#if row.company}
@@ -92,11 +94,11 @@
 								{/if}
 								<dl class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
 									<div class="flex gap-1">
-										<dt>EPS est.</dt>
+										<dt>{t('EPS est.')}</dt>
 										<dd class="tabular-nums">{row.epsEstimate}</dd>
 									</div>
 									<div class="flex gap-1">
-										<dt>Rev. est.</dt>
+										<dt>{t('Rev. est.')}</dt>
 										<dd class="tabular-nums">{row.revenueEstimate}</dd>
 									</div>
 								</dl>
