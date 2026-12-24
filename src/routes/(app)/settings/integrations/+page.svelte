@@ -61,7 +61,7 @@
 			/>
 			<div class="mcp-engine-layout mt-5">
 				{#if !vm.mcp.needsPro}
-					<div class="mcp-active-scopes">
+					<div>
 						<p class="command-metric-label">What they can access</p>
 						{#if vm.mcp.scopes.length === 0}
 							<ul class="mcp-status-list mt-2">
@@ -87,7 +87,7 @@
 						{/if}
 					</div>
 				{/if}
-				<div class="mcp-token-table-wrap">
+				<div>
 					<p class="command-metric-label">Access tokens</p>
 					{#if vm.mcp.needsPro}
 						<p class="mt-3 text-sm text-muted-foreground">Creating access tokens needs Pro.</p>

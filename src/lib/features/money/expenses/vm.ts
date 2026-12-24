@@ -125,7 +125,6 @@ export interface SuggestionVM {
 	id: string;
 	title: string;
 	message: string;
-	severity: string;
 	savings: string;
 }
 

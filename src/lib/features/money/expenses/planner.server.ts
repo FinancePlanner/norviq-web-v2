@@ -540,7 +540,6 @@ export async function loadPlannerViewModel(
 			id: s.id,
 			title: s.title,
 			message: s.message,
-			severity: s.severity,
 			savings: formatCurrency(s.recommendedSavings)
 		}));
 	}
