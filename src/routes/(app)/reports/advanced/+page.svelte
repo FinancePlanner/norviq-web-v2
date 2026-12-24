@@ -319,7 +319,7 @@
 						<div class="flex flex-wrap items-center justify-between gap-3">
 							<div>
 								<p class="font-medium capitalize">{run.status.replaceAll('_', ' ')}</p>
-								<p class="mt-1 text-xs text-muted-foreground">{run.createdAt}</p>
+								<p class="mt-1 text-xs text-muted-foreground">{tLabel(run.createdAt)}</p>
 							</div>
 							<div class="flex flex-wrap gap-2">
 								{#each run.artifacts ?? [] as artifact (artifact.id)}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// stock.NewsTab + StockNewsCard
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { NewsArticleVM, NewsTabVM } from '../detail.js';
@@ -23,7 +23,7 @@
 		<span>{article.source}</span>
 		{#if article.date !== ''}
 			<span aria-hidden="true">·</span>
-			<time>{article.date}</time>
+			<time>{tLabel(article.date)}</time>
 		{/if}
 	</div>
 	<h3 class="news-card-headline mt-2 text-base leading-snug font-semibold">{article.headline}</h3>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Port of pages/expenses/import.templ ImportSummaryPanel (post-commit).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { PrimaryButton } from '#lib/components/norviq/index.js';
 	import type { ImportSummaryVM } from './vm.js';
 
@@ -19,7 +19,7 @@
 		<p class="field-hint">{t('New categories were created for you.')}</p>
 	{/if}
 	{#each vm.months as month (month)}
-		<a class="btn-secondary" href={'/expenses?month=' + month}>{month}</a>
+		<a class="btn-secondary" href={'/expenses?month=' + month}>{tLabel(month)}</a>
 	{/each}
 	<PrimaryButton href="/expenses" fullWidth>{t('Back to expenses')}</PrimaryButton>
 </section>

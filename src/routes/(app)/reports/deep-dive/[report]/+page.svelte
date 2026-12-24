@@ -39,7 +39,7 @@
 				<div class="space-y-4">
 					{#each vm.calendar as day, i (i)}
 						<div class="flex items-center justify-between border-b border-border pb-2">
-							<span>{day.date}</span>
+							<span>{tLabel(day.date)}</span>
 							<span class={statPillValueClassLocal(day.positive)}>{day.pnlPercent}</span>
 						</div>
 					{/each}

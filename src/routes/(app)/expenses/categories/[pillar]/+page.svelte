@@ -1,6 +1,6 @@
 <script lang="ts">
 	// expenses.CategoryPage + CategoryExpenseRow (internal/pages/expenses/category.templ).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { EmptyState, NativeButton, SectionCard, StatPill } from '#lib/components/norviq/index.js';
@@ -43,7 +43,7 @@
 								>
 									<div>
 										<p class="font-semibold">{row.title}</p>
-										<p class="text-xs text-muted-foreground">{row.date}</p>
+										<p class="text-xs text-muted-foreground">{tLabel(row.date)}</p>
 									</div>
 									<div class="flex items-center gap-3">
 										<p class="font-semibold tabular-nums">{row.amount}</p>

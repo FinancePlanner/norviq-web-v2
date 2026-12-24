@@ -67,9 +67,9 @@
 							</td>
 							<td>{tLabel(trade.type)}</td>
 							<td class="vigil-mono tabular-nums">{trade.amountRange}</td>
-							<td class="whitespace-nowrap tabular-nums">{trade.transactionDate}</td>
+							<td class="whitespace-nowrap tabular-nums">{tLabel(trade.transactionDate)}</td>
 							<td class="whitespace-nowrap text-muted-foreground tabular-nums"
-								>{trade.disclosureDate}</td
+								>{tLabel(trade.disclosureDate)}</td
 							>
 						</tr>
 					{/each}

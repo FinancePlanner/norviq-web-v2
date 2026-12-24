@@ -375,7 +375,7 @@
 						<tbody>
 							{#each vm.actionPlans as plan (plan.id)}
 								<tr class="border-t border-current/10"
-									><td class="p-4">{isoDate(plan.createdAt)}</td><td
+									><td class="p-4">{tLabel(isoDate(plan.createdAt))}</td><td
 										>{tLabel(actionPlanKind(plan))}</td
 									><td>{tLabel(plan.status)}</td><td>{actionPlanLegCount(plan)}</td><td
 										>{rebalancingPlanCount(plan)}</td

@@ -28,7 +28,7 @@
 					<div class="stock-earnings-row glass-card p-4 md:p-5">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div>
-								<p class="stock-earnings-date">{event.date}</p>
+								<p class="stock-earnings-date">{tLabel(event.date)}</p>
 								<dl class="stock-earnings-metrics mt-3 grid gap-2 sm:grid-cols-2">
 									<div>
 										<dt class="text-xs text-muted-foreground">{t('EPS actual / est.')}</dt>

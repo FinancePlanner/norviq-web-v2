@@ -14,19 +14,22 @@ export type Locale = typeof LANGUAGE_ENGLISH | typeof LANGUAGE_PTPT;
 
 const dictionaries: Partial<Record<Locale, Record<string, string>>> = {};
 const patterns: Partial<Record<Locale, [match: RegExp, translation: string][]>> = {};
+const dates: Partial<Record<Locale, (text: string) => string>> = {};
 
 /**
  * `sentences` holds the text that view models build around a value ("3 months
  * behind"), keyed by the English with `%@` for a value and `%d` for one that starts with a
  * number or amount. The first match wins, so the file runs from most to least
- * literal text.
+ * literal text. `date` rewrites a finished English date and returns any other text unchanged.
  */
 export function registerDictionary(
 	locale: Locale,
 	entries: Record<string, string>,
-	sentences: Record<string, string> = {}
+	sentences: Record<string, string> = {},
+	date?: (text: string) => string
 ): void {
 	dictionaries[locale] = entries;
+	dates[locale] = date;
 	patterns[locale] = Object.entries(sentences).map(([id, translation]) => [
 		new RegExp(
 			`^${id
@@ -42,11 +45,12 @@ export function registerDictionary(
 /** Makes `locale` usable by translate(). English needs no dictionary. */
 export async function loadDictionary(locale: Locale): Promise<void> {
 	if (locale !== LANGUAGE_PTPT || dictionaries[locale]) return;
-	const [entries, sentences] = await Promise.all([
+	const [entries, sentences, { portugueseDate }] = await Promise.all([
 		import('./pt-PT.json'),
-		import('./pt-PT-patterns.json')
+		import('./pt-PT-patterns.json'),
+		import('./pt-PT-dates')
 	]);
-	registerDictionary(locale, entries.default, sentences.default);
+	registerDictionary(locale, entries.default, sentences.default, portugueseDate);
 }
 
 export function normalizeLanguage(raw: string | null | undefined): Locale | null {
@@ -80,6 +84,11 @@ export function translate(locale: Locale, id: string): string {
 	return dictionaries[locale]?.[id] || id;
 }
 
+/** A value inside a sentence: a known label or a date is translated, the rest is not. */
+function translateValue(locale: Locale, value: string): string {
+	return dictionaries[locale]?.[value] ?? dates[locale]?.(value) ?? value;
+}
+
 /**
  * Translate a fixed label or message that a view model produced in English.
  * Text it does not know, such as a name someone typed, comes back unchanged.
@@ -88,10 +97,15 @@ export function translateLabel(locale: Locale, text: string | null | undefined):
 	if (!text) return '';
 	const known = dictionaries[locale]?.[text];
 	if (known) return known;
+	const date = dates[locale]?.(text) ?? text;
+	if (date !== text) return date;
 	for (const [match, translation] of patterns[locale] ?? []) {
 		const values = match.exec(text)?.slice(1);
 		if (values)
-			return values.reduce((s, v) => s.replace(/%[@d]/, () => translate(locale, v)), translation);
+			return values.reduce(
+				(s, v) => s.replace(/%[@d]/, () => translateValue(locale, v)),
+				translation
+			);
 	}
 	return text;
 }
@@ -116,6 +130,8 @@ export type T = (id: string, ...args: TemplateArg[]) => string;
 export function translator(locale: Locale): T {
 	return (id, ...args) => {
 		const s = translate(locale, id);
-		return args.length ? format(s, ...args) : s;
+		if (!args.length) return s;
+		const date = dates[locale];
+		return format(s, ...(date ? args.map((a) => (typeof a === 'string' ? date(a) : a)) : args));
 	};
 }

@@ -116,7 +116,7 @@
 						<p class="mt-1 text-muted-foreground">{tLabel(vm.nextPrint.daysRemaining)}</p>
 					{/if}
 					{#if vm.nextPrint.date}
-						<p class="text-muted-foreground">{vm.nextPrint.date}</p>
+						<p class="text-muted-foreground">{tLabel(vm.nextPrint.date)}</p>
 					{/if}
 					{#if vm.nextPrint.forecast || vm.nextPrint.consensus}
 						<p class="mt-1 text-muted-foreground">
@@ -405,7 +405,7 @@
 						<p class="mt-1 text-sm text-muted-foreground">{tLabel(ind.detail)}</p>
 					{/if}
 					{#if ind.asOf}
-						<p class="mt-2 text-xs opacity-45">{ind.asOf}</p>
+						<p class="mt-2 text-xs opacity-45">{tLabel(ind.asOf)}</p>
 					{/if}
 				{:else}
 					<p class="mt-2 text-sm font-semibold text-muted-foreground">{t('Not covered')}</p>

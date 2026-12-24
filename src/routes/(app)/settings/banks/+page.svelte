@@ -145,7 +145,7 @@
 									<span class="vigil-mono font-semibold tabular-nums">{t.amount}</span>
 								</div>
 								<p class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-									<span>{t.date}</span>
+									<span>{tLabel(t.date)}</span>
 									{#if t.pending}
 										<span>{tr('Pending')}</span>
 									{/if}

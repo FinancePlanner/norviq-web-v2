@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { translateLabel } from './index';
+import { translateLabel, translator } from './index';
 import catalogue from './pt-PT.json';
 import sentences from './pt-PT-patterns.json';
 
@@ -54,6 +54,28 @@ describe('translateLabel', () => {
 		]
 	])('translates %s', (text, expected) => {
 		expect(translateLabel('pt-PT', text)).toBe(expected);
+	});
+
+	it.each([
+		['December 2026', 'dezembro de 2026'],
+		['Dec 2026', 'dez 2026'],
+		['Dec 21', '21 dez'],
+		['Dec 21, 2026', '21 dez 2026'],
+		['21 Dec 2026', '21 dez 2026'],
+		['Monday, December 21', 'segunda-feira, 21 de dezembro'],
+		['Dec 21, 14:05 UTC', '21 dez, 14:05 UTC'],
+		['Dec 21 – 27, 2026', '21 – 27 dez 2026']
+	])('writes the date %s in Portuguese', (text, expected) => {
+		expect(translateLabel('pt-PT', text)).toBe(expected);
+		expect(translateLabel('en', text)).toBe(text);
+	});
+
+	it('writes a date inside a sentence in Portuguese', () => {
+		expect(translator('pt-PT')('Nothing logged in %@', 'December 2026')).toContain(
+			'dezembro de 2026'
+		);
+		expect(translateLabel('pt-PT', 'May')).toBe('May');
+		expect(translateLabel('pt-PT', 'March with Ana')).toBe('March with Ana');
 	});
 
 	it('leaves English readers and unknown text alone', () => {

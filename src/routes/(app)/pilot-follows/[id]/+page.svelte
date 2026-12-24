@@ -134,7 +134,7 @@
 				<tbody>
 					{#each vm.events as row, i (i)}
 						<tr>
-							<td class="whitespace-nowrap tabular-nums">{row.when}</td>
+							<td class="whitespace-nowrap tabular-nums">{tLabel(row.when)}</td>
 							<td>
 								<span
 									class={{

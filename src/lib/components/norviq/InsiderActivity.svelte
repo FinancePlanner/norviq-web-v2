@@ -36,7 +36,7 @@
 				<tbody>
 					{#each vm.trades as trade, i (i)}
 						<tr class="border-t">
-							<td class="py-2 whitespace-nowrap">{trade.date}</td>
+							<td class="py-2 whitespace-nowrap">{tLabel(trade.date)}</td>
 							<td class="py-2">
 								{trade.name}
 								{#if trade.title}

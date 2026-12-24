@@ -170,7 +170,7 @@
 										{#if trade.role !== ''}<span class="ml-1 opacity-55">{trade.role}</span>{/if}
 									</span>
 									<span class="tabular-nums opacity-75">{t('%@ sh', trade.shares)}</span>
-									<span class="text-xs text-muted-foreground">{trade.date}</span>
+									<span class="text-xs text-muted-foreground">{tLabel(trade.date)}</span>
 								</li>
 							{/each}
 						</ul>

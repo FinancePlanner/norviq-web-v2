@@ -200,7 +200,7 @@
 							<tbody>
 								{#each vm.estimates as row, i (i)}
 									<tr>
-										<th scope="row">{row.period}</th>
+										<th scope="row">{tLabel(row.period)}</th>
 										<td class="vigil-mono text-right tabular-nums">{row.revenue}</td>
 										<td class="vigil-mono text-right tabular-nums">{row.eps}</td>
 										<td class="vigil-mono text-right tabular-nums">{row.ebitda}</td>

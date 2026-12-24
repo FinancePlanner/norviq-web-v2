@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/subpages.templ EarningsPage (earningsBody and helpers).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { CardHeader, EmptyStateInline, ProGateWrap } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import VisualizerCard from '#lib/features/portfolio/earningsviz/VisualizerCard.svelte';
@@ -98,7 +98,7 @@
 								<a href={event.detailURL} class="earnings-upcoming-row">
 									<div class="earnings-upcoming-main">
 										<span class="earnings-upcoming-symbol">{event.symbol}</span>
-										<span class="earnings-upcoming-date">{event.date}</span>
+										<span class="earnings-upcoming-date">{tLabel(event.date)}</span>
 									</div>
 									{#if event.epsEstimate !== ''}
 										<p class="earnings-upcoming-eps">{t('EPS est. %@', event.epsEstimate)}</p>

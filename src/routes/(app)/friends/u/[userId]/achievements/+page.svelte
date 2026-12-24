@@ -43,7 +43,7 @@
 							<p class="text-subhead text-muted-foreground">{tLabel(unlock.description)}</p>
 						</div>
 						<time class="text-subhead text-muted-foreground" datetime={isoDate(unlock.unlockedAt)}
-							>{formatDate(unlock.unlockedAt)}</time
+							>{tLabel(formatDate(unlock.unlockedAt))}</time
 						>
 					</li>
 				{/each}

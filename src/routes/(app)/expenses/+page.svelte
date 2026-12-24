@@ -203,7 +203,7 @@
 		<a href={vm.prevMonthURL} class="expenses-month-step" aria-label={t('Previous month')}
 			><Icon name="chevron-left" class="h-4 w-4" /></a
 		>
-		<span class="expenses-month-current" aria-current="date">{vm.monthLabel}</span>
+		<span class="expenses-month-current" aria-current="date">{tLabel(vm.monthLabel)}</span>
 		<a href={vm.nextMonthURL} class="expenses-month-step" aria-label={t('Next month')}
 			><Icon name="chevron-right" class="h-4 w-4" /></a
 		>
@@ -832,7 +832,7 @@
 							<ul class="mt-2 space-y-2">
 								{#each vm.reallocations as event, i (i)}
 									<li class="flex justify-between border-b border-[var(--border)] py-2 text-sm">
-										<span>{event.effectiveMonth}</span><strong
+										<span>{tLabel(event.effectiveMonth)}</span><strong
 											>{t('%@ to Investments', event.freedCapital)}</strong
 										>
 									</li>

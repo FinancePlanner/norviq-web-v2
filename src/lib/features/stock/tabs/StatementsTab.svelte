@@ -13,7 +13,9 @@
 		{#if vm.error !== ''}
 			<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.error)}</p>
 		{:else if vm.balanceSheet.length > 0}
-			{#if vm.balancePeriod !== ''}<p class="stock-statement-period">{vm.balancePeriod}</p>{/if}
+			{#if vm.balancePeriod !== ''}<p class="stock-statement-period">
+					{tLabel(vm.balancePeriod)}
+				</p>{/if}
 			<StatementTable rows={vm.balanceSheet} />
 		{:else}
 			<EmptyState
@@ -24,7 +26,9 @@
 	</SectionCard>
 	<SectionCard title={t('Cash flow')}>
 		{#if vm.cashFlow.length > 0}
-			{#if vm.cashFlowPeriod !== ''}<p class="stock-statement-period">{vm.cashFlowPeriod}</p>{/if}
+			{#if vm.cashFlowPeriod !== ''}<p class="stock-statement-period">
+					{tLabel(vm.cashFlowPeriod)}
+				</p>{/if}
 			<StatementTable rows={vm.cashFlow} />
 		{:else}
 			<EmptyState
@@ -36,7 +40,9 @@
 	<div class="lg:col-span-2">
 		<SectionCard title={t('Key ratios')}>
 			{#if vm.ratioRows.length > 0}
-				{#if vm.ratiosPeriod !== ''}<p class="stock-statement-period">{vm.ratiosPeriod}</p>{/if}
+				{#if vm.ratiosPeriod !== ''}<p class="stock-statement-period">
+						{tLabel(vm.ratiosPeriod)}
+					</p>{/if}
 				<StatementTable rows={vm.ratioRows} />
 			{:else}
 				<EmptyState

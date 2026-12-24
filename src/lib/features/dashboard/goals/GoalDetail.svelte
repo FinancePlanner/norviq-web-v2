@@ -194,7 +194,7 @@
 				<tbody>
 					{#each sampled(item.progress.trajectory) as point, i (i)}
 						<tr class="border-b"
-							><td class="p-3">{point.date}</td><td class="p-3 tabular-nums"
+							><td class="p-3">{tLabel(point.date)}</td><td class="p-3 tabular-nums"
 								>{money(point.plannedValue, item.goal.baseCurrency)}</td
 							><td class="p-3 tabular-nums"
 								>{#if point.actualValue !== null && point.actualValue !== undefined}{money(

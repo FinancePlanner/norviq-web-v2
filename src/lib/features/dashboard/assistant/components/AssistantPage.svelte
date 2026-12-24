@@ -83,7 +83,7 @@
 						onclick={() => loadWorkspace(conversation.id)}
 					>
 						{conversation.title}
-						<time>{conversation.updatedAt}</time>
+						<time>{tLabel(conversation.updatedAt)}</time>
 					</NativeButton>
 				{/each}
 			</div>

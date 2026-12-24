@@ -56,7 +56,7 @@
 						</div>
 						<div>
 							<dt>{t('Buy date')}</dt>
-							<dd>{vm.buyDate}</dd>
+							<dd>{tLabel(vm.buyDate)}</dd>
 						</div>
 						<div>
 							<dt>{t('Category')}</dt>
@@ -139,7 +139,7 @@
 						{#if vm.valuationTargetDate !== ''}
 							<div>
 								<dt>{t('Target date')}</dt>
-								<dd>{vm.valuationTargetDate}</dd>
+								<dd>{tLabel(vm.valuationTargetDate)}</dd>
 							</div>
 						{/if}
 					</dl>
@@ -206,7 +206,7 @@
 									<div class="flex items-center gap-2">
 										<span class="stock-target-badge">{target.scenario}</span>
 										{#if target.targetDate !== ''}<span class="stock-target-date"
-												>{target.targetDate}</span
+												>{tLabel(target.targetDate)}</span
 											>{/if}
 									</div>
 									<p class="stock-target-price spring-pop mt-1" data-motion="spring">
@@ -253,7 +253,7 @@
 				</div>
 				<div>
 					<dt>IPO</dt>
-					<dd>{vm.ipo}</dd>
+					<dd>{tLabel(vm.ipo)}</dd>
 				</div>
 				<div>
 					<dt>{t('Currency')}</dt>

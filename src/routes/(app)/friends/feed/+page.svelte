@@ -106,7 +106,7 @@
 								{/if}
 							</p>
 							<time class="text-subhead text-muted-foreground" datetime={isoDate(item.createdAt)}
-								>{formatDate(item.createdAt)}</time
+								>{tLabel(formatDate(item.createdAt))}</time
 							>
 						</div>
 						<CongratsButton

@@ -157,7 +157,9 @@
 						<div class="vigil-mono text-right tabular-nums">
 							<p class="text-sm font-semibold">{row.fromATH}</p>
 							<p class="text-xs text-muted-foreground">
-								{row.athDate}{row.sinceATL !== '' ? `, ${t('%@ from low', row.sinceATL)}` : ''}
+								{tLabel(row.athDate)}{row.sinceATL !== ''
+									? `, ${t('%@ from low', row.sinceATL)}`
+									: ''}
 							</p>
 						</div>
 					</li>

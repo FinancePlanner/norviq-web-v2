@@ -33,7 +33,7 @@
 		{:else}
 			<div class="muse-text">{message.content}</div>
 		{/if}
-		<time class="muse-time">{message.createdAt}</time>
+		<time class="muse-time">{tLabel(message.createdAt)}</time>
 		{#if panels}
 			<!-- Loaded only for a reply with a chart, as marked is. If it cannot load, the text stands alone. -->
 			{#await import('../chart-card.js').then((m) => m.load())}

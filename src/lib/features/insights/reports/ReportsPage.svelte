@@ -244,7 +244,9 @@
 			<CardHeader title={t('Spending')} />
 			{#if c.available}
 				{#if c.latestMonth}
-					<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestMonth}</p>
+					<p class="report-card-hero spring-pop mt-4" data-motion="spring">
+						{tLabel(c.latestMonth)}
+					</p>
 					<p class="text-sm text-muted-foreground">{t('Latest month')}</p>
 				{/if}
 				{#if c.changeLabel}<p class={'mt-2 ' + reportChangeClass(c.changePositive)}>

@@ -281,7 +281,7 @@
 						<p class="font-medium">
 							{t('%@ of %@ matched', (evaluation.matches ?? []).length, evaluation.symbolCount)}
 						</p>
-						<p class="text-xs text-muted-foreground">{evaluation.evaluatedAt}</p>
+						<p class="text-xs text-muted-foreground">{tLabel(evaluation.evaluatedAt)}</p>
 						<div class="mt-2 flex flex-wrap gap-2">
 							{#each evaluation.matches ?? [] as match, mi (mi)}
 								<span class="rounded-full border px-2 py-1 text-xs">{match.symbol}</span>

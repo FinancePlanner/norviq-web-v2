@@ -24,7 +24,7 @@
 					<td class="py-2">{tLabel(trade.chamber)}</td>
 					<td class="py-2">{tLabel(trade.type)}</td>
 					<td class="py-2 tabular-nums">{trade.amountRange}</td>
-					<td class="py-2 whitespace-nowrap">{trade.transactionDate}</td>
+					<td class="py-2 whitespace-nowrap">{tLabel(trade.transactionDate)}</td>
 				</tr>
 			{/each}
 		</tbody>
