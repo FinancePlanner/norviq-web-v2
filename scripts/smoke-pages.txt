@@ -116,7 +116,6 @@
 /tax/filing
 /terminal
 /terms
-/trading
 /xp
 /portfolio/AAPL/chart
 /portfolio/brk.b/chart

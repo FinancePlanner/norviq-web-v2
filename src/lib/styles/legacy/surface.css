@@ -197,24 +197,6 @@
 	gap: 0.35rem;
 }
 
-.trading-command-split {
-	min-height: calc(100vh - 140px);
-}
-
-.trading-command-split .vigil-command-split-aside {
-	order: 2;
-}
-
-@media (min-width: 1024px) {
-	.trading-command-split {
-		grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 24rem);
-	}
-
-	.trading-command-split .vigil-command-split-aside {
-		order: 0;
-	}
-}
-
 /* ---------- Typographic base ----------
  * These classes carry the type hierarchy. Under Classic they were rendering at
  * the browser default, which is why /dashboard showed runs of unstyled text.
@@ -1941,24 +1923,6 @@ html .stock-sub-nav a[aria-current='page'] {
 @media (min-width: 1024px) {
 	html .vigil-command-split.is-aside-first {
 		grid-template-columns: minmax(16rem, 22rem) minmax(0, 1.35fr);
-	}
-}
-
-html .trading-command-split {
-	min-height: calc(100vh - 140px);
-}
-
-html .trading-command-split .vigil-command-split-aside {
-	order: 2;
-}
-
-@media (min-width: 1024px) {
-	html .trading-command-split {
-		grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 24rem);
-	}
-
-	html .trading-command-split .vigil-command-split-aside {
-		order: 0;
 	}
 }
 

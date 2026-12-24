@@ -6,7 +6,7 @@ code `src/lib/features/planning-tools/**`.
 
 Go gates (server.go): `/chart-builder` Market fundamentals · `/forecast/**` Net worth forecasting ·
 `/scenarios/**` Scenario planning · `/crypto/**` Crypto · `/research`, `/research/{id}/delete` Advanced research ·
-`/research/memos/**` AI insights (+ AI consent). `/planning/**`, `/simulator/**`, `/trading`, `/terminal/**` are ungated
+`/research/memos/**` AI insights (+ AI consent). `/planning/**`, `/simulator/**`, `/terminal/**` are ungated
 at the route level.
 
 ## /terminal (13)
@@ -35,12 +35,7 @@ autobuy form (chip prefill focuses Amount; percent field follows cadence).
 
 ## /trading (1)
 
-- [~] GET /trading → `trading/+page.server.ts` + `+page.svelte`. A prototype in Go; oddities kept: the Buy form posts to
-  `/portfolio/positions` and the Short form to the literal `/portfolio/positions/{id}/sell` (portfolio domain); the
-  watchlist search's Add buttons do nothing (their hx-target is not on the page). **Deviation:** Go's range buttons and
-  row clicks hx-got the whole `/portfolio/{symbol}/chart` page into `#main-chart`; v2 fetches the same price history
-  (`/api/v1/market/history`) and draws the chart tab's `wealthLine('stock-price-chart')`. Rows are built from
-  `/v1/stocks` + `/v1/pnl` + `/v1/market/quote/batch` (only the columns LoadHoldingsViewModel fed this page).
+- Removed 2026-12-24. GET /trading was a Go prototype that nothing linked to, with order forms and buttons that did nothing.
 
 ## /chart-builder (1)
 
