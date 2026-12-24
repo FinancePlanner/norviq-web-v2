@@ -196,8 +196,7 @@ describe('destination model (DS 2.0 P3)', () => {
 		'/pilots': 'Pilots are not in the P3 destination table',
 		'/pilots/[slug]': 'Pilots are not in the P3 destination table',
 		'/pilots/[slug]/follow': 'Pilots are not in the P3 destination table',
-		'/pilot-follows/[id]': 'Pilots are not in the P3 destination table',
-		'/trading': 'not in the P3 destination table'
+		'/pilot-follows/[id]': 'Pilots are not in the P3 destination table'
 	};
 
 	it('every (app) page resolves to a destination, except the listed ones', () => {

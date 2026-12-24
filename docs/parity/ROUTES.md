@@ -420,7 +420,7 @@ mapped (HTMX fragment → component / JSON endpoint). Tick `[x]` when done; appe
 
 ### /trading (1)
 
-- [x] `GET /trading` → appHandler.TradingDashboard → v2: see planning-tools.md
+- `GET /trading` → appHandler.TradingDashboard → removed in v2 on 2026-12-24: see planning-tools.md
 
 ### /expenses (46)
 
