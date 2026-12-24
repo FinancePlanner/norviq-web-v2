@@ -1,5 +1,6 @@
 <script lang="ts">
 	// markets.SentimentPage + markets.SentimentBoard
+	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import * as card from '#lib/components/norviq/tui/card/index.js';
@@ -60,7 +61,7 @@
 		{#await data.board}
 			<div class="grid gap-4 md:grid-cols-2">
 				{#each [0, 1, 2, 3] as i (i)}
-					<div class="h-56 animate-pulse rounded-lg bg-muted/40"></div>
+					<SkeletonBlock heightClass="h-56 rounded-lg" />
 				{/each}
 			</div>
 		{:then vm}

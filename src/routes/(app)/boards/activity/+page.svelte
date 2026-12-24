@@ -38,12 +38,13 @@
 					href={row.link}
 					class={[
 						'block p-4 hover:bg-black/5 dark:hover:bg-white/5',
-						row.unread && 'border-l-4 border-[var(--color-accent)]'
+						row.unread && 'bg-[color-mix(in_srgb,var(--color-tint)_8%,transparent)]'
 					]}
 					data-activity-row
 				>
 					<p class="text-sm">
-						<span class="font-medium text-[var(--color-accent)]">{row.actor}</span>
+						{#if row.unread}<span class="sr-only">Unread.</span>{/if}
+						<span class="font-medium">{row.actor}</span>
 						{#if row.kind === 'reply'}
 							replied on
 						{:else if row.kind === 'upvote'}
@@ -52,7 +53,7 @@
 							on
 						{/if}
 						<span class="font-medium">{row.title}</span>
-						<span class="text-xs text-muted-foreground">· {row.age}</span>
+						<span class="ml-2 text-xs text-muted-foreground">{row.age}</span>
 					</p>
 					{#if row.excerpt}
 						<p class="mt-1 text-sm text-muted-foreground">“{row.excerpt}”</p>

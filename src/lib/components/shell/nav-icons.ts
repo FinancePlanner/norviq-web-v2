@@ -37,7 +37,6 @@ import {
 	Scale,
 	Search,
 	SlidersHorizontal,
-	Sparkles,
 	Star,
 	Sunrise,
 	Target,
@@ -48,7 +47,8 @@ import {
 	UserRound,
 	Users,
 	Wallet,
-	Wrench
+	Wrench,
+	Zap
 } from '@lucide/svelte';
 import type { DomainKey } from '#lib/nav/destinations.js';
 
@@ -106,7 +106,7 @@ const byPath: Record<string, Component> = {
 	'/groups/new': Plus,
 	'/friends/leaderboard': Trophy,
 	'/achievements': Trophy,
-	'/xp': Sparkles,
+	'/xp': Zap,
 	'/friends/invite': UserPlus
 };
 

@@ -42,7 +42,7 @@
 	<PublicNav />
 
 	<section class="public-stock-section" data-public-section="header">
-		<p class="text-sm font-semibold tracking-widest text-muted-foreground">{vm.symbol}</p>
+		<p class="text-sm font-semibold text-muted-foreground">{vm.symbol}</p>
 		<h1 class="mt-1 text-3xl font-semibold tracking-tight">{vm.companyName}</h1>
 		<div class="mt-4 flex flex-wrap items-baseline gap-3">
 			{#if vm.price}

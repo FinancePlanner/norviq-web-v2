@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import CadenceZonesList from '#lib/features/cadence/zones/CadenceZonesList.svelte';
 	import { cadenceCopy } from '#lib/features/stock/cadence/model.js';
@@ -38,7 +39,7 @@
 	{#await data.zones}
 		<div class="flex flex-col gap-4" aria-busy="true" aria-label="Loading Cadence">
 			{#each [0, 1, 2] as i (i)}
-				<div class="h-32 animate-pulse rounded-lg bg-muted/40"></div>
+				<SkeletonBlock heightClass="h-32 rounded-lg" />
 			{/each}
 		</div>
 	{:then vm}

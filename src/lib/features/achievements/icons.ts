@@ -14,7 +14,7 @@ export const lucideByIconKey: Record<string, string> = {
 	'trophy.fill': 'trophy',
 	'medal.fill': 'medal',
 	'crown.fill': 'crown',
-	sparkles: 'sparkles',
+	sparkles: 'star',
 	'chart.line.uptrend.xyaxis': 'trending-up',
 	'banknote.fill': 'banknote',
 	'cart.fill': 'shopping-cart',
