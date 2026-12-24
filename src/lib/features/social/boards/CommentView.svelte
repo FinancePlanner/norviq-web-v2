@@ -26,13 +26,13 @@
 	style={`margin-left: ${comment.depth}rem`}
 	data-comment
 >
-	<p class="text-xs text-muted-foreground">
+	<p class="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
 		{#if comment.deleted}
-			[deleted]
+			<span>[deleted]</span>
 		{:else}
 			<span class="font-medium text-[var(--color-accent)]">{comment.author}</span>
 		{/if}
-		· {comment.age}
+		<span>{comment.age}</span>
 	</p>
 	{#if !comment.deleted}
 		<p class="mt-1 text-sm whitespace-pre-line">{comment.body}</p>

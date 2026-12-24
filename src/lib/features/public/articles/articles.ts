@@ -55,7 +55,7 @@ export const goShortDate = shortDate;
 /** articleCard (handlers/articles.go). */
 export function articleCard(s: ArticleSummary): Card {
 	let byline = s.author?.username ? '@' + s.author.username : 'Unknown';
-	byline += ' · ' + goShortDate(s.publishedAt);
+	byline += ', ' + goShortDate(s.publishedAt);
 	const bullets = s.bulletPoints ?? [];
 	return {
 		url: articlePath(s.slug, s.code),

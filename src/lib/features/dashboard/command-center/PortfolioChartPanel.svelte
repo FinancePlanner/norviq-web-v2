@@ -28,11 +28,10 @@
 	<div class="activity-panel-header">
 		<div>
 			<p class="dash-panel-label">Portfolio performance</p>
-			<p class="activity-panel-lead">Wealth trajectory · holdings weighted</p>
 		</div>
 		<a href="/portfolio" class="dash-panel-link">Open holdings</a>
 	</div>
-	<div class="overview-wealth-chart overview-wealth-chart-glow">
+	<div class="overview-wealth-chart">
 		{#if vm.loadErrors.dashboard && vm.loadErrors.reports}
 			{@render message('Portfolio value is unavailable right now.')}
 		{:else if vm.loadErrors.performance}

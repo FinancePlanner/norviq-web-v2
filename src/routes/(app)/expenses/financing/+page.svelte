@@ -1,5 +1,6 @@
 <script lang="ts">
 	// financing.Page (internal/pages/financing/page.templ).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -153,11 +154,10 @@
 					<FinancingResult vm={result} isPro={resultIsPro} onsave={swap} />
 				{:else}
 					<vigil.Panel class="rounded-lg p-7" titleID="financing-intro-panel">
-						<p class="command-metric-label">Before you commit</p>
-						<h2 class="mt-3 text-2xl font-semibold">See the full payment impact</h2>
+						<h2 class="text-2xl font-semibold">See the full payment impact</h2>
 						<p class="mt-3 opacity-70">
-							Norviq keeps projected installments separate from actual spending and checks whether
-							your current savings objective survives the plan.
+							See whether you still reach your savings target while paying the plan. Future
+							installments stay separate from what you have already spent.
 						</p>
 					</vigil.Panel>
 				{/if}
@@ -173,9 +173,10 @@
 						<div class="flex items-start justify-between gap-4">
 							<div>
 								<h2 class="font-semibold">{plan.title}</h2>
-								<p class="mt-1 text-xs text-muted-foreground">
-									{plan.market} · {plan.termMonths} months
-								</p>
+								<MetaLine
+									class="mt-1 text-xs text-muted-foreground"
+									items={[plan.market, `${plan.termMonths} months`]}
+								/>
 							</div>
 							<p class="font-semibold tabular-nums">
 								{money(plan.monthlyPayment, plan.currency)} / month

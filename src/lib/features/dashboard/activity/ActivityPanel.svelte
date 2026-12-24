@@ -46,7 +46,6 @@
 	<div class="activity-panel-header">
 		<div>
 			<p class="dash-panel-label">{t('Activity')}</p>
-			<p class="activity-panel-lead">{t('Portfolio moves and spending · refreshes every 60s')}</p>
 		</div>
 		<div class="flex items-center gap-3">
 			<NativeButton class="dash-panel-link" onclick={() => void feed.refetch()}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/tax/filing.templ (tax.FilingPage).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -75,9 +76,10 @@
 		{@const preview = vm.preview}
 		<section class="mt-8" aria-labelledby="filing-summary">
 			<h2 id="filing-summary" class="sr-only">Summary</h2>
-			<p class="text-sm text-muted-foreground">
-				{preview.formName} · {preview.jurisdiction} · rule pack {preview.rulePackVersion}
-			</p>
+			<MetaLine
+				class="text-sm text-muted-foreground"
+				items={[preview.formName, preview.jurisdiction, `Rules version ${preview.rulePackVersion}`]}
+			/>
 			<div class="mt-4 grid gap-4 sm:grid-cols-3">
 				<vigil.Metric
 					label="Realised gain"

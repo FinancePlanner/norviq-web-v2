@@ -1,6 +1,7 @@
 <script lang="ts">
 	// groups/settings.templ SettingsPage. Every form posts to its Go URL and
 	// comes back here with ?notice= or ?error=.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import {
 		EmptyStateInline,
 		Field,
@@ -101,7 +102,7 @@
 						{#each data.links as link (link.id)}
 							<li class="flex flex-wrap items-center gap-3 py-2">
 								<code class="min-w-0 flex-1 truncate text-sm" data-invite-url>{link.url}</code>
-								<span class="text-xs text-muted-foreground">{link.uses} · {link.expires}</span>
+								<MetaLine items={[link.uses, link.expires]} />
 								<NativeButton class="btn-secondary px-3 text-sm" data-url={link.url} onclick={copy}
 									>Copy</NativeButton
 								>
@@ -177,7 +178,7 @@
 			</section>
 		{/if}
 		<section id="members" class="glass-card dash-panel p-5" aria-labelledby="members-heading">
-			<h2 id="members-heading" class="text-base font-semibold">Members · {data.group.members}</h2>
+			<h2 id="members-heading" class="text-base font-semibold">Members ({data.group.members})</h2>
 			<ul class="mt-3 divide-y divide-[var(--color-border)]" data-group-members>
 				{#each data.members as member (member.userId)}
 					<li class="flex flex-wrap items-center gap-2 py-2">

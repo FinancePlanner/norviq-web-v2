@@ -473,7 +473,7 @@ export function roleLabel(role: string): string {
 export function settingsSubtitle(group: GroupCard): string {
 	const visibility = group.public ? 'Public group' : 'Private group';
 	if (group.ticker !== '') return visibility + ' about $' + group.ticker;
-	return visibility + ' · ' + topicLabel(group.topic);
+	return visibility + ', ' + topicLabel(group.topic);
 }
 
 export type { FriendOption };

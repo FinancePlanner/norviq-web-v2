@@ -10,11 +10,7 @@
 		$props();
 </script>
 
-<vigil.CanvasPage
-	pageClass="tools-hub-page"
-	title={t('Tools')}
-	subtitle={t('Calculators and planners for your money, in one place.')}
->
+<vigil.CanvasPage pageClass="tools-hub-page" title={t('Tools')}>
 	<vigil.Panel>
 		<ul class="nq-list" role="list">
 			{#each toolsCatalog as entry (entry.path)}

@@ -100,7 +100,7 @@ export function activeCount(value: PlanningGoalOverview): string {
 	if (value.activeGoalLimit !== null && value.activeGoalLimit !== undefined) {
 		return `${value.activeGoalCount} / ${value.activeGoalLimit}`;
 	}
-	return `${value.activeGoalCount} · Pro`;
+	return String(value.activeGoalCount);
 }
 
 /** The free-tier limit check used by the "New goal" button and the notice. */

@@ -125,7 +125,6 @@ export interface SuggestionVM {
 	id: string;
 	title: string;
 	message: string;
-	severity: string;
 	savings: string;
 }
 
@@ -242,7 +241,7 @@ export interface PartnerFormVM {
 
 export function categoryOptionLabel(c: CategoryOptionVM): string {
 	if (c.pillarLabel !== '' && c.pillarLabel !== 'All pillars')
-		return c.name + ' · ' + c.pillarLabel;
+		return `${c.name} (${c.pillarLabel})`;
 	return c.name;
 }
 

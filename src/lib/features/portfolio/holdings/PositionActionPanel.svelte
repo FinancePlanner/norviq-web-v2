@@ -187,7 +187,7 @@
 				<ProGateOverlay featureName="Price alerts" />
 			</div>
 		{:else}
-			{@render header((form.targetID !== '' ? 'Edit alert · ' : 'Add alert · ') + form.symbol)}
+			{@render header((form.targetID !== '' ? 'Edit alert for ' : 'Add alert for ') + form.symbol)}
 			<form
 				class="portfolio-form mt-6 space-y-6"
 				onsubmit={submitWith('POST', '/portfolio/positions/' + form.stockID + '/alert')}

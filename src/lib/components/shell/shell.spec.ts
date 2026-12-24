@@ -591,7 +591,6 @@ describe('one name per destination (§4.4)', () => {
 					tokenCount: 0,
 					liveCount: 0,
 					lastActivity: '',
-					agenticLabel: '',
 					scopes: [],
 					agents: [],
 					loadError: false,

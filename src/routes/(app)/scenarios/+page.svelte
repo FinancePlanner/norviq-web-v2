@@ -167,12 +167,12 @@
 										{#each workspace.cryptoHoldings as holding (holding.id)}
 											<label class="flex items-center gap-2 text-sm">
 												<CheckboxField name="cryptoHoldingId" value={uid(holding.id)} />
-												<span>{holding.symbol} · {goG(holding.quantity, 8)}</span>
+												<span>{holding.symbol} ({goG(holding.quantity, 8)})</span>
 											</label>
 										{/each}
 									</div>
 									<p class="mt-2 text-xs text-muted-foreground">
-										Only selected crypto holdings are frozen into this snapshot.
+										Only the crypto you select is included.
 									</p>
 								</fieldset>
 							{/if}

@@ -114,7 +114,6 @@ export async function loadMCPStatus(
 		tokenCount: 0,
 		liveCount: 0,
 		lastActivity: '',
-		agenticLabel: 'Agentic status · Standby',
 		scopes: [
 			{ label: 'Expense tools', state: 'off' },
 			{ label: 'Reports / spend', state: 'off' },
@@ -192,8 +191,6 @@ export async function loadMCPStatus(
 		{ label: 'Tax dashboard', state: scopeState(scopeLive, scopeReady, 'tax') }
 	];
 	if (newest) vm.lastActivity = formatRelativeTime(newest, now);
-	if (vm.liveCount > 0) vm.agenticLabel = 'Agentic status · Live';
-	else if (vm.hasTokens) vm.agenticLabel = 'Agentic status · Ready';
 	return vm;
 }
 
@@ -214,7 +211,7 @@ function formatSentimentSource(src: S['WhyMovedSentimentSource']): string {
 	const line = `${src.postsAnalyzed} X posts across ${src.symbolsCovered} holdings`;
 	const posted = src.lastPostAt ? parseTime(src.lastPostAt) : null;
 	if (!posted) return line;
-	return line + ' · newest ' + humanizeSince(Date.now() - posted.getTime());
+	return line + ', newest ' + humanizeSince(Date.now() - posted.getTime());
 }
 
 /** null = render nothing (Go wrote an empty 200 so the shell collapsed). */

@@ -22,12 +22,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
-	<vigil.SettingsShell
-		backHref="/settings"
-		backLabel={t('← Settings')}
-		title="Notifications"
-		subtitle="Earnings reminder preferences"
-	>
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title="Notifications">
 		<div id="notification-settings-panel">
 			{#key vm}
 				<form
@@ -46,7 +41,7 @@
 						<div class="max-w-xl">
 							<p class="font-semibold">Earnings reminders</p>
 							<p class="mt-2 text-sm text-muted-foreground">
-								Receive reminder alerts for companies tracked in Norviq.
+								Get a reminder before the companies you track report earnings.
 							</p>
 						</div>
 						<label class="inline-flex items-center gap-3 text-sm font-semibold">
@@ -59,25 +54,20 @@
 							<span>{vm.earningsEnabled ? 'On' : 'Off'}</span>
 						</label>
 					</div>
-					<div class="grid gap-3 sm:grid-cols-2">
-						<div
-							class="rounded-lg border p-4"
-							style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-						>
-							<p class="field-label">Coverage</p>
-							<p class="mt-1 text-sm text-muted-foreground">{vm.scopeLabel}</p>
+					{#if vm.scopeLabel && vm.leadDays}
+						<div class="grid gap-3 sm:grid-cols-2">
+							<div>
+								<p class="field-label">Coverage</p>
+								<p class="mt-1 text-sm text-muted-foreground">{vm.scopeLabel}</p>
+							</div>
+							<div>
+								<p class="field-label">Reminder timing</p>
+								<p class="mt-1 text-sm text-muted-foreground">{vm.leadDays}</p>
+							</div>
 						</div>
-						<div
-							class="rounded-lg border p-4"
-							style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-						>
-							<p class="field-label">Reminder timing</p>
-							<p class="mt-1 text-sm text-muted-foreground">{vm.leadDays}</p>
-						</div>
-					</div>
+					{/if}
 					<p class="text-xs text-muted-foreground">
-						Device push delivery is still managed by the iOS app; this controls the backend earnings
-						reminder preference for your account.
+						Turn phone notifications on or off in the iOS app.
 					</p>
 					<SubmitButton class="w-auto px-6">Save notification settings</SubmitButton>
 				</form>

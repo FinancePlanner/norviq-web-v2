@@ -309,7 +309,7 @@
 			</div>
 		</form>
 		<p class="muse-privacy">
-			AI-generated · not verified financial data · Encrypted · retained 30 days
+			AI-generated, not verified financial data. Encrypted and kept for 30 days.
 		</p>
 	</div>
 </main>

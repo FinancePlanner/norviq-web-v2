@@ -69,7 +69,7 @@
 				</div>
 				<p class="mt-2 text-xs text-muted-foreground">{row.statusText}</p>
 				{#if row.connected && row.lastUsed !== ''}
-					<p class="text-xs text-muted-foreground">{t('Last used')} · {row.lastUsed}</p>
+					<p class="text-xs text-muted-foreground">{t('Last used')} {row.lastUsed}</p>
 				{/if}
 				<form
 					class="ai-provider-form mt-4 space-y-3"

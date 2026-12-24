@@ -27,13 +27,9 @@
 
 <div class="app-page-content vigil-canvas-page stock-modern-page">
 	<section class="glass-card p-6 md:p-10">
-		<p class="text-footnote font-semibold text-[var(--muted-foreground)]">Chart builder</p>
-		<h1 class="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">
-			Turn financial statements into a comparable time series.
-		</h1>
+		<h1 class="text-3xl font-semibold tracking-tight md:text-4xl">Chart builder</h1>
 		<p class="mt-3 max-w-2xl text-sm text-[var(--muted-foreground)]">
-			Search for a stock, then combine up to 20 financial metrics with as many as three peer
-			tickers.
+			Chart up to 20 financial metrics for a stock and up to three peers.
 		</p>
 		<form method="get" action="/chart-builder" class="mt-7 flex flex-col gap-3 sm:flex-row">
 			<!-- svelte-ignore a11y_autofocus -->

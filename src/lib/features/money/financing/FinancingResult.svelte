@@ -60,8 +60,7 @@
 			</p>
 		{:else}
 			<p class="text-sm text-muted-foreground">
-				This market has no universal consumer pass/fail threshold in Norviq. The ratio is
-				informational only.
+				There is no standard limit for this country, so the ratio is for information only.
 			</p>
 		{/if}
 		<p class="text-xs text-muted-foreground">{vm.benchmarkMessage}</p>

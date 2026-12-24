@@ -15,13 +15,6 @@
 	import type { DetailViewModel } from '../detail.js';
 
 	let { vm }: { vm: DetailViewModel } = $props();
-
-	function targetRowClass(scenario: string): string {
-		const s = scenario.trim().toLowerCase();
-		if (s.includes('bear')) return 'target-bear';
-		if (s.includes('bull')) return 'target-bull';
-		return 'target-base';
-	}
 	function deltaBadgeClass(cls: string): string {
 		if (cls === 'positive') return 'delta-positive';
 		if (cls === 'negative') return 'delta-negative';
@@ -91,13 +84,13 @@
 					<div class="mt-4 flex flex-wrap items-center gap-3">
 						<SentimentLabelBadge label={vm.sentiment.aggregateLabel} />
 						<p class="text-sm text-muted-foreground">
-							{notablePostCountLabel(vm.sentiment.postCount)} · Hermes watch
+							{notablePostCountLabel(vm.sentiment.postCount)}
 						</p>
 					</div>
 					{#if vm.consensus.hasData}
 						<p class="mt-3 text-sm">
 							Analyst consensus <span class="font-semibold">{vm.consensus.consensus}</span>
-							<span class="opacity-60"> · {vm.consensus.totalRatings} ratings</span>
+							<span class="opacity-60"> ({vm.consensus.totalRatings} ratings)</span>
 						</p>
 					{/if}
 					<a href={'/portfolio/' + vm.symbol + '/sentiment'} class="mcp-status-cta mt-4"
@@ -171,9 +164,6 @@
 					{#if vm.consensus.error !== ''}
 						<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.consensus.error}</p>
 					{:else}
-						<p class="mt-1 text-sm text-muted-foreground">
-							Recommendation mix from covered analysts
-						</p>
 						<div class="portfolio-metric-row mt-4">
 							<HeroMetric label="Consensus" value={vm.consensus.consensus} />
 							<HeroMetric label="Ratings" value={String(vm.consensus.totalRatings)} />
@@ -205,7 +195,7 @@
 						{@attach staggerOnMount(':scope > div', 55)}
 					>
 						{#each vm.targets as target, i (i)}
-							<div class={'stock-target-row row-hover ' + targetRowClass(target.scenario)}>
+							<div class="stock-target-row row-hover">
 								<div class="stock-target-main">
 									<div class="flex items-center gap-2">
 										<span class="stock-target-badge">{target.scenario}</span>

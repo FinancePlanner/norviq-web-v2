@@ -1,6 +1,7 @@
 <script lang="ts">
 	// AutobuysPanel: the side panel. Every write answers with the whole panel,
 	// so the list, the per-row monthly amounts and the total always agree.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -60,7 +61,7 @@
 									<p class="font-semibold">
 										{item.label}
 										{#if item.ticker}
-											<span class="text-muted-foreground">· {item.ticker}</span>
+											<span class="ml-1 text-muted-foreground">{item.ticker}</span>
 										{/if}
 										{#if !item.active}
 											<span class="ml-1 rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-semibold"
@@ -68,9 +69,10 @@
 											>
 										{/if}
 									</p>
-									<p class="text-footnote text-muted-foreground">
-										{item.amountLabel} · {item.cadenceLabel}
-									</p>
+									<MetaLine
+										class="text-footnote text-muted-foreground"
+										items={[item.amountLabel, item.cadenceLabel]}
+									/>
 									{#if item.needsBase}
 										<p class="text-footnote text-muted-foreground">
 											Add a monthly base to count this one.

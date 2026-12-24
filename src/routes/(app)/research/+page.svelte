@@ -1,5 +1,6 @@
 <script lang="ts">
 	// /research (internal/pages/research/page.templ + memo.templ savedMemos).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -59,7 +60,10 @@
 				{/if}
 				{#each vm.savedMemos as memo (memo.id)}
 					<article class="glass-card dash-panel p-5">
-						<p class="text-xs font-bold text-muted-foreground">{memo.symbol} · {memo.createdAt}</p>
+						<MetaLine
+							class="text-xs font-bold text-muted-foreground"
+							items={[memo.symbol, memo.createdAt]}
+						/>
 						<h3 class="mt-1 font-semibold">
 							<a href={'/research/memos/' + memo.id}>{memo.title}</a>
 						</h3>

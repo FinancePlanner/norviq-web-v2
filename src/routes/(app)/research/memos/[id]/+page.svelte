@@ -24,7 +24,7 @@
 {:else}
 	{@const vm = data.vm}
 	<div class="app-page-content vigil-canvas-page research-page research-modern-page">
-		<vigil.ModernPageHeader title={vm.title} subtitle={vm.symbol + ' · ' + vm.createdAt} />
+		<vigil.ModernPageHeader title={vm.title} subtitle={vm.symbol + ', ' + vm.createdAt} />
 		<div id="memo-feedback"></div>
 		<div class="mt-4 flex flex-wrap items-center gap-3">
 			<MemoSaveButton id={vm.id} bookmarked={vm.bookmarked} />
@@ -81,7 +81,7 @@
 									<span>{source.label}</span>
 								{/if}
 								{#if source.meta}
-									<span class="text-muted-foreground"> · {source.meta}</span>
+									<span class="ml-2 text-muted-foreground">{source.meta}</span>
 								{/if}
 							</li>
 						{/each}

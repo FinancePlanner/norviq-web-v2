@@ -1,5 +1,6 @@
 <script lang="ts">
 	// tax.profileForm (POST /tax/profile → /tax?/profile).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { Field, SelectField, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import { profileValue, staticOptions, taxationMode } from '../helpers.js';
@@ -162,7 +163,7 @@
 			<div class="rounded-lg border border-current/10 p-4">
 				<input type="hidden" name="account_id" value={account.id} />
 				<p class="font-medium">{account.displayName}</p>
-				<p class="text-xs text-muted-foreground">{account.broker} · {account.baseCurrency}</p>
+				<MetaLine items={[account.broker, account.baseCurrency]} />
 				<div class="mt-3 grid gap-3 sm:grid-cols-3">
 					<SelectField
 						name={'owner_' + account.id}

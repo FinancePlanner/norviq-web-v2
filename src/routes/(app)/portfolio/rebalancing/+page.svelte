@@ -129,8 +129,7 @@
 		<section class="mt-6 rounded-lg border border-dashed border-current/20 p-10 text-center">
 			<h2 class="text-xl font-semibold">Create a portfolio first</h2>
 			<p class="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-				Allocation policies belong to a portfolio so cash, positions, and base currency stay
-				isolated.
+				Each portfolio has its own allocation policy.
 			</p>
 			<PrimaryButton href="/portfolios" class="mt-5 inline-flex" fullWidth
 				>Open portfolios</PrimaryButton
@@ -177,8 +176,7 @@
 							<h2 id="drift-title" class="text-lg font-semibold">Current vs target</h2>
 							{#if !vm.overview.model}
 								<p class="mt-3 text-sm leading-6 text-muted-foreground">
-									Set a policy allocation to turn portfolio tracking into a repeatable review
-									process.
+									Set target weights to see how far each holding has drifted.
 								</p>
 							{:else}
 								<div class="mt-4 space-y-4">
@@ -258,8 +256,8 @@
 							<div>
 								<h2 id="simulator-title" class="text-lg font-semibold">What-if simulator</h2>
 								<p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-									Adjust cash flow or exact trade amounts. Calculations never submit an order or
-									modify a holding.
+									Try a deposit, a withdrawal or exact trades. Nothing is ordered and no holding
+									changes.
 								</p>
 							</div>
 							<span class="rounded-lg bg-current/5 px-2.5 py-1 text-xs font-medium"
@@ -397,7 +395,7 @@
 										<div>
 											<p class="font-medium">{alert.scopeName}</p>
 											<p class="mt-1 text-xs text-muted-foreground">
-												{signedBasisPoints(alert.driftBasisPoints)} · threshold {basisPoints(
+												{signedBasisPoints(alert.driftBasisPoints)}, threshold {basisPoints(
 													alert.thresholdBasisPoints
 												)}
 											</p>

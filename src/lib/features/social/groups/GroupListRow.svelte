@@ -31,7 +31,7 @@
 			{#if group.preview}
 				{group.preview}
 			{:else}
-				{group.members} members · {topicLabel(group.topic)}
+				{group.members} members, {topicLabel(group.topic)}
 			{/if}
 		</p>
 	</div>

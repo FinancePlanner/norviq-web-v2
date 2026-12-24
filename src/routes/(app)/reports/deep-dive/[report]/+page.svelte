@@ -27,8 +27,8 @@
 	{#if !vm.dataAvailable}
 		<div class="mt-8">
 			<EmptyState
-				title="Data Unavailable"
-				description="This advanced statistic requires more data or is not yet populated by the backend."
+				title="Not enough data yet"
+				description="Norviq doesn’t have enough data for this report yet."
 			/>
 		</div>
 	{:else}

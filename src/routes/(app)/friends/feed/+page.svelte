@@ -66,10 +66,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page friends-page">
-	<vigil.ModernPageHeader
-		title={t('Friends')}
-		subtitle={t('See what your friends have unlocked and cheer them on.')}
-	>
+	<vigil.ModernPageHeader title={t('Friends')}>
 		{#snippet actions()}<InviteButton />{/snippet}
 	</vigil.ModernPageHeader>
 	<SectionTabs activePath="/friends/feed" />

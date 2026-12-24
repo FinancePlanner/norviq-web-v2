@@ -152,12 +152,7 @@
 	<vigil.Panel class="p-5 md:p-6">
 		<div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
 			<div>
-				<p class="text-footnote font-semibold text-[var(--muted-foreground)]">Financial explorer</p>
-				<h2 class="mt-1 text-2xl font-semibold tracking-tight">Build a {symbol} chart</h2>
-				<p class="mt-2 max-w-2xl text-sm text-[var(--muted-foreground)]">
-					Combine statement line items, ratios, growth metrics, and derived cash-flow measures on
-					one timeline.
-				</p>
+				<h2 class="text-2xl font-semibold tracking-tight">Build a {symbol} chart</h2>
 			</div>
 			<a
 				href="/chart-builder"
@@ -238,7 +233,7 @@
 												<span class="mt-0.5 block text-footnote text-[var(--muted-foreground)]">
 													{chartBuilderFormatLabel(metric.format)}
 													{#if !metric.supportsTTM}
-														<span> · no TTM</span>
+														<span> (no TTM)</span>
 													{/if}
 												</span>
 											</span>

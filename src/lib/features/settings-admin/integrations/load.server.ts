@@ -202,7 +202,6 @@ function emptyMCPStatus(isPro: boolean): MCPStatusVM {
 		tokenCount: 0,
 		liveCount: 0,
 		lastActivity: '',
-		agenticLabel: 'Agentic status · Standby',
 		scopes: [
 			{ label: 'Expense tools', state: 'off' },
 			{ label: 'Reports / spend', state: 'off' },
@@ -297,8 +296,6 @@ export async function loadMCPStatusVM(event: RequestEvent, isPro: boolean): Prom
 	];
 
 	if (newest) vm.lastActivity = formatRelativeTime(newest, now);
-	if (vm.liveCount > 0) vm.agenticLabel = 'Agentic status · Live';
-	else if (vm.hasTokens) vm.agenticLabel = 'Agentic status · Ready';
 	return vm;
 }
 

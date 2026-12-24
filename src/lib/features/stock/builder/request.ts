@@ -136,7 +136,7 @@ export function mapChartBuilderResult(
 	const seenLabels = new Set<string>();
 	let hasValue = false;
 	for (const item of responseSeries) {
-		const name = comparison ? item.symbol + ' · ' + item.label : item.label;
+		const name = comparison ? item.symbol + ' ' + item.label : item.label;
 		const values = (item.values ?? []).map((v) => v ?? null);
 		series.push({ name, format: item.format, values });
 		formats.add(item.format);
@@ -197,7 +197,7 @@ export function mapChartBuilderGrowth(response: ChartBuilderResponse): ChartBuil
 	for (const series of responseSeries) {
 		const growth = series.growth;
 		if (!growth) continue;
-		const label = comparison ? series.symbol + ' · ' + series.label : series.label;
+		const label = comparison ? series.symbol + ' ' + series.label : series.label;
 		const byPeriod = new Map((growth.yoy ?? []).map((point) => [point.periodLabel, point]));
 		const yoy = periods.map((period) => {
 			const point = byPeriod.get(period);

@@ -84,7 +84,7 @@
 	<div>
 		<h2 id="policy-title" class="text-lg font-semibold">Allocation policy</h2>
 		<p class="mt-1 text-sm text-muted-foreground">
-			Nested leaf targets make each proposed trade deterministic.
+			Set a target for each group and for the holdings inside it.
 		</p>
 	</div>
 	<form method="POST" {action} use:enhance={withSpinner()} class="mt-5 space-y-4">

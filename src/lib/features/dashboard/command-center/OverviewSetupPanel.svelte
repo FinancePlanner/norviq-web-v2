@@ -8,11 +8,9 @@
 <section class="dash-panel overview-setup-panel p-5 md:p-6">
 	<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 		<div>
-			<p class="dash-panel-label">Finish setup</p>
-			<h2 class="mt-2 text-xl font-semibold">Build a useful overview in three moves</h2>
+			<h2 class="text-xl font-semibold">Finish setting up</h2>
 			<p class="mt-2 max-w-2xl text-sm text-muted-foreground">
-				Add holdings, record a recent expense, and set one focus goal so the dashboard can show
-				portfolio, spending, and habit context.
+				Add a holding, record an expense and set a goal to fill this page.
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">

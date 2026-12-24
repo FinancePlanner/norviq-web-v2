@@ -28,7 +28,7 @@
 	backHref="/friends"
 	backLabel={t('← Friends')}
 	title={t('XP history')}
-	subtitle={t('Check in daily and stay on budget to earn XP.')}
+	subtitle={data.events.length > 0 ? t('Check in daily and stay on budget to earn XP.') : ''}
 >
 	<ToastBanner message={data.notice} />
 	<FormErrorBanner message={data.errorMessage} />

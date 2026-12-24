@@ -20,7 +20,7 @@
 <vigil.CanvasPage
 	pageClass="planning-retire-page"
 	title={t('Retirement')}
-	subtitle="What your life costs, what that means you need, and the shortest way to close the difference."
+	subtitle="Work out how much you need to retire and how to close any gap."
 >
 	{#if vm.error}
 		<div
@@ -44,7 +44,7 @@
 			<vigil.PanelHeader
 				id="retire-form-title"
 				title="Your life, and your plan"
-				desc="Costs are monthly and in today's money. Everything here is an assumption you can change."
+				desc="Costs are monthly, in today's money."
 			/>
 			<form
 				method="post"

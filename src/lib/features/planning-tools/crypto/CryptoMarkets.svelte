@@ -7,6 +7,7 @@
 	// view model is built in the browser. The Timeframe range links (?tf=) and
 	// the bubble-size toggles navigate to their hx-push-url, which changes the
 	// props and so the query.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -153,10 +154,7 @@
 						<div class="vigil-mono text-right tabular-nums">
 							<p class="text-sm font-semibold">{row.fromATH}</p>
 							<p class="text-xs text-muted-foreground">
-								{row.athDate}
-								{#if row.sinceATL !== ''}
-									· {row.sinceATL} from low
-								{/if}
+								{row.athDate}{row.sinceATL !== '' ? `, ${row.sinceATL} from low` : ''}
 							</p>
 						</div>
 					</li>
@@ -200,13 +198,14 @@
 					Showing the last available data; live prices are catching up.
 				</p>
 			{/if}
-			<p class="mt-4 text-sm text-muted-foreground tabular-nums">
-				Market cap {vm.totalMarketCap}
-				{#if vm.btcDominance !== ''}
-					· BTC dominance {vm.btcDominance}
-				{/if}
-				· {`${vm.advancers} up, ${vm.decliners} down`} ({vm.timeframeLabel})
-			</p>
+			<MetaLine
+				class="mt-4 text-sm text-muted-foreground tabular-nums"
+				items={[
+					`Market cap ${vm.totalMarketCap}`,
+					vm.btcDominance && `BTC dominance ${vm.btcDominance}`,
+					`${vm.advancers} up, ${vm.decliners} down (${vm.timeframeLabel})`
+				]}
+			/>
 			{#if vm.view === 'bubbles'}
 				<vigil.Panel class="mt-4 p-3 md:p-4">
 					{#if !bubbles}
@@ -221,7 +220,7 @@
 						<div class="flex items-end justify-between gap-3 px-1">
 							<h2 id="crypto-heatmap-title" class="text-lg font-semibold">Heat-map</h2>
 							<span class="text-footnote text-muted-foreground"
-								>tile size = market cap · color = {vm.timeframeLabel}</span
+								>Size shows market cap, color shows the {vm.timeframeLabel} change.</span
 							>
 						</div>
 						<div class="markets-heatmap mt-3">
@@ -243,14 +242,10 @@
 					</div>
 				</vigil.Panel>
 			{/if}
-			<p class="mt-4 text-xs text-muted-foreground">
-				{#if vm.asOf !== ''}
-					As of {vm.asOf}
-				{/if}
-				{#if vm.attribution !== ''}
-					· {vm.attribution}
-				{/if}
-			</p>
+			<MetaLine
+				class="mt-4 text-xs text-muted-foreground"
+				items={[vm.asOf && `As of ${vm.asOf}`, vm.attribution]}
+			/>
 		{/if}
 	{/if}
 </div>

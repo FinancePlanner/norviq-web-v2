@@ -11,7 +11,7 @@
 		<div>
 			<h3 class="text-xl font-semibold">Action plan</h3>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Accepted · broker import will reconcile unambiguous matches.
+				Accepted. Your next broker import marks the trades it can match.
 			</p>
 		</div>
 		<span class="rounded-full border border-current/10 px-3 py-1 text-xs">{plan.status}</span>

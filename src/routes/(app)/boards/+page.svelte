@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ DirectoryPage. The
 	// strings are English literals in Go too (no i18n.T on boards pages).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton, TextareaField, withSpinner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -51,9 +52,10 @@
 							{board.name}
 							<span class="text-xs font-normal text-muted-foreground">/{board.slug}</span>
 						</p>
-						<p class="shrink-0 text-xs text-muted-foreground">
-							{board.postCount} posts · {board.lastActivity}
-						</p>
+						<MetaLine
+							class="shrink-0 text-xs text-muted-foreground"
+							items={[`${board.postCount} posts`, board.lastActivity]}
+						/>
 					</div>
 					{#if board.description}
 						<p class="mt-1 text-sm text-muted-foreground">{board.description}</p>

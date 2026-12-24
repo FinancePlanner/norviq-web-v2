@@ -71,31 +71,26 @@
 		</section>
 		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
-				title="API access"
-				desc="Mint scoped personal access tokens. Revoke any time — clients stop immediately."
+				title="Access tokens"
+				desc="Create a token for each assistant. Revoke it and the assistant loses access immediately."
 			/>
+			<div class="mt-4 text-sm text-muted-foreground" role="note">
+				<p class="font-medium text-foreground">Who pays for AI usage</p>
+				<p class="mt-1">
+					A token opens your Norviq data only. It is <strong>not</strong> an OpenAI or Anthropic API key.
+					Your assistant bills you for its own usage.
+				</p>
+				<p class="mt-2">
+					Data accessed with a token goes to the AI client you connect and is handled under that
+					client’s own privacy terms, not Norviq’s. <a
+						href="/privacy#mcp"
+						class="underline"
+						target="_blank"
+						rel="noopener">Privacy policy</a
+					>
+				</p>
+			</div>
 		</section>
-		<div
-			class="mt-4 rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm text-muted-foreground"
-			role="note"
-		>
-			<p class="font-medium">Cost model</p>
-			<p class="mt-1">
-				A personal access token unlocks Norviq portfolio and expense tools only. It is <strong
-					>not</strong
-				> an OpenAI or Anthropic API key. Model usage is billed by your Claude / Cursor / ChatGPT / Hermes
-				account. In-app Norviq Assistant (if enabled) is separate and uses Norviq’s provider key.
-			</p>
-			<p class="mt-2">
-				Data accessed with a token goes to the AI client you connect and is handled under that
-				client’s own privacy terms, not Norviq’s. <a
-					href="/privacy#mcp"
-					class="underline"
-					target="_blank"
-					rel="noopener">Privacy policy</a
-				>
-			</p>
-		</div>
 		<div id="api-access-feedback">
 			<ToastBanner message={successMessage} />
 			<FormErrorBanner message={errorMessage} />
@@ -176,10 +171,7 @@
 				</form>
 			</CollapsibleSection>
 			{#if data.mcpEndpoint !== ''}
-				<CollapsibleSection
-					title="Server address"
-					desc="Where MCP clients connect, and what they can ask for."
-				>
+				<CollapsibleSection title="Connection details">
 					<div class="space-y-4">
 						<div class="space-y-2">
 							<span class="field-label">Server address</span>
@@ -191,18 +183,18 @@
 							class="rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm"
 						>
 							<p class="font-medium">What you can ask for</p>
-							<ul class="mt-2 space-y-1 opacity-80">
-								<li>· Expenses, categories, recurring, CSV import/export</li>
-								<li>· Spending reports, budgets, and goals</li>
-								<li>· Quotes, symbol search, market insights</li>
-								<li>· Tax dashboard and loss carryforwards</li>
+							<ul class="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+								<li>Expenses, categories, recurring, CSV import/export</li>
+								<li>Spending reports, budgets, and goals</li>
+								<li>Quotes, symbol search, market insights</li>
+								<li>Tax dashboard and loss carryforwards</li>
 							</ul>
 							<p class="mt-2 text-xs text-muted-foreground">
-								Exact tools depend on the scopes on your token.
+								This depends on the permissions you give the token.
 							</p>
 						</div>
 						<p class="text-xs text-muted-foreground">
-							Prefer least-privilege scopes. Revoke tokens you no longer use.
+							Give a token only the permissions it needs, and revoke tokens you no longer use.
 							<a href="/mcp" class="underline">Read the connection guide</a>.
 						</p>
 					</div>
@@ -220,8 +212,8 @@
 				<h2 class="text-lg leading-none font-semibold tracking-tight">Active tokens</h2>
 				{#if data.tokens.length === 0}
 					<EmptyState
-						title="No keys at the gate yet"
-						description="Create a token above to connect Claude, Hermes, or any MCP client."
+						title="No access tokens yet"
+						description="Create a token above to connect Claude, Cursor or another assistant."
 					/>
 				{:else}
 					<vigil.DataTable>
@@ -255,23 +247,6 @@
 					</vigil.DataTable>
 				{/if}
 			</div>
-			<section class="mcp-tool-logs mt-6" aria-labelledby="api-tool-logs-title">
-				<h3 id="api-tool-logs-title" class="command-metric-label">Live tool logs</h3>
-				<div class="mcp-tool-logs-terminal">
-					{#if data.tokens.length === 0}
-						<p class="mcp-tool-log-line">
-							<span class="mcp-tool-log-ts">standby</span> no active tokens · mint one above
-						</p>
-					{:else}
-						{#each data.tokens.slice(0, 4) as row (row.id)}
-							<p class="mcp-tool-log-line">
-								<span class="mcp-tool-log-ts">{row.lastUsed}</span>
-								{row.name} · scopes OK
-							</p>
-						{/each}
-					{/if}
-				</div>
-			</section>
 		{/if}
 	</vigil.SettingsShell>
 </div>

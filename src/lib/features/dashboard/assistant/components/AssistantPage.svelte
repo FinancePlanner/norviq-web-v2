@@ -143,12 +143,6 @@
 					<Tip {tip} />
 				{/each}
 			</div>
-			<div class="assistant-tool-tiles" aria-label="Available MCP tools">
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">◈</span>Sentiment</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">◎</span>Portfolio</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">⇄</span>Expenses</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">⛨</span>Risk / tax</div>
-			</div>
 		</aside>
 	</div>
 	{#if vm.errorMessage !== ''}

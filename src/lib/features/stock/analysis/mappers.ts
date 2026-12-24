@@ -328,7 +328,7 @@ function financialGrowthSection(rows: FinancialGrowthResponse[]): AnalysisSectio
 	const s = section(
 		'financial-growth',
 		'Financial growth',
-		`YoY and multi-year growth · ${dateMonthYear(latest.date)}`
+		`YoY and multi-year growth, ${dateMonthYear(latest.date)}`
 	);
 	s.growthSparklines = mapFinancialGrowthSparklines(sorted);
 

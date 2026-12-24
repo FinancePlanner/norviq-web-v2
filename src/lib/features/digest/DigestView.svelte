@@ -164,7 +164,7 @@
 					</div>
 				</dl>
 				<p class="digest-note">
-					{section.country} · {monthLabel(section.asOf, lang)}
+					{section.country}, {monthLabel(section.asOf, lang)}
 				</p>
 			{:else if section.anchor === 'earnings'}
 				<p class="digest-note">{t('Earnings dates for holdings you own.')}</p>

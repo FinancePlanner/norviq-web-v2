@@ -89,5 +89,5 @@ export function institutionalSummaryLabel(vm: InstitutionalVM): string {
 	if (vm.asOfQuarter) parts.push('As of ' + vm.asOfQuarter);
 	if (vm.ownershipPct) parts.push(vm.ownershipPct + ' institutionally held');
 	if (vm.holdersCount) parts.push(vm.holdersCount + ' holders');
-	return parts.join(' · ');
+	return parts.join(', ');
 }

@@ -167,9 +167,6 @@
 						{/if}
 					{:else}
 						<p class="subscription-status-label">{vm.statusLabel}</p>
-						<p class="mt-1 text-sm text-muted-foreground">
-							Upgrade to unlock research, bank sync, the assistant, tax, and advanced reports.
-						</p>
 					{/if}
 				</div>
 			</div>
@@ -191,10 +188,7 @@
 			</div>
 		</div>
 		<section class="feature-comparison mt-2" aria-label="What’s included">
-			<CardHeader
-				title="What’s included"
-				desc="Free covers core tracking. Pro adds research, banks, assistant, tax, and advanced reports."
-			/>
+			<CardHeader title="What’s included" />
 			<table class="feature-comparison-table mt-4">
 				<colgroup>
 					<col class="feature-col" />
@@ -258,9 +252,7 @@
 							>Get Norviq on iOS</a
 						>
 					</div>
-					<p class="mt-3 text-xs text-muted-foreground">
-						Web checkout requires RevenueCat Web Billing configuration.
-					</p>
+
 					{@render couponSection()}
 				{/if}
 			</section>
@@ -273,10 +265,7 @@
 			></div>
 			{#if vm.upgradePlanOptions.length > 0}
 				<section class="subscription-upgrade">
-					<CardHeader
-						title="Change plan"
-						desc="Move to a longer billing interval for a lower effective price. Cancellation is handled from subscription management."
-					/>
+					<CardHeader title="Change plan" desc="Longer billing periods cost less per month." />
 					{@render planCards(vm.upgradePlanOptions)}
 				</section>
 			{/if}

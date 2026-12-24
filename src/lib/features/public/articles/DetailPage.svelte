@@ -116,13 +116,11 @@
 		{/if}
 	</nav>
 	<h1 class="mt-3 text-3xl leading-tight font-semibold">{vm.title}</h1>
-	<p class="mt-3 text-sm text-muted-foreground">
+	<p class="mt-3 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
 		<a href={vm.authorURL} class="font-medium hover:underline">{vm.author}</a>
-		· <time datetime={vm.publishedISO}>{vm.publishedLabel}</time>
-		{#if vm.edited}
-			· edited
-		{/if}
-		· {vm.readingMinutes} min read · {vm.views} views
+		<time datetime={vm.publishedISO}>{vm.publishedLabel}{vm.edited ? ' (edited)' : ''}</time>
+		<span>{vm.readingMinutes} min read</span>
+		<span>{vm.views} views</span>
 	</p>
 	<div class="mt-4 flex flex-wrap items-center gap-2">
 		{#each vm.tickers as t (t.symbol)}

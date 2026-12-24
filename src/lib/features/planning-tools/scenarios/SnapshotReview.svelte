@@ -47,13 +47,13 @@
 	class="rounded-lg border border-warning/30 bg-warning/5 p-5"
 	aria-labelledby="snapshot-review-title"
 >
-	<h3 id="snapshot-review-title" class="font-semibold">Review frozen snapshot</h3>
+	<h3 id="snapshot-review-title" class="font-semibold">Review the snapshot</h3>
 	<p class="mt-1 text-sm text-muted-foreground">
-		Prices, FX rates, classifications, and risk metadata are now immutable for this run.
+		Prices, exchange rates and classifications are now fixed for this run.
 	</p>
 	{#if snapshot.warnings != null}
 		<details class="mt-4" open>
-			<summary class="cursor-pointer text-sm font-medium">Data-quality and proxy warnings</summary>
+			<summary class="cursor-pointer text-sm font-medium">Data warnings</summary>
 			<pre class="mt-2 max-h-48 overflow-auto rounded-xl bg-black/5 p-3 text-xs">{resultJSON(
 					snapshot.warnings
 				)}</pre>
@@ -61,7 +61,7 @@
 	{/if}
 	{#if snapshot.payload != null}
 		<details class="mt-3">
-			<summary class="cursor-pointer text-sm font-medium">Frozen holdings and valuations</summary>
+			<summary class="cursor-pointer text-sm font-medium">Holdings and valuations</summary>
 			<pre class="mt-2 max-h-64 overflow-auto rounded-xl bg-black/5 p-3 text-xs">{resultJSON(
 					snapshot.payload
 				)}</pre>

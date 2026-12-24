@@ -36,12 +36,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-export settings-modern-page">
-	<vigil.SettingsShell
-		backHref="/settings"
-		backLabel="← Settings"
-		title="Data export"
-		subtitle="Download a copy of your portfolio, transactions, or watchlist."
-	>
+	<vigil.SettingsShell backHref="/settings" backLabel="← Settings" title="Data export">
 		<div id="export-feedback">
 			<ToastBanner message={successMessage} />
 			<FormErrorBanner message={errorMessage} />
@@ -69,7 +64,7 @@
 			{#each data.exports as row (row.id)}
 				<article class="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
 					<div>
-						<p class="font-medium capitalize">{row.type} · {row.format}</p>
+						<p class="font-medium capitalize">{row.type} ({row.format})</p>
 						<p class="text-xs text-muted-foreground">Created {row.createdAt}</p>
 						{#if row.expiresAt !== ''}
 							<p class="text-xs text-muted-foreground">Expires {row.expiresAt}</p>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/sentiment_rollup.templ
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import SentimentBadge from '#lib/components/norviq/SentimentBadge.svelte';
 	import type { SentimentRollupVM } from './sentiment.js';
 
@@ -31,11 +32,10 @@
 			{/if}
 		</p>
 		{#if vm.mostBullish || vm.mostBearish}
-			<p class="mt-1 text-xs text-muted-foreground">
-				{#if vm.mostBullish}<span>{vm.mostBullish}</span>{/if}
-				{#if vm.mostBullish && vm.mostBearish}<span> · </span>{/if}
-				{#if vm.mostBearish}<span>{vm.mostBearish}</span>{/if}
-			</p>
+			<MetaLine
+				class="mt-1 text-xs text-muted-foreground"
+				items={[vm.mostBullish, vm.mostBearish]}
+			/>
 		{/if}
 	</div>
 {/if}

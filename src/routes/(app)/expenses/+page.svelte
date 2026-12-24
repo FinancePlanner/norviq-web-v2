@@ -3,6 +3,7 @@
 	// command_deck.templ). The htmx modal (#expense-action-dialog, panels loaded
 	// by hx-get into #expense-action-panel) is a native dialog whose panel is the
 	// fragment route's component, fed by preloadData().
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, preloadData } from '$app/navigation';
 	import type { Component } from 'svelte';
@@ -298,7 +299,7 @@
 					</div>
 					<div>
 						<p class="field-label">Drift</p>
-						<p class="font-semibold tabular-nums">{drift.driftAmount} · {drift.driftPercent}</p>
+						<p class="font-semibold tabular-nums">{drift.driftAmount} ({drift.driftPercent})</p>
 					</div>
 					<div>
 						<p class="field-label">Investment target</p>
@@ -338,7 +339,7 @@
 											></td
 										><td class="tabular-nums">{row.actual}</td><td class="tabular-nums"
 											>{row.target}</td
-										><td class="tabular-nums">{row.drift} · {row.driftPercent}</td></tr
+										><td class="tabular-nums">{row.drift} ({row.driftPercent})</td></tr
 									>
 								{/each}
 							</tbody>
@@ -349,7 +350,7 @@
 					<div class="mt-6 border-t border-black/10 pt-5 dark:border-white/10">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div>
-								<h3 class="font-semibold">Next-month reallocation simulator</h3>
+								<h3 class="font-semibold">Reallocate next month’s targets</h3>
 								<p class="text-sm text-muted-foreground">
 									Move spending targets into Investments. No money is transferred and no trade is
 									placed.
@@ -522,7 +523,7 @@
 								<span class="expenses-activity-icon" aria-hidden="true">{item.icon}</span>
 								<div class="min-w-0 flex-1">
 									<p class="truncate font-semibold">{item.title}</p>
-									<p class="text-xs text-muted-foreground">{item.date} · {item.pillar}</p>
+									<MetaLine items={[item.date, item.pillar]} />
 								</div>
 								<p class="spring-pop font-semibold tabular-nums" data-motion="spring">
 									{item.amount}
@@ -539,7 +540,6 @@
 		<div class="modern-section-heading">
 			<div>
 				<h2>Plan items</h2>
-				<p>Line-item budgets within each pillar.</p>
 			</div>
 			<NativeButton
 				class="btn-secondary w-auto px-5 py-2 text-sm"
@@ -603,7 +603,7 @@
 				{#if vm.capacity.overspend.length > 0}
 					<ul class="mt-3 space-y-1 text-xs text-muted-foreground">
 						{#each vm.capacity.overspend as row, i (i)}
-							<li><span class="font-medium">{row.title}</span> · {row.line}</li>
+							<li><span class="font-medium">{row.title}</span>: {row.line}</li>
 						{/each}
 					</ul>
 				{/if}
@@ -640,7 +640,7 @@
 					<div class="expenses-dca-gauge-fill"></div>
 				</div>
 				<p class="text-center text-xs text-muted-foreground">
-					Deployment target · {vm.drift.investmentTarget}
+					Investment target {vm.drift.investmentTarget}
 				</p>
 			{:else}
 				<p class="text-sm text-muted-foreground">
@@ -660,7 +660,7 @@
 				id="expenses-tax-teaser"
 				class="glass-card dash-panel expenses-deck-panel expenses-tax-teaser"
 			>
-				<p class="deck-panel-title">Tax liability forecaster</p>
+				<p class="deck-panel-title">Tax estimate</p>
 				<p class="text-sm text-muted-foreground">Loading estimates…</p>
 			</div>
 		{:then tax}
@@ -668,19 +668,17 @@
 				id="expenses-tax-teaser"
 				class="glass-card dash-panel expenses-deck-panel expenses-tax-teaser"
 			>
-				<p class="deck-panel-title">Tax liability forecaster</p>
+				<p class="deck-panel-title">Tax estimate</p>
 				{#if tax.loadError}
 					<p class="text-sm text-muted-foreground">Tax estimates unavailable.</p>
 					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Open tax strategy</a>
 				{:else if !tax.hasData}
 					<p class="text-sm text-muted-foreground">
-						Complete your tax profile to see jurisdiction-aware estimates.
+						Complete your tax profile to see estimates for your country.
 					</p>
 					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Set up tax profile</a>
 				{:else}
-					<p class="text-xs text-muted-foreground">
-						Jurisdiction · {tax.jurisdiction} · {tax.taxYear}
-					</p>
+					<MetaLine items={[tax.jurisdiction, tax.taxYear]} />
 					<div class="expenses-tax-teaser-chart mt-2 space-y-2">
 						{#if tax.estimatedDrag}
 							<p>
@@ -843,9 +841,7 @@
 							<li class="expenses-plan-row">
 								<div class="min-w-0 flex-1">
 									<p class="truncate font-semibold">{item.name}</p>
-									<p class="text-xs text-muted-foreground">
-										{#if item.isDefault}Default · {item.pillarLabel}{:else}{item.pillarLabel}{/if}
-									</p>
+									<MetaLine items={[item.isDefault && 'Default', item.pillarLabel]} />
 								</div>
 								{#if item.canDelete}
 									<form
@@ -907,7 +903,7 @@
 							<li class="expenses-plan-row">
 								<div class="min-w-0 flex-1">
 									<p class="truncate font-semibold">{item.title}</p>
-									<p class="text-xs text-muted-foreground">{item.frequency} · {item.pillar}</p>
+									<MetaLine items={[item.frequency, item.pillar]} />
 								</div>
 								<p class="spring-pop font-semibold tabular-nums" data-motion="spring">
 									{item.amount}
@@ -937,16 +933,11 @@
 			{#if vm.suggestionsError}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.suggestionsError}</p>
 			{:else if vm.suggestions.length === 0}
-				<p class="text-sm text-muted-foreground">
-					Smart tips will appear here once you have spending data.
-				</p>
+				<p class="text-sm text-muted-foreground">Suggestions appear once you record expenses.</p>
 			{:else}
 				<div class="expenses-suggestions mt-4 space-y-3">
 					{#each vm.suggestions.filter((s) => !dismissed.includes(s.id)) as item (item.id)}
-						<div
-							id={'suggestion-' + item.id}
-							class={'expenses-suggestion glass-card suggestion- p-4' + item.severity}
-						>
+						<div id={'suggestion-' + item.id} class="glass-card p-4">
 							<div class="flex items-start justify-between gap-3">
 								<div class="min-w-0 flex-1">
 									<p class="font-semibold">{item.title}</p>

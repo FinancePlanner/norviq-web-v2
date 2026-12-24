@@ -1,6 +1,7 @@
 <script lang="ts">
 	// economy.Page(vm) — internal/pages/economy/page.templ. Strings are English
 	// literals because the Go templ has no i18n.T calls (pt-PT shows English there too).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SegmentedControl from '#lib/components/norviq/SegmentedControl.svelte';
 	import CardHeader from '#lib/components/norviq/CardHeader.svelte';
@@ -62,7 +63,7 @@
 				{/each}
 				{#each vm.missing as tag, i (i)}
 					<span class="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning"
-						>{tag} · limited</span
+						>{tag}: limited data</span
 					>
 				{/each}
 			</div>
@@ -82,7 +83,10 @@
 			<p class="mt-4 text-sm text-muted-foreground">{vm.notes}</p>
 		{/if}
 		{#if vm.asOf}
-			<p class="mt-2 text-xs opacity-45">As of {vm.asOf} · {vm.source} · updated {vm.updatedAt}</p>
+			<MetaLine
+				class="mt-2 text-xs text-muted-foreground"
+				items={[`As of ${vm.asOf}`, vm.source, vm.updatedAt && `Updated ${vm.updatedAt}`]}
+			/>
 		{/if}
 	{/if}
 </div>
@@ -90,13 +94,14 @@
 {#snippet inflationBody()}
 	<vigil.CommandDeck class="is-3col mt-6">
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-headline">
-			<p class="command-metric-label">Headline · {vm.country}</p>
+			<p class="command-metric-label">Headline inflation</p>
 			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">{vm.headline.nowValue}</p>
 			<p class="mt-1 text-sm text-muted-foreground">{vm.headline.name}</p>
-			{#if vm.headline.hasOfficial}
-				<p class="mt-2 text-sm text-muted-foreground">
-					Official {vm.headline.officialValue} · gap {vm.headline.gap}
-				</p>
+			{#if vm.headline.hasOfficial && vm.headline.gap}
+				<MetaLine
+					class="mt-2 text-sm text-muted-foreground"
+					items={[`Official ${vm.headline.officialValue}`, `Gap ${vm.headline.gap}`]}
+				/>
 			{/if}
 			{#if vm.hasNextPrint}
 				<div class="mt-4 border-t border-border pt-3 text-sm">
@@ -109,8 +114,8 @@
 					{/if}
 					{#if vm.nextPrint.forecast || vm.nextPrint.consensus}
 						<p class="mt-1 text-muted-foreground">
-							{#if vm.nextPrint.forecast}Forecast {vm.nextPrint.forecast}{/if}
-							{#if vm.nextPrint.consensus}· Street {vm.nextPrint.consensus}{/if}
+							{vm.nextPrint.forecast ? `Forecast ${vm.nextPrint.forecast}` : ''}
+							{vm.nextPrint.consensus ? `Consensus ${vm.nextPrint.consensus}` : ''}
 						</p>
 					{/if}
 				</div>
@@ -148,7 +153,7 @@
 	</vigil.CommandDeck>
 	{#if vm.trend.points}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-trend">
-			<CardHeader title="Inflation trend" desc="Official headline rate" />
+			<CardHeader title="Official inflation trend" />
 			<div class="mt-5 overflow-hidden rounded-lg border border-current/10 p-3">
 				<div class="mb-2 flex justify-between text-xs text-muted-foreground">
 					<span>{vm.trend.maxLabel}</span><span>YoY</span>
@@ -170,7 +175,7 @@
 					></polyline>
 				</svg>
 				<div class="mt-2 flex justify-between text-xs text-muted-foreground">
-					<span>{vm.trend.startLabel} · {vm.trend.minLabel} low</span><span
+					<span>{vm.trend.startLabel}</span><span>Low {vm.trend.minLabel}</span><span
 						>{vm.trend.endLabel}</span
 					>
 				</div>
@@ -179,7 +184,7 @@
 	{/if}
 	{#if vm.components.length > 0}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-components">
-			<CardHeader title="Inflation components" desc="What is moving the basket" />
+			<CardHeader title="Inflation components" />
 			<div class="mt-4 grid gap-3 sm:grid-cols-2">
 				{#each vm.components as component, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
@@ -198,7 +203,7 @@
 	{/if}
 	{#if vm.items.length > 0}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-items">
-			<CardHeader title="Everyday prices" desc="Tracked essentials" />
+			<CardHeader title="Everyday prices" />
 			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each vm.items as item, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
@@ -224,9 +229,7 @@
 
 {#snippet personalInflationBody()}
 	<section class="glass-card mt-6 p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">
-			Your spending-weighted rate · {vm.country}
-		</p>
+		<p class="text-footnote font-semibold text-muted-foreground">Your spending-weighted rate</p>
 		{#if vm.personal.hasRate}
 			<p class="mt-3 text-5xl font-semibold tracking-tight text-[var(--color-tint)]">
 				{vm.personal.rate}
@@ -269,7 +272,7 @@
 			aria-label="Mapped expense coverage"
 		></progress>
 		<p class="mt-3 text-sm text-muted-foreground">
-			{`${vm.personal.expenseCount} expenses · ${vm.personal.mappedSpend} of ${vm.personal.totalSpend} mapped over ${vm.personal.periodMonths} months`}
+			{`${vm.personal.mappedSpend} of ${vm.personal.totalSpend} matched to an official category, from ${vm.personal.expenseCount} expenses over ${vm.personal.periodMonths} months`}
 		</p>
 	</section>
 	{#if vm.personal.components.length > 0}
@@ -283,9 +286,10 @@
 					<div class="flex items-center justify-between gap-4 py-4">
 						<div>
 							<p class="font-medium">{component.category}</p>
-							<p class="mt-1 text-xs text-muted-foreground">
-								{component.macroCategory} · {component.weight}
-							</p>
+							<MetaLine
+								class="mt-1 text-xs text-muted-foreground"
+								items={[component.macroCategory, component.weight]}
+							/>
 						</div>
 						<div class="text-right">
 							<p class="font-semibold tabular-nums">{component.rate}</p>
@@ -336,9 +340,10 @@
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
 				<p class="text-footnote font-semibold text-muted-foreground">{vm.institution}</p>
-				<p class="mt-2 text-sm text-muted-foreground">
-					Inflation vs {vm.inflationTarget} target · gap {vm.distanceToTarget}
-				</p>
+				<MetaLine
+					class="mt-2 text-sm text-muted-foreground"
+					items={[`Inflation vs ${vm.inflationTarget} target`, `Gap ${vm.distanceToTarget}`]}
+				/>
 			</div>
 			{#if vm.stance}
 				<span

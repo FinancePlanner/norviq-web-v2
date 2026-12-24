@@ -46,7 +46,7 @@
 	>
 		<span>
 			{#if toast.count === 1}
-				{t('Achievement unlocked')} · {toast.title}{#if toast.tier}{' (' +
+				{t('Achievement unlocked')}: {toast.title}{#if toast.tier}{' (' +
 						t(tierLabelID(toast.tier)) +
 						')'}{/if}
 			{:else}

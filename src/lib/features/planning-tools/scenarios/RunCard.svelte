@@ -65,7 +65,6 @@
 	<div class="flex items-start justify-between gap-4">
 		<div>
 			<p class="font-semibold capitalize">{run.state}</p>
-			<p class="mt-1 text-xs text-muted-foreground">Engine {run.engineVersion} · seed {run.seed}</p>
 		</div>
 		<p class="tabular-nums">{formatFloat(progress, 0)}%</p>
 	</div>

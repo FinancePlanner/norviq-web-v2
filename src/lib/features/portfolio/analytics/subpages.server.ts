@@ -76,7 +76,7 @@ export async function loadSectorGainsViewModel(event: RequestEvent): Promise<Sec
 			labels: sectors.map((s) => s.sector),
 			values: sectors.map((s) => s.unrealizedPnl)
 		};
-		vm.subtitle = `${vm.rows.length} sectors · unrealized P/L by sector`;
+		vm.subtitle = 'Unrealized gain or loss by sector';
 	}
 	return vm;
 }
@@ -311,7 +311,7 @@ function mapThesisWatchArticleVM(story: S['ThesisWatchStory']): NewsArticleVM {
 		id: story.id,
 		headline: story.headline,
 		source: trimmed(story.source) || 'Financial news',
-		symbol: (story.symbols ?? []).join(' · '),
+		symbol: (story.symbols ?? []).join(', '),
 		timeAgo: formatPublishedAgo(story.publishedAt),
 		url: story.url,
 		summary,

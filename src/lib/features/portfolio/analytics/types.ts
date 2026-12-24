@@ -51,7 +51,6 @@ export interface AllocationViewModel {
 	subtitle: string;
 	summaryMetrics: AllocationMetricVM[];
 	tips: AllocationTipVM[];
-	costMeta: AllocationMetricVM[];
 	costRows: AllocationSliceVM[];
 	costTopRows: AllocationSliceVM[];
 	costOtherCount: number;

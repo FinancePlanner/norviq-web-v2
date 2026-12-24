@@ -1,5 +1,6 @@
 <script lang="ts">
 	// reports.AdvancedPage
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -90,10 +91,14 @@
 									</div>
 									<span class="text-xs text-muted-foreground">r{item.revision}</span>
 								</div>
-								<p class="mt-4 text-xs text-muted-foreground">
-									{item.input.blocks?.length ?? 0} sections · {item.input.pageSettings.size} · {item
-										.input.pageSettings.orientation}
-								</p>
+								<MetaLine
+									class="mt-4 text-xs text-muted-foreground"
+									items={[
+										`${item.input.blocks?.length ?? 0} sections`,
+										item.input.pageSettings.size,
+										item.input.pageSettings.orientation
+									]}
+								/>
 								{#if vm.isPro}
 									<form method="post" action="?/runs" class="mt-4" use:enhance={withSpinner()}>
 										<input type="hidden" name="template" value={item.id} />
@@ -225,9 +230,13 @@
 						<div class="flex justify-between gap-3">
 							<div>
 								<p class="font-medium">{item.input.name}</p>
-								<p class="mt-1 text-xs text-muted-foreground capitalize">
-									{item.input.recurrence.frequency} · {(item.input.outputFormats ?? []).join(' + ')}
-								</p>
+								<MetaLine
+									class="mt-1 text-xs text-muted-foreground capitalize"
+									items={[
+										item.input.recurrence.frequency,
+										(item.input.outputFormats ?? []).join(' + ')
+									]}
+								/>
 							</div>
 							<span class="text-xs text-muted-foreground">{scheduleState(item)}</span>
 						</div>

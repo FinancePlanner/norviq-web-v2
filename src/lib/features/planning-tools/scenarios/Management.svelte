@@ -45,7 +45,7 @@
 	// holdingOptions
 	const holdingOptions = $derived<Option[]>([
 		{ value: '', label: 'Choose holding' },
-		...workspace.holdings.map((h) => ({ value: uid(h.id), label: h.symbol + ' · ' + h.category }))
+		...workspace.holdings.map((h) => ({ value: uid(h.id), label: `${h.symbol} (${h.category})` }))
 	]);
 
 	async function submitTo(url: string, event: SubmitEvent) {

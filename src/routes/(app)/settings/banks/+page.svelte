@@ -134,13 +134,13 @@
 									<span class="font-medium">{t.title}</span>
 									<span class="vigil-mono font-semibold tabular-nums">{t.amount}</span>
 								</div>
-								<p class="mt-1 text-xs text-muted-foreground">
-									{t.date}
+								<p class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+									<span>{t.date}</span>
 									{#if t.pending}
-										<span>· Pending</span>
+										<span>Pending</span>
 									{/if}
 									{#if t.possibleDuplicate}
-										<span class="text-warning">· Possible duplicate</span>
+										<span class="text-warning">Possible duplicate</span>
 									{/if}
 								</p>
 								<form

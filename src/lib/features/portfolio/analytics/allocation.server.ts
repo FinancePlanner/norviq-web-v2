@@ -35,7 +35,6 @@ export function emptyAllocationViewModel(): AllocationViewModel {
 		subtitle: '',
 		summaryMetrics: [],
 		tips: [],
-		costMeta: [],
 		costRows: [],
 		costTopRows: [],
 		costOtherCount: 0,
@@ -73,9 +72,7 @@ export async function loadAllocationViewModel(
 
 	if (summary) {
 		vm.totalValue = formatCurrency(summary.totalValue);
-		if (summary.allocation.length > 0) {
-			vm.subtitle = `${summary.allocation.length} allocation entries · ${vm.totalValue} total value`;
-		}
+
 		[vm.costRows, vm.costChart] = mapSummaryAllocations(
 			summary.allocation,
 			summary.totalValue,
@@ -104,7 +101,6 @@ export async function loadAllocationViewModel(
 		if (sectorStats) imported.sectorAllocations = sectorStats.importedStocks.sectorAllocations;
 		const diag = buildAllocationDiagnostics(imported);
 		vm.summaryMetrics = diag.summary;
-		vm.costMeta = diag.costMeta;
 		vm.sectorMeta = diag.sectorMeta;
 		vm.tips = diag.tips;
 	}
@@ -214,39 +210,10 @@ function buildAllocationDiagnostics(imported: ImportedStats) {
 		);
 	}
 
-	let costMeta: AllocationMetricVM[] = [];
-	if (stocks.length > 0) {
-		costMeta = [
-			m('Top 3 weight', formatPercent(topThreeWeight), concentrationTone(topThreeWeight, 60)),
-			m('Holdings counted', String(stocks.length), 'neutral')
-		];
-		if (largestHoldingLabel) {
-			costMeta.unshift(
-				m(
-					'Largest holding',
-					largestHoldingLabel,
-					concentrationTone(largestHoldingWeight, 25),
-					formatPercent(largestHoldingWeight)
-				)
-			);
-		}
-	}
-
-	let sectorMeta: AllocationMetricVM[] = [];
-	if (sectors.length > 0) {
-		sectorMeta = [m('Sector count', String(sectors.length), sectorCountTone(sectors.length))];
-		if (largestSectorLabel) {
-			sectorMeta.unshift(
-				m(
-					'Largest sector',
-					largestSectorLabel,
-					concentrationTone(largestSectorWeight, 35),
-					formatPercent(largestSectorWeight)
-				)
-			);
-		}
-		sectorMeta.push(m('Equal-weight baseline', formatPercent(100 / sectors.length), 'neutral'));
-	}
+	const sectorMeta: AllocationMetricVM[] =
+		sectors.length > 0
+			? [m('Equal-weight baseline', formatPercent(100 / sectors.length), 'neutral')]
+			: [];
 
 	const tips = buildAllocationTips(
 		stocks,
@@ -258,7 +225,7 @@ function buildAllocationDiagnostics(imported: ImportedStats) {
 		topThreeWeight,
 		returnOnCost
 	);
-	return { summary, costMeta, sectorMeta, tips };
+	return { summary, sectorMeta, tips };
 }
 
 function buildAllocationTips(
@@ -367,7 +334,6 @@ function pnlTone(value: number): string {
 
 const concentrationTone = (value: number, threshold: number) =>
 	value >= threshold ? 'warning' : 'neutral';
-const sectorCountTone = (count: number) => (count > 0 && count < 4 ? 'warning' : 'neutral');
 
 /** handlers.formatOverweight */
 function formatOverweight(delta: number): string {

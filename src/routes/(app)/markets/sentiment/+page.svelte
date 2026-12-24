@@ -1,5 +1,7 @@
 <script lang="ts">
 	// markets.SentimentPage + markets.SentimentBoard
+	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import * as card from '#lib/components/norviq/tui/card/index.js';
 	import { SentimentBadge } from '#lib/components/norviq/index.js';
@@ -29,7 +31,7 @@
 						<li class="flex items-center justify-between gap-3 py-2">
 							<div class="min-w-0">
 								<a href={row.detailURL} class="font-semibold hover:underline">{row.symbol}</a>
-								<p class="text-xs text-muted-foreground">{row.volumeLabel} · {row.postCount}</p>
+								<MetaLine items={[row.volumeLabel, row.postCount]} />
 							</div>
 							<div class="flex items-center gap-2">
 								{#if row.hasDelta}
@@ -59,7 +61,7 @@
 		{#await data.board}
 			<div class="grid gap-4 md:grid-cols-2">
 				{#each [0, 1, 2, 3] as i (i)}
-					<div class="h-56 animate-pulse rounded-lg bg-muted/40"></div>
+					<SkeletonBlock heightClass="h-56 rounded-lg" />
 				{/each}
 			</div>
 		{:then vm}

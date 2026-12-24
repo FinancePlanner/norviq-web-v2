@@ -83,7 +83,7 @@
 				<ol
 					class="nq-list leaderboard-list"
 					role="list"
-					aria-label={t(metricLabel(data.metric)) + ' · ' + t(periodLabel(data.period))}
+					aria-label={t(metricLabel(data.metric)) + ', ' + t(periodLabel(data.period))}
 				>
 					{#each data.board.entries ?? [] as entry (entry.rank + ':' + entry.user.id)}
 						<li

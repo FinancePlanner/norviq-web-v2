@@ -91,7 +91,7 @@
 		<div class="glass-card p-6">
 			<h3 class="text-lg font-semibold">What-if simulator</h3>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Adjust contribution or return inside the transparent risk guardrail.
+				See how a different contribution or return changes the plan.
 			</p>
 			<form
 				class="mt-5 space-y-4"
@@ -131,8 +131,8 @@
 					<div class="rounded-lg bg-success/10 p-4 text-sm">
 						<p class="font-semibold">Scenario result</p>
 						<p class="mt-1">
-							{money(whatIf.scenario.projectedValueAtTarget, whatIf.scenario.currency)} projected at target
-							· {driftLabel(whatIf.scenario.driftState, whatIf.scenario.driftMonths)}
+							{money(whatIf.scenario.projectedValueAtTarget, whatIf.scenario.currency)} projected at target,
+							{driftLabel(whatIf.scenario.driftState, whatIf.scenario.driftMonths)}
 						</p>
 						<p class="mt-2 text-xs text-muted-foreground">
 							Baseline: {money(whatIf.baseline.projectedValueAtTarget, whatIf.baseline.currency)}
@@ -167,9 +167,7 @@
 	<div class="glass-card overflow-hidden">
 		<div class="p-6">
 			<h3 class="text-lg font-semibold">Projection table</h3>
-			<p class="mt-1 text-sm text-muted-foreground">
-				Sampled monthly values; full deterministic history remains available to the API and report.
-			</p>
+			<p class="mt-1 text-sm text-muted-foreground">Selected months. The report has every month.</p>
 		</div>
 		<div class="overflow-x-auto">
 			<table class="w-full text-left text-sm">

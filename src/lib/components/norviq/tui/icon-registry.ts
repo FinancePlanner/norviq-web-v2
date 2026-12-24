@@ -149,7 +149,7 @@ import IconShoppingCart from '@lucide/svelte/icons/shopping-cart';
 import IconSignal from '@lucide/svelte/icons/signal';
 import IconSlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import IconSmile from '@lucide/svelte/icons/smile';
-import IconSparkles from '@lucide/svelte/icons/sparkles';
+import IconTicket from '@lucide/svelte/icons/ticket';
 import IconSquare from '@lucide/svelte/icons/square';
 import IconStar from '@lucide/svelte/icons/star';
 import IconSunset from '@lucide/svelte/icons/sunset';
@@ -331,7 +331,7 @@ export const iconRegistry: Record<string, Component<LucideProps>> = {
 	signal: IconSignal,
 	'sliders-horizontal': IconSlidersHorizontal,
 	smile: IconSmile,
-	sparkles: IconSparkles,
+	ticket: IconTicket,
 	square: IconSquare,
 	star: IconStar,
 	sunset: IconSunset,

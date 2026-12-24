@@ -329,8 +329,8 @@
 						)}
 					</div>
 					<p class="mt-5 text-xs leading-relaxed text-muted-foreground">
-						Public pension amounts are entered manually. Rules are versioned and never refresh
-						assumptions without your confirmation.
+						You enter public pension amounts yourself. Norviq never changes your assumptions without
+						asking.
 					</p>
 					<div class="mt-6 flex flex-wrap gap-3">
 						<NativeButton type="submit" class="btn-secondary" name="intent" value="save"

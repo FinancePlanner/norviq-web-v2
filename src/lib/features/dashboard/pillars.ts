@@ -38,7 +38,7 @@ export const BudgetPillars: readonly BudgetPillarDef[] = [
 		key: 'fun',
 		label: 'Fun',
 		hint: 'Dining, travel, hobbies',
-		icon: 'sparkles',
+		icon: 'ticket',
 		colorVar: '--color-pillar-fun',
 		defaultShare: 0.3,
 		sortRank: 2,

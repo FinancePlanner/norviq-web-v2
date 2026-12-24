@@ -1,6 +1,6 @@
 <script lang="ts">
 	// components.AppStoreBadge(href): empty → muted "Coming soon"; TestFlight URL
-	// → link captioned "Beta · TestFlight"; else a plain store link.
+	// → link captioned "TestFlight beta"; else a plain store link.
 	let { href = '' }: { href?: string | null } = $props();
 	const isTestFlight = $derived(!!href && href.includes('testflight.apple.com'));
 </script>
@@ -42,7 +42,7 @@
 		>
 			{@render art()}
 		</a>
-		<span class="store-badge-caption" aria-hidden="true">Beta · TestFlight</span>
+		<span class="store-badge-caption" aria-hidden="true">TestFlight beta</span>
 	{:else}
 		<a
 			{href}

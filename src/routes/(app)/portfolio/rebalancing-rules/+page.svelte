@@ -114,7 +114,7 @@
 		<section class="glass-card p-5 md:p-6">
 			<h2 class="font-semibold">Review draft</h2>
 			<p class="text-sm text-muted-foreground">
-				{money(vm.preview.portfolioValue, vm.preview.currency)} · maximum drift {fixed(
+				{money(vm.preview.portfolioValue, vm.preview.currency)}, maximum drift {fixed(
 					vm.preview.maximumDrift * 100,
 					1
 				)}%
@@ -158,8 +158,8 @@
 							<div>
 								<p class="font-medium">{event.status}</p>
 								<p class="text-sm text-muted-foreground">
-									{event.createdAt} · {money(event.preview.portfolioValue, event.preview.currency)} ·
-									max drift {fixed(event.preview.maximumDrift * 100, 1)}%
+									{event.createdAt}, {money(event.preview.portfolioValue, event.preview.currency)},
+									maximum drift {fixed(event.preview.maximumDrift * 100, 1)}%
 								</p>
 							</div>
 							{#if event.status === 'pending'}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// crypto.Page(vm) — internal/pages/crypto/page.templ (overview, news,
 	// portfolio) with the Markets/Bubbles body from markets.templ.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { preloadData } from '$app/navigation';
 	import {
 		CardHeader,
@@ -84,7 +85,7 @@
 		{#if item.summary !== ''}
 			<p class="mt-1 text-sm text-muted-foreground">{item.summary}</p>
 		{/if}
-		<p class="mt-2 text-xs text-muted-foreground">{item.source} · {item.date}</p>
+		<MetaLine class="mt-2 text-xs text-muted-foreground" items={[item.source, item.date]} />
 	</article>
 {/snippet}
 
