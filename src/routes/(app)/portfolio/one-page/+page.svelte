@@ -18,7 +18,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-document-page portfolio-onepage">
-	<header class="flex items-start justify-between gap-4">
+	<header class="flex flex-wrap items-start justify-between gap-4">
 		<div>
 			<p class="text-sm text-muted-foreground">{t('Portfolio')}</p>
 			<h1 class="text-3xl font-semibold tabular-nums">{vm.totalValue}</h1>
