@@ -336,7 +336,6 @@
 							class="trial-ended-banner trial-banner glass-card mb-6 flex flex-wrap items-center gap-3 p-4"
 							role="status"
 						>
-							<span class="pro-badge">{t('Trial ended')}</span>
 							<div class="min-w-0 flex-1">
 								<p class="text-sm font-semibold">{t('Your trial has ended')}</p>
 								<p class="mt-0.5 text-sm text-muted-foreground">

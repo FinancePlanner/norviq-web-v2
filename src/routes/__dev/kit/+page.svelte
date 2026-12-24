@@ -507,7 +507,7 @@
 			<MCPStateBadge state="off">Off</MCPStateBadge>
 		</div>
 		<div class="flex flex-wrap items-center gap-3">
-			{#each ['circle-alert', 'trash-2', 'pencil', 'layers', 'house', 'party-popper', 'history'] as n (n)}
+			{#each ['circle-alert', 'trash-2', 'pencil', 'layers', 'house', 'ticket', 'history'] as n (n)}
 				<Icon name={n} class="h-5 w-5" />
 			{/each}
 			{#each ['claude', 'openai', 'cursor', 'anthropic', 'hermes'] as b (b)}
