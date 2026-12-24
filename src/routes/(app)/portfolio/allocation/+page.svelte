@@ -147,7 +147,7 @@
 		<section class="allocation-panel allocation-donut-panel">
 			<div class="allocation-panel-heading">
 				<div>
-					<h2>{t('Cost basis breakdown')}</h2>
+					<h2>{t('Breakdown by position')}</h2>
 				</div>
 			</div>
 
@@ -387,7 +387,7 @@
 					<div class="filter-chips" role="group" aria-label={t('Allocation mode')}>
 						<NativeButton
 							class={'filter-chip ' + (mode === 'cost' ? 'filter-chip-active' : '')}
-							onclick={() => (mode = 'cost')}>{t('Cost basis')}</NativeButton
+							onclick={() => (mode = 'cost')}>{t('Positions')}</NativeButton
 						>
 						<NativeButton
 							class={'filter-chip ' + (mode === 'sector' ? 'filter-chip-active' : '')}

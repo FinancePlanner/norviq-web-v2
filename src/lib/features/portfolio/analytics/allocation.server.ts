@@ -1,12 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { allocationColor } from '#lib/charts/index.js';
-import {
-	formatCurrency,
-	formatFloat,
-	formatPercentValue as formatPercent,
-	formatSignedCurrency
-} from '#lib/format.js';
+import { formatFloat, formatPercentValue as formatPercent } from '#lib/format.js';
+import { money, signedMoney, type AppLocale } from '#lib/money.js';
 import { tryJSON } from './fetch.server.js';
 import type {
 	AllocationMetricVM,
@@ -24,8 +20,25 @@ import type {
 type S = components['schemas'];
 type StockAllocation = S['StockAllocationDTO'];
 type SectorAllocation = S['SectorAllocationDTO'];
+/**
+ * `value` is in the holding's own currency. `valueInBase` is in the summary's
+ * base currency, like its totals, and is null when no exchange rate exists.
+ * The generated schema predates the field.
+ */
+type AllocationItem = S['AllocationItem'] & { valueInBase?: number | null };
+
+interface MoneyFmt {
+	currency: string | null;
+	locale: AppLocale;
+}
 
 const ALLOCATION_CHART_TOP_N = 8;
+
+/** A holding's value in the base currency, or null when it cannot be converted. */
+function baseValue(item: AllocationItem, base: string | null): number | null {
+	if (item.valueInBase !== undefined) return item.valueInBase;
+	return item.currency === base ? item.value : null;
+}
 
 const uuidLower = (id: string) => (id ?? '').toLowerCase();
 
@@ -69,26 +82,29 @@ export async function loadAllocationViewModel(
 	const summary = summaryRes.data;
 	const portfolioLists = listsRes.data ?? [];
 	const sectorStats = sectorRes?.data ?? null;
+	const fmt: MoneyFmt = { currency: summary?.baseCurrency ?? null, locale: event.locals.locale };
+	const cash = (value: number) => money(value, fmt.currency, fmt.locale);
 
 	if (summary) {
-		vm.totalValue = formatCurrency(summary.totalValue);
+		vm.totalValue = cash(summary.totalValue);
 
 		[vm.costRows, vm.costChart] = mapSummaryAllocations(
 			summary.allocation,
 			summary.totalValue,
-			'cost-allocation-chart'
+			'cost-allocation-chart',
+			fmt
 		);
 		[vm.costTopRows, vm.costOtherCount, vm.costOtherValue, vm.costOtherWeight] =
-			visibleAllocationRows(vm.costRows);
+			visibleAllocationRows(vm.costRows, fmt);
 		vm.hasCostData = vm.costRows.length > 0;
 	}
 
 	if (sectorStats) {
 		const sectors = sectorStats.importedStocks.sectorAllocations;
-		[vm.sectorRows, vm.sectorChart] = mapSectorAllocations(sectors, 'sector-allocation-chart');
+		[vm.sectorRows, vm.sectorChart] = mapSectorAllocations(sectors, 'sector-allocation-chart', fmt);
 		vm.hasSectorData = vm.sectorRows.length > 0;
 		if (vm.totalValue === '' && sectorStats.importedStocks.totalMarketValue > 0) {
-			vm.totalValue = formatCurrency(sectorStats.importedStocks.totalMarketValue);
+			vm.totalValue = cash(sectorStats.importedStocks.totalMarketValue);
 		}
 	}
 
@@ -99,7 +115,7 @@ export async function loadAllocationViewModel(
 			imported.totalPositions = sectorStats.importedStocks.totalPositions;
 		}
 		if (sectorStats) imported.sectorAllocations = sectorStats.importedStocks.sectorAllocations;
-		const diag = buildAllocationDiagnostics(imported);
+		const diag = buildAllocationDiagnostics(imported, fmt);
 		vm.summaryMetrics = diag.summary;
 		vm.sectorMeta = diag.sectorMeta;
 		vm.tips = diag.tips;
@@ -122,7 +138,7 @@ interface ImportedStats {
 	sectorAllocations: SectorAllocation[];
 }
 
-function importedStatsFromPortfolioSummary(
+export function importedStatsFromPortfolioSummary(
 	summary: S['PortfolioSummaryResponse'] | null
 ): ImportedStats {
 	const imported: ImportedStats = {
@@ -141,12 +157,15 @@ function importedStatsFromPortfolioSummary(
 	imported.totalRealizedPnl = summary.realizedPnl;
 	imported.totalUnrealizedPnl = summary.unrealizedPnl;
 
+	const items = summary.allocation.flatMap((item) => {
+		const value = baseValue(item, summary.baseCurrency);
+		return value === null ? [] : [{ symbol: item.symbol, value }];
+	});
 	let total = summary.totalValue;
-	if (total <= 0) for (const item of summary.allocation) total += item.value;
+	if (total <= 0) for (const item of items) total += item.value;
 	if (total <= 0) return imported;
-	imported.stockAllocations = summary.allocation.map((item) => ({
-		symbol: item.symbol,
-		value: item.value,
+	imported.stockAllocations = items.map((item) => ({
+		...item,
 		weightPercent: (item.value / total) * 100
 	}));
 	return imported;
@@ -156,7 +175,7 @@ function importedStatsFromPortfolioSummary(
 const byWeightDesc = <T extends { weightPercent: number }>(items: T[]) =>
 	[...items].sort((a, b) => b.weightPercent - a.weightPercent);
 
-function buildAllocationDiagnostics(imported: ImportedStats) {
+function buildAllocationDiagnostics(imported: ImportedStats, { currency, locale }: MoneyFmt) {
 	const stocks = byWeightDesc(imported.stockAllocations);
 	const sectors = byWeightDesc(imported.sectorAllocations);
 
@@ -178,11 +197,11 @@ function buildAllocationDiagnostics(imported: ImportedStats) {
 	});
 
 	const summary: AllocationMetricVM[] = [
-		m('Market value', formatCurrency(imported.totalMarketValue), 'neutral'),
-		m('Cost basis', formatCurrency(imported.totalCostBasis), 'neutral'),
+		m('Market value', money(imported.totalMarketValue, currency, locale), 'neutral'),
+		m('Cost basis', money(imported.totalCostBasis, currency, locale), 'neutral'),
 		m(
 			'Unrealized P/L',
-			formatSignedCurrency(imported.totalUnrealizedPnl),
+			signedMoney(imported.totalUnrealizedPnl, currency, locale),
 			pnlTone(imported.totalUnrealizedPnl),
 			formatPercent(returnOnCost)
 		),
@@ -351,38 +370,45 @@ function collapseAllocationTopN(labels: string[], weights: number[]): [string[],
 	];
 }
 
-function mapSummaryAllocations(
-	items: S['AllocationItem'][],
+export function mapSummaryAllocations(
+	items: AllocationItem[],
 	totalValue: number,
-	chartID: string
+	chartID: string,
+	{ currency, locale }: MoneyFmt
 ): [AllocationSliceVM[], PieInput | null] {
 	if (items.length === 0) return [[], null];
-	const sorted = [...items].sort((a, b) => b.value - a.value);
+	// Holdings that cannot be converted go last: they have no weight to rank by.
+	const sorted = items
+		.map((item) => ({ item, value: baseValue(item, currency) }))
+		.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
 	let total = totalValue;
-	if (total <= 0) for (const item of sorted) total += item.value;
+	if (total <= 0) for (const row of sorted) total += row.value ?? 0;
 	if (total <= 0) return [[], null];
 
-	const [labels, weights] = collapseAllocationTopN(
-		sorted.map((r) => r.symbol),
-		sorted.map((r) => (r.value / total) * 100)
-	);
-	const rows = sorted.map((row, i): AllocationSliceVM => {
-		const weight = (row.value / total) * 100;
+	const rows = sorted.map(({ item, value }, i): AllocationSliceVM => {
+		const weight = ((value ?? 0) / total) * 100;
 		return {
-			label: row.symbol,
-			value: formatCurrency(row.value),
-			percent: formatPercent(weight),
+			label: item.symbol,
+			value:
+				value === null ? money(item.value, item.currency, locale) : money(value, currency, locale),
+			percent: value === null ? '—' : formatPercent(weight),
 			overweight: '',
 			color: allocationColor(i),
-			rawValue: row.value,
+			rawValue: value ?? 0,
 			rawPercent: weight
 		};
 	});
+	const weighed = rows.slice(0, sorted.filter((row) => row.value !== null).length);
+	const [labels, weights] = collapseAllocationTopN(
+		weighed.map((row) => row.label),
+		weighed.map((row) => row.rawPercent)
+	);
 	return [rows, { chartID, labels, weights }];
 }
 
 function visibleAllocationRows(
-	rows: AllocationSliceVM[]
+	rows: AllocationSliceVM[],
+	{ currency, locale }: MoneyFmt
 ): [AllocationSliceVM[], number, string, string] {
 	if (rows.length <= ALLOCATION_CHART_TOP_N) return [rows, 0, '', ''];
 	const visible = rows.slice(0, ALLOCATION_CHART_TOP_N);
@@ -394,7 +420,7 @@ function visibleAllocationRows(
 	}
 	visible.push({
 		label: 'Other',
-		value: formatCurrency(otherValue),
+		value: money(otherValue, currency, locale),
 		percent: formatPercent(otherWeight),
 		overweight: '',
 		color: '#64748B',
@@ -404,14 +430,15 @@ function visibleAllocationRows(
 	return [
 		visible,
 		rows.length - ALLOCATION_CHART_TOP_N,
-		formatCurrency(otherValue),
+		money(otherValue, currency, locale),
 		formatPercent(otherWeight)
 	];
 }
 
 function mapSectorAllocations(
 	items: SectorAllocation[],
-	chartID: string
+	chartID: string,
+	{ currency, locale }: MoneyFmt
 ): [AllocationSliceVM[], PieInput | null] {
 	if (items.length === 0) return [[], null];
 	const sorted = byWeightDesc(items);
@@ -422,7 +449,7 @@ function mapSectorAllocations(
 	);
 	const rows = sorted.map((row, i): AllocationSliceVM => ({
 		label: row.sector,
-		value: formatCurrency(row.value),
+		value: money(row.value, currency, locale),
 		percent: formatPercent(row.weightPercent),
 		overweight: formatOverweight(row.weightPercent - equalWeight),
 		color: allocationColor(i),
@@ -452,7 +479,9 @@ async function loadPortfolioListSummaries(
 				isDefault: list.isDefault,
 				canDelete: !list.isDefault,
 				positionCount: `${stocks.data?.length ?? 0} positions`,
-				totalValue: summary.data ? formatCurrency(summary.data.totalValue) : '',
+				totalValue: summary.data
+					? money(summary.data.totalValue, summary.data.baseCurrency, event.locals.locale)
+					: '',
 				holdingsURL: '/portfolio?list=' + id
 			};
 		})
