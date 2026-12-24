@@ -220,8 +220,8 @@
 				<h2 class="text-lg leading-none font-semibold tracking-tight">Active tokens</h2>
 				{#if data.tokens.length === 0}
 					<EmptyState
-						title="No keys at the gate yet"
-						description="Create a token above to connect Claude, Hermes, or any MCP client."
+						title="No access tokens yet"
+						description="Create a token above to connect Claude, Cursor or another assistant."
 					/>
 				{:else}
 					<vigil.DataTable>
@@ -255,23 +255,6 @@
 					</vigil.DataTable>
 				{/if}
 			</div>
-			<section class="mcp-tool-logs mt-6" aria-labelledby="api-tool-logs-title">
-				<h3 id="api-tool-logs-title" class="command-metric-label">Live tool logs</h3>
-				<div class="mcp-tool-logs-terminal">
-					{#if data.tokens.length === 0}
-						<p class="mcp-tool-log-line">
-							<span class="mcp-tool-log-ts">standby</span> no active tokens · mint one above
-						</p>
-					{:else}
-						{#each data.tokens.slice(0, 4) as row (row.id)}
-							<p class="mcp-tool-log-line">
-								<span class="mcp-tool-log-ts">{row.lastUsed}</span>
-								{row.name} · scopes OK
-							</p>
-						{/each}
-					{/if}
-				</div>
-			</section>
 		{/if}
 	</vigil.SettingsShell>
 </div>

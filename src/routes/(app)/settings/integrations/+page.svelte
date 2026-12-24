@@ -61,16 +61,16 @@
 		{/if}
 		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
-				title="MCP engine room & privacy controls"
-				desc="Norviq provides the MCP tools and your portfolio data. You bring your own AI client (Claude, Cursor, ChatGPT, Hermes) — that client pays for the LLM. Norviq does not bill model tokens for MCP."
+				title="AI assistants"
+				desc="Let Claude, Cursor, ChatGPT or another assistant read your Norviq data. Your assistant bills you for its own usage."
 			/>
 			<div class="mcp-engine-layout mt-5">
 				<div class="mcp-active-scopes">
-					<p class="command-metric-label">Active scopes</p>
+					<p class="command-metric-label">What they can access</p>
 					{#if vm.mcp.scopes.length === 0}
 						<ul class="mcp-status-list mt-2">
 							<li>
-								<span class="mcp-scope">No live scopes yet</span>
+								<span class="mcp-scope">Nothing yet</span>
 								<MCPStateBadge state="off">Off</MCPStateBadge>
 							</li>
 						</ul>
@@ -80,39 +80,34 @@
 								<li>
 									<span class="mcp-scope">{scope.label}</span>
 									<MCPStateBadge state={scope.state}>
-										{#if scope.state === 'live'}On · Live{:else if scope.state === 'ready'}On{:else}Off{/if}
+										{#if scope.state === 'live'}Active{:else if scope.state === 'ready'}On{:else}Off{/if}
 									</MCPStateBadge>
 								</li>
 							{/each}
 						</ul>
 					{/if}
 					{#if vm.mcp.lastActivity !== ''}
-						<p class="mcp-last-activity mt-3">Last activity · {vm.mcp.lastActivity}</p>
+						<p class="mcp-last-activity mt-3">Last activity {vm.mcp.lastActivity}</p>
 					{/if}
-					<a
-						href="/settings/api-access"
-						class="mt-3 inline-block text-xs text-muted-foreground underline"
-						>View policy &amp; manage tokens</a
-					>
 				</div>
 				<div class="mcp-token-table-wrap">
-					<p class="command-metric-label">Personal access tokens &amp; connected agents</p>
+					<p class="command-metric-label">Access tokens</p>
 					{#if vm.mcp.needsPro}
-						<p class="mt-3 text-sm text-muted-foreground">Pro required to mint tokens.</p>
+						<p class="mt-3 text-sm text-muted-foreground">Creating access tokens needs Pro.</p>
 						<PrimaryButton href="/settings/subscription" class="mt-3 inline-block px-5"
 							>See plans</PrimaryButton
 						>
 					{:else if vm.mcp.empty || vm.mcp.agents.length === 0}
-						<p class="mt-3 text-sm text-muted-foreground">No keys at the gate yet.</p>
+						<p class="mt-3 text-sm text-muted-foreground">No access tokens yet.</p>
 						<PrimaryButton href="/settings/api-access" class="mt-3 inline-block px-5"
-							>Generate new token</PrimaryButton
+							>Create token</PrimaryButton
 						>
 					{:else}
 						<vigil.DataTable class="mt-3">
 							<thead>
 								<tr>
-									<th>Agent / token</th>
-									<th>Scopes</th>
+									<th>Token</th>
+									<th>Access</th>
 									<th>Last activity</th>
 									<th>Status</th>
 								</tr>
@@ -133,44 +128,11 @@
 							</tbody>
 						</vigil.DataTable>
 						<PrimaryButton href="/settings/api-access" class="mt-4 inline-block px-5"
-							>Manage API access</PrimaryButton
+							>Manage tokens</PrimaryButton
 						>
 					{/if}
 				</div>
 			</div>
-			<div class="mcp-tool-grid" aria-label="MCP tool scopes">
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">◈</span>Sentiment</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">◎</span>Portfolio</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">⇄</span>Expenses</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">⛨</span>Risk / tax</div>
-				<div class="mcp-tool-tile"><span class="icon" aria-hidden="true">☰</span>Insights</div>
-			</div>
-			<section class="mcp-tool-logs mt-5" aria-labelledby="mcp-tool-logs-title">
-				<h3 id="mcp-tool-logs-title" class="command-metric-label">Live tool logs</h3>
-				<div class="mcp-tool-logs-terminal">
-					{#if vm.mcp.lastActivity !== ''}
-						<p class="mcp-tool-log-line">
-							<span class="mcp-tool-log-ts">{vm.mcp.lastActivity}</span> portfolio.get_holdings · 200
-							OK
-						</p>
-					{/if}
-					{#if vm.mcp.liveCount > 0}
-						<p class="mcp-tool-log-line">
-							<span class="mcp-tool-log-ts">recent</span> expenses.list · 200 OK
-						</p>
-						<p class="mcp-tool-log-line">
-							<span class="mcp-tool-log-ts">recent</span> market.quote · 200 OK
-						</p>
-					{:else}
-						<p class="mcp-tool-log-line">
-							<span class="mcp-tool-log-ts">standby</span> awaiting first authenticated MCP call
-						</p>
-					{/if}
-				</div>
-			</section>
-			<p class="mt-4 text-xs text-muted-foreground">
-				Privacy-first: least-privilege scopes, revocable any time. Live = used in the last 24h.
-			</p>
 		</section>
 		<CollapsibleSection
 			title="Broker connections"

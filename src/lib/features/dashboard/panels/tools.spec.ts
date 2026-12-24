@@ -8,7 +8,6 @@ const mcp = (o: Partial<MCPStatusVM>): MCPStatusVM => ({
 	tokenCount: 2,
 	liveCount: 0,
 	lastActivity: '',
-	agenticLabel: '',
 	scopes: [],
 	agents: [],
 	loadError: false,

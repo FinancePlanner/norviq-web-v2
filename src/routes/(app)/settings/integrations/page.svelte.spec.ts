@@ -20,7 +20,6 @@ function vmWith(ibkr: IBKRConnectionVM): IntegrationsViewModel {
 			tokenCount: 0,
 			liveCount: 0,
 			lastActivity: '',
-			agenticLabel: '',
 			scopes: [],
 			agents: [],
 			loadError: false,

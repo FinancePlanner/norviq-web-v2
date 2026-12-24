@@ -116,19 +116,6 @@
 	gap: 0.85rem;
 }
 
-.assistant-tool-tiles {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.45rem;
-	margin-top: auto;
-	padding-top: 0.5rem;
-}
-
-.assistant-tool-tiles .mcp-tool-tile {
-	min-height: 3.5rem;
-	font-size: 0.58rem;
-}
-
 .expenses-command-deck {
 	margin-bottom: 1.25rem;
 }
@@ -371,14 +358,6 @@
 	border: 1px solid var(--border);
 }
 
-.mcp-tool-logs-terminal {
-	margin-top: 0.65rem;
-	padding: 0.85rem 1rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-	font-size: 0.72rem;
-}
-
 /* Connect panel: client tabs, mode toggle, snippets, and the verify step.
  * All unscoped base — layout plus colour through shared tokens only, so the
  * one declaration is correct in all four brand/appearance combos. */
@@ -600,11 +579,6 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
-}
-
-.mcp-tool-log-line {
-	margin: 0.35rem 0 0;
-	color: var(--foreground);
 }
 
 /* Bordered sub-panels. The box is base; Vigil tints the fill. */
@@ -1393,61 +1367,6 @@ html .settings-integrations .mcp-engine-room {
 	overflow: hidden;
 }
 
-.settings-integrations .mcp-tool-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-	gap: 0.55rem;
-	margin-top: 1rem;
-}
-.settings-integrations .mcp-tool-tile {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 0.35rem;
-	min-height: 4.25rem;
-	padding: 0.55rem;
-	border-radius: 0.7rem;
-	border: 1px solid var(--border);
-	font-size: 0.62rem;
-	font-weight: 700;
-	text-align: center;
-}
-
-html .settings-integrations .mcp-tool-tile {
-	border: 1px solid var(--border);
-	background: color-mix(in srgb, var(--color-tint) 7%, transparent);
-	color: var(--color-tint);
-}
-
-html .settings-integrations .mcp-tool-tile span.icon {
-	font-size: 1.05rem;
-	line-height: 1;
-}
-
-html .mcp-tool-logs-terminal {
-	margin-top: 0.65rem;
-	padding: 0.85rem 1rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-	background: color-mix(in srgb, #020608 88%, var(--color-tint) 4%);
-	font-size: 0.72rem;
-}
-
-html .mcp-tool-log-line {
-	margin: 0.35rem 0 0;
-	color: color-mix(in srgb, var(--foreground) 88%, transparent);
-}
-.mcp-tool-log-ts {
-	display: inline-block;
-	min-width: 4.5rem;
-	margin-right: 0.5rem;
-	opacity: 0.85;
-}
-
-html .mcp-tool-log-ts {
-	color: var(--muted-foreground);
-}
 .stock-thesis-drift-panel .mcp-status-cta {
 	display: inline-flex;
 }
@@ -1769,19 +1688,6 @@ html .assistant-tools-rail {
 	display: flex;
 	flex-direction: column;
 	gap: 0.85rem;
-}
-
-html .assistant-tool-tiles {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.45rem;
-	margin-top: auto;
-	padding-top: 0.5rem;
-}
-
-html .assistant-tool-tiles .mcp-tool-tile {
-	min-height: 3.5rem;
-	font-size: 0.58rem;
 }
 
 /* ---------- Expenses command deck (Watch II) ---------- */

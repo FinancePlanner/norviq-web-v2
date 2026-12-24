@@ -19,7 +19,6 @@ export interface MCPStatusVM {
 	tokenCount: number;
 	liveCount: number;
 	lastActivity: string;
-	agenticLabel: string;
 	scopes: MCPScopeRow[];
 	agents: MCPAgentRow[];
 	loadError: boolean;
