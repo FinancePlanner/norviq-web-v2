@@ -30,10 +30,10 @@
 	);
 
 	const suggestions = [
-		'Summarize my expenses this month',
-		'How is my portfolio doing?',
-		'Where am I over budget?',
-		'How is US inflation affecting me?'
+		t('Summarize my expenses this month'),
+		t('How is my portfolio doing?'),
+		t('Where am I over budget?'),
+		t('How is US inflation affecting me?')
 	];
 
 	/** hx-get /assistant/conversations/{id} → #assistant-workspace (outerHTML). */

@@ -295,19 +295,19 @@
 							{#if vm.simulation}
 								<div class="mt-6 grid gap-3 sm:grid-cols-4">
 									{@render simMetric(
-										'Drift before',
+										t('Drift before'),
 										basisPoints(vm.simulation.driftBeforeBasisPoints)
 									)}
 									{@render simMetric(
-										'Drift after',
+										t('Drift after'),
 										basisPoints(vm.simulation.driftAfterBasisPoints)
 									)}
 									{@render simMetric(
-										'Estimated fees',
+										t('Estimated fees'),
 										money(vm.simulation.estimatedFees, vm.simulation.baseCurrency)
 									)}
 									{@render simMetric(
-										'Est. realized G/L',
+										t('Est. realized G/L'),
 										money(vm.simulation.estimatedRealizedGainLoss, vm.simulation.baseCurrency)
 									)}
 								</div>
@@ -448,19 +448,19 @@
 					<section class="glass-card p-5 md:p-6">
 						<h2 class="text-lg font-semibold">{t('Discipline record')}</h2>
 						<div class="mt-4 grid grid-cols-2 gap-3">
-							{@render simMetric('Completed', String(vm.history.completedCount))}
+							{@render simMetric(t('Completed'), String(vm.history.completedCount))}
 							{@render simMetric(
-								'Avg. drift before',
+								t('Avg. drift before'),
 								basisPoints(vm.history.averageDriftBeforeBasisPoints)
 							)}
 							{@render simMetric(
-								'Avg. drift after',
+								t('Avg. drift after'),
 								basisPoints(vm.history.averageDriftAfterBasisPoints)
 							)}
 							{#if vm.history.averageDaysBetweenRebalances !== null && vm.history.averageDaysBetweenRebalances !== undefined}
 								{@render simMetric(
-									'Avg. cadence',
-									`${fixed(vm.history.averageDaysBetweenRebalances, 0)} days`
+									t('Avg. cadence'),
+									t('%@ days', fixed(vm.history.averageDaysBetweenRebalances, 0))
 								)}
 							{/if}
 						</div>

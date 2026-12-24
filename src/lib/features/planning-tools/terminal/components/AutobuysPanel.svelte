@@ -31,7 +31,7 @@
 	}
 
 	async function remove(item: AutobuyVM) {
-		if (!confirm('Delete the ' + item.label + ' autobuy?')) return;
+		if (!confirm(t('Delete the %@ autobuy?', item.label))) return;
 		const next = await terminalSend<AutobuysVM>('DELETE', `/terminal/autobuys/${item.id}`);
 		if (next) onpanel(next);
 	}

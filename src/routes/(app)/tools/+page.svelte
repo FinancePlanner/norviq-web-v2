@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/context.svelte.js';
 	import ToolsHubPage from '#lib/features/planning-tools/tools/ToolsHubPage.svelte';
 	import type { PageProps } from './$types';
 
@@ -6,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>Tools</title>
+	<title>{t('Tools')}</title>
 </svelte:head>
 
 <ToolsHubPage features={data.features} billingUnknown={data.billingUnknown} />

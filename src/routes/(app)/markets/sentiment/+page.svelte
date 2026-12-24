@@ -73,23 +73,23 @@
 			{:else}
 				<div class="grid gap-4 md:grid-cols-2">
 					{@render sentimentCard(
-						'Most discussed',
-						'Loudest relative to their own normal volume.',
+						t('Most discussed'),
+						t('Loudest relative to their own normal volume.'),
 						vm.mostDiscussed
 					)}
 					{@render sentimentCard(
-						'Biggest swings',
-						'Largest day-over-day change in tone.',
+						t('Biggest swings'),
+						t('Largest day-over-day change in tone.'),
 						vm.biggestSwings
 					)}
 					{@render sentimentCard(
-						'Most bullish',
-						'Where the conversation leans positive.',
+						t('Most bullish'),
+						t('Where the conversation leans positive.'),
 						vm.bullish
 					)}
 					{@render sentimentCard(
-						'Most bearish',
-						'Where the conversation leans negative.',
+						t('Most bearish'),
+						t('Where the conversation leans negative.'),
 						vm.bearish
 					)}
 				</div>

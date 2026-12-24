@@ -55,7 +55,7 @@
 						</p>
 						<MetaLine
 							class="shrink-0 text-xs text-muted-foreground"
-							items={[`${board.postCount} posts`, board.lastActivity]}
+							items={[t('%@ posts', board.postCount), board.lastActivity]}
 						/>
 					</div>
 					{#if board.description}

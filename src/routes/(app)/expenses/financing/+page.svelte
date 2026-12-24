@@ -177,7 +177,7 @@
 								<h2 class="font-semibold">{plan.title}</h2>
 								<MetaLine
 									class="mt-1 text-xs text-muted-foreground"
-									items={[plan.market, `${plan.termMonths} months`]}
+									items={[plan.market, t('%@ months', plan.termMonths)]}
 								/>
 							</div>
 							<p class="font-semibold tabular-nums">

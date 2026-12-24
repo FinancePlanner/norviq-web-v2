@@ -36,9 +36,9 @@
 			<article class="glass-card p-4">
 				<div class="flex items-start justify-between gap-4">
 					<div>
-						<p class="text-footnote font-semibold text-muted-foreground">{row.item.kind}</p>
-						<h2 class="font-semibold">{row.item.title}</h2>
-						<p class="mt-1 text-sm text-muted-foreground">{row.item.body}</p>
+						<p class="text-footnote font-semibold text-muted-foreground">{tLabel(row.item.kind)}</p>
+						<h2 class="font-semibold">{tLabel(row.item.title)}</h2>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(row.item.body)}</p>
 						{#if row.webLink}
 							<a class="mt-2 inline-block text-sm underline" href={row.webLink}>{t('Review')}</a>
 						{/if}

@@ -48,17 +48,17 @@
 	</div>
 	<div class="glass-card p-6">
 		<div class="grid gap-4 sm:grid-cols-4">
-			{@render detailMetric('Progress', percent(item.progress.percentComplete))}
+			{@render detailMetric(t('Progress'), percent(item.progress.percentComplete))}
 			{@render detailMetric(
-				'Projected',
+				t('Projected'),
 				money(item.progress.projectedValueAtTarget, item.goal.baseCurrency)
 			)}
 			{@render detailMetric(
-				'Planned / month',
+				t('Planned / month'),
 				money(item.progress.plannedMonthlyContribution, item.goal.baseCurrency)
 			)}
 			{@render detailMetric(
-				'Observed / month',
+				t('Observed / month'),
 				money(item.progress.observedMonthlyContribution, item.goal.baseCurrency)
 			)}
 		</div>

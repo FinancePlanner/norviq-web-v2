@@ -110,8 +110,8 @@
 		</vigil.Panel>
 	{/if}
 	<vigil.CommandDeck class="is-2col mt-6">
-		{@render moversTable('Top gainers', vm.gainers, true)}
-		{@render moversTable('Top losers', vm.losers, false)}
+		{@render moversTable(t('Top gainers'), vm.gainers, true)}
+		{@render moversTable(t('Top losers'), vm.losers, false)}
 	</vigil.CommandDeck>
 	{#if vm.asOf}
 		<p class="mt-4 text-xs text-muted-foreground">{t('As of %@', vm.asOf)}</p>

@@ -89,7 +89,7 @@
 		{#if vm.asOf}
 			<MetaLine
 				class="mt-2 text-xs text-muted-foreground"
-				items={[`As of ${vm.asOf}`, vm.source, vm.updatedAt && `Updated ${vm.updatedAt}`]}
+				items={[t('As of %@', vm.asOf), vm.source, vm.updatedAt && t('Updated %@', vm.updatedAt)]}
 			/>
 		{/if}
 	{/if}
@@ -106,7 +106,7 @@
 			{#if vm.headline.hasOfficial && vm.headline.gap}
 				<MetaLine
 					class="mt-2 text-sm text-muted-foreground"
-					items={[`Official ${vm.headline.officialValue}`, `Gap ${vm.headline.gap}`]}
+					items={[t('Official %@', vm.headline.officialValue), t('Gap %@', vm.headline.gap)]}
 				/>
 			{/if}
 			{#if vm.hasNextPrint}
@@ -358,7 +358,10 @@
 				<p class="text-footnote font-semibold text-muted-foreground">{vm.institution}</p>
 				<MetaLine
 					class="mt-2 text-sm text-muted-foreground"
-					items={[`Inflation vs ${vm.inflationTarget} target`, `Gap ${vm.distanceToTarget}`]}
+					items={[
+						t('Inflation vs %@ target', vm.inflationTarget),
+						t('Gap %@', vm.distanceToTarget)
+					]}
 				/>
 			</div>
 			{#if vm.stance}

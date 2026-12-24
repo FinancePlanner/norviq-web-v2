@@ -9,7 +9,7 @@
 		spendPillarBar,
 		type ChartSpec
 	} from '#lib/charts/index.js';
-	import { locale, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, tLabel, t } from '#lib/i18n/context.svelte.js';
 	import type { CommandCenterViewModel } from './types.js';
 
 	let { vm }: { vm: CommandCenterViewModel } = $props();
@@ -51,16 +51,16 @@
 
 <div class="cc-pulse-grid">
 	{@render tile(
-		'Monthly spend',
+		t('Monthly spend'),
 		spending,
-		vm.overview.spendingChartNote ?? 'Spending trend needs a few months of expenses.'
+		vm.overview.spendingChartNote ?? t('Spending trend needs a few months of expenses.')
 	)}
 	{@render tile(
-		`Spend by pillar (${vm.rangeLabel})`,
+		t('Spend by pillar (%@)', tLabel(vm.rangeLabel)),
 		pillars,
-		'No expenses recorded in this window.'
+		t('No expenses recorded in this window.')
 	)}
 	{#if heatmap}
-		{@render tile(`Events per day (${vm.rangeLabel})`, heatmap, '')}
+		{@render tile(t('Events per day (%@)', tLabel(vm.rangeLabel)), heatmap, '')}
 	{/if}
 </div>

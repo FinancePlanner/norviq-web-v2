@@ -81,13 +81,13 @@
 	function tipLabel(tone: string): string {
 		switch (tone) {
 			case 'warning':
-				return 'Action needed';
+				return t('Action needed');
 			case 'danger':
-				return 'Risk';
+				return t('Risk');
 			case 'success':
-				return 'Healthy';
+				return t('Healthy');
 			default:
-				return 'Insight';
+				return t('Insight');
 		}
 	}
 	const sortOptions = [
@@ -275,7 +275,7 @@
 									<p class="portfolio-list-value mt-2 font-medium">{list.totalValue}</p>
 								{/if}
 								<p class="portfolio-list-meta mt-2 text-sm text-muted-foreground">
-									{list.positionCount}
+									{tLabel(list.positionCount)}
 								</p>
 							</a>
 							<NativeButton
@@ -370,7 +370,7 @@
 										{#if tip.value !== '' || tip.action !== ''}
 											<div class="allocation-tip-footer">
 												{#if tip.value !== ''}
-													<strong>{tip.value}</strong>
+													<strong>{tLabel(tip.value)}</strong>
 												{/if}
 												{#if tip.action !== ''}
 													<small>{tLabel(tip.action)}</small>

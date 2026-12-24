@@ -27,7 +27,13 @@
 	});
 
 	function rowLabel(i: number, step: Step, done: boolean) {
-		return `Step ${i + 1} of ${vm.progress.steps.length}, ${stepTitle(step)}, ${done ? 'Done' : 'Not started'}`;
+		return t(
+			'Step %@ of %@, %@, %@',
+			i + 1,
+			vm.progress.steps.length,
+			stepTitle(step),
+			done ? 'Done' : 'Not started'
+		);
 	}
 
 	async function dismiss() {

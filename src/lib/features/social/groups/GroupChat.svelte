@@ -309,7 +309,7 @@
 		const body = draft.trim();
 		if (!body) return;
 		const clientId = newClientId();
-		pending.push({ clientId, body, status: 'Sending…', failed: false });
+		pending.push({ clientId, body, status: t('Sending…'), failed: false });
 		draft = '';
 		input?.dispatchEvent(new Event('input'));
 		await tick();
@@ -321,7 +321,7 @@
 		const find = () => pending.find((p) => p.clientId === clientId);
 		const row = find();
 		if (!row) return;
-		row.status = 'Sending…';
+		row.status = t('Sending…');
 		row.failed = false;
 		const data = new FormData();
 		data.set('body', body);
@@ -335,11 +335,11 @@
 				credentials: 'same-origin'
 			});
 		} catch {
-			failed(clientId, "Couldn't send. Check your connection.");
+			failed(clientId, t("Couldn't send. Check your connection."));
 			return;
 		}
 		if (!response.ok) {
-			failed(clientId, (await response.text()).trim() || "Couldn't send.");
+			failed(clientId, (await response.text()).trim() || t("Couldn't send."));
 			return;
 		}
 		const sent = ((await response.json()) as RowsResponse).rows[0];

@@ -82,7 +82,11 @@
 			<h2 id="filing-summary" class="sr-only">{t('Summary')}</h2>
 			<MetaLine
 				class="text-sm text-muted-foreground"
-				items={[preview.formName, preview.jurisdiction, `Rules version ${preview.rulePackVersion}`]}
+				items={[
+					preview.formName,
+					preview.jurisdiction,
+					t('Rules version %@', preview.rulePackVersion)
+				]}
 			/>
 			<div class="mt-4 grid gap-4 sm:grid-cols-3">
 				<vigil.Metric

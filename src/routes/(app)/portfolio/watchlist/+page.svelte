@@ -112,7 +112,7 @@
 
 	// DELETE /portfolio/watchlist/items/{id} → backend DELETE /v1/watchlist/{id}.
 	async function removeRow(row: WatchlistRowVM) {
-		if (!confirm('Remove ' + row.symbol + ' from watchlist?')) return;
+		if (!confirm(t('Remove %@ from watchlist?', row.symbol))) return;
 		const res = await fetch('/api/v1/watchlist/' + encodeURIComponent(row.id), {
 			method: 'DELETE'
 		}).catch(() => null);
@@ -203,7 +203,7 @@
 						options={[
 							{ value: 'name', label: t('Name') },
 							{ value: 'gains', label: t('Gains') },
-							{ value: 'weight', label: '% of portfolio' }
+							{ value: 'weight', label: t('% of portfolio') }
 						]}
 					/>
 				</label>

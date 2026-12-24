@@ -71,7 +71,10 @@
 					<SentimentBadge vm={row.sentiment} />
 				</p>
 				<p class="portfolio-row-subtitle">{tLabel(row.subtitle)}</p>
-				<MetaLine class="portfolio-row-shares" items={[row.sharesLabel, `Cost ${row.costBasis}`]} />
+				<MetaLine
+					class="portfolio-row-shares"
+					items={[row.sharesLabel, t('Cost %@', row.costBasis)]}
+				/>
 				{#if row.targetAlertPrice !== ''}
 					<p class="portfolio-row-alert">
 						<Icon name="bell" class="h-3 w-3" />

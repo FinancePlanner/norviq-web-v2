@@ -134,7 +134,7 @@
 					name="accountId"
 					required
 					class="mt-2"
-					options={accountOptions(vm, '', 'Choose account')}
+					options={accountOptions(vm, '', t('Choose account'))}
 				/>
 			</label>
 			<label class="field-label"
@@ -143,7 +143,7 @@
 					name="instrumentId"
 					required
 					class="mt-2"
-					options={instrumentOptions(vm, 'Choose instrument')}
+					options={instrumentOptions(vm, t('Choose instrument'))}
 				/>
 			</label>
 			<Field

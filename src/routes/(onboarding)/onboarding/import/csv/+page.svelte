@@ -34,13 +34,16 @@
 				: []
 	);
 	const replaceCopy = $derived(
-		`Replace positions you already hold in ${replaceSymbols.join(', ')}. Without this, the import stops rather than leaving two rows for the same symbol.`
+		t(
+			'Replace positions you already hold in %@. Without this, the import stops rather than leaving two rows for the same symbol.',
+			replaceSymbols.join(', ')
+		)
 	);
 	const showMergeToggle = $derived(conflicts.length > 0 || (vm?.needsMergeConfirm ?? false));
 	const importSummary = (inserted: number, updated: number) =>
 		inserted === 0 && updated === 0
-			? 'No positions were changed.'
-			: 'Added or updated your portfolio.';
+			? t('No positions were changed.')
+			: t('Added or updated your portfolio.');
 	const submit = withSpinner(
 		() =>
 			async ({ update }) =>

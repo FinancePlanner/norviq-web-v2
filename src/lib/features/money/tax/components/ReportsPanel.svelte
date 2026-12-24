@@ -33,10 +33,10 @@
 						aria-label={t('Report kind')}
 						options={staticOptions(
 							'',
-							['transaction_workpaper', 'Transaction workpaper'],
-							['form_8949', 'Form 8949 workpaper'],
-							['schedule_d_summary', 'Schedule D summary'],
-							['country_capital_gains', 'Country capital gains']
+							['transaction_workpaper', t('Transaction workpaper')],
+							['form_8949', t('Form 8949 workpaper')],
+							['schedule_d_summary', t('Schedule D summary')],
+							['country_capital_gains', t('Country capital gains')]
 						)}
 					/><NativeButton type="submit" class="btn-secondary">{t('Generate PDF')}</NativeButton>
 				</form>

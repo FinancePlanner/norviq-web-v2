@@ -30,7 +30,9 @@
 	function confirmIBKRDisconnect(e: MouseEvent) {
 		if (
 			!confirm(
-				'Disconnect IBKR from Norviq? IBKR holdings will be removed, including CSV imports labelled IBKR.'
+				t(
+					'Disconnect IBKR from Norviq? IBKR holdings will be removed, including CSV imports labelled IBKR.'
+				)
 			)
 		)
 			e.preventDefault();

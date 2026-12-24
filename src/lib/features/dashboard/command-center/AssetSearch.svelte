@@ -23,7 +23,11 @@
 		staleTime: 60_000
 	}));
 
-	const spoken: Record<string, string> = { '3M': '3 month', '6M': '6 month', YTD: 'year to date' };
+	const spoken: Record<string, string> = {
+		'3M': t('3 month'),
+		'6M': t('6 month'),
+		YTD: t('year to date')
+	};
 	const orDash = (v: string) => (v.trim() === '' ? '—' : v);
 	const returnClass = (c: string) =>
 		c === 'negative' ? 'is-negative' : c === 'positive' ? 'is-positive' : '';

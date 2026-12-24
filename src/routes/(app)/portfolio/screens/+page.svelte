@@ -241,7 +241,7 @@
 							method="POST"
 							action={screenAct(screen.id, 'delete')}
 							use:enhance={withSpinner(({ cancel }) => {
-								if (!confirm('Delete this screen and its history?')) cancel();
+								if (!confirm(t('Delete this screen and its history?'))) cancel();
 							})}
 						>
 							<SubmitButton>{t('Delete')}</SubmitButton>

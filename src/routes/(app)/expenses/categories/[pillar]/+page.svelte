@@ -11,7 +11,7 @@
 	// hx-delete + hx-confirm → DELETE /expenses/{id} (owned by the planner
 	// port), which answers 204 with x-redirect (Go's HX-Redirect).
 	async function deleteExpense(id: string) {
-		if (!confirm('Delete this expense?')) return;
+		if (!confirm(t('Delete this expense?'))) return;
 		const url = `/expenses/${id}?month=${data.monthQuery}&pillar=${data.pillarKey.toLowerCase()}`;
 		const res = await fetch(url, { method: 'DELETE' });
 		if (res.ok) await goto(res.headers.get('x-redirect') ?? location.href, { invalidateAll: true });

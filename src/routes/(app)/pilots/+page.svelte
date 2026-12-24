@@ -93,7 +93,7 @@
 		{#if vm.politicians.length === 0 && vm.funds.length === 0}
 			<p class="mt-4 text-sm text-muted-foreground">{t('No pilots are listed yet.')}</p>
 		{/if}
-		{@render pilotSection('pilots-politicians-title', 'Politicians', vm.politicians)}
-		{@render pilotSection('pilots-funds-title', 'Funds', vm.funds)}
+		{@render pilotSection('pilots-politicians-title', t('Politicians'), vm.politicians)}
+		{@render pilotSection('pilots-funds-title', t('Funds'), vm.funds)}
 	{/if}
 </vigil.CanvasPage>

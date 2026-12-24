@@ -130,7 +130,7 @@
 		void images.add(files);
 	}
 
-	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes(t('Files')) ?? false;
 
 	function onDragOver(event: DragEvent) {
 		if (attachEnabled && hasFiles(event)) event.preventDefault();
@@ -215,7 +215,7 @@
 			);
 		} catch (error) {
 			muse.fail();
-			errorText = error instanceof Error ? error.message : 'Assistant unavailable';
+			errorText = error instanceof Error ? error.message : t('Assistant unavailable');
 		} finally {
 			sending = false;
 		}

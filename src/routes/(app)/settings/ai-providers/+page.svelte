@@ -67,7 +67,7 @@
 						{/if}
 					</span>
 				</div>
-				<p class="mt-2 text-xs text-muted-foreground">{row.statusText}</p>
+				<p class="mt-2 text-xs text-muted-foreground">{tLabel(row.statusText)}</p>
 				{#if row.connected && row.lastUsed !== ''}
 					<p class="text-xs text-muted-foreground">{t('Last used')} {row.lastUsed}</p>
 				{/if}

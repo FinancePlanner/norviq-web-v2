@@ -44,7 +44,7 @@
 			{action}
 			use:enhance={panelEnhance<RecurringTemplateFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (failure = msg || 'Could not save recurring template.')
+				(_, msg) => (failure = msg || t('Could not save recurring template.'))
 			)}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
@@ -89,7 +89,7 @@
 					name="category_id"
 					label={t('Category (optional)')}
 					wrapperClass="space-y-2"
-					options={categoryOptions(vm.categories, vm.categoryID)}
+					options={categoryOptions(vm.categories, vm.categoryID, tLabel)}
 				/>
 			{/if}
 			{#if vm.hasPartner}
@@ -121,7 +121,7 @@
 						formnovalidate
 						data-nq-submit={undefined}
 						onclick={(e: MouseEvent) => {
-							if (!confirm('Delete this recurring template?')) e.preventDefault();
+							if (!confirm(t('Delete this recurring template?'))) e.preventDefault();
 						}}>{t('Delete')}</NativeButton
 					>
 				{/if}

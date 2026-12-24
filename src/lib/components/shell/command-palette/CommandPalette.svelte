@@ -80,9 +80,9 @@
 	);
 
 	const TITLES: Record<PaletteKind, string> = {
-		destination: 'Go to',
+		destination: t('Go to'),
 		action: t('Actions'),
-		symbol: 'Holdings and symbols'
+		symbol: t('Holdings and symbols')
 	};
 	// Groups follow the ranking (the first match's group first), holdings last;
 	// the arrow keys walk the rows in this rendered order.

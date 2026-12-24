@@ -255,8 +255,8 @@
 								>{tr('Period')}</legend
 							>
 							<div class="mt-2 grid grid-cols-3 rounded-xl bg-[var(--color-elevated-card)] p-1">
-								{@render radio('period', 'annual', 'Annual', period, (v) => (period = v))}
-								{@render radio('period', 'quarter', 'Quarterly', period, (v) => (period = v))}
+								{@render radio('period', 'annual', tr('Annual'), period, (v) => (period = v))}
+								{@render radio('period', 'quarter', tr('Quarterly'), period, (v) => (period = v))}
 								{@render radio(
 									'period',
 									'ttm',
@@ -273,8 +273,8 @@
 								>{tr('Chart')}</legend
 							>
 							<div class="mt-2 grid grid-cols-2 rounded-xl bg-[var(--color-elevated-card)] p-1">
-								{@render radio('chartType', 'bar', 'Bar', chartType, (v) => (chartType = v))}
-								{@render radio('chartType', 'line', 'Line', chartType, (v) => (chartType = v))}
+								{@render radio('chartType', 'bar', tr('Bar'), chartType, (v) => (chartType = v))}
+								{@render radio('chartType', 'line', tr('Line'), chartType, (v) => (chartType = v))}
 							</div>
 						</fieldset>
 

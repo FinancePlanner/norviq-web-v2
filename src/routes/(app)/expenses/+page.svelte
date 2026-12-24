@@ -54,7 +54,7 @@
 		vm.donut
 			? allocationPie(
 					'expenses-donut-chart',
-					['Spent', 'Remaining'],
+					[t('Spent'), t('Remaining')],
 					[vm.donut.spent, vm.donut.remaining]
 				)
 			: null
@@ -173,7 +173,7 @@
 				onSelect={() =>
 					openPanel('/expenses/receipt/import', {
 						feature: 'receipt_scan',
-						name: 'Receipt scanning'
+						name: t('Receipt scanning')
 					})}>{t('Scan receipts')}</DropdownMenu.Item
 			>
 			<DropdownMenu.Item onSelect={() => goto('/expenses/financing')}
@@ -183,7 +183,7 @@
 				onSelect={() =>
 					openPanel('/expenses/partner', {
 						feature: 'household_partner',
-						name: 'Household partner'
+						name: t('Household partner')
 					})}
 			>
 				{t('Household partner')}
@@ -467,13 +467,13 @@
 					</span>
 				</div>
 				<div class="pillar-card-metrics">
-					{@render pillarMetric('Goal', pillar.target, '')}
-					{@render pillarMetric('Planned', pillar.planned, '')}
-					{@render pillarMetric('Actual', pillar.spent, '')}
+					{@render pillarMetric(t('Goal'), pillar.target, '')}
+					{@render pillarMetric(t('Planned'), pillar.planned, '')}
+					{@render pillarMetric(t('Actual'), pillar.spent, '')}
 					{#if pillar.hasTarget}
-						{@render pillarMetric('Left', pillar.left, pillar.overspent ? 'is-negative' : '')}
+						{@render pillarMetric(t('Left'), pillar.left, pillar.overspent ? 'is-negative' : '')}
 					{:else}
-						{@render pillarMetric('Left', '--', '')}
+						{@render pillarMetric(t('Left'), '--', '')}
 					{/if}
 				</div>
 				{#if pillar.hasTarget}
@@ -584,7 +584,7 @@
 						{#each vm.planItems as item (item.id)}
 							<tr>
 								<td><p class="font-semibold">{item.title}</p></td>
-								<td>{item.pillar}</td>
+								<td>{tLabel(item.pillar)}</td>
 								<td class="tabular-nums">{item.planned}</td>
 								<td class="text-right">
 									<NativeButton
@@ -612,8 +612,8 @@
 				{t('This month in %@', vm.capacity?.symbol || t('your ticker'))}
 			</p>
 			{#if vm.capacity}
-				<p class="expenses-dca-hero">{vm.capacity.hero}</p>
-				<p class="text-center text-xs text-muted-foreground">{vm.capacity.priceLine}</p>
+				<p class="expenses-dca-hero">{tLabel(vm.capacity.hero)}</p>
+				<p class="text-center text-xs text-muted-foreground">{tLabel(vm.capacity.priceLine)}</p>
 				{#if vm.capacity.overspend.length > 0}
 					<ul class="mt-3 space-y-1 text-xs text-muted-foreground">
 						{#each vm.capacity.overspend as row, i (i)}
@@ -808,7 +808,9 @@
 									onsubmit={(e) => {
 										if (
 											!confirm(
-												'Replace this month’s target items with the selected template? Recorded expenses will not be changed.'
+												t(
+													'Replace this month’s target items with the selected template? Recorded expenses will not be changed.'
+												)
 											)
 										)
 											e.preventDefault();
@@ -863,8 +865,8 @@
 						{#each vm.categories as item (item.id)}
 							<li class="expenses-plan-row">
 								<div class="min-w-0 flex-1">
-									<p class="truncate font-semibold">{item.name}</p>
-									<MetaLine items={[item.isDefault && 'Default', item.pillarLabel]} />
+									<p class="truncate font-semibold">{tLabel(item.name)}</p>
+									<MetaLine items={[item.isDefault && t('Default'), item.pillarLabel]} />
 								</div>
 								{#if item.canDelete}
 									<form
@@ -873,7 +875,7 @@
 										class="contents"
 										use:enhance={withSpinner()}
 										onsubmit={(e) => {
-											if (!confirm('Delete this category?')) e.preventDefault();
+											if (!confirm(t('Delete this category?'))) e.preventDefault();
 										}}
 									>
 										<input type="hidden" name="id" value={item.id} />
@@ -903,7 +905,7 @@
 						onclick={() =>
 							openPanel('/expenses/recurring?month=' + vm.monthQuery, {
 								feature: 'recurring_templates',
-								name: 'Recurring templates'
+								name: t('Recurring templates')
 							})}
 					>
 						{t('Add recurring')}
@@ -942,7 +944,7 @@
 									onclick={() =>
 										openPanel(`/expenses/recurring/${item.id}?month=${vm.monthQuery}`, {
 											feature: 'recurring_templates',
-											name: 'Recurring templates'
+											name: t('Recurring templates')
 										})}>{t('Edit')}</NativeButton
 								>
 							</li>

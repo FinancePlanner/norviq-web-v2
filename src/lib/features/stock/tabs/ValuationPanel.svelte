@@ -73,9 +73,9 @@
 			onsubmit={(e) => onsubmit(e, vm.symbol)}
 		>
 			<div class="grid gap-4 sm:grid-cols-2">
-				{@render rangeFields('Bear case', 'bear_low', 'bear_high', vm.bearLow, vm.bearHigh)}
-				{@render rangeFields('Base case', 'base_low', 'base_high', vm.baseLow, vm.baseHigh)}
-				{@render rangeFields('Bull case', 'bull_low', 'bull_high', vm.bullLow, vm.bullHigh)}
+				{@render rangeFields(t('Bear case'), 'bear_low', 'bear_high', vm.bearLow, vm.bearHigh)}
+				{@render rangeFields(t('Base case'), 'base_low', 'base_high', vm.baseLow, vm.baseHigh)}
+				{@render rangeFields(t('Bull case'), 'bull_low', 'bull_high', vm.bullLow, vm.bullHigh)}
 			</div>
 			<Field
 				id="valuation-target-date"

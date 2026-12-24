@@ -282,7 +282,7 @@
 					<SelectField
 						name="accountId"
 						class="mt-2"
-						options={accountOptions(vm, vm.accountFilter, 'All accounts')}
+						options={accountOptions(vm, vm.accountFilter, t('All accounts'))}
 					/>
 				</label>
 				<label class="field-label"
@@ -290,7 +290,7 @@
 					<SelectField
 						name="assetClass"
 						class="mt-2"
-						options={valueOptions(vm.assetClasses, vm.assetFilter, 'All asset classes')}
+						options={valueOptions(vm.assetClasses, vm.assetFilter, t('All asset classes'))}
 					/>
 				</label>
 				<label class="field-label"
@@ -301,7 +301,7 @@
 						options={valueOptions(
 							['actionable', 'watch', 'blocked', 'dismissed', 'accepted'],
 							vm.statusFilter,
-							'All statuses'
+							t('All statuses')
 						)}
 					/>
 				</label>

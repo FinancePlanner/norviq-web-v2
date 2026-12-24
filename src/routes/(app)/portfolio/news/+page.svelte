@@ -236,7 +236,8 @@
 											type="submit"
 											class="btn-secondary px-2 py-1 text-xs text-[var(--color-danger)]"
 											onclick={(e: MouseEvent) => {
-												if (!confirm('Remove this article from your library?')) e.preventDefault();
+												if (!confirm(t('Remove this article from your library?')))
+													e.preventDefault();
 											}}
 										>
 											{t('Remove')}

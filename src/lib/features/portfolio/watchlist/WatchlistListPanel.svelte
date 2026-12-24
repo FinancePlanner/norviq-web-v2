@@ -87,7 +87,7 @@
 					data-tui-dialog-close=""
 					data-tui-dialog-target={DIALOG}
 					onclick={(e: MouseEvent) => {
-						if (!confirm('Delete this theme? Its symbols move to your default theme.')) {
+						if (!confirm(t('Delete this theme? Its symbols move to your default theme.'))) {
 							e.preventDefault();
 							return;
 						}

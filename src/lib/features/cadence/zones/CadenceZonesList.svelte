@@ -14,7 +14,7 @@
 
 	// The list carries no currency: prices are plain numbers, as on iOS.
 	const price = (v: number) => cadencePrice(v, null, locale);
-	const plural = (n: number) => (n === 1 ? '1 stock' : `${n} stocks`);
+	const plural = (n: number) => (n === 1 ? t('1 stock') : t('%@ stocks', n));
 </script>
 
 {#if vm.state === 'off'}
@@ -59,7 +59,7 @@
 		{#each vm.model.sections as section (section.kind)}
 			<section
 				class={['glass-card p-4 md:p-5', section.isGolden && 'cadence-golden']}
-				aria-label={`${section.title}, ${plural(section.rows.length)}`}
+				aria-label={`${tLabel(section.title)}, ${plural(section.rows.length)}`}
 				data-zone={section.kind}
 			>
 				<header class="flex items-center justify-between gap-3">
@@ -78,7 +78,9 @@
 								<div class="min-w-0">
 									<p class="font-semibold">{row.symbol}</p>
 									<p class="text-xs text-muted-foreground">
-										{row.note ? `${row.basisLabel} · ${row.note}` : tLabel(row.basisLabel)}
+										{row.note
+											? `${tLabel(row.basisLabel)} · ${tLabel(row.note)}`
+											: tLabel(row.basisLabel)}
 									</p>
 								</div>
 								<div class="flex shrink-0 items-center gap-2">

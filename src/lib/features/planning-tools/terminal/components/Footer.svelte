@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tLabel } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	// Footer: the summary's three totals. Cell edits replace it (Go: out of band).
 	import type { FooterVM } from '../types.js';
 
@@ -17,7 +17,7 @@
 {/snippet}
 
 <div id="terminal-footer" class="grid gap-3 sm:grid-cols-3" hidden={!vm.visible}>
-	{@render footerStat('Total value wanted', vm.totalValueWanted, '')}
-	{@render footerStat('Still needed at terminal prices', vm.totalStillNeeded, '')}
-	{@render footerStat("Capital at today's price", vm.totalCapitalToday, vm.pricedNote)}
+	{@render footerStat(t('Total value wanted'), vm.totalValueWanted, '')}
+	{@render footerStat(t('Still needed at terminal prices'), vm.totalStillNeeded, '')}
+	{@render footerStat(t("Capital at today's price"), vm.totalCapitalToday, tLabel(vm.pricedNote))}
 </div>

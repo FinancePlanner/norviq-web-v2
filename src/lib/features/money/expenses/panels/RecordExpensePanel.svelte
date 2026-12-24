@@ -100,7 +100,7 @@
 					name="category_id"
 					label={t('Category (optional)')}
 					wrapperClass="space-y-2"
-					options={categoryOptions(vm.categories, vm.selectedCategory)}
+					options={categoryOptions(vm.categories, vm.selectedCategory, tLabel)}
 				/>
 			{/if}
 			<Field

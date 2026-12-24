@@ -24,12 +24,13 @@
 	);
 	const chartNote = $derived(
 		vm.chartLabels.length >= 2 && !chart
-			? 'The value chart is unavailable right now.'
+			? t('The value chart is unavailable right now.')
 			: vm.chartNote
 	);
 
-	const stopConfirm =
-		'Stop following? The portfolio or watchlist and everything copied into it stay where they are.';
+	const stopConfirm = t(
+		'Stop following? The portfolio or watchlist and everything copied into it stay where they are.'
+	);
 </script>
 
 <svelte:head>

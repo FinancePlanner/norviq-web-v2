@@ -1,6 +1,6 @@
 <script lang="ts">
 	// components.ProGateOverlay(featureName) — the inline lock card.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import Lock from '@lucide/svelte/icons/lock';
 	import PrimaryButton from './PrimaryButton.svelte';
 
@@ -10,7 +10,7 @@
 <div class="pro-gate-overlay pro-gate-card glass-card">
 	<div class="pro-gate-lock" aria-hidden="true"><Lock class="h-8 w-8" data-lucide="icon" /></div>
 	<p class="pro-gate-eyebrow">{t('Pro feature')}</p>
-	<h2 class="pro-gate-title">{featureName}</h2>
+	<h2 class="pro-gate-title">{tLabel(featureName)}</h2>
 	<p class="pro-gate-desc">{t('Subscribe to unlock this feature.')}</p>
 	<p class="pro-gate-terms">
 		{t('Price and trial terms are shown on the subscription page, before any purchase.')}

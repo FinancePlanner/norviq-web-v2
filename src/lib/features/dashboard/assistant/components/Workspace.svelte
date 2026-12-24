@@ -103,8 +103,8 @@
 		const room = Math.max(MAX_CHAT_IMAGES - attachments.length - preparing, 0);
 		if (wanted.length > room) {
 			errorText = documentsEnabled
-				? `Attach up to ${MAX_CHAT_IMAGES} files.`
-				: `Attach up to ${MAX_CHAT_IMAGES} images.`;
+				? t('Attach up to %@ files.', MAX_CHAT_IMAGES)
+				: t('Attach up to %@ images.', MAX_CHAT_IMAGES);
 		}
 		const take = wanted.slice(0, room);
 		// Reserve every slot now, so a second drop while these decode cannot overshoot.
@@ -133,7 +133,7 @@
 				errorText =
 					error instanceof ImageUnreadable
 						? error.message
-						: "This image format can't be read. Try a PNG or JPEG.";
+						: t("This image format can't be read. Try a PNG or JPEG.");
 			} finally {
 				preparing--;
 			}
@@ -154,7 +154,7 @@
 		void addFiles(files);
 	}
 
-	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes(t('Files')) ?? false;
 
 	function onDragOver(event: DragEvent) {
 		if (canAttach && hasFiles(event)) event.preventDefault();

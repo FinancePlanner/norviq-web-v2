@@ -77,7 +77,7 @@
 									class="contents"
 									use:enhance={({ cancel }) => {
 										// hx-confirm
-										if (!confirm('Delete target for ' + target.symbol + '?')) cancel();
+										if (!confirm(tr('Delete target for %@?', target.symbol))) cancel();
 									}}
 								>
 									<input type="hidden" name="id" value={target.id} />

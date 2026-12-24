@@ -86,7 +86,7 @@
 					data-tui-dialog-close=""
 					data-tui-dialog-target={DIALOG}
 					onclick={(e: MouseEvent) => {
-						if (!confirm('Delete this portfolio list?')) {
+						if (!confirm(t('Delete this portfolio list?'))) {
 							e.preventDefault();
 							return;
 						}

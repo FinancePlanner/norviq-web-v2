@@ -40,18 +40,18 @@
 	<h2 id="cc-tools-title" class="cc-panel-title">{t('Tools and connections')}</h2>
 	<ul class="cc-tool-list">
 		{#await mcp}
-			{@render pending('MCP connections')}
+			{@render pending(t('MCP connections'))}
 		{:then vm}
 			{@render row(mcpRow(vm))}
 		{/await}
 		{#await terminal}
-			{@render pending('Terminal sizing')}
+			{@render pending(t('Terminal sizing'))}
 		{:then vm}
 			{@const r = terminalRow(vm)}
 			{#if r}{@render row(r)}{/if}
 		{/await}
 		{#await tax}
-			{@render pending('Tax-loss harvesting')}
+			{@render pending(t('Tax-loss harvesting'))}
 		{:then vm}
 			{@render row(taxRow(vm))}
 		{/await}

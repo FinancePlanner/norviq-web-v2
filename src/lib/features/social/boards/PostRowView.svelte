@@ -18,7 +18,7 @@
 	let { post, viewer, backURL }: { post: PostRow; viewer: Viewer; backURL: string } = $props();
 
 	const confirmDelete = withSpinner(({ cancel }) => {
-		if (!window.confirm('Delete this post?')) cancel();
+		if (!window.confirm(t('Delete this post?'))) cancel();
 	});
 </script>
 

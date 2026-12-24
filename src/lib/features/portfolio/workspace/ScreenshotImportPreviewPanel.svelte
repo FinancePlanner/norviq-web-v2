@@ -21,7 +21,10 @@
 	let { vm }: { vm: ScreenshotImportVM } = $props();
 	const conflicts = $derived(conflictSymbols(vm));
 	const replaceCopy = $derived(
-		`Replace positions you already hold in ${conflicts.join(', ')}. Without this, the import stops rather than leaving two rows for the same symbol.`
+		t(
+			'Replace positions you already hold in %@. Without this, the import stops rather than leaving two rows for the same symbol.',
+			conflicts.join(', ')
+		)
 	);
 </script>
 

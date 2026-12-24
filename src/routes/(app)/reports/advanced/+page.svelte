@@ -100,7 +100,7 @@
 								<MetaLine
 									class="mt-4 text-xs text-muted-foreground"
 									items={[
-										`${item.input.blocks?.length ?? 0} sections`,
+										tr('%@ sections', item.input.blocks?.length ?? 0),
 										item.input.pageSettings.size,
 										item.input.pageSettings.orientation
 									]}

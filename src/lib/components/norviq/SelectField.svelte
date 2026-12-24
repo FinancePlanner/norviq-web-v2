@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// components.SelectField — labelled native <select class="field-input"> with
 	// data-nq-control="select". templUI's combobox path (UseCombobox) is not
 	// ported: no Go call site ever enabled it. `value` is bindable; when unbound
@@ -57,7 +58,7 @@
 			value={opt.value}
 			selected={opt.selected || undefined}
 			disabled={opt.disabled || undefined}
-			{...opt.attrs}>{opt.label}</option
+			{...opt.attrs}>{tLabel(opt.label)}</option
 		>
 	{/each}
 {/snippet}

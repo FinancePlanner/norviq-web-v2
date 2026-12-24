@@ -124,7 +124,7 @@
 							onclick={() =>
 								remove(
 									'/scenarios/configurations/' + uid(scenario.id),
-									'Delete this saved scenario and its runs?'
+									t('Delete this saved scenario and its runs?')
 								)}>{t('Delete configuration')}</NativeButton
 						>
 					</details>
@@ -228,7 +228,7 @@
 					<NativeButton
 						class="text-sm text-danger"
 						onclick={() =>
-							remove('/scenarios/risk-profiles/' + uid(profile.id), 'Delete this risk profile?')}
+							remove('/scenarios/risk-profiles/' + uid(profile.id), t('Delete this risk profile?'))}
 						>{t('Delete')}</NativeButton
 					>
 				</div>

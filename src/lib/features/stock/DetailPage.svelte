@@ -37,19 +37,19 @@
 	function tabFeatureName(tab: string): string {
 		switch (tab) {
 			case 'builder':
-				return 'Chart builder';
+				return t('Chart builder');
 			case 'statements':
-				return 'Financial statements';
+				return t('Financial statements');
 			case 'analysis':
-				return 'Stock analysis';
+				return t('Stock analysis');
 			case 'forecast':
-				return 'Forecast scenarios';
+				return t('Forecast scenarios');
 			case 'compare':
-				return 'Compare stocks';
+				return t('Compare stocks');
 			case 'earnings':
-				return 'Earnings & transcripts';
+				return t('Earnings & transcripts');
 			case 'ownership':
-				return 'Ownership & insider activity';
+				return t('Ownership & insider activity');
 			default:
 				return labelTitle(tab);
 		}
@@ -102,9 +102,9 @@
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
 	<div class="stock-detail-toolbar">
 		{#if !vm.hasPosition && vm.activeTab === 'earnings'}
-			{@render backLink('/portfolio/earnings', 'Earnings calendar')}
+			{@render backLink('/portfolio/earnings', t('Earnings calendar'))}
 		{:else}
-			{@render backLink('/portfolio', 'Holdings')}
+			{@render backLink('/portfolio', t('Holdings'))}
 		{/if}
 		{#if vm.hasPosition && vm.positionID !== '' && !vm.hasLoadError}
 			<PositionActionsMenu symbol={vm.symbol} positionID={vm.positionID} {isPro} />

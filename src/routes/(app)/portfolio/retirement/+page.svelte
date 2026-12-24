@@ -175,19 +175,19 @@
 				</div>
 				<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 					{@render retirementMetric(
-						'At retirement',
+						t('At retirement'),
 						money(p.currency, p.summary.medianValueAtRetirement)
 					)}
 					{@render retirementMetric(
-						'Sustainable spending',
+						t('Sustainable spending'),
 						money(p.currency, p.summary.sustainableAnnualSpending, ' / year')
 					)}
 					{@render retirementMetric(
-						'Retirement income',
+						t('Retirement income'),
 						money(p.currency, p.summary.projectedAnnualRetirementIncome, ' / year')
 					)}
 					{@render retirementMetric(
-						'Contribution headroom',
+						t('Contribution headroom'),
 						money(p.currency, p.summary.annualContributionHeadroom, ' / year')
 					)}
 				</div>
@@ -211,7 +211,7 @@
 					<h2 class="text-lg font-semibold">{t('Timeline and income')}</h2>
 					<div class="mt-5 grid grid-cols-2 gap-4">
 						{@render retirementInput(
-							'Current age',
+							t('Current age'),
 							'currentAge',
 							String(vm.plan.input.currentAge),
 							'18',
@@ -219,7 +219,7 @@
 							'1'
 						)}
 						{@render retirementInput(
-							'Retirement age',
+							t('Retirement age'),
 							'retirementAge',
 							String(vm.plan.input.retirementAge),
 							'40',
@@ -227,7 +227,7 @@
 							'1'
 						)}
 						{@render retirementInput(
-							'Plan through age',
+							t('Plan through age'),
 							'longevityAge',
 							String(vm.plan.input.longevityAge),
 							'70',
@@ -246,7 +246,7 @@
 							}))}
 						/>
 						{@render retirementInput(
-							'Annual salary',
+							t('Annual salary'),
 							'annualSalary',
 							formatFloat(vm.plan.input.annualSalary, 0),
 							'0',
@@ -254,7 +254,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Desired annual spending',
+							t('Desired annual spending'),
 							'desiredSpending',
 							formatFloat(vm.plan.input.desiredAnnualSpending, 0),
 							'0',
@@ -262,7 +262,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Public pension per year',
+							t('Public pension per year'),
 							'publicPension',
 							pensionAmount(vm.plan),
 							'0',
@@ -270,7 +270,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Pension start age',
+							t('Pension start age'),
 							'pensionAge',
 							pensionAge(vm.plan),
 							'50',
@@ -285,7 +285,7 @@
 					<h2 class="text-lg font-semibold">{t('Portfolio assumptions')}</h2>
 					<div class="mt-5 grid grid-cols-2 gap-4">
 						{@render retirementInput(
-							'Current balance',
+							t('Current balance'),
 							'balance',
 							accountValue(vm.plan, 'balance'),
 							'0',
@@ -293,7 +293,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Annual contribution',
+							t('Annual contribution'),
 							'contribution',
 							accountValue(vm.plan, 'contribution'),
 							'0',
@@ -301,7 +301,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Expected return (%)',
+							t('Expected return (%)'),
 							'return',
 							formatFloat(vm.plan.input.expectedAnnualReturn * 100, 1),
 							'-20',
@@ -309,7 +309,7 @@
 							'0.1'
 						)}
 						{@render retirementInput(
-							'Volatility (%)',
+							t('Volatility (%)'),
 							'volatility',
 							formatFloat(vm.plan.input.annualVolatility * 100, 1),
 							'0',
@@ -317,7 +317,7 @@
 							'0.1'
 						)}
 						{@render retirementInput(
-							'Inflation (%)',
+							t('Inflation (%)'),
 							'inflation',
 							formatFloat(vm.plan.input.inflationRate * 100, 1),
 							'0',
@@ -325,7 +325,7 @@
 							'0.1'
 						)}
 						{@render retirementInput(
-							'Annual fee (%)',
+							t('Annual fee (%)'),
 							'fee',
 							accountValue(vm.plan, 'fee'),
 							'0',

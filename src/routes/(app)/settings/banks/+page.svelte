@@ -22,7 +22,7 @@
 	const bankLink = new BankLink();
 
 	function confirmDisconnect(e: MouseEvent) {
-		if (!confirm('Disconnect this bank? Transactions awaiting review are removed.'))
+		if (!confirm(tr('Disconnect this bank? Transactions awaiting review are removed.')))
 			e.preventDefault();
 	}
 </script>

@@ -128,7 +128,7 @@
 			<vigil.Panel class="p-5 md:p-6" titleID="create-portfolio-title">
 				<h2 id="create-portfolio-title" class="text-lg font-semibold">{t('New portfolio')}</h2>
 				<form method="post" action="?/create" class="mt-5 space-y-4" use:enhance={withSpinner()}>
-					{@render workspaceField('Portfolio name', 'name', 'Long-term investments', 'text')}
+					{@render workspaceField(t('Portfolio name'), 'name', t('Long-term investments'), 'text')}
 					<div class="grid grid-cols-2 gap-3">
 						<SelectField
 							name="purpose"
@@ -248,7 +248,7 @@
 					{#if selected.capabilities?.canEdit}
 						<form method="post" action="?/cash" class="mt-4 space-y-3" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
-							{@render workspaceField('Label', 'label', 'Broker cash', 'text')}
+							{@render workspaceField(t('Label'), 'label', t('Broker cash'), 'text')}
 							<div class="grid grid-cols-2 gap-3">
 								<NativeInput
 									name="currency"
@@ -291,7 +291,7 @@
 						>
 							<input type="hidden" name="id" value={selected.id} />
 							{@render workspaceField(
-								'Invite by verified email',
+								t('Invite by verified email'),
 								'email',
 								'person@example.com',
 								'email'

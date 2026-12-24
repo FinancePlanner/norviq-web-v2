@@ -239,10 +239,13 @@ export interface PartnerFormVM {
 
 // ---- option builders (viewmodel.go) ----
 
-export function categoryOptionLabel(c: CategoryOptionVM): string {
+export function categoryOptionLabel(
+	c: CategoryOptionVM,
+	label: (text: string) => string = (text) => text
+): string {
 	if (c.pillarLabel !== '' && c.pillarLabel !== 'All pillars')
-		return `${c.name} (${c.pillarLabel})`;
-	return c.name;
+		return `${label(c.name)} (${label(c.pillarLabel)})`;
+	return label(c.name);
 }
 
 export const pillarOptions = (selected: string): Option[] =>
@@ -263,11 +266,16 @@ export const frequencyOptions = (selected: string): Option[] => [
 	{ value: 'weekly', label: 'Weekly', selected: selected === 'weekly' }
 ];
 
-export const categoryOptions = (categories: CategoryOptionVM[], selected: string): Option[] => [
+/** `label` translates the default category and pillar names. */
+export const categoryOptions = (
+	categories: CategoryOptionVM[],
+	selected: string,
+	label?: (text: string) => string
+): Option[] => [
 	{ value: '', label: 'None', selected: selected === '' },
 	...categories.map((c) => ({
 		value: c.id,
-		label: categoryOptionLabel(c),
+		label: categoryOptionLabel(c, label),
 		selected: selected === c.id
 	}))
 ];

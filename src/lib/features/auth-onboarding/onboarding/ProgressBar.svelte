@@ -4,7 +4,7 @@
 	// onboarding.ProgressBar(activeStep)
 	let { activeStep }: { activeStep: number } = $props();
 
-	const onboardingSteps = ['Plan', 'Import', 'Budget', 'Done'];
+	const onboardingSteps = [t('Plan'), t('Import'), t('Budget'), t('Done')];
 
 	function progressItemClass(step: number, active: number): string {
 		const base = 'onboarding-progress-item';

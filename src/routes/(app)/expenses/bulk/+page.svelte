@@ -19,7 +19,11 @@
 	function targetTypeOptions(selected: string): Option[] {
 		return [
 			{ value: 'fixed', label: t('Fixed amount'), selected: selected !== 'percentageIncome' },
-			{ value: 'percentageIncome', label: '% of income', selected: selected === 'percentageIncome' }
+			{
+				value: 'percentageIncome',
+				label: t('% of income'),
+				selected: selected === 'percentageIncome'
+			}
 		];
 	}
 </script>

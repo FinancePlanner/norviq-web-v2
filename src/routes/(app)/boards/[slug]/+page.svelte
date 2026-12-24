@@ -23,7 +23,7 @@
 	];
 
 	const confirmDelete = withSpinner(({ cancel }) => {
-		if (!window.confirm('Delete this board and hide all its posts?')) cancel();
+		if (!window.confirm(t('Delete this board and hide all its posts?'))) cancel();
 	});
 </script>
 

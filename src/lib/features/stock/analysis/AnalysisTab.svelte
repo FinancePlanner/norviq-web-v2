@@ -128,9 +128,9 @@
 					<div>
 						<p class="fin-analysis-eyebrow">{t('Analyst consensus')}</p>
 						<div class="portfolio-metric-row mt-3">
-							{@render analysisMetric('Rating', c.consensus)}
-							{@render analysisMetric('Coverage', String(c.totalRatings))}
-							{@render analysisMetric('Bullish', c.bullishPct)}
+							{@render analysisMetric(t('Rating'), c.consensus)}
+							{@render analysisMetric(t('Coverage'), String(c.totalRatings))}
+							{@render analysisMetric(t('Bullish'), c.bullishPct)}
 						</div>
 					</div>
 					{#if c.buckets.length > 0}

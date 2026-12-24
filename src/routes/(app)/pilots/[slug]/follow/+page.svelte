@@ -34,7 +34,7 @@
 	// followTargetOptions keeps the portfolio choice visible but disabled for free
 	// users, so they see what Pro adds instead of discovering it from a 403.
 	const targetOptions: Option[] = $derived.by(() => {
-		let portfolioLabel = 'New what-if portfolio';
+		let portfolioLabel = t('New what-if portfolio');
 		if (!vm.isPro) portfolioLabel += ' (Pro)';
 		const options: Option[] = [
 			{

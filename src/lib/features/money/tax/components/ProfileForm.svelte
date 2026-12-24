@@ -25,9 +25,9 @@
 				class="mt-2"
 				options={staticOptions(
 					taxationMode(vm),
-					['jurisdiction_default', 'Use legal default'],
+					['jurisdiction_default', t('Use legal default')],
 					['autonomous', '28% autonomous taxation'],
-					['aggregate_with_income', 'Aggregate with income']
+					['aggregate_with_income', t('Aggregate with income')]
 				)}
 			/>
 		</label>
@@ -76,10 +76,10 @@
 			class="mt-2"
 			options={staticOptions(
 				profileValue(vm, 'filing'),
-				['single', 'Single'],
-				['married_joint', 'Married jointly'],
-				['married_separate', 'Married separately'],
-				['domestic_partnership', 'Domestic partnership']
+				['single', t('Single')],
+				['married_joint', t('Married jointly')],
+				['married_separate', t('Married separately')],
+				['domestic_partnership', t('Domestic partnership')]
 			)}
 		/>
 		<Field
@@ -191,12 +191,12 @@
 						class="mt-1"
 						options={staticOptions(
 							account.wrapper,
-							['taxable', 'Taxable'],
-							['traditional_ira', 'Traditional IRA'],
-							['roth_ira', 'Roth IRA'],
-							['pension', 'Pension'],
-							['tax_exempt', 'Tax exempt'],
-							['country_specific', 'Country-specific']
+							['taxable', t('Taxable')],
+							['traditional_ira', t('Traditional IRA')],
+							['roth_ira', t('Roth IRA')],
+							['pension', t('Pension')],
+							['tax_exempt', t('Tax exempt')],
+							['country_specific', t('Country-specific')]
 						)}
 					/>
 					{#if vm.jurisdiction === 'DE'}
@@ -214,10 +214,10 @@
 							class="mt-1"
 							options={staticOptions(
 								account.lotSelectionMethod,
-								['jurisdiction_default', 'Jurisdiction default'],
+								['jurisdiction_default', t('Jurisdiction default')],
 								['fifo', 'FIFO'],
 								['lifo', 'LIFO'],
-								['specific_id', 'Specific ID']
+								['specific_id', t('Specific ID')]
 							)}
 						/>
 					{/if}

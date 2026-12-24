@@ -185,7 +185,7 @@
 				label={t('Timeframe')}
 			/>
 			{#if vm.view === 'bubbles' && vm.sizeOptions.length > 0}
-				{@render toggleGroup('Bubble size', vm.sizeOptions)}
+				{@render toggleGroup(t('Bubble size'), vm.sizeOptions)}
 			{/if}
 		</div>
 		{#if vm.unavailable}
@@ -204,9 +204,9 @@
 			<MetaLine
 				class="mt-4 text-sm text-muted-foreground tabular-nums"
 				items={[
-					`Market cap ${vm.totalMarketCap}`,
-					vm.btcDominance && `BTC dominance ${vm.btcDominance}`,
-					`${vm.advancers} up, ${vm.decliners} down (${vm.timeframeLabel})`
+					t('Market cap %@', vm.totalMarketCap),
+					vm.btcDominance && t('BTC dominance %@', vm.btcDominance),
+					t('%@ up, %@ down (%@)', vm.advancers, vm.decliners, vm.timeframeLabel)
 				]}
 			/>
 			{#if vm.view === 'bubbles'}
@@ -241,15 +241,15 @@
 					<h2 class="text-lg font-semibold">{t('All-time highs')}</h2>
 					<p class="mt-1 text-sm text-muted-foreground">{t('Coins with real liquidity only.')}</p>
 					<div class="mt-4 grid gap-6 md:grid-cols-3">
-						{@render athList('New highs (30 days)', vm.recentAths)}
-						{@render athList('Closest to their high', vm.nearAth)}
-						{@render athList('Furthest from their high', vm.drawdowns)}
+						{@render athList(t('New highs (30 days)'), vm.recentAths)}
+						{@render athList(t('Closest to their high'), vm.nearAth)}
+						{@render athList(t('Furthest from their high'), vm.drawdowns)}
 					</div>
 				</vigil.Panel>
 			{/if}
 			<MetaLine
 				class="mt-4 text-xs text-muted-foreground"
-				items={[vm.asOf && `As of ${vm.asOf}`, vm.attribution]}
+				items={[vm.asOf && t('As of %@', vm.asOf), vm.attribution]}
 			/>
 		{/if}
 	{/if}

@@ -115,7 +115,7 @@
 	}
 
 	function remove() {
-		if (!confirm('Delete the ' + head.ticker + ' scenario?')) return;
+		if (!confirm(t('Delete the %@ scenario?', head.ticker))) return;
 		return workspaceAction(`/terminal/positions/${id}`, 'DELETE');
 	}
 

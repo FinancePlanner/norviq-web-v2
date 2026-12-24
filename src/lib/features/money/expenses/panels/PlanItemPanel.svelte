@@ -38,7 +38,7 @@
 			{action}
 			use:enhance={panelEnhance<PlanItemFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (failure = msg || 'Could not save plan item.')
+				(_, msg) => (failure = msg || t('Could not save plan item.'))
 			)}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
@@ -101,7 +101,7 @@
 						formnovalidate
 						data-nq-submit={undefined}
 						onclick={(e: MouseEvent) => {
-							if (!confirm('Delete this plan item?')) e.preventDefault();
+							if (!confirm(t('Delete this plan item?'))) e.preventDefault();
 						}}>{t('Delete')}</NativeButton
 					>
 				{/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tLabel } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	// stock.stockHeroMetric
 	let {
 		label,
@@ -7,7 +7,11 @@
 		sentiment = ''
 	}: { label: string; value: string; sentiment?: string } = $props();
 
-	const spoken: Record<string, string> = { '3M': '3 month', '6M': '6 month', YTD: 'year to date' };
+	const spoken: Record<string, string> = {
+		'3M': t('3 month'),
+		'6M': t('6 month'),
+		YTD: t('year to date')
+	};
 	const aria = $derived((spoken[label] || label) + ' ' + value);
 </script>
 

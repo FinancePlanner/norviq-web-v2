@@ -39,7 +39,7 @@
 			<div class="min-w-0">
 				<MetaLine
 					class="text-footnote font-semibold text-[var(--muted-foreground)]"
-					items={[chartBuilderPeriodLabel(result.period), `${result.seriesCount} series`]}
+					items={[chartBuilderPeriodLabel(result.period), t('%@ series', result.seriesCount)]}
 				/>
 				<h3 class="mt-1 text-xl font-semibold tracking-tight">{result.title}</h3>
 			</div>

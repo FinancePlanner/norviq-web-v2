@@ -49,7 +49,7 @@
 	const fmt = (value: number, code: string) => money(value, code, locale());
 
 	function confirmDelete(event: SubmitEvent) {
-		if (!confirm('Delete this forecast and its runs?')) event.preventDefault();
+		if (!confirm(t('Delete this forecast and its runs?'))) event.preventDefault();
 	}
 </script>
 
@@ -211,8 +211,8 @@
 				<MetaLine
 					class="text-sm text-muted-foreground"
 					items={[
-						`${forecast.horizonMonths} months`,
-						`${forecast.pathCount} simulated outcomes`,
+						t('%@ months', forecast.horizonMonths),
+						t('%@ simulated outcomes', forecast.pathCount),
 						forecast.baseCurrency
 					]}
 				/>

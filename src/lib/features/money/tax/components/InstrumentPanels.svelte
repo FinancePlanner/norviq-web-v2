@@ -57,12 +57,12 @@
 							class="flex-1"
 							options={staticOptions(
 								fundClassification(instrument),
-								['unknown', 'Unknown'],
-								['equity', 'Equity fund (30%)'],
-								['mixed', 'Mixed fund (15%)'],
-								['real_estate', 'Real-estate fund (60%)'],
-								['foreign_real_estate', 'Foreign real-estate fund (80%)'],
-								['other', 'Other fund (0%)']
+								['unknown', t('Unknown')],
+								['equity', t('Equity fund (30%)')],
+								['mixed', t('Mixed fund (15%)')],
+								['real_estate', t('Real-estate fund (60%)')],
+								['foreign_real_estate', t('Foreign real-estate fund (80%)')],
+								['other', t('Other fund (0%)')]
 							)}
 						/><SecondarySubmitButton>{t('Save')}</SecondarySubmitButton>
 					</div>
@@ -115,9 +115,9 @@
 							class="flex-1"
 							options={staticOptions(
 								instrument.marketAdmissionStatus,
-								['unknown', 'Unknown'],
-								['regulated', 'Listed / regulated'],
-								['unlisted', 'Unlisted']
+								['unknown', t('Unknown')],
+								['regulated', t('Listed / regulated')],
+								['unlisted', t('Unlisted')]
 							)}
 						/><SecondarySubmitButton>{t('Save')}</SecondarySubmitButton>
 					</div>

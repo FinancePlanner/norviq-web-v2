@@ -5,26 +5,26 @@
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 
 	const goals = [
-		['build_wealth', 'Build long-term wealth'],
-		['track_portfolio', 'Track portfolio performance'],
-		['control_spending', 'Control monthly spending'],
-		['replace_spreadsheets', 'Replace spreadsheets']
+		['build_wealth', t('Build long-term wealth')],
+		['track_portfolio', t('Track portfolio performance')],
+		['control_spending', t('Control monthly spending')],
+		['replace_spreadsheets', t('Replace spreadsheets')]
 	];
 	const painPoints = [
-		['scattered_accounts', 'Accounts are scattered'],
-		['unclear_progress', 'Progress is hard to read'],
-		['manual_tracking', 'Manual tracking is slow'],
-		['budget_blindspots', 'Budget blind spots']
+		['scattered_accounts', t('Accounts are scattered')],
+		['unclear_progress', t('Progress is hard to read')],
+		['manual_tracking', t('Manual tracking is slow')],
+		['budget_blindspots', t('Budget blind spots')]
 	];
 	const holdings = [
-		['import_csv', 'Import broker CSV'],
-		['manual_entry', 'Add manually'],
-		['later', 'Set up later']
+		['import_csv', t('Import broker CSV')],
+		['manual_entry', t('Add manually')],
+		['later', t('Set up later')]
 	];
 	const spending = [
-		['monthly_budget', 'Monthly budget'],
-		['recurring_expenses', 'Recurring expenses'],
-		['partner_expenses', 'Partner expenses']
+		['monthly_budget', t('Monthly budget')],
+		['recurring_expenses', t('Recurring expenses')],
+		['partner_expenses', t('Partner expenses')]
 	];
 </script>
 

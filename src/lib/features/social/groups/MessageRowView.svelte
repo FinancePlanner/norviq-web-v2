@@ -25,7 +25,7 @@
 
 	async function deleteMessage(event: SubmitEvent) {
 		event.preventDefault();
-		if (!window.confirm('Delete this message?')) return;
+		if (!window.confirm(t('Delete this message?'))) return;
 		const form = event.currentTarget as HTMLFormElement;
 		try {
 			const res = await fetch(form.action, {

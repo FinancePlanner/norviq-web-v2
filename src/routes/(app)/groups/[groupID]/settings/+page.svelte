@@ -31,7 +31,7 @@
 	function copy(event: MouseEvent) {
 		const el = event.currentTarget as HTMLButtonElement;
 		navigator.clipboard?.writeText(el.dataset.url ?? '');
-		el.textContent = 'Copied';
+		el.textContent = t('Copied');
 	}
 </script>
 
@@ -131,7 +131,7 @@
 							<form
 								method="post"
 								action={base + '/channels/' + channel.id + '/delete'}
-								onsubmit={confirmSubmit('Delete this channel and its messages?')}
+								onsubmit={confirmSubmit(t('Delete this channel and its messages?'))}
 							>
 								<SecondarySubmitButton class="px-3 text-sm text-[var(--color-danger)]"
 									>{t('Delete')}</SecondarySubmitButton
@@ -221,7 +221,7 @@
 								method="post"
 								action={base + '/members/' + member.userId + '/kick'}
 								onsubmit={confirmSubmit(
-									'Remove them from the group? They can rejoin with an invite.'
+									t('Remove them from the group? They can rejoin with an invite.')
 								)}
 							>
 								<SecondarySubmitButton class="px-3 text-sm">{t('Remove')}</SecondarySubmitButton>
@@ -229,7 +229,7 @@
 							<form
 								method="post"
 								action={base + '/members/' + member.userId + '/ban'}
-								onsubmit={confirmSubmit('Ban them? They will not be able to rejoin.')}
+								onsubmit={confirmSubmit(t('Ban them? They will not be able to rejoin.'))}
 							>
 								<SecondarySubmitButton class="px-3 text-sm text-[var(--color-danger)]"
 									>{t('Ban')}</SecondarySubmitButton
@@ -239,7 +239,7 @@
 								<form
 									method="post"
 									action={base + '/members/' + member.userId + '/transfer'}
-									onsubmit={confirmSubmit('Make them the owner? You become an admin.')}
+									onsubmit={confirmSubmit(t('Make them the owner? You become an admin.'))}
 								>
 									<SecondarySubmitButton class="px-3 text-sm"
 										>{t('Make owner')}</SecondarySubmitButton
@@ -264,7 +264,7 @@
 					method="post"
 					action={base + '/leave'}
 					class="mt-3"
-					onsubmit={confirmSubmit('Leave this group?')}
+					onsubmit={confirmSubmit(t('Leave this group?'))}
 				>
 					<SecondarySubmitButton class="px-4">{t('Leave group')}</SecondarySubmitButton>
 				</form>
@@ -274,7 +274,7 @@
 					method="post"
 					action={base + '/delete'}
 					class="mt-3"
-					onsubmit={confirmSubmit('Delete this group and every message in it, for everyone?')}
+					onsubmit={confirmSubmit(t('Delete this group and every message in it, for everyone?'))}
 				>
 					<SecondarySubmitButton class="px-4 text-[var(--color-danger)]"
 						>{t('Delete group')}</SecondarySubmitButton

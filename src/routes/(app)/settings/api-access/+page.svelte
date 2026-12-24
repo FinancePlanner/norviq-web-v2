@@ -33,7 +33,7 @@
 	);
 
 	const confirmRevoke = withSpinner(({ cancel }) => {
-		if (!confirm('Revoke this token? Clients using it will stop working.')) cancel();
+		if (!confirm(t('Revoke this token? Clients using it will stop working.'))) cancel();
 	});
 </script>
 

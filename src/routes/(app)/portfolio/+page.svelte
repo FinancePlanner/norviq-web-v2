@@ -148,7 +148,7 @@
 	const scopeOptions = $derived(
 		vm.portfolios.map((item) => ({
 			value: item.id,
-			label: item.name + ' (' + item.mode + ')',
+			label: item.name + ' (' + tLabel(item.mode) + ')',
 			// EqualFold: /v1/portfolios lists upper-case UUIDs, links may carry lower-case.
 			selected: item.id.toLowerCase() === vm.selectedPortfolio.toLowerCase()
 		}))
@@ -230,7 +230,7 @@
 					options={[
 						{ value: 'name', label: t('Name') },
 						{ value: 'gains', label: t('Gains') },
-						{ value: 'weight', label: '% of portfolio' }
+						{ value: 'weight', label: t('% of portfolio') }
 					]}
 					aria-label={t('Sort holdings')}
 					bind:value={() => sort, (v) => (sort = parseHoldingsSort(typeof v === 'string' ? v : ''))}

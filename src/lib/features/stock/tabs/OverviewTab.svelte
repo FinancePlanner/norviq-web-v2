@@ -60,7 +60,7 @@
 						</div>
 						<div>
 							<dt>{t('Category')}</dt>
-							<dd>{vm.category}</dd>
+							<dd>{tLabel(vm.category)}</dd>
 						</div>
 					</dl>
 					{#if vm.notes !== ''}

@@ -69,14 +69,14 @@
 	{/if}
 	<vigil.CommandDeck class="is-3col mt-8">
 		{@render goalMetricPanel(
-			'Current value',
+			t('Current value'),
 			money(vm.overview.totalCurrentValue, firstCurrency(vm))
 		)}
 		{@render goalMetricPanel(
-			'Combined targets',
+			t('Combined targets'),
 			money(vm.overview.totalTargetAmount, firstCurrency(vm))
 		)}
-		{@render goalMetricPanel('Active goals', activeCount(vm.overview))}
+		{@render goalMetricPanel(t('Active goals'), activeCount(vm.overview))}
 	</vigil.CommandDeck>
 	{#if atGoalLimit(vm.overview)}
 		<p class="mt-4 text-sm text-muted-foreground">

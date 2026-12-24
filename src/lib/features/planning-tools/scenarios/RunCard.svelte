@@ -86,24 +86,27 @@
 		{@const result = run.result}
 		<div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
 			{@render metric(
-				'Portfolio Δ',
+				t('Portfolio Δ'),
 				formatOptionalPercent(optionalNumber(result, 'portfolio_change_percent'))
 			)}
 			{@render metric(
-				'Max drawdown',
+				t('Max drawdown'),
 				formatOptionalPercent(optionalNumber(result, 'maximum_drawdown'))
 			)}
 			{@render metric(
-				'Goal delay',
+				t('Goal delay'),
 				formatOptionalMonths(optionalNumber(result, 'goal_delay_months'))
 			)}
 			{@render metric(
-				'Contribution Δ',
+				t('Contribution Δ'),
 				formatOptionalMoney(optionalNumber(result, 'contribution_delta'))
 			)}
-			{@render metric('Recovery', formatOptionalMonths(optionalNumber(result, 'recovery_months')))}
 			{@render metric(
-				'Expense cut',
+				t('Recovery'),
+				formatOptionalMonths(optionalNumber(result, 'recovery_months'))
+			)}
+			{@render metric(
+				t('Expense cut'),
 				formatOptionalMoney(optionalNumber(result, 'expense_impact_monthly'))
 			)}
 		</div>

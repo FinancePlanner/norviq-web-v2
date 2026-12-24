@@ -19,7 +19,7 @@
 			typeof window !== 'undefined' &&
 			'speechSynthesis' in window &&
 			'SpeechSynthesisUtterance' in window;
-		if (!supported) status = 'Audio playback is not supported in this browser.';
+		if (!supported) status = t('Audio playback is not supported in this browser.');
 		return () => stop();
 	});
 
@@ -45,12 +45,12 @@
 		utterance.addEventListener('start', () => {
 			playing = true;
 			paused = false;
-			status = 'Playing';
+			status = t('Playing');
 		});
 		utterance.addEventListener('end', () => reset());
 		utterance.addEventListener('error', () => {
 			reset();
-			status = 'Audio playback stopped.';
+			status = t('Audio playback stopped.');
 		});
 		window.speechSynthesis.speak(utterance);
 	}
@@ -60,13 +60,13 @@
 		if (playing && !paused) {
 			window.speechSynthesis.pause();
 			paused = true;
-			status = 'Paused';
+			status = t('Paused');
 			return;
 		}
 		if (playing && paused) {
 			window.speechSynthesis.resume();
 			paused = false;
-			status = 'Playing';
+			status = t('Playing');
 			return;
 		}
 		play();
@@ -79,7 +79,7 @@
 	}
 
 	const buttonLabel = $derived(
-		playing && !paused ? 'Pause audio' : playing && paused ? 'Resume audio' : 'Listen'
+		playing && !paused ? t('Pause audio') : playing && paused ? t('Resume audio') : t('Listen')
 	);
 </script>
 

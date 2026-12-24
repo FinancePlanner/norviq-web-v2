@@ -57,7 +57,7 @@
 <div id="position-action-panel" class="vigil-modal-body">
 	{#if result.panel === 'edit'}
 		{@const form = result.form}
-		{@render header('Edit ' + form.symbol)}
+		{@render header(t('Edit %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
 			onsubmit={submitWith('PUT', '/portfolio/positions/' + form.id)}
@@ -125,7 +125,7 @@
 					class="portfolio-form-cancel text-danger"
 					onclick={() =>
 						confirmed(
-							'Delete this position from your portfolio?',
+							t('Delete this position from your portfolio?'),
 							'DELETE',
 							'/portfolio/positions/' + form.id + '?range=' + form.range
 						)}>{t('Delete position')}</button
@@ -136,7 +136,7 @@
 		</form>
 	{:else if result.panel === 'sell'}
 		{@const form = result.form}
-		{@render header('Sell ' + form.symbol)}
+		{@render header(t('Sell %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
 			onsubmit={submitWith('POST', '/portfolio/positions/' + form.id + '/sell')}
@@ -183,12 +183,16 @@
 	{:else if result.panel === 'alert'}
 		{@const form = result.form}
 		{#if form.showProGate}
-			{@render header('Price alert')}
+			{@render header(t('Price alert'))}
 			<div class="mt-6">
 				<ProGateOverlay featureName="Price alerts" />
 			</div>
 		{:else}
-			{@render header((form.targetID !== '' ? 'Edit alert for ' : 'Add alert for ') + form.symbol)}
+			{@render header(
+				form.targetID !== ''
+					? t('Edit alert for %@', form.symbol)
+					: t('Add alert for %@', form.symbol)
+			)}
 			<form
 				class="portfolio-form mt-6 space-y-6"
 				onsubmit={submitWith('POST', '/portfolio/positions/' + form.stockID + '/alert')}
@@ -224,7 +228,7 @@
 							class="portfolio-form-cancel"
 							onclick={() =>
 								confirmed(
-									'Remove price alert for ' + form.symbol + '?',
+									t('Remove price alert for %@?', form.symbol),
 									'DELETE',
 									'/portfolio/targets/' + form.targetID + alertRangeQuery(form.range)
 								)}

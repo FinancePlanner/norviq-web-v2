@@ -17,8 +17,9 @@ const patterns: Partial<Record<Locale, [match: RegExp, translation: string][]>> 
 
 /**
  * `sentences` holds the text that view models build around a value ("3 months
- * behind"), keyed by the English with `%@` for each value. Order matters: the
- * first match wins, so the file runs from most to least literal text.
+ * behind"), keyed by the English with `%@` for a value and `%d` for one that starts with a
+ * number or amount. The first match wins, so the file runs from most to least
+ * literal text.
  */
 export function registerDictionary(
 	locale: Locale,
@@ -29,9 +30,10 @@ export function registerDictionary(
 	patterns[locale] = Object.entries(sentences).map(([id, translation]) => [
 		new RegExp(
 			`^${id
-				.split('%@')
-				.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-				.join('(.+?)')}$`
+				.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+				.replaceAll('%@', '(.+?)')
+				.replaceAll('%d', '((?:[A-Z]{2,3} ?)?[^\\p{L}]*\\d.*?)')}$`,
+			'u'
 		),
 		translation
 	]);
@@ -89,7 +91,7 @@ export function translateLabel(locale: Locale, text: string | null | undefined):
 	for (const [match, translation] of patterns[locale] ?? []) {
 		const values = match.exec(text)?.slice(1);
 		if (values)
-			return values.reduce((s, v) => s.replace('%@', () => translate(locale, v)), translation);
+			return values.reduce((s, v) => s.replace(/%[@d]/, () => translate(locale, v)), translation);
 	}
 	return text;
 }

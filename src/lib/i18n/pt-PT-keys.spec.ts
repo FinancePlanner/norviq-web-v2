@@ -7,9 +7,9 @@ import sentences from './pt-PT-patterns.json';
 
 const entries: Record<string, string> = catalogue;
 const PLACEHOLDER = /%(\.\d+)?[@sdf]/g;
-const ID = /\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g;
+const ID = /\btr?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g;
 
-/** Every id the app passes to t() as a literal, with one file that uses it. */
+/** Every id the app passes to t() (or `tr`, its alias) as a literal, with one file that uses it. */
 function usedIDs(): Map<string, string> {
 	const used = new Map<string, string>();
 	for (const name of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
@@ -43,6 +43,8 @@ describe('pt-PT catalogue', () => {
 
 describe('translateLabel', () => {
 	it.each([
+		['3 price alerts', '3 alertas (price)'],
+		['+5 vs yesterday', '+5 face a ontem'],
 		['On track', 'No bom caminho'],
 		['3 months behind', '3 meses de atraso'],
 		['12 of 40 positions (30%)', '12 de 40 posições (30%)'],
@@ -57,6 +59,7 @@ describe('translateLabel', () => {
 	it('leaves English readers and unknown text alone', () => {
 		expect(translateLabel('en', '3 months behind')).toBe('3 months behind');
 		expect(translateLabel('pt-PT', 'Dinner with Ana')).toBe('Dinner with Ana');
+		expect(translateLabel('pt-PT', 'Coffee from Lisbon')).toBe('Coffee from Lisbon');
 		expect(translateLabel('pt-PT', undefined)).toBe('');
 	});
 });
