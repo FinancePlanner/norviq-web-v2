@@ -4962,5 +4962,16 @@
 	"I hold a position in $NEXT.": "Tenho uma posição em $NEXT.",
 	"Required. For example: \"No position\", \"I hold shares\", \"I may trade within 72 hours\".": "Obrigatória. Por exemplo: \"Sem posição\", \"Tenho ações\", \"Posso negociar nas próximas 72 horas\".",
 	"Cover image (optional)": "Imagem de capa (opcional)",
-	"The current cover stays unless you choose a new one.": "A capa atual mantém-se, a menos que escolha outra."
+	"The current cover stays unless you choose a new one.": "A capa atual mantém-se, a menos que escolha outra.",
+	"1 position": "1 posição",
+	"%@ positions": "%@ posições",
+	"on cost": "sobre o custo",
+	"The three largest positions make up %@ of the portfolio.": "As três maiores posições representam %@ do portefólio.",
+	"Over %@": "Acima de %@",
+	"Norviq reads sectors from your research notes. The rest show as Unknown.": "O Norviq identifica os setores a partir das suas notas de análise. Os restantes aparecem como Desconhecido.",
+	"See your split by sector with Pro": "Veja a distribuição por setor com o Pro",
+	"Find out how much of your portfolio moves with one part of the market.": "Descubra quanto do seu portefólio depende de uma só parte do mercado.",
+	"Financials": "Financeiro",
+	"Consumer": "Consumo",
+	"Materials": "Materiais"
 }

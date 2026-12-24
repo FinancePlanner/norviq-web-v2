@@ -4,29 +4,19 @@
 
 import type { VisualizerVM } from '../earningsviz/types.js';
 
-export interface AllocationSliceVM {
+/** One row of the allocation table: a position, a sector, or cash. */
+export interface WeightRowVM {
 	label: string;
+	/** Where the row leads; '' for cash and sectors. */
+	href: string;
+	/** A position's sector; '' when there is none to show. */
+	sector: string;
 	value: string;
+	/** "—" when the holding has no exchange rate, and so no weight. */
 	percent: string;
-	overweight: string;
-	color: string;
-	rawValue: number;
-	rawPercent: number;
-}
-
-export interface AllocationMetricVM {
-	label: string;
-	value: string;
-	delta: string;
-	tone: string;
-}
-
-export interface AllocationTipVM {
-	title: string;
-	detail: string;
-	value: string;
-	tone: string;
-	action: string;
+	weight: number;
+	/** Above the concentration limit for one position or one sector. */
+	over: boolean;
 }
 
 export interface PortfolioListRowVM {
@@ -39,31 +29,18 @@ export interface PortfolioListRowVM {
 	holdingsURL: string;
 }
 
-/** Plain chart input; the page builds the ECharts spec (formatters do not serialize). */
-export interface PieInput {
-	chartID: string;
-	labels: string[];
-	weights: number[];
-}
-
 export interface AllocationViewModel {
+	/** '' when the summary could not be loaded. */
 	totalValue: string;
-	subtitle: string;
-	summaryMetrics: AllocationMetricVM[];
-	tips: AllocationTipVM[];
-	costRows: AllocationSliceVM[];
-	costTopRows: AllocationSliceVM[];
-	costOtherCount: number;
-	costOtherValue: string;
-	costOtherWeight: string;
-	costChart: PieInput | null;
-	sectorMeta: AllocationMetricVM[];
-	sectorRows: AllocationSliceVM[];
-	sectorChart: PieInput | null;
+	currency: string | null;
+	/** Unrealized gain against cost; null when nothing was paid. */
+	gain: { fraction: number; amount: number } | null;
+	positionCount: number;
+	positions: WeightRowVM[];
+	/** The three largest positions together, when that reaches the limit; else ''. */
+	topThree: string;
+	sectors: WeightRowVM[];
 	portfolioLists: PortfolioListRowVM[];
-	hasCostData: boolean;
-	hasSectorData: boolean;
-	hasLists: boolean;
 	loadError: boolean;
 }
 
