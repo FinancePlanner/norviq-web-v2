@@ -937,10 +937,7 @@
 			{:else}
 				<div class="expenses-suggestions mt-4 space-y-3">
 					{#each vm.suggestions.filter((s) => !dismissed.includes(s.id)) as item (item.id)}
-						<div
-							id={'suggestion-' + item.id}
-							class={'expenses-suggestion glass-card suggestion- p-4' + item.severity}
-						>
+						<div id={'suggestion-' + item.id} class="glass-card p-4">
 							<div class="flex items-start justify-between gap-3">
 								<div class="min-w-0 flex-1">
 									<p class="font-semibold">{item.title}</p>

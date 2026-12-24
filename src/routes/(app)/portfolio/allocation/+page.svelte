@@ -149,9 +149,7 @@
 					<h2>Cost basis breakdown</h2>
 				</div>
 			</div>
-			{#if vm.costMeta.length > 0}
-				{@render inlineMeta(vm.costMeta)}
-			{/if}
+
 			<div class="allocation-chart-wrap">
 				{#if costChart}<EChart {...costChart} />{/if}
 				{#if vm.totalValue !== ''}

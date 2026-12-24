@@ -15,13 +15,6 @@
 	import type { DetailViewModel } from '../detail.js';
 
 	let { vm }: { vm: DetailViewModel } = $props();
-
-	function targetRowClass(scenario: string): string {
-		const s = scenario.trim().toLowerCase();
-		if (s.includes('bear')) return 'target-bear';
-		if (s.includes('bull')) return 'target-bull';
-		return 'target-base';
-	}
 	function deltaBadgeClass(cls: string): string {
 		if (cls === 'positive') return 'delta-positive';
 		if (cls === 'negative') return 'delta-negative';
@@ -202,7 +195,7 @@
 						{@attach staggerOnMount(':scope > div', 55)}
 					>
 						{#each vm.targets as target, i (i)}
-							<div class={'stock-target-row row-hover ' + targetRowClass(target.scenario)}>
+							<div class="stock-target-row row-hover">
 								<div class="stock-target-main">
 									<div class="flex items-center gap-2">
 										<span class="stock-target-badge">{target.scenario}</span>

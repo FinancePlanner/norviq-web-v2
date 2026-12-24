@@ -35,7 +35,6 @@ export function emptyAllocationViewModel(): AllocationViewModel {
 		subtitle: '',
 		summaryMetrics: [],
 		tips: [],
-		costMeta: [],
 		costRows: [],
 		costTopRows: [],
 		costOtherCount: 0,
@@ -102,7 +101,6 @@ export async function loadAllocationViewModel(
 		if (sectorStats) imported.sectorAllocations = sectorStats.importedStocks.sectorAllocations;
 		const diag = buildAllocationDiagnostics(imported);
 		vm.summaryMetrics = diag.summary;
-		vm.costMeta = diag.costMeta;
 		vm.sectorMeta = diag.sectorMeta;
 		vm.tips = diag.tips;
 	}
@@ -212,12 +210,6 @@ function buildAllocationDiagnostics(imported: ImportedStats) {
 		);
 	}
 
-	// Largest holding and position count are already in the summary metrics.
-	const costMeta: AllocationMetricVM[] =
-		stocks.length > 0
-			? [m('Top 3 weight', formatPercent(topThreeWeight), concentrationTone(topThreeWeight, 60))]
-			: [];
-
 	const sectorMeta: AllocationMetricVM[] =
 		sectors.length > 0
 			? [m('Equal-weight baseline', formatPercent(100 / sectors.length), 'neutral')]
@@ -233,7 +225,7 @@ function buildAllocationDiagnostics(imported: ImportedStats) {
 		topThreeWeight,
 		returnOnCost
 	);
-	return { summary, costMeta, sectorMeta, tips };
+	return { summary, sectorMeta, tips };
 }
 
 function buildAllocationTips(

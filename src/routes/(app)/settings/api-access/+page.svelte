@@ -71,29 +71,26 @@
 		</section>
 		<section class="glass-card mcp-engine-room mt-6 p-6">
 			<CardHeader
-				title="API access"
+				title="Access tokens"
 				desc="Create a token for each assistant. Revoke it and the assistant loses access immediately."
 			/>
+			<div class="mt-4 text-sm text-muted-foreground" role="note">
+				<p class="font-medium text-foreground">Who pays for AI usage</p>
+				<p class="mt-1">
+					A token opens your Norviq data only. It is <strong>not</strong> an OpenAI or Anthropic API key.
+					Your assistant bills you for its own usage.
+				</p>
+				<p class="mt-2">
+					Data accessed with a token goes to the AI client you connect and is handled under that
+					client’s own privacy terms, not Norviq’s. <a
+						href="/privacy#mcp"
+						class="underline"
+						target="_blank"
+						rel="noopener">Privacy policy</a
+					>
+				</p>
+			</div>
 		</section>
-		<div
-			class="mt-4 rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm text-muted-foreground"
-			role="note"
-		>
-			<p class="font-medium">Who pays for AI usage</p>
-			<p class="mt-1">
-				A token opens your Norviq data only. It is <strong>not</strong> an OpenAI or Anthropic API key.
-				Your assistant bills you for its own usage.
-			</p>
-			<p class="mt-2">
-				Data accessed with a token goes to the AI client you connect and is handled under that
-				client’s own privacy terms, not Norviq’s. <a
-					href="/privacy#mcp"
-					class="underline"
-					target="_blank"
-					rel="noopener">Privacy policy</a
-				>
-			</p>
-		</div>
 		<div id="api-access-feedback">
 			<ToastBanner message={successMessage} />
 			<FormErrorBanner message={errorMessage} />

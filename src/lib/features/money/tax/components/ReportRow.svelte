@@ -2,7 +2,7 @@
 	// tax.ReportRow. Go polled GET /tax/reports/{id}/status every 2s with
 	// hx-swap="outerHTML" while the report was generating; this polls the
 	// backend report through the /api/v1 proxy and re-renders the row.
-	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
+
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { TaxReportResponse } from '../types.js';
 
@@ -31,7 +31,7 @@
 <article class="glass-card flex items-center justify-between p-5">
 	<div>
 		<p class="font-medium">Transaction workpaper {current.taxYear}</p>
-		<MetaLine class="text-sm text-muted-foreground" items={[current.format, current.status]} />
+		<p class="text-sm text-muted-foreground uppercase">{current.format}</p>
 	</div>
 	{#if current.status === 'ready' && isPro}
 		<a class="btn-secondary" href="/tax/reports/{current.id}/download" data-sveltekit-reload

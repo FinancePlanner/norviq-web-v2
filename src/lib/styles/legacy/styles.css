@@ -990,9 +990,8 @@ html .muse-composer textarea:focus-visible {
 .assistant-tip {
   margin-top: 0.75rem;
   padding: 0.85rem;
-  border-left: 3px solid var(--color-ember);
   background: var(--color-elevated-card);
-  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  border-radius: 0.75rem;
 }
 
 .assistant-tip p {
@@ -3736,16 +3735,6 @@ html.dark .health-gauge-arc {
   border-color: var(--border);
   background: color-mix(in srgb, var(--color-card-bg) 98%, transparent);
 }
-.stock-target-row.target-bear {
-  border-left: 4px solid var(--color-danger);
-}
-.stock-target-row.target-base {
-  border-left: 4px solid var(--color-tint);
-}
-.stock-target-row.target-bull {
-  border-left: 4px solid var(--color-success);
-}
-
 .stock-target-main {
   @apply min-w-0 flex-1;
 }
@@ -5151,18 +5140,6 @@ html.dark .theme-toggle-btn-active {
 
 .expenses-activity-icon {
   @apply text-lg;
-}
-
-.expenses-suggestion {
-  border-left: 3px solid color-mix(in srgb, var(--color-tint) 50%, transparent);
-}
-
-.suggestion-high {
-  border-left-color: #f85149;
-}
-
-.suggestion-medium {
-  border-left-color: #d29922;
 }
 
 .expenses-plan-row,

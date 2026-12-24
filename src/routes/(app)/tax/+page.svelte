@@ -90,25 +90,22 @@
 
 	<!-- jurisdictionSupportBanner -->
 	<section class="glass-card mt-6 border border-warning/20 bg-warning/5 p-5">
-		<p class="text-footnote font-semibold text-muted-foreground">
-			Support for {vm.jurisdiction}
-		</p>
 		{#if vm.jurisdiction === 'US'}
-			<p class="mt-2 text-sm font-semibold">
+			<p class="text-sm font-semibold">
 				US estimates become actionable once your tax profile is complete.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
 				Always review with a tax professional before filing or trading.
 			</p>
 		{:else if vm.jurisdiction === 'FR' || vm.jurisdiction === 'IT'}
-			<p class="mt-2 text-sm font-semibold">
+			<p class="text-sm font-semibold">
 				Capital gains rules for France and Italy are not available yet.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
 				Your imported lots stay here for your records and for a tax professional.
 			</p>
 		{:else if vm.jurisdiction === 'ES'}
-			<p class="mt-2 text-sm font-semibold">
+			<p class="text-sm font-semibold">
 				Estimates only for Spain, until a professional has validated the rules.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
@@ -116,14 +113,14 @@
 				ISIN.
 			</p>
 		{:else if vm.jurisdiction === 'PT' || vm.jurisdiction === 'DE'}
-			<p class="mt-2 text-sm font-semibold">
+			<p class="text-sm font-semibold">
 				Estimates only for {vm.jurisdiction}, until a professional has validated the rules.
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
 				Norviq does not suggest loss-harvesting trades here yet.
 			</p>
 		{:else}
-			<p class="mt-2 text-sm font-semibold">Educational estimates only.</p>
+			<p class="text-sm font-semibold">Educational estimates only.</p>
 			<p class="mt-1 text-sm text-muted-foreground">Confirm the assumptions below before acting.</p>
 		{/if}
 	</section>
@@ -194,7 +191,7 @@
 				Classify accounts, review each opportunity, compare scenarios, set alerts, and export
 				workpapers.
 			</p>
-			<PrimaryButton href="/settings/subscription" class="mt-5 inline-flex" fullWidth
+			<PrimaryButton href="/settings/subscription" class="mt-5 inline-flex"
 				>View Pro plans</PrimaryButton
 			>
 		</section>

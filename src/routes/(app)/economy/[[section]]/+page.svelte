@@ -97,7 +97,7 @@
 			<p class="command-metric-label">Headline inflation</p>
 			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">{vm.headline.nowValue}</p>
 			<p class="mt-1 text-sm text-muted-foreground">{vm.headline.name}</p>
-			{#if vm.headline.hasOfficial}
+			{#if vm.headline.hasOfficial && vm.headline.gap}
 				<MetaLine
 					class="mt-2 text-sm text-muted-foreground"
 					items={[`Official ${vm.headline.officialValue}`, `Gap ${vm.headline.gap}`]}
@@ -114,8 +114,8 @@
 					{/if}
 					{#if vm.nextPrint.forecast || vm.nextPrint.consensus}
 						<p class="mt-1 text-muted-foreground">
-							{#if vm.nextPrint.forecast}Forecast {vm.nextPrint.forecast}{/if}
-							{#if vm.nextPrint.consensus}· Street {vm.nextPrint.consensus}{/if}
+							{vm.nextPrint.forecast ? `Forecast ${vm.nextPrint.forecast}` : ''}
+							{vm.nextPrint.consensus ? `Consensus ${vm.nextPrint.consensus}` : ''}
 						</p>
 					{/if}
 				</div>

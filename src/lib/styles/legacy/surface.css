@@ -35,29 +35,6 @@
 	margin-top: 0.75rem;
 }
 
-.why-moved-chips-timeline {
-	position: relative;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.55rem;
-	margin-top: 0.85rem;
-	padding-left: 1.25rem;
-}
-
-/* The rail is what makes the chips read as a timeline rather than a wrapped
- * pill list, so it is base. Vigil replaces the flat fill with a gradient. */
-.why-moved-chips-timeline::before {
-	content: '';
-	position: absolute;
-	left: 0.35rem;
-	top: 0.35rem;
-	bottom: 0.35rem;
-	width: 2px;
-	border-radius: 999px;
-	background: var(--color-tint);
-	opacity: 0.85;
-}
-
 .settings-integrations .mcp-engine-room,
 .settings-api-access .mcp-engine-room {
 	position: relative;
@@ -579,14 +556,6 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
-}
-
-/* Bordered sub-panels. The box is base; Vigil tints the fill. */
-.mcp-active-scopes,
-.mcp-token-table-wrap {
-	border: 1px solid var(--border);
-	border-radius: 0.85rem;
-	padding: 0.9rem 1rem;
 }
 
 /* ---------- State modifiers ----------
@@ -1287,59 +1256,17 @@ html .mcp-status-cta:hover {
 	background: color-mix(in srgb, var(--color-tint) 12%, transparent);
 }
 
-/* ---------- Agentic intelligence feed (Why Moved) ---------- */
-
-html .why-moved-strip {
-	position: relative;
-	overflow: hidden;
-}
-
-html .why-moved-strip::before {
-	content: '';
-	position: absolute;
-	inset: 0 auto 0 0;
-	width: 3px;
-	background: var(--color-tint);
-}
+/* ---------- Why your portfolio moved ---------- */
 
 html .why-moved-title {
 	font-size: 0.78rem;
 	font-weight: 700;
-	color: var(--color-tint);
-}
-
-html .why-moved-summary {
-	position: relative;
-	padding-left: 1.5rem;
-	border-left: 1px solid color-mix(in srgb, var(--color-tint) 25%, transparent);
-	margin-top: 0.85rem;
 }
 
 html .why-moved-chip {
 	border: 1px solid var(--border);
 	background: color-mix(in srgb, var(--color-tint) 8%, transparent);
 	border-radius: 0.65rem;
-}
-
-html .why-moved-chips-timeline {
-	position: relative;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.55rem;
-	margin-top: 0.85rem;
-	padding-left: 1.25rem;
-}
-
-html .why-moved-chips-timeline::before {
-	content: '';
-	position: absolute;
-	left: 0.35rem;
-	top: 0.35rem;
-	bottom: 0.35rem;
-	width: 2px;
-	border-radius: 999px;
-	background: var(--color-tint);
-	opacity: 0.85;
 }
 
 html .why-moved-chip:hover {
@@ -1356,7 +1283,7 @@ html .why-moved-sentiment-bearish {
 	background: color-mix(in srgb, var(--color-danger) 14%, transparent);
 }
 
-/* ---------- MCP Engine Room (integrations) ---------- */
+/* ---------- AI assistants panel (integrations) ---------- */
 
 html .settings-integrations .mcp-engine-room {
 	position: relative;
@@ -1450,19 +1377,6 @@ html .mcp-state.is-off {
 		grid-template-columns: minmax(12rem, 0.85fr) minmax(0, 1.4fr);
 		align-items: start;
 	}
-}
-
-html .mcp-active-scopes,
-html .mcp-token-table-wrap {
-	border: 1px solid var(--border);
-	border-radius: 0.85rem;
-	padding: 0.9rem 1rem;
-	background: color-mix(in srgb, var(--color-tint) 5%, transparent);
-}
-
-html.dark:root .mcp-active-scopes {
-	border-color: color-mix(in srgb, var(--color-tint) 42%, var(--border));
-	background: color-mix(in srgb, var(--color-tint) 6%, transparent);
 }
 
 html .mcp-token-table {

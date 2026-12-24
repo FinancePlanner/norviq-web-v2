@@ -60,31 +60,33 @@
 				desc="Let Claude, Cursor, ChatGPT or another assistant use your Norviq data. Your assistant bills you for its own usage."
 			/>
 			<div class="mcp-engine-layout mt-5">
-				<div class="mcp-active-scopes">
-					<p class="command-metric-label">What they can access</p>
-					{#if vm.mcp.scopes.length === 0}
-						<ul class="mcp-status-list mt-2">
-							<li>
-								<span class="mcp-scope">Nothing yet</span>
-								<MCPStateBadge state="off">Off</MCPStateBadge>
-							</li>
-						</ul>
-					{:else}
-						<ul class="mcp-status-list mt-2">
-							{#each vm.mcp.scopes as scope (scope.label)}
+				{#if !vm.mcp.needsPro}
+					<div class="mcp-active-scopes">
+						<p class="command-metric-label">What they can access</p>
+						{#if vm.mcp.scopes.length === 0}
+							<ul class="mcp-status-list mt-2">
 								<li>
-									<span class="mcp-scope">{scope.label}</span>
-									<MCPStateBadge state={scope.state}>
-										{#if scope.state === 'live'}Active{:else if scope.state === 'ready'}On{:else}Off{/if}
-									</MCPStateBadge>
+									<span class="mcp-scope">Nothing yet</span>
+									<MCPStateBadge state="off">Off</MCPStateBadge>
 								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if vm.mcp.lastActivity !== ''}
-						<p class="mcp-last-activity mt-3">Last activity {vm.mcp.lastActivity}</p>
-					{/if}
-				</div>
+							</ul>
+						{:else}
+							<ul class="mcp-status-list mt-2">
+								{#each vm.mcp.scopes as scope (scope.label)}
+									<li>
+										<span class="mcp-scope">{scope.label}</span>
+										<MCPStateBadge state={scope.state}>
+											{#if scope.state === 'live'}Active{:else if scope.state === 'ready'}On{:else}Off{/if}
+										</MCPStateBadge>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						{#if vm.mcp.lastActivity !== ''}
+							<p class="mcp-last-activity mt-3">Last activity {vm.mcp.lastActivity}</p>
+						{/if}
+					</div>
+				{/if}
 				<div class="mcp-token-table-wrap">
 					<p class="command-metric-label">Access tokens</p>
 					{#if vm.mcp.needsPro}

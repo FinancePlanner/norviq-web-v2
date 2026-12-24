@@ -54,16 +54,18 @@
 							<span>{vm.earningsEnabled ? 'On' : 'Off'}</span>
 						</label>
 					</div>
-					<div class="grid gap-3 sm:grid-cols-2">
-						<div>
-							<p class="field-label">Coverage</p>
-							<p class="mt-1 text-sm text-muted-foreground">{vm.scopeLabel}</p>
+					{#if vm.scopeLabel && vm.leadDays}
+						<div class="grid gap-3 sm:grid-cols-2">
+							<div>
+								<p class="field-label">Coverage</p>
+								<p class="mt-1 text-sm text-muted-foreground">{vm.scopeLabel}</p>
+							</div>
+							<div>
+								<p class="field-label">Reminder timing</p>
+								<p class="mt-1 text-sm text-muted-foreground">{vm.leadDays}</p>
+							</div>
 						</div>
-						<div>
-							<p class="field-label">Reminder timing</p>
-							<p class="mt-1 text-sm text-muted-foreground">{vm.leadDays}</p>
-						</div>
-					</div>
+					{/if}
 					<p class="text-xs text-muted-foreground">
 						Turn phone notifications on or off in the iOS app.
 					</p>

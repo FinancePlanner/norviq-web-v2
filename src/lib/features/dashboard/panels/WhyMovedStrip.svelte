@@ -41,7 +41,7 @@
 			<p class="why-moved-source">{vm.capacityLine}</p>
 		{/if}
 		{#if vm.moverChips.length > 0}
-			<div class="why-moved-chips why-moved-chips-timeline">
+			<div class="why-moved-chips">
 				{#each vm.moverChips as chip, i (i)}
 					<a class="why-moved-chip row-hover" href={'/portfolio/' + chip.symbol}>
 						<span class="font-bold tabular-nums">{chip.symbol}</span>
