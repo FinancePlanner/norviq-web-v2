@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/targets.templ TargetsPage
+	import { t as tr } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { NativeButton } from '#lib/components/norviq/index.js';
@@ -32,22 +33,22 @@
 </script>
 
 <svelte:head>
-	<title>Price Targets - Norviq</title>
+	<title>{tr('Price Targets')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
 {#snippet headerActions()}
-	<NativeButton class="btn-primary" onclick={openAdd}>Add Target</NativeButton>
+	<NativeButton class="btn-primary" onclick={openAdd}>{tr('Add Target')}</NativeButton>
 {/snippet}
 
 <div class="app-page-content vigil-deck-page portfolio-targets-page portfolio-modern-page">
-	<vigil.ModernPageHeader title="Price Targets" actions={headerActions} />
+	<vigil.ModernPageHeader title={tr('Price Targets')} actions={headerActions} />
 	<div class="portfolio-container mx-auto max-w-5xl px-4 py-8">
 		<vigil.Panel class="p-6">
 			{#if data.targets.length === 0}
 				<div class="py-12 text-center text-muted-foreground">
-					<p>No targets found. Add your first price target to track your thesis.</p>
+					<p>{tr('No targets found. Add your first price target to track your thesis.')}</p>
 				</div>
 			{:else}
 				<div class="vigil-dense-list">
@@ -57,18 +58,18 @@
 						>
 							<div>
 								<p class="font-semibold">{target.symbol}</p>
-								<p class="text-sm text-muted-foreground">{target.scenario} Case</p>
+								<p class="text-sm text-muted-foreground">{tr('%@ Case', target.scenario)}</p>
 							</div>
 							<div class="vigil-mono text-right tabular-nums">
 								<p class="font-medium">${target.targetPrice}</p>
 								<p class="text-sm text-muted-foreground">
-									Range: ${target.lowPrice} - ${target.highPrice}
+									{tr('Range: $%@ - $%@', target.lowPrice, target.highPrice)}
 								</p>
 							</div>
 							<div class="flex gap-2">
 								<NativeButton
 									class="btn-secondary px-3 py-1 text-sm"
-									onclick={() => openEdit(target)}>Edit</NativeButton
+									onclick={() => openEdit(target)}>{tr('Edit')}</NativeButton
 								>
 								<form
 									method="post"
@@ -76,14 +77,14 @@
 									class="contents"
 									use:enhance={({ cancel }) => {
 										// hx-confirm
-										if (!confirm('Delete target for ' + target.symbol + '?')) cancel();
+										if (!confirm(tr('Delete target for %@?', target.symbol))) cancel();
 									}}
 								>
 									<input type="hidden" name="id" value={target.id} />
 									<NativeButton
 										type="submit"
 										class="px-3 py-1 text-sm text-[var(--color-danger)] hover:underline"
-										>Delete</NativeButton
+										>{tr('Delete')}</NativeButton
 									>
 								</form>
 							</div>

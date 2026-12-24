@@ -5,6 +5,7 @@
 	// (immediately on the search event / Enter-clear), and the `results` snippet
 	// renders inside #resultsId. The panel shows on focus/input and hides on a
 	// click inside it or outside the field.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 	import Icon from './tui/Icon.svelte';
 
@@ -42,7 +43,7 @@
 />
 
 <div class="pines-search" bind:this={root}>
-	<label class="sr-only" for="asset-search-input">Search stocks and ETFs</label>
+	<label class="sr-only" for="asset-search-input">{t('Search stocks and ETFs')}</label>
 	<div class="pines-search-input-wrap">
 		<Icon name="search" class="pines-search-icon" />
 		<input
@@ -50,7 +51,7 @@
 			name="q"
 			type="search"
 			class="pines-search-input field-input"
-			placeholder="Search symbol or company…"
+			placeholder={t('Search symbol or company…')}
 			autocomplete="off"
 			bind:value={query}
 			onfocus={() => (open = true)}

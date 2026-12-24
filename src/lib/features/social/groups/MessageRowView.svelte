@@ -2,6 +2,7 @@
 	// groups.templ MessageRowView + messageMenu. The delete and report forms
 	// were hx-post swaps; here they post with fetch and the chat updates its
 	// rows. Without JS they still post and redirect, as in Go.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { NativeButton, NativeInput, NativeSelect } from '#lib/components/norviq/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import { reportReasons } from './view.js';
@@ -24,7 +25,7 @@
 
 	async function deleteMessage(event: SubmitEvent) {
 		event.preventDefault();
-		if (!window.confirm('Delete this message?')) return;
+		if (!window.confirm(t('Delete this message?'))) return;
 		const form = event.currentTarget as HTMLFormElement;
 		try {
 			const res = await fetch(form.action, {
@@ -58,12 +59,12 @@
 
 {#if row.dayLabel && showDay}
 	<li class="groups-day" data-groups-day={row.stamp.slice(0, 10)} role="separator">
-		<span>{row.dayLabel}</span>
+		<span>{tLabel(row.dayLabel)}</span>
 	</li>
 {/if}
 {#if row.newDivider}
 	<li class="groups-new-divider" data-groups-new-divider role="separator">
-		<span>New messages</span>
+		<span>{t('New messages')}</span>
 	</li>
 {/if}
 <li
@@ -91,7 +92,7 @@
 			</p>
 		{/if}
 		{#if row.deleted}
-			<p class="groups-message-text text-muted-foreground italic">Message deleted</p>
+			<p class="groups-message-text text-muted-foreground italic">{t('Message deleted')}</p>
 		{:else}
 			<p class="groups-message-text">
 				{#each row.segments as segment, i (i)}{#if segment.ticker}<a
@@ -104,7 +105,7 @@
 	</div>
 	{#if row.canDelete || row.canReport}
 		<details class="groups-message-menu">
-			<summary class="groups-icon-button" aria-label="Message actions">
+			<summary class="groups-icon-button" aria-label={t('Message actions')}>
 				<Icon name="ellipsis" class="h-4 w-4" />
 			</summary>
 			<div class="groups-message-menu-panel">
@@ -113,14 +114,14 @@
 						<NativeInput name="seq" type="hidden" value={String(row.seq)} />
 						<NativeButton type="submit" class="groups-menu-item text-[var(--color-danger)]">
 							<Icon name="trash-2" class="h-4 w-4" />
-							Delete
+							{t('Delete')}
 						</NativeButton>
 					</form>
 				{/if}
 				{#if row.canReport}
 					{#if reported}
 						<p class="p-2 text-xs text-muted-foreground" role="status">
-							Thanks. A person will review it.
+							{t('Thanks. A person will review it.')}
 						</p>
 					{:else}
 						<form
@@ -130,7 +131,7 @@
 							onsubmit={report}
 						>
 							<label class="text-xs font-semibold text-muted-foreground" for={'report-' + row.id}
-								>Report</label
+								>{t('Report')}</label
 							>
 							<NativeSelect
 								id={'report-' + row.id}
@@ -140,7 +141,7 @@
 							/>
 							<NativeButton type="submit" class="groups-menu-item">
 								<Icon name="flag" class="h-4 w-4" />
-								Send report
+								{t('Send report')}
 							</NativeButton>
 						</form>
 					{/if}
@@ -149,7 +150,7 @@
 						<NativeInput name="return_to" type="hidden" value={chat} />
 						<NativeButton type="submit" class="groups-menu-item">
 							<Icon name="ban" class="h-4 w-4" />
-							{'Block @' + row.author}
+							{t('Block @%@', row.author)}
 						</NativeButton>
 					</form>
 				{/if}

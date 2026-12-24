@@ -8,7 +8,7 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import SentimentRollup from '../SentimentRollup.svelte';
 	import { PERF_RANGES } from './hero-vm.js';
 	import type { HoldingsViewModel } from './types.js';
@@ -40,15 +40,15 @@
 	{/if}
 {/snippet}
 
-<vigil.Hero label={vm.heroLabel} value={vm.totalValue} {delta}>
+<vigil.Hero label={tLabel(vm.heroLabel)} value={vm.totalValue} {delta}>
 	{#if vm.heroSubtitle !== ''}
-		<p class="text-subhead text-muted-foreground">{vm.heroSubtitle}</p>
+		<p class="text-subhead text-muted-foreground">{tLabel(vm.heroSubtitle)}</p>
 	{/if}
 	{#if hero?.mixedCaption}
-		<p class="text-caption text-muted-foreground">{hero.mixedCaption}</p>
+		<p class="text-caption text-muted-foreground">{tLabel(hero.mixedCaption)}</p>
 	{/if}
 	{#if hero?.asOfCaption}
-		<p class="text-caption text-muted-foreground">{hero.asOfCaption}</p>
+		<p class="text-caption text-muted-foreground">{tLabel(hero.asOfCaption)}</p>
 	{/if}
 	<SentimentRollup vm={vm.sentiment} />
 	{#if chart}
@@ -56,7 +56,7 @@
 			<EChart {...chart} />
 		</div>
 	{:else if hero?.historyNote}
-		<p class="mt-2 text-subhead text-muted-foreground">{hero.historyNote}</p>
+		<p class="mt-2 text-subhead text-muted-foreground">{tLabel(hero.historyNote)}</p>
 	{/if}
 	{#if hero}
 		<vigil.RangeControl

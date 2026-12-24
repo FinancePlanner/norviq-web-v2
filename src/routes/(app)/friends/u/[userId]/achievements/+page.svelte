@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Port of friends.templ FriendAchievementsPage.
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AchievementIcon from '#lib/features/social/friends/AchievementIcon.svelte';
 	import { formatDate, isoDate, tierLabelID } from '#lib/features/social/friends/types.js';
 	import type { PageProps } from './$types';
@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>Achievements - Norviq</title>
+	<title>{t('Achievements')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -33,17 +33,17 @@
 						>
 						<div class="min-w-0 flex-1">
 							<p class="text-body font-semibold">
-								{unlock.title}
+								{tLabel(unlock.title)}
 								{#if unlock.tier}
 									<span class="font-normal text-muted-foreground"
 										>{' (' + t(tierLabelID(unlock.tier)) + ')'}</span
 									>
 								{/if}
 							</p>
-							<p class="text-subhead text-muted-foreground">{unlock.description}</p>
+							<p class="text-subhead text-muted-foreground">{tLabel(unlock.description)}</p>
 						</div>
 						<time class="text-subhead text-muted-foreground" datetime={isoDate(unlock.unlockedAt)}
-							>{formatDate(unlock.unlockedAt)}</time
+							>{tLabel(formatDate(unlock.unlockedAt))}</time
 						>
 					</li>
 				{/each}

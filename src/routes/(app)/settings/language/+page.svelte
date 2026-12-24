@@ -13,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>Language - Norviq</title>
+	<title>{t('Language')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

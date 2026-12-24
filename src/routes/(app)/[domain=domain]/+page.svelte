@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import DestinationRows from '#lib/components/shell/DestinationRows.svelte';
 	import type { PageProps } from './$types';
@@ -7,13 +8,17 @@
 </script>
 
 <svelte:head>
-	<title>{data.label} - Norviq</title>
+	<title>{tLabel(data.label)} - Norviq</title>
 </svelte:head>
 
-<vigil.DocumentPage pageClass="domain-index-page" title={data.label} subtitle={data.question}>
+<vigil.DocumentPage
+	pageClass="domain-index-page"
+	title={tLabel(data.label)}
+	subtitle={tLabel(data.question)}
+>
 	<div class="flex flex-col gap-8">
 		{#each data.sections as section (section.title)}
-			<vigil.Section title={section.title}>
+			<vigil.Section title={tLabel(section.title)}>
 				<DestinationRows items={section.items} />
 			</vigil.Section>
 		{/each}

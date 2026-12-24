@@ -2,6 +2,7 @@
 	// pages/portfolio/row.templ PositionRow. The ⋯ menu items did hx-get into
 	// #position-action-panel and opened position-action-dialog; `onaction`
 	// gets the same URL and does both.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { Icon, NativeButton, SentimentBadge } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -69,8 +70,11 @@
 					{row.symbol}
 					<SentimentBadge vm={row.sentiment} />
 				</p>
-				<p class="portfolio-row-subtitle">{row.subtitle}</p>
-				<MetaLine class="portfolio-row-shares" items={[row.sharesLabel, `Cost ${row.costBasis}`]} />
+				<p class="portfolio-row-subtitle">{tLabel(row.subtitle)}</p>
+				<MetaLine
+					class="portfolio-row-shares"
+					items={[row.sharesLabel, t('Cost %@', row.costBasis)]}
+				/>
 				{#if row.targetAlertPrice !== ''}
 					<p class="portfolio-row-alert">
 						<Icon name="bell" class="h-3 w-3" />
@@ -91,7 +95,7 @@
 				class="portfolio-row-menu-btn"
 				bind:ref={menubtn}
 				onclick={toggle}
-				aria-label={'Actions for ' + row.symbol}
+				aria-label={t('Actions for %@', row.symbol)}
 				aria-haspopup="menu"
 				aria-expanded={open}
 			>
@@ -109,14 +113,14 @@
 					role="menuitem"
 					onclick={() => act('/portfolio/positions/' + row.id + '/edit')}
 				>
-					Edit
+					{t('Edit')}
 				</NativeButton>
 				<NativeButton
 					class="portfolio-row-menu-item"
 					role="menuitem"
 					onclick={() => act('/portfolio/positions/' + row.id + '/sell')}
 				>
-					Sell
+					{t('Sell')}
 				</NativeButton>
 				<NativeButton
 					class="portfolio-row-menu-item"
@@ -124,11 +128,11 @@
 					onclick={() => act('/portfolio/positions/' + row.id + '/alert')}
 				>
 					{#if row.targetAlertID !== ''}
-						Edit price alert
+						{t('Edit price alert')}
 					{:else if isPro}
-						Add price alert
+						{t('Add price alert')}
 					{:else}
-						Price alert (Pro)
+						{t('Price alert (Pro)')}
 					{/if}
 				</NativeButton>
 			</div>

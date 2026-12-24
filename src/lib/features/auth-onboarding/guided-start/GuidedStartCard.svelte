@@ -1,6 +1,7 @@
 <script lang="ts">
 	// guidedstart.Card(vm): the dashboard "Get started" card. Build `vm` with
 	// guidedCardVM() / loadGuidedCard() in the dashboard load.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onMount, untrack } from 'svelte';
 	import { capture } from '#lib/analytics/index.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -26,7 +27,13 @@
 	});
 
 	function rowLabel(i: number, step: Step, done: boolean) {
-		return `Step ${i + 1} of ${vm.progress.steps.length}, ${stepTitle(step)}, ${done ? 'Done' : 'Not started'}`;
+		return t(
+			'Step %@ of %@, %@, %@',
+			i + 1,
+			vm.progress.steps.length,
+			stepTitle(step),
+			done ? 'Done' : 'Not started'
+		);
 	}
 
 	async function dismiss() {
@@ -43,7 +50,7 @@
 			}
 			if (body.card) vm = body.card;
 		} catch {
-			vm = { ...vm, message: "Couldn't hide that just now — try again in a moment." };
+			vm = { ...vm, message: t("Couldn't hide that just now — try again in a moment.") };
 		}
 		hidden = false;
 	}
@@ -57,12 +64,12 @@
 	>
 		<header class="flex items-start justify-between gap-4">
 			<div>
-				<p class="dash-panel-label">{progressLabel(vm.progress.count)}</p>
-				<h2 id="guided-start-title" class="mt-2 text-xl font-semibold">{HEADLINE}</h2>
+				<p class="dash-panel-label">{tLabel(progressLabel(vm.progress.count))}</p>
+				<h2 id="guided-start-title" class="mt-2 text-xl font-semibold">{tLabel(HEADLINE)}</h2>
 			</div>
 			<NativeButton
 				class="dash-btn dash-btn-ghost guided-start-dismiss"
-				aria-label={'Hide ' + HEADLINE}
+				aria-label={t('Hide %@', HEADLINE)}
 				onclick={dismiss}
 			>
 				<span aria-hidden="true">×</span>
@@ -79,22 +86,22 @@
 							vm.progress.done[step] && 'is-done',
 							vm.progress.next === step && 'is-next'
 						]}
-						aria-label={rowLabel(i, step, vm.progress.done[step])}
-						title={stepLine(step)}
+						aria-label={tLabel(rowLabel(i, step, vm.progress.done[step]))}
+						title={tLabel(stepLine(step))}
 					>
 						<span class="guided-start-marker" aria-hidden="true">
 							{#if vm.progress.done[step]}✓{:else}{i + 1}{/if}
 						</span>
-						<span class="guided-start-title">{stepTitle(step)}</span>
+						<span class="guided-start-title">{tLabel(stepTitle(step))}</span>
 					</a>
 				</li>
 			{/each}
 		</ol>
 		{#if allDone(vm.progress)}
-			<p class="mt-4 text-sm font-semibold">{COMPLETION}</p>
+			<p class="mt-4 text-sm font-semibold">{tLabel(COMPLETION)}</p>
 		{/if}
 		{#if vm.message}
-			<p class="mt-3 text-sm text-muted-foreground" role="status">{vm.message}</p>
+			<p class="mt-3 text-sm text-muted-foreground" role="status">{tLabel(vm.message)}</p>
 		{/if}
 	</section>
 {/if}

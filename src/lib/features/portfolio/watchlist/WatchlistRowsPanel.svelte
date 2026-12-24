@@ -3,6 +3,7 @@
 	// ordered by a TanStack Table sorted row model (the Alpine applySort DOM
 	// reorder); `quotes` overlays the 20s poll's price cells by row id, as the
 	// out-of-band swaps did. Like Go, the sort keys stay those of the page load.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		createSortedRowModel,
 		createTable,
@@ -65,16 +66,16 @@
 	<SentimentRollup vm={vm.sentiment} />
 	<vigil.Panel class="watchlist-table overflow-x-auto p-0">
 		<div class="overview-watchlist-header watchlist-table-header">
-			<span>Symbol</span>
-			<span>Trend</span>
-			<span>Last</span>
-			<span>Net Chg</span>
-			<span>Chg %</span>
-			<span>Open</span>
-			<span>Prev Close</span>
-			<span>High</span>
-			<span>Low</span>
-			<span title="Portfolio weight when held; — if not held">Wt</span>
+			<span>{t('Symbol')}</span>
+			<span>{t('Trend')}</span>
+			<span>{t('Last')}</span>
+			<span>{t('Net Chg')}</span>
+			<span>{t('Chg %')}</span>
+			<span>{t('Open')}</span>
+			<span>{t('Prev Close')}</span>
+			<span>{t('High')}</span>
+			<span>{t('Low')}</span>
+			<span title={t('Portfolio weight when held; — if not held')}>{t('Wt')}</span>
 			<span></span>
 			<span></span>
 		</div>
@@ -101,25 +102,25 @@
 					{#if row.isHeld}
 						<span
 							class="overview-watchlist-weight text-sm text-muted-foreground tabular-nums"
-							title="Portfolio weight">{row.weightLabel}</span
+							title={t('Portfolio weight')}>{tLabel(row.weightLabel)}</span
 						>
 					{:else}
 						<span
 							class="overview-watchlist-weight text-sm text-muted-foreground tabular-nums"
-							title="Not held in portfolio">—</span
+							title={t('Not held in portfolio')}>—</span
 						>
 					{/if}
 					<NativeButton
 						class="watchlist-edit-btn"
-						title="Edit note"
+						title={t('Edit note')}
 						data-tui-dialog-trigger=""
 						data-tui-dialog-target="watchlist-edit-dialog"
-						onclick={() => onedit(row)}>Edit</NativeButton
+						onclick={() => onedit(row)}>{t('Edit')}</NativeButton
 					>
 					<NativeButton
 						class="watchlist-remove-btn"
-						aria-label={'Remove ' + row.symbol}
-						onclick={() => onremove(row)}>Remove</NativeButton
+						aria-label={t('Remove %@', row.symbol)}
+						onclick={() => onremove(row)}>{t('Remove')}</NativeButton
 					>
 				</div>
 			{/each}
@@ -128,13 +129,14 @@
 {:else}
 	<div class="watchlist-empty glass-card p-8 text-center">
 		<VigMark />
-		<h2 class="empty-state-title mt-4">Your watchlist is empty</h2>
+		<h2 class="empty-state-title mt-4">{t('Your watchlist is empty')}</h2>
 		<p class="empty-state-desc mt-2">
-			Search for a symbol and add it here to track quotes and news.
+			{t('Search for a symbol and add it here to track quotes and news.')}
 		</p>
 		<dialog.Trigger
 			for="watchlist-add-dialog"
-			class="btn-primary empty-state-action mt-6 inline-flex w-auto px-6">Add symbol</dialog.Trigger
+			class="btn-primary empty-state-action mt-6 inline-flex w-auto px-6"
+			>{t('Add symbol')}</dialog.Trigger
 		>
 	</div>
 {/if}

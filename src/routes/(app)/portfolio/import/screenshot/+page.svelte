@@ -3,6 +3,7 @@
 	// fragment (no page links to it); here it renders inside the app shell.
 	import { AIConsentPage } from '#lib/components/norviq/index.js';
 	import ScreenshotImportPanel from '#lib/features/portfolio/workspace/ScreenshotImportPanel.svelte';
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -16,8 +17,8 @@
 <svelte:head>
 	<title
 		>{data.consentRequired
-			? 'Allow AI features - Norviq'
-			: 'Import from screenshots - Norviq'}</title
+			? t('Allow AI features - Norviq')
+			: t('Import from screenshots - Norviq')}</title
 	>
 </svelte:head>
 

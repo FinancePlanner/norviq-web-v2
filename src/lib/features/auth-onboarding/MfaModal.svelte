@@ -3,7 +3,7 @@
 	// forms post to /mfa/verify and /mfa/resend and re-render the modal with the
 	// result, as the htmx swap into #mfa-modal-content did.
 	import { enhance } from '$app/forms';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
@@ -57,8 +57,8 @@
 			maxlength={6}
 			data-motion="spring"
 		/>
-		<FormErrorBanner message={mfa.error} />
-		<ToastBanner message={mfa.info} />
+		<FormErrorBanner message={tLabel(mfa.error)} />
+		<ToastBanner message={tLabel(mfa.info)} />
 		<SubmitButton fullWidth>{t('Verify and Sign In')}</SubmitButton>
 	</form>
 	<form
@@ -71,7 +71,7 @@
 				disabled
 				fullWidth
 				class="spring-pop text-sm font-semibold text-muted-foreground"
-				data-motion="spring">Resend in {mfa.resendAvailableIn}s</GhostButton
+				data-motion="spring">{t('Resend in %@s', mfa.resendAvailableIn)}</GhostButton
 			>
 		{:else}
 			<SubmitButton fullWidth class="link-tint text-sm font-semibold"

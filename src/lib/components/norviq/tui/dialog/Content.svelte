@@ -2,6 +2,7 @@
 	// templUI dialog.Content: the native <dialog>, shown with showModal() (or
 	// show() when disableModal), animated by the data-tui-dialog-open classes, and
 	// closed 200ms after the state flips so the exit transition can play.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import X from '@lucide/svelte/icons/x';
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
@@ -124,12 +125,12 @@
 				"[&_svg:not([class*='size-'])]:size-4"
 			)}
 			data-tui-dialog-close
-			aria-label="Close"
+			aria-label={t('Close')}
 			type="button"
 			onclick={() => dlg.hide()}
 		>
 			<X />
-			<span class="sr-only">Close</span>
+			<span class="sr-only">{t('Close')}</span>
 		</button>
 	{/if}
 </dialog>

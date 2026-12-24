@@ -1,5 +1,6 @@
 <script lang="ts">
 	// expenses.SalaryPanel (modals.templ). Posts to /expenses/salary.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -14,9 +15,9 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title="Salary & pillar targets" />
+	<PanelHeader title={t('Salary & pillar targets')} />
 	{#if vm.error}
-		<p class="mt-4 text-sm text-danger" role="alert">{vm.error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error)}</p>
 	{/if}
 	{#key vm}
 		<form
@@ -25,7 +26,7 @@
 			action="/expenses/salary"
 			use:enhance={panelEnhance<SalaryFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (vm = { ...vm, error: msg || 'Could not save salary and targets.' })
+				(_, msg) => (vm = { ...vm, error: msg || t('Could not save salary and targets.') })
 			)}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
@@ -35,7 +36,7 @@
 			<Field
 				id="net-salary"
 				name="net_salary"
-				label="Monthly net salary"
+				label={t('Monthly net salary')}
 				type="number"
 				value={vm.salary}
 				required
@@ -44,13 +45,13 @@
 				step="0.01"
 			/>
 			<section class="space-y-4">
-				<p class="field-label">Pillar split (%)</p>
+				<p class="field-label">{t('Pillar split (%)')}</p>
 				{#each vm.shares as share (share.key)}
 					<div
 						class="budget-pillar-field rounded-lg border border-black/5 p-4 dark:border-white/10"
 					>
-						<p class="font-semibold">{share.label}</p>
-						<p class="text-xs text-muted-foreground">{share.hint}</p>
+						<p class="font-semibold">{tLabel(share.label)}</p>
+						<p class="text-xs text-muted-foreground">{tLabel(share.hint)}</p>
 						<Field
 							name={'share_' + share.key}
 							type="number"
@@ -59,14 +60,14 @@
 							min="0"
 							max="100"
 							step="1"
-							aria-label={share.label + ' share percent'}
+							aria-label={t('%@ share percent', share.label)}
 						/>
 					</div>
 				{/each}
 			</section>
 			<div class="portfolio-form-actions">
 				<CancelButton />
-				<SubmitButton class="portfolio-form-save">Save budget</SubmitButton>
+				<SubmitButton class="portfolio-form-save">{t('Save budget')}</SubmitButton>
 			</div>
 		</form>
 	{/key}

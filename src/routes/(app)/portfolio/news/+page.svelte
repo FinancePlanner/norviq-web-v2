@@ -1,6 +1,7 @@
 <script lang="ts">
 	// pages/portfolio/subpages.templ NewsPage (newsBody and helpers) plus
 	// news_modals.templ NewsArticleModalShell.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		EmptyState,
@@ -65,7 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>Thesis Watch - Norviq</title>
+	<title>{t('Thesis Watch')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
@@ -77,20 +78,22 @@
 		data-tui-dialog-target="news-action-dialog"
 		onclick={() => openArticleForm()}
 	>
-		Save article
+		{t('Save article')}
 	</NativeButton>
 {/snippet}
 
 {#snippet articleInner(article: NewsArticleVM)}
 	<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 		{#if article.relationship !== ''}
-			<span class="rounded-full bg-black/5 px-2 py-1 dark:bg-white/10">{article.relationship}</span>
+			<span class="rounded-full bg-black/5 px-2 py-1 dark:bg-white/10"
+				>{tLabel(article.relationship)}</span
+			>
 		{/if}
 		{#if article.eventType !== ''}
-			<span>{article.eventType}</span>
+			<span>{tLabel(article.eventType)}</span>
 		{/if}
 		{#if article.severity !== ''}
-			<span class={severityClass(article.severity)}>{article.severity}</span>
+			<span class={severityClass(article.severity)}>{tLabel(article.severity)}</span>
 		{/if}
 		{#if article.symbol !== ''}
 			<span>{article.symbol}</span>
@@ -110,17 +113,17 @@
 	{/if}
 	{#if article.whyItMatters !== ''}
 		<div class="mt-3 rounded-lg bg-[var(--color-accent)]/10 p-3">
-			<p class="text-footnote font-semibold text-muted-foreground">Why it matters</p>
+			<p class="text-footnote font-semibold text-muted-foreground">{t('Why it matters')}</p>
 			<p class="mt-1 text-sm font-medium">{article.whyItMatters}</p>
 		</div>
 	{/if}
 	{#if article.exposure !== '' || (article.thesisImpact !== '' && article.thesisImpact !== 'Not assessed')}
 		<div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
 			{#if article.exposure !== ''}
-				<span>{article.exposure}</span>
+				<span>{tLabel(article.exposure)}</span>
 			{/if}
 			{#if article.thesisImpact !== '' && article.thesisImpact !== 'Not assessed'}
-				<span class="text-[var(--color-accent)]">{article.thesisImpact}</span>
+				<span class="text-[var(--color-accent)]">{tLabel(article.thesisImpact)}</span>
 			{/if}
 		</div>
 	{/if}
@@ -143,50 +146,50 @@
 			type="submit"
 			name="signal"
 			value="relevant"
-			class="btn-secondary px-3 py-1 text-xs">Relevant</NativeButton
+			class="btn-secondary px-3 py-1 text-xs">{t('Relevant')}</NativeButton
 		>
 		<NativeButton
 			type="submit"
 			name="signal"
 			value="not_relevant"
-			class="btn-secondary px-3 py-1 text-xs">Not relevant</NativeButton
+			class="btn-secondary px-3 py-1 text-xs">{t('Not relevant')}</NativeButton
 		>
 	</form>
 {/snippet}
 
 <div class="app-page-content vigil-deck-page portfolio-news-page portfolio-modern-page">
 	<vigil.ModernPageHeader
-		title="Thesis Watch"
-		subtitle="Market news ranked by your holdings and thesis"
+		title={t('Thesis Watch')}
+		subtitle={t('Market news ranked by your holdings and thesis')}
 		actions={headerActions}
 	/>
-	<div class="filter-chips" role="group" aria-label="News filter">
-		<a href="/portfolio/news" class={filterClass('for_you')}>For you</a>
-		<a href="/portfolio/news?filter=holdings" class={filterClass('holdings')}>Holdings</a>
-		<a href="/portfolio/news?filter=watchlist" class={filterClass('watchlist')}>Watchlist</a>
-		<a href="/portfolio/news?filter=sectors" class={filterClass('sectors')}>Sectors</a>
-		<a href="/portfolio/news?filter=market" class={filterClass('market')}>Market</a>
-		<a href="/portfolio/news?filter=saved" class={filterClass('saved')}>Saved</a>
+	<div class="filter-chips" role="group" aria-label={t('News filter')}>
+		<a href="/portfolio/news" class={filterClass('for_you')}>{t('For you')}</a>
+		<a href="/portfolio/news?filter=holdings" class={filterClass('holdings')}>{t('Holdings')}</a>
+		<a href="/portfolio/news?filter=watchlist" class={filterClass('watchlist')}>{t('Watchlist')}</a>
+		<a href="/portfolio/news?filter=sectors" class={filterClass('sectors')}>{t('Sectors')}</a>
+		<a href="/portfolio/news?filter=market" class={filterClass('market')}>{t('Market')}</a>
+		<a href="/portfolio/news?filter=saved" class={filterClass('saved')}>{t('Saved')}</a>
 	</div>
 	{#if !isPro && vm.filter !== 'saved'}
 		<div class="glass-card mt-5 border border-[var(--color-accent)]/25 p-5">
 			<div class="flex flex-wrap items-center justify-between gap-4">
 				<div>
-					<p class="font-semibold">Headlines are free. Portfolio impact is Pro.</p>
+					<p class="font-semibold">{t('Headlines are free. Portfolio impact is Pro.')}</p>
 					<p class="mt-1 text-sm text-muted-foreground">
-						Unlock exposure ranking, thesis checks, and alerts for major events.
+						{t('Unlock exposure ranking, thesis checks, and alerts for major events.')}
 					</p>
 				</div>
 				<PrimaryButton href="/settings/subscription" class="px-5 py-2 text-sm"
-					>Unlock Thesis Watch</PrimaryButton
+					>{t('Unlock Thesis Watch')}</PrimaryButton
 				>
 			</div>
 		</div>
 	{/if}
 	{#if vm.loadError}
 		<div class="glass-card mt-6 p-6" role="alert">
-			<p class="font-semibold">Could not load news</p>
-			<p class="mt-2 text-sm text-muted-foreground">Try refreshing the page.</p>
+			<p class="font-semibold">{t('Could not load news')}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{t('Try refreshing the page.')}</p>
 		</div>
 	{:else if articles.length > 0}
 		<div class="vigil-dense-list mt-6">
@@ -219,7 +222,7 @@
 										data-tui-dialog-target="news-action-dialog"
 										onclick={() => openArticleForm(article.form)}
 									>
-										Edit
+										{t('Edit')}
 									</NativeButton>
 								{/if}
 								{#if article.id !== ''}
@@ -233,10 +236,11 @@
 											type="submit"
 											class="btn-secondary px-2 py-1 text-xs text-[var(--color-danger)]"
 											onclick={(e: MouseEvent) => {
-												if (!confirm('Remove this article from your library?')) e.preventDefault();
+												if (!confirm(t('Remove this article from your library?')))
+													e.preventDefault();
 											}}
 										>
-											Remove
+											{t('Remove')}
 										</NativeButton>
 									</form>
 								{/if}
@@ -251,22 +255,24 @@
 			{#if vm.filter === 'saved'}
 				<div class="glass-card p-8 text-center">
 					<VigMark />
-					<h2 class="empty-state-title mt-4">No saved articles</h2>
-					<p class="empty-state-desc mt-2">Save headlines from your feed or add one manually.</p>
+					<h2 class="empty-state-title mt-4">{t('No saved articles')}</h2>
+					<p class="empty-state-desc mt-2">
+						{t('Save headlines from your feed or add one manually.')}
+					</p>
 					<NativeButton
 						class="btn-primary empty-state-action mt-6 inline-flex w-auto px-6"
 						data-tui-dialog-trigger=""
 						data-tui-dialog-target="news-action-dialog"
 						onclick={() => openArticleForm()}
 					>
-						Save article
+						{t('Save article')}
 					</NativeButton>
 				</div>
 			{:else}
 				<EmptyState
-					title="No headlines yet"
-					description="Connect holdings or add watchlist symbols to personalize your feed."
-					actionLabel="View holdings"
+					title={t('No headlines yet')}
+					description={t('Connect holdings or add watchlist symbols to personalize your feed.')}
+					actionLabel={t('View holdings')}
 					actionHref="/portfolio"
 				/>
 			{/if}

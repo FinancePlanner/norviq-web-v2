@@ -5,7 +5,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { formatFloat } from '#lib/format.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { mapTerminalCard, terminalCardBase } from '../lazy-cards.js';
 	import type { TerminalCardVM } from '../detail.js';
 
@@ -39,18 +39,18 @@
 	{#if query.data && !query.data.unavailable}
 		{@const vm = query.data}
 		<vigil.Panel class="p-5 md:p-6" titleID="stock-terminal-title">
-			<h2 id="stock-terminal-title" class="text-lg font-semibold">Terminal scenario</h2>
+			<h2 id="stock-terminal-title" class="text-lg font-semibold">{t('Terminal scenario')}</h2>
 			{#if vm.hasScenario}
 				{#if vm.scenarioError !== ''}
-					<p class="mt-3 text-footnote text-destructive">{vm.scenarioError}</p>
+					<p class="mt-3 text-footnote text-destructive">{tLabel(vm.scenarioError)}</p>
 				{:else}
 					<dl class="mt-4 grid grid-cols-2 gap-3">
 						<div>
-							<dt class="command-metric-label">Terminal price</dt>
+							<dt class="command-metric-label">{t('Terminal price')}</dt>
 							<dd class="text-title3 font-semibold tabular-nums">{vm.terminalSharePrice}</dd>
 						</div>
 						<div>
-							<dt class="command-metric-label">Shares needed</dt>
+							<dt class="command-metric-label">{t('Shares needed')}</dt>
 							<dd class="text-title3 font-semibold tabular-nums">{vm.sharesNeeded}</dd>
 						</div>
 					</dl>
@@ -61,21 +61,21 @@
 								style={`width:${formatFloat(vm.progressPct, 1)}%`}
 							></div>
 						</div>
-						<span class="text-footnote tabular-nums">{vm.progressLabel}</span>
+						<span class="text-footnote tabular-nums">{tLabel(vm.progressLabel)}</span>
 					</div>
 				{/if}
 				<a href="/terminal" class="link-tint mt-3 inline-block text-subhead font-semibold"
-					>Open terminal sizing</a
+					>{t('Open terminal sizing')}</a
 				>
 			{:else}
 				<p class="mt-3 text-subhead text-muted-foreground">
-					No terminal scenario for {vm.symbol} yet.
+					{t('No terminal scenario for %@ yet.', vm.symbol)}
 				</p>
 				<a href={vm.addHref} class="link-tint mt-3 inline-block text-subhead font-semibold"
-					>Add terminal scenario</a
+					>{t('Add terminal scenario')}</a
 				>
 			{/if}
-			<p class="mt-3 text-footnote text-muted-foreground">{disclaimer}</p>
+			<p class="mt-3 text-footnote text-muted-foreground">{tLabel(disclaimer)}</p>
 		</vigil.Panel>
 	{/if}
 </div>

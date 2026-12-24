@@ -1,6 +1,7 @@
 <script lang="ts">
 	// components.ProGatePage(featureName) — full-page gate (deliberately not a
 	// plan chooser: prices live only on /settings/subscription).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import Bell from '@lucide/svelte/icons/bell';
 	import BookOpenText from '@lucide/svelte/icons/book-open-text';
 	import FileText from '@lucide/svelte/icons/file-text';
@@ -17,30 +18,31 @@
 	<div class="pro-gate-features mt-8 grid gap-3 sm:grid-cols-2">
 		<ProFeatureRow
 			icon={BookOpenText}
-			title="Research and statements"
-			description="Fundamentals, chart builder, scenarios, and earnings"
+			title={t('Research and statements')}
+			description={t('Fundamentals, chart builder, scenarios, and earnings')}
 		/>
 		<ProFeatureRow
 			icon={Bell}
-			title="Alerts and bank sync"
-			description="Price targets plus read-only bank connections"
+			title={t('Alerts and bank sync')}
+			description={t('Price targets plus read-only bank connections')}
 		/>
 		<ProFeatureRow
 			icon={MessageCircle}
-			title="AI assistant"
-			description="Ask Q, or connect Claude, ChatGPT and others"
+			title={t('AI assistant')}
+			description={t('Ask Q, or connect Claude, ChatGPT and others')}
 		/>
 		<ProFeatureRow
 			icon={FileText}
-			title="Tax and advanced reports"
-			description="Tax strategy plus scheduled PDF and Excel reports"
+			title={t('Tax and advanced reports')}
+			description={t('Tax strategy plus scheduled PDF and Excel reports')}
 		/>
 	</div>
 	<div class="mt-8">
-		<PrimaryButton href="/settings/subscription">See plans and pricing</PrimaryButton>
+		<PrimaryButton href="/settings/subscription">{t('See plans and pricing')}</PrimaryButton>
 		<p class="pro-gate-terms">
-			Billed yearly or monthly. Cancel anytime. Price, currency and any free-trial terms are shown
-			on the subscription page before you buy. Nothing is charged from this screen.
+			{t(
+				'Billed yearly or monthly. Cancel anytime. Price, currency and any free-trial terms are shown on the subscription page before you buy. Nothing is charged from this screen.'
+			)}
 		</p>
 	</div>
 </div>

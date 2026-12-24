@@ -18,7 +18,7 @@
 </script>
 
 <svelte:head>
-	<title>Find friends from Facebook - Norviq</title>
+	<title>{t('Find friends from Facebook')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

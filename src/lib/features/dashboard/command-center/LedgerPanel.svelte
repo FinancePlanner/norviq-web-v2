@@ -2,6 +2,7 @@
 	// dashboard.LedgerPanel / LedgerBody: the LEDGER rail. Domain chips fetch
 	// /dashboard/ledger (JSON) and swap only this panel, as the hx-get did; the
 	// href stays the Go fragment URL.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EmptyStateInline from '#lib/components/norviq/EmptyStateInline.svelte';
 	import { Path } from '#lib/nav.js';
@@ -21,23 +22,23 @@
 
 {#snippet ledgerDay(day: LedgerDayVM)}
 	<section class="cc-ledger-day">
-		<h3 class="cc-ledger-day-label">{day.label}</h3>
+		<h3 class="cc-ledger-day-label">{tLabel(day.label)}</h3>
 		<ul class="cc-ledger-list">
 			{#each day.items as item, i (i)}
 				<li class="cc-ledger-row" data-tone={item.iconTone} data-domain={item.domain}>
-					<span class="cc-ledger-badge">{item.badgeLabel}</span>
+					<span class="cc-ledger-badge">{tLabel(item.badgeLabel)}</span>
 					{#if item.href}
 						<a class="cc-ledger-copy" href={item.href}>
 							<span class="cc-ledger-title">{item.title}</span>
 							{#if item.subtitle}
-								<span class="cc-ledger-subtitle">{item.subtitle}</span>
+								<span class="cc-ledger-subtitle">{tLabel(item.subtitle)}</span>
 							{/if}
 						</a>
 					{:else}
 						<span class="cc-ledger-copy">
 							<span class="cc-ledger-title">{item.title}</span>
 							{#if item.subtitle}
-								<span class="cc-ledger-subtitle">{item.subtitle}</span>
+								<span class="cc-ledger-subtitle">{tLabel(item.subtitle)}</span>
 							{/if}
 						</span>
 					{/if}
@@ -57,13 +58,13 @@
 	<vigil.Panel class="cc-ledger-panel" titleID="cc-ledger-title">
 		<div class="cc-panel-head">
 			<div class="cc-panel-head-copy">
-				<h2 id="cc-ledger-title" class="cc-panel-title">Ledger</h2>
-				<p class="text-xs text-muted-foreground">{vm.rangeLabel}</p>
+				<h2 id="cc-ledger-title" class="cc-panel-title">{t('Ledger')}</h2>
+				<p class="text-xs text-muted-foreground">{tLabel(vm.rangeLabel)}</p>
 			</div>
-			<a class="cc-panel-link" href="/dashboard/activity">Open full activity</a>
+			<a class="cc-panel-link" href="/dashboard/activity">{t('Open full activity')}</a>
 		</div>
 		{#if vm.ledgerFilters.length > 0}
-			<nav class="cc-ledger-filters" aria-label="Filter ledger by domain">
+			<nav class="cc-ledger-filters" aria-label={t('Filter ledger by domain')}>
 				{#each vm.ledgerFilters as f (f.key)}
 					<a
 						href={f.href}
@@ -73,21 +74,25 @@
 						data-sveltekit-preload-data="off"
 						onclick={(e) => pick(e, f)}
 					>
-						{f.label}
+						{tLabel(f.label)}
 					</a>
 				{/each}
 			</nav>
 		{/if}
 		{#if vm.loadError}
 			<EmptyStateInline
-				title="Ledger unavailable"
-				description="We could not load your activity just now. Everything else on this page still loaded."
+				title={t('Ledger unavailable')}
+				description={t(
+					'We could not load your activity just now. Everything else on this page still loaded.'
+				)}
 			/>
 		{:else if vm.ledger.length === 0}
 			<EmptyStateInline
-				title="No activity in this window."
-				description="No portfolio or spending activity in this window. Log your first expense, or try a wider range."
-				actionLabel="Log an expense"
+				title={t('No activity in this window.')}
+				description={t(
+					'No portfolio or spending activity in this window. Log your first expense, or try a wider range.'
+				)}
+				actionLabel={t('Log an expense')}
 				actionHref={Path.Expenses}
 			/>
 		{:else}

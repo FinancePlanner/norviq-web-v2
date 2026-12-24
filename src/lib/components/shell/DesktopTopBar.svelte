@@ -5,7 +5,7 @@
 	// its own header: the bar names the domain, not the page.
 	import { onMount } from 'svelte';
 	import { Search } from '@lucide/svelte';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { requestQuickQ } from '#lib/features/dashboard/assistant/quick-open.svelte.js';
 	import { sidebarIcon } from './nav-icons.js';
 	import { openPalette } from './palette-state.svelte.js';
@@ -37,7 +37,9 @@
 >
 	<p class="min-w-0 flex-1 truncate text-subhead text-muted-foreground">
 		{#if domainLabel}
-			<span class="app-desktop-topbar-domain font-semibold text-foreground">{domainLabel}</span>
+			<span class="app-desktop-topbar-domain font-semibold text-foreground"
+				>{tLabel(domainLabel)}</span
+			>
 		{/if}
 		<!-- An expression: Svelte trims literal spaces at a block's edges. -->
 		{#if domainLabel && date}{' · '}{/if}

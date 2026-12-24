@@ -2,6 +2,7 @@
 	// stock.PositionActionsMenu + PositionActionModal. The menu items load the
 	// portfolio feature's position panels (GET /portfolio/positions/{id}/edit|
 	// sell|alert, owned by the portfolio port) into #position-action-dialog.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import { NativeButton } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
@@ -59,11 +60,11 @@
 		class="stock-detail-actions-btn"
 		bind:ref={btn}
 		onclick={toggle}
-		aria-label={'Actions for ' + symbol}
+		aria-label={t('Actions for %@', symbol)}
 		aria-haspopup="menu"
 		aria-expanded={open}
 	>
-		Manage position
+		{t('Manage position')}
 	</NativeButton>
 	<div
 		class="portfolio-row-menu-panel stock-detail-actions-panel"
@@ -72,13 +73,13 @@
 		style={'top:' + pos.top + ';left:' + pos.left}
 	>
 		<NativeButton class="portfolio-row-menu-item" role="menuitem" onclick={() => action('edit')}
-			>Edit</NativeButton
+			>{t('Edit')}</NativeButton
 		>
 		<NativeButton class="portfolio-row-menu-item" role="menuitem" onclick={() => action('sell')}
-			>Sell</NativeButton
+			>{t('Sell')}</NativeButton
 		>
 		<NativeButton class="portfolio-row-menu-item" role="menuitem" onclick={() => action('alert')}>
-			Price alert
+			{t('Price alert')}
 			{#if !isPro}<span class="stock-pro-badge">Pro</span>{/if}
 		</NativeButton>
 	</div>

@@ -10,7 +10,7 @@
 		ToastBanner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import InviteButton from '#lib/features/social/friends/InviteButton.svelte';
 	import SectionTabs from '#lib/features/social/friends/SectionTabs.svelte';
 	import UserRow from '#lib/features/social/friends/UserRow.svelte';
@@ -61,7 +61,7 @@
 </script>
 
 <svelte:head>
-	<title>Friends - Norviq</title>
+	<title>{t('Friends')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -76,7 +76,7 @@
 	</vigil.ModernPageHeader>
 	<SectionTabs activePath="/friends" />
 	<ToastBanner message={data.notice ? t(data.notice) : ''} />
-	<FormErrorBanner message={data.errorMessage} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	<vigil.Panel class="mt-4" titleID="friend-search-title">
 		<vigil.PanelHeader
 			id="friend-search-title"
@@ -90,7 +90,7 @@
 				label={t('Username')}
 				type="search"
 				bind:value={query}
-				placeholder="@username"
+				placeholder={t('@username')}
 				autocomplete="off"
 				spellcheck="false"
 				{oninput}

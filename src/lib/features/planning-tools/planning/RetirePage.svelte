@@ -4,7 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import RetireResultPanel from './RetireResultPanel.svelte';
 	import { previewEnhance } from './preview-enhance.js';
 	import { retireCostHint, retireValueHint, type RetireViewModel } from './vm.js';
@@ -20,14 +20,14 @@
 <vigil.CanvasPage
 	pageClass="planning-retire-page"
 	title={t('Retirement')}
-	subtitle="Work out how much you need to retire and how to close any gap."
+	subtitle={t('Work out how much you need to retire and how to close any gap.')}
 >
 	{#if vm.error}
 		<div
 			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	{#if vm.noBudget}
@@ -35,16 +35,17 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="status"
 		>
-			There is no budget to read your cost of life from yet, so these figures start from a typical
-			month rather than yours. Setting up a budget makes this accurate.
+			{t(
+				'There is no budget to read your cost of life from yet, so these figures start from a typical month rather than yours. Setting up a budget makes this accurate.'
+			)}
 		</div>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 		<vigil.Panel titleID="retire-form-title">
 			<vigil.PanelHeader
 				id="retire-form-title"
-				title="Your life, and your plan"
-				desc="Costs are monthly, in today's money."
+				title={t('Your life, and your plan')}
+				desc={t("Costs are monthly, in today's money.")}
 			/>
 			<form
 				method="post"
@@ -58,7 +59,7 @@
 				<div class="grid gap-4 sm:grid-cols-3">
 					<Field
 						name="currentAge"
-						label="Age now"
+						label={t('Age now')}
 						type="number"
 						value={vm.draft.currentAge}
 						min="18"
@@ -67,7 +68,7 @@
 					/>
 					<Field
 						name="retirementAge"
-						label="Retire at"
+						label={t('Retire at')}
 						type="number"
 						value={vm.draft.retirementAge}
 						min="19"
@@ -76,7 +77,7 @@
 					/>
 					<Field
 						name="longevityAge"
-						label="Plan to"
+						label={t('Plan to')}
 						type="number"
 						value={vm.draft.longevityAge}
 						min="20"
@@ -86,29 +87,31 @@
 				</div>
 				<Field
 					name="monthlyCost"
-					label="Cost of life (monthly)"
+					label={t('Cost of life (monthly)')}
 					type="number"
 					value={vm.draft.monthlyCost}
-					description={retireCostHint(vm)}
+					description={tLabel(retireCostHint(vm))}
 					min="0"
 					step="50"
 				/>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field
 						name="monthlyHousing"
-						label="Of which housing"
+						label={t('Of which housing')}
 						type="number"
 						value={vm.draft.monthlyHousing}
-						description="Part of the figure above, not on top of it."
+						description={t('Part of the figure above, not on top of it.')}
 						min="0"
 						step="50"
 					/>
 					<Field
 						name="housingEndsAtAge"
-						label="Housing ends at age"
+						label={t('Housing ends at age')}
 						type="number"
 						value={vm.draft.housingEndsAtAge}
-						description="Leave blank if it never stops. A mortgage being paid off changes the answer a lot."
+						description={t(
+							'Leave blank if it never stops. A mortgage being paid off changes the answer a lot.'
+						)}
 						min="0"
 						max="120"
 						step="1"
@@ -116,26 +119,28 @@
 				</div>
 				<Field
 					name="monthlyOther"
-					label="Other income in retirement (monthly)"
+					label={t('Other income in retirement (monthly)')}
 					type="number"
 					value={vm.draft.monthlyOther}
-					description="State pension, rental income, anything the portfolio does not have to cover."
+					description={t(
+						'State pension, rental income, anything the portfolio does not have to cover.'
+					)}
 					min="0"
 					step="50"
 				/>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field
 						name="initialAmount"
-						label="Invested today"
+						label={t('Invested today')}
 						type="number"
 						value={vm.draft.initialAmount}
-						description={retireValueHint(vm)}
+						description={tLabel(retireValueHint(vm))}
 						min="0"
 						step="100"
 					/>
 					<Field
 						name="monthlyContribution"
-						label="Adding monthly"
+						label={t('Adding monthly')}
 						type="number"
 						value={vm.draft.monthlyContribution}
 						min="0"
@@ -145,7 +150,7 @@
 				<div class="grid gap-4 sm:grid-cols-3">
 					<Field
 						name="returnPercent"
-						label="Return (%)"
+						label={t('Return (%)')}
 						type="number"
 						value={vm.draft.returnPercent}
 						min="-99"
@@ -154,7 +159,7 @@
 					/>
 					<Field
 						name="inflationPercent"
-						label="Inflation (%)"
+						label={t('Inflation (%)')}
 						type="number"
 						value={vm.draft.inflationPercent}
 						min="-99"
@@ -163,7 +168,7 @@
 					/>
 					<Field
 						name="withdrawalRate"
-						label="Withdrawal (%)"
+						label={t('Withdrawal (%)')}
 						type="number"
 						value={vm.draft.withdrawalRate}
 						min="0.1"
@@ -172,7 +177,7 @@
 					/>
 				</div>
 				<div class="flex gap-3">
-					<SubmitButton class="w-auto px-6">Check the plan</SubmitButton>
+					<SubmitButton class="w-auto px-6">{t('Check the plan')}</SubmitButton>
 				</div>
 			</form>
 		</vigil.Panel>

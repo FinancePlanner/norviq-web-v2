@@ -1,5 +1,6 @@
 <script lang="ts">
 	// groups.templ DiscoverPage.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, Field, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GroupTile from '#lib/features/social/groups/GroupTile.svelte';
@@ -10,13 +11,13 @@
 	let { data }: PageProps = $props();
 </script>
 
-<GroupsMeta title="Discover groups - Norviq" />
+<GroupsMeta title={t('Discover groups - Norviq')} />
 <div class="app-page-content vigil-canvas-page groups-discover-page">
 	<vigil.ModernPageHeader
-		title="Discover groups"
-		subtitle="Public groups anyone can join. Search a name, or $AAPL for a ticker."
+		title={t('Discover groups')}
+		subtitle={t('Public groups anyone can join. Search a name, or $AAPL for a ticker.')}
 	/>
-	<Notices error={data.error} />
+	<Notices error={tLabel(data.error)} />
 	<form
 		method="get"
 		action="/groups/discover"
@@ -25,33 +26,33 @@
 	>
 		<Field
 			name="q"
-			label="Search"
+			label={t('Search')}
 			value={data.query}
-			placeholder="Dividends or $NVDA"
+			placeholder={t('Dividends or $NVDA')}
 			wrapperClass="flex-1"
 		/>
-		<SubmitButton class="px-5">Search</SubmitButton>
+		<SubmitButton class="px-5">{t('Search')}</SubmitButton>
 	</form>
 	{#if data.results.length === 0}
 		{#if data.query}
 			<EmptyState
-				title="No public groups match"
-				description="Try another name or ticker, or start the group yourself."
-				actionLabel="Create a group"
+				title={t('No public groups match')}
+				description={t('Try another name or ticker, or start the group yourself.')}
+				actionLabel={t('Create a group')}
 				actionHref="/groups/new"
 			/>
 		{:else}
 			<EmptyState
-				title="No public groups yet"
-				description="Public groups show up here. Start one for a stock you follow."
-				actionLabel="Create a group"
+				title={t('No public groups yet')}
+				description={t('Public groups show up here. Start one for a stock you follow.')}
+				actionLabel={t('Create a group')}
 				actionHref="/groups/new"
 			/>
 		{/if}
 	{:else}
 		<section
 			class="glass-card dash-panel divide-y divide-[var(--color-border)]"
-			aria-label="Public groups"
+			aria-label={t('Public groups')}
 		>
 			{#each data.results as group (group.id)}
 				<div class="flex items-center gap-3 p-4" data-discover-row>
@@ -64,14 +65,14 @@
 							{/if}
 						</p>
 						<p class="mt-0.5 truncate text-sm text-muted-foreground">
-							{group.members} members{group.description ? `. ${group.description}` : ''}
+							{t('%@ members', group.members)}{group.description ? `. ${group.description}` : ''}
 						</p>
 					</div>
 					{#if group.member}
-						<a href={group.href} class="btn-secondary px-4">Open</a>
+						<a href={group.href} class="btn-secondary px-4">{t('Open')}</a>
 					{:else}
 						<form method="post" action={'/groups/' + group.id + '/join'}>
-							<SubmitButton class="px-5">Join</SubmitButton>
+							<SubmitButton class="px-5">{t('Join')}</SubmitButton>
 						</form>
 					{/if}
 				</div>
@@ -81,7 +82,7 @@
 			<div class="mt-4">
 				<a
 					class="btn-secondary px-4"
-					href={'/groups/discover?q=' + data.query + '&cursor=' + data.next}>More</a
+					href={'/groups/discover?q=' + data.query + '&cursor=' + data.next}>{t('More')}</a
 				>
 			</div>
 		{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// One quiet panel for the tools that configure or sell something, under the
 	// user's own figures. Each row resolves on its own, as the old cards did.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { mcpRow, taxRow, terminalRow, type ToolRow } from './tools.js';
 	import type { MCPStatusVM, TaxPanelVM, TerminalSummaryVM } from './types.js';
@@ -19,10 +20,10 @@
 {#snippet row(r: ToolRow)}
 	<li class="cc-tool-row">
 		<div class="min-w-0">
-			<p class="cc-tool-title">{r.title}</p>
-			<p class="cc-tool-status">{r.status}</p>
+			<p class="cc-tool-title">{tLabel(r.title)}</p>
+			<p class="cc-tool-status">{tLabel(r.status)}</p>
 		</div>
-		<a class="cc-panel-link shrink-0" href={r.href}>{r.action}</a>
+		<a class="cc-panel-link shrink-0" href={r.href}>{tLabel(r.action)}</a>
 	</li>
 {/snippet}
 
@@ -30,27 +31,27 @@
 	<li class="cc-tool-row" aria-busy="true">
 		<div class="min-w-0">
 			<p class="cc-tool-title">{title}</p>
-			<p class="cc-tool-status">Loading…</p>
+			<p class="cc-tool-status">{t('Loading…')}</p>
 		</div>
 	</li>
 {/snippet}
 
 <vigil.Panel class="cc-tools" titleID="cc-tools-title">
-	<h2 id="cc-tools-title" class="cc-panel-title">Tools and connections</h2>
+	<h2 id="cc-tools-title" class="cc-panel-title">{t('Tools and connections')}</h2>
 	<ul class="cc-tool-list">
 		{#await mcp}
-			{@render pending('MCP connections')}
+			{@render pending(t('MCP connections'))}
 		{:then vm}
 			{@render row(mcpRow(vm))}
 		{/await}
 		{#await terminal}
-			{@render pending('Terminal sizing')}
+			{@render pending(t('Terminal sizing'))}
 		{:then vm}
 			{@const r = terminalRow(vm)}
 			{#if r}{@render row(r)}{/if}
 		{/await}
 		{#await tax}
-			{@render pending('Tax-loss harvesting')}
+			{@render pending(t('Tax-loss harvesting'))}
 		{:then vm}
 			{@render row(taxRow(vm))}
 		{/await}

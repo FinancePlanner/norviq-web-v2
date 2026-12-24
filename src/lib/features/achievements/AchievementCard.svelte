@@ -4,7 +4,7 @@
 	import Pin from '@lucide/svelte/icons/pin';
 	import PinOff from '@lucide/svelte/icons/pin-off';
 	import { Icon, SecondarySubmitButton } from '#lib/components/norviq/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		cardStateClass,
 		isHidden,
@@ -36,8 +36,8 @@
 					{t('A hidden achievement. Keep exploring to find it.')}
 				</p>
 			{:else}
-				<h3 class="text-body font-semibold">{card.title}</h3>
-				<p class="mt-1 text-subhead text-muted-foreground">{card.description}</p>
+				<h3 class="text-body font-semibold">{tLabel(card.title)}</h3>
+				<p class="mt-1 text-subhead text-muted-foreground">{tLabel(card.description)}</p>
 			{/if}
 		</div>
 	</div>
@@ -46,7 +46,7 @@
 			{#each card.tiers as pip (pip.tier)}
 				<li
 					class={['achievement-pip achievement-pip-' + pip.tier, pip.earned && 'is-earned']}
-					aria-label={tierAria(pip)}
+					aria-label={tLabel(tierAria(pip))}
 				>
 					{t(tierLabelID(pip.tier))}
 				</li>

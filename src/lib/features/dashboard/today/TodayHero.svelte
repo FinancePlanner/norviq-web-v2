@@ -9,7 +9,7 @@
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
 	import { civilDateLabel } from '#lib/as-of.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { money } from '#lib/money.js';
 	import { PORTFOLIO_RANGES, type RangeKey, type RangeURL } from '#lib/ranges.js';
 	import type { HeroVM } from './types.js';
@@ -48,7 +48,7 @@
 	{/if}
 {/snippet}
 
-<vigil.Hero label={hero.label} {value} {delta}>
+<vigil.Hero label={tLabel(hero.label)} {value} {delta}>
 	{#if mixed}
 		<p class="text-caption text-muted-foreground">
 			{t('Not converted. A combined total needs exchange rates (coming).')}
@@ -64,7 +64,7 @@
 				{t('No history yet. Your first snapshot is taken tonight.')}
 			</p>
 		{:else if chart}
-			{#if hero.chartSummary}<p class="sr-only">{hero.chartSummary}</p>{/if}
+			{#if hero.chartSummary}<p class="sr-only">{tLabel(hero.chartSummary)}</p>{/if}
 			<div
 				class="today-hero-chart mt-2 min-h-[160px] md:min-h-[180px]"
 				data-points-only={pointsOnly ? '' : undefined}

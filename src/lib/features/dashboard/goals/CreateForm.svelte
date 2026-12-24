@@ -1,5 +1,6 @@
 <script lang="ts">
 	// goals.createForm(vm)
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { Field, SelectField, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import type { Option } from '#lib/components/norviq/types.js';
@@ -11,17 +12,17 @@
 	}: { portfolios: PortfolioListSummary[]; onsubmitted?: () => void } = $props();
 
 	const goalTypes: Option[] = [
-		{ value: 'financial_independence', label: 'Financial independence' },
-		{ value: 'retirement', label: 'Retirement' },
-		{ value: 'home_purchase', label: 'Home purchase' },
-		{ value: 'emergency_fund', label: 'Emergency fund' },
-		{ value: 'investment_target', label: 'Investment target' },
-		{ value: 'custom', label: 'Custom' }
+		{ value: 'financial_independence', label: t('Financial independence') },
+		{ value: 'retirement', label: t('Retirement') },
+		{ value: 'home_purchase', label: t('Home purchase') },
+		{ value: 'emergency_fund', label: t('Emergency fund') },
+		{ value: 'investment_target', label: t('Investment target') },
+		{ value: 'custom', label: t('Custom') }
 	];
 	const riskProfiles: Option[] = [
-		{ value: 'conservative', label: 'Conservative (4%)' },
-		{ value: 'moderate', label: 'Moderate (6%)', selected: true },
-		{ value: 'aggressive', label: 'Aggressive (8%)' }
+		{ value: 'conservative', label: t('Conservative (4%)') },
+		{ value: 'moderate', label: t('Moderate (6%)'), selected: true },
+		{ value: 'aggressive', label: t('Aggressive (8%)') }
 	];
 	// goalPortfolioOptions: no blank entry, the field is required.
 	const portfolioOptions = $derived(
@@ -43,28 +44,28 @@
 	<div class="grid gap-4 sm:grid-cols-2">
 		<Field
 			name="name"
-			label="Goal name"
+			label={t('Goal name')}
 			required
 			class="mt-2 w-full"
 			wrapperClass="block text-sm font-medium sm:col-span-2"
 		/>
 		<SelectField
 			name="goalType"
-			label="Goal type"
+			label={t('Goal type')}
 			class="mt-2 w-full"
 			wrapperClass="block text-sm font-medium"
 			options={goalTypes}
 		/>
 		<SelectField
 			name="riskProfile"
-			label="Risk profile"
+			label={t('Risk profile')}
 			class="mt-2 w-full"
 			wrapperClass="block text-sm font-medium"
 			options={riskProfiles}
 		/>
 		<Field
 			name="targetAmount"
-			label="Target amount"
+			label={t('Target amount')}
 			type="number"
 			required
 			class="mt-2 w-full"
@@ -74,7 +75,7 @@
 		/>
 		<Field
 			name="targetDate"
-			label="Target date"
+			label={t('Target date')}
 			type="date"
 			required
 			class="mt-2 w-full"
@@ -82,7 +83,7 @@
 		/>
 		<Field
 			name="startingCapital"
-			label="Starting capital"
+			label={t('Starting capital')}
 			type="number"
 			value="0"
 			class="mt-2 w-full"
@@ -91,7 +92,7 @@
 		/>
 		<Field
 			name="monthlyContribution"
-			label="Monthly contribution"
+			label={t('Monthly contribution')}
 			type="number"
 			value="500"
 			class="mt-2 w-full"
@@ -100,7 +101,7 @@
 		/>
 		<Field
 			name="baseCurrency"
-			label="Currency"
+			label={t('Currency')}
 			value="USD"
 			required
 			class="mt-2 w-full"
@@ -109,7 +110,7 @@
 		/>
 		<SelectField
 			name="portfolioId"
-			label="Portfolio"
+			label={t('Portfolio')}
 			required
 			class="mt-2"
 			wrapperClass="block text-sm font-medium"
@@ -117,7 +118,7 @@
 		/>
 		<Field
 			name="allocationPercentage"
-			label="Portfolio share (%)"
+			label={t('Portfolio share (%)')}
 			type="number"
 			value="100"
 			class="mt-2 w-full"
@@ -127,7 +128,7 @@
 		/>
 	</div>
 	<div class="rounded-lg bg-black/5 p-4 text-sm text-muted-foreground dark:bg-white/5">
-		The risk profile sets the expected return. Targets are not adjusted for inflation.
+		{t('The risk profile sets the expected return. Targets are not adjusted for inflation.')}
 	</div>
-	<SubmitButton>Create goal</SubmitButton>
+	<SubmitButton>{t('Create goal')}</SubmitButton>
 </form>

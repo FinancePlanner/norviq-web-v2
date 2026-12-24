@@ -11,7 +11,7 @@
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import TextareaField from '#lib/components/norviq/TextareaField.svelte';
 	import VigIcon from '#lib/components/norviq/VigIcon.svelte';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { ImageAttachments, type Attachment } from '../attachments.svelte.js';
 	import { appendChatFiles, MAX_CHAT_IMAGES } from '../images.js';
 	import { MuseChat } from '../muse.svelte.js';
@@ -130,7 +130,7 @@
 		void images.add(files);
 	}
 
-	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes(t('Files')) ?? false;
 
 	function onDragOver(event: DragEvent) {
 		if (attachEnabled && hasFiles(event)) event.preventDefault();
@@ -215,7 +215,7 @@
 			);
 		} catch (error) {
 			muse.fail();
-			errorText = error instanceof Error ? error.message : 'Assistant unavailable';
+			errorText = error instanceof Error ? error.message : t('Assistant unavailable');
 		} finally {
 			sending = false;
 		}
@@ -307,7 +307,7 @@
 		{/if}
 
 		<p class="muse-composer-error" role="alert" hidden={errorText === '' && images.error === ''}>
-			{errorText || images.error}
+			{tLabel(errorText) || tLabel(images.error)}
 		</p>
 
 		{#if images.items.length > 0 || images.preparing > 0}

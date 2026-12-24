@@ -3,6 +3,7 @@
 	// (hx-get /portfolio/{SYMBOL}/quote, "load, every 20s [visible],
 	// visibilitychange [visible]", out-of-band swaps of the quote row and the
 	// "Updated" line).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import HeroMetric from './HeroMetric.svelte';
 	import type { DetailViewModel, QuoteVM } from '../detail.js';
@@ -58,25 +59,25 @@
 			<p class="stock-hero-symbol">{vm.symbol}</p>
 			<p class="stock-hero-company">{vm.companyName}</p>
 			{#if vm.companyMeta !== ''}<p class="stock-hero-meta">{vm.companyMeta}</p>{/if}
-			{#if vm.positionLine !== ''}<p class="stock-hero-position">{vm.positionLine}</p>{/if}
+			{#if vm.positionLine !== ''}<p class="stock-hero-position">{tLabel(vm.positionLine)}</p>{/if}
 		</div>
 	</div>
 	<div id={'stock-hero-quote-' + vm.symbol} class="portfolio-metric-row mt-6">
-		<HeroMetric label="Current price" value={quote.currentPrice} />
+		<HeroMetric label={t('Current price')} value={quote.currentPrice} />
 		<HeroMetric
-			label="Day change"
+			label={t('Day change')}
 			value={quote.changePercent}
 			sentiment={changeSentiment(quote.changeClass)}
 		/>
 		{#if quote.hasPosition}
-			<HeroMetric label="Position" value={quote.positionValue} />
-			<HeroMetric label="Cost basis" value={quote.costBasis} />
+			<HeroMetric label={t('Position')} value={quote.positionValue} />
+			<HeroMetric label={t('Cost basis')} value={quote.costBasis} />
 		{/if}
 	</div>
 	<div
 		id={'stock-period-returns-' + vm.symbol}
 		class="portfolio-metric-row mt-4"
-		aria-label="Period returns"
+		aria-label={t('Period returns')}
 	>
 		<HeroMetric
 			label="3M"
@@ -103,7 +104,7 @@
 	{:else}
 		<!-- The OOB swap replaced the <p> with one that has no mt-3 (quote_refresh.templ). -->
 		<p id={'stock-hero-quote-updated-' + vm.symbol} class="text-xs text-muted-foreground">
-			Updated {quote.updatedAt}
+			{t('Updated %@', quote.updatedAt)}
 		</p>
 	{/if}
 </div>

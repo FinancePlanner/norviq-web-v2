@@ -15,7 +15,7 @@
 	} from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { allocationPie, spendingLine, wealthLine } from '#lib/charts/index.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { ChartSpec } from '#lib/charts/index.js';
 	import { animateValue, staggerOnMount } from '#lib/motion.js';
 	import FinancialHealthCard from '#lib/features/dashboard/insights/FinancialHealthCard.svelte';
@@ -130,7 +130,7 @@
 	{#if cardID === 'net-worth'}
 		{@const c = vm.netWorth}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Net worth" />
+			<CardHeader title={t('Net worth')} />
 			{#if c.available}
 				<p
 					class="report-card-hero spring-pop mt-4"
@@ -139,73 +139,79 @@
 				>
 					{c.totalValue}
 				</p>
-				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>{c.changeLabel}</p>{/if}
-				{#if c.asOfCaption}<p class="text-caption text-muted-foreground">{c.asOfCaption}</p>{/if}
+				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
+						{tLabel(c.changeLabel)}
+					</p>{/if}
+				{#if c.asOfCaption}<p class="text-caption text-muted-foreground">
+						{tLabel(c.asOfCaption)}
+					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(netWorthChart)}
 				</div>
 			{:else}
-				<p class="report-card-empty mt-4">Add holdings to track net worth.</p>
+				<p class="report-card-empty mt-4">{t('Add holdings to track net worth.')}</p>
 			{/if}
 		</article>
 	{:else if cardID === 'quick-stats'}
 		{@const c = vm.quickStats}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Quick stats" />
+			<CardHeader title={t('Quick stats')} />
 			{#if c.error}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{c.error}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
 			{:else if c.available}
 				<dl class="report-stat-grid mt-4">
 					{#each c.stats as stat, i (i)}
 						<div class="report-stat">
-							<dt class="report-stat-label">{stat.label}</dt>
-							<dd class="report-stat-value">{stat.value}</dd>
+							<dt class="report-stat-label">{tLabel(stat.label)}</dt>
+							<dd class="report-stat-value">{tLabel(stat.value)}</dd>
 						</div>
 					{/each}
 				</dl>
 			{:else}
-				<p class="report-card-empty mt-4">Portfolio stats will appear once you import positions.</p>
+				<p class="report-card-empty mt-4">
+					{t('Portfolio stats will appear once you import positions.')}
+				</p>
 			{/if}
 		</article>
 	{:else if cardID === 'insights'}
 		{@const c = vm.insights}
 		<article class="report-card report-card-wide glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Insights" />
+			<CardHeader title={t('Insights')} />
 			{#if c.available && c.financialHealth}
 				<div class="report-insights-stack mt-4 space-y-4">
 					<FinancialHealthCard health={c.financialHealth} />
 					<InsightCardsGrid cards={c.insightCards} />
 				</div>
 			{:else}
-				<p class="report-card-empty mt-4">Insights unavailable right now.</p>
+				<p class="report-card-empty mt-4">{t('Insights unavailable right now.')}</p>
 			{/if}
 		</article>
 	{:else if cardID === 'performance'}
 		{@const c = vm.performance}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Performance" />
+			<CardHeader title={t('Performance')} />
 			{#if c.error}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{c.error}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
 			{:else if c.available}
 				{#if c.changeLabel}<p class={'mt-4 ' + reportChangeClass(c.changePositive)}>
-						{c.changeLabel}
+						{tLabel(c.changeLabel)}
 					</p>{/if}
 				{#if c.asOfCaption}<p class="mt-4 text-caption text-muted-foreground">
-						{c.asOfCaption}
+						{tLabel(c.asOfCaption)}
 					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(performanceChart)}
 				</div>
 			{:else}
 				<p class="report-card-empty mt-4">
-					Performance history will appear after your first snapshot.
+					{t('Performance history will appear after your first snapshot.')}
 				</p>
 			{/if}
 		</article>
 	{:else if cardID === 'allocation'}
 		{@const c = vm.allocation}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Allocation" />
+			<CardHeader title={t('Allocation')} />
 			{#if c.available}
 				<div class="report-allocation mt-4">
 					{#if allocationChart}
@@ -218,8 +224,8 @@
 							{#each c.rows as row, i (i)}
 								<li class="allocation-legend-row">
 									<span class="allocation-legend-dot" style={'background:' + row.color}></span>
-									<span class="allocation-legend-label">{row.label}</span>
-									<span class="allocation-legend-value">{row.value}</span>
+									<span class="allocation-legend-label">{tLabel(row.label)}</span>
+									<span class="allocation-legend-value">{tLabel(row.value)}</span>
 									<span class="allocation-legend-percent">{row.percent}</span>
 								</li>
 							{/each}
@@ -228,33 +234,35 @@
 				</div>
 			{:else}
 				<p class="report-card-empty mt-4">
-					Sector allocation appears once holdings have profile data.
+					{t('Sector allocation appears once holdings have profile data.')}
 				</p>
 			{/if}
 		</article>
 	{:else if cardID === 'spending'}
 		{@const c = vm.spending}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Spending" />
+			<CardHeader title={t('Spending')} />
 			{#if c.available}
 				{#if c.latestMonth}
-					<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestMonth}</p>
-					<p class="text-sm text-muted-foreground">Latest month</p>
+					<p class="report-card-hero spring-pop mt-4" data-motion="spring">
+						{tLabel(c.latestMonth)}
+					</p>
+					<p class="text-sm text-muted-foreground">{t('Latest month')}</p>
 				{/if}
 				{#if c.changeLabel}<p class={'mt-2 ' + reportChangeClass(c.changePositive)}>
-						{c.changeLabel}
+						{tLabel(c.changeLabel)}
 					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(spendingChart)}
 				</div>
 			{:else}
-				<p class="report-card-empty mt-4">Record expenses to see spending trends.</p>
+				<p class="report-card-empty mt-4">{t('Record expenses to see spending trends.')}</p>
 			{/if}
 		</article>
 	{:else if cardID === 'budget-tracking'}
 		{@const c = vm.budgetTracking}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Budget tracking" />
+			<CardHeader title={t('Budget tracking')} />
 			{#if c.available}
 				<ul class="report-pillar-list mt-4 space-y-4">
 					{#each c.rows as row, i (i)}
@@ -264,7 +272,7 @@
 									<span class="report-pillar-glyph" aria-hidden="true"
 										><Icon name={pillarIconName(row)} class="h-4 w-4" /></span
 									>
-									<span class="font-medium">{row.label}</span>
+									<span class="font-medium">{tLabel(row.label)}</span>
 								</span>
 								<span class="text-sm text-muted-foreground">{row.actual} / {row.target}</span>
 							</div>
@@ -280,83 +288,89 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="report-card-empty mt-4">Set salary and pillar targets to track your budget.</p>
+				<p class="report-card-empty mt-4">
+					{t('Set salary and pillar targets to track your budget.')}
+				</p>
 			{/if}
 		</article>
 	{:else if cardID === 'savings-rate'}
 		{@const c = vm.savingsRate}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Savings rate" />
+			<CardHeader title={t('Savings rate')} />
 			{#if c.available}
 				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestRate}</p>
-				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>{c.changeLabel}</p>{/if}
+				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
+						{tLabel(c.changeLabel)}
+					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(savingsChart)}
 				</div>
 			{:else}
-				<p class="report-card-empty mt-4">Savings rate needs income and expense history.</p>
+				<p class="report-card-empty mt-4">{t('Savings rate needs income and expense history.')}</p>
 			{/if}
 		</article>
 	{:else if cardID === 'household-split'}
 		{@const c = vm.householdSplit}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Household split" />
+			<CardHeader title={t('Household split')} />
 			{#if c.available}
 				<dl class="report-stat-grid mt-4">
 					<div class="report-stat">
-						<dt class="report-stat-label">Your spend</dt>
+						<dt class="report-stat-label">{t('Your spend')}</dt>
 						<dd class="report-stat-value">{c.myActual}</dd>
 					</div>
 					{#if c.hasPartner}
 						<div class="report-stat">
-							<dt class="report-stat-label">Partner spend</dt>
+							<dt class="report-stat-label">{t('Partner spend')}</dt>
 							<dd class="report-stat-value">{c.partnerActual}</dd>
 						</div>
 						<div class="report-stat">
-							<dt class="report-stat-label">Your plan</dt>
+							<dt class="report-stat-label">{t('Your plan')}</dt>
 							<dd class="report-stat-value">{c.myPlanned}</dd>
 						</div>
 						<div class="report-stat">
-							<dt class="report-stat-label">Partner plan</dt>
+							<dt class="report-stat-label">{t('Partner plan')}</dt>
 							<dd class="report-stat-value">{c.partnerPlanned}</dd>
 						</div>
 					{/if}
 				</dl>
 				{#if c.hasPartner && c.mySharePct > 0}
 					<p class="mt-4 text-sm text-muted-foreground">
-						You covered {formatFloat(c.mySharePct, 0)}% of household spending this month.
+						{t('You covered %@%% of household spending this month.', formatFloat(c.mySharePct, 0))}
 					</p>
 				{/if}
 			{:else}
-				<p class="report-card-empty mt-4">Link a household partner to see split analytics.</p>
+				<p class="report-card-empty mt-4">
+					{t('Link a household partner to see split analytics.')}
+				</p>
 			{/if}
 		</article>
 	{:else if cardID === 'cash-flow'}
 		{@const c = vm.cashFlow}
 		<article class="report-card glass-card card-hover p-5 md:p-6">
-			<CardHeader title="Cash flow" />
+			<CardHeader title={t('Cash flow')} />
 			{#if c.available}
 				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestNet}</p>
-				<p class="text-sm text-muted-foreground">Net this month</p>
+				<p class="text-sm text-muted-foreground">{t('Net this month')}</p>
 				<dl class="report-stat-grid mt-4">
 					<div class="report-stat">
-						<dt class="report-stat-label">Income</dt>
+						<dt class="report-stat-label">{t('Income')}</dt>
 						<dd class="report-stat-value">{c.latestIncome}</dd>
 					</div>
 					<div class="report-stat">
-						<dt class="report-stat-label">Expenses</dt>
+						<dt class="report-stat-label">{t('Expenses')}</dt>
 						<dd class="report-stat-value">{c.latestExpenses}</dd>
 					</div>
 				</dl>
 				{#if c.changeLabel}<p class={'mt-2 ' + reportChangeClass(c.changePositive)}>
-						{c.changeLabel}
+						{tLabel(c.changeLabel)}
 					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(cashFlowChart)}
 				</div>
 			{:else}
 				<p class="report-card-empty mt-4">
-					Cash flow trends appear once salary and expenses are tracked.
+					{t('Cash flow trends appear once salary and expenses are tracked.')}
 				</p>
 			{/if}
 		</article>
@@ -369,7 +383,7 @@
 		data-testid="reports-customize-button"
 		onclick={() => (store.showCustomize = true)}
 	>
-		Customize
+		{t('Customize')}
 	</NativeButton>
 {/snippet}
 
@@ -378,14 +392,14 @@
 />
 
 <div class="app-page-content vigil-deck-page reports-page reports-modern-page">
-	<vigil.ModernPageHeader title="Reports" actions={toolbarActions} />
+	<vigil.ModernPageHeader title={t('Reports')} actions={toolbarActions} />
 	<div>
 		<SegmentedControl items={reportTabs()} activePath={vm.activePath} />
 	</div>
 	{#if vm.hasLoadError}
 		<div class="glass-card mt-6 p-6" role="alert">
-			<p class="font-semibold">Could not load reports</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="font-semibold">{t('Could not load reports')}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{/if}
 	<div
@@ -410,13 +424,13 @@
 			<div class="empty-state-icon" aria-hidden="true">
 				<VigIcon class="empty-state-vig mx-auto" />
 			</div>
-			<h2 class="empty-state-title">Nothing to show here</h2>
+			<h2 class="empty-state-title">{t('Nothing to show here')}</h2>
 			<p class="empty-state-desc">
-				Every card on this tab is hidden. Bring back the ones you care about.
+				{t('Every card on this tab is hidden. Bring back the ones you care about.')}
 			</p>
 			<NativeButton
 				class="btn-primary empty-state-action mt-6 inline-flex w-auto px-6"
-				onclick={() => (store.showCustomize = true)}>Customize cards</NativeButton
+				onclick={() => (store.showCustomize = true)}>{t('Customize cards')}</NativeButton
 			>
 		</div>
 	{/if}
@@ -436,14 +450,16 @@
 			>
 				<div class="reports-customize-header">
 					<div>
-						<h2 id="reports-customize-title" class="text-xl font-bold">Customize dashboard</h2>
+						<h2 id="reports-customize-title" class="text-xl font-bold">
+							{t('Customize dashboard')}
+						</h2>
 						<p class="mt-1 text-sm text-muted-foreground">
-							Reorder cards or hide ones you do not need.
+							{t('Reorder cards or hide ones you do not need.')}
 						</p>
 					</div>
 					<NativeButton
 						class="pines-modal-close"
-						aria-label="Close"
+						aria-label={t('Close')}
 						onclick={() => store.closeCustomize()}
 					>
 						<X class="h-5 w-5" data-lucide="icon" />
@@ -454,21 +470,21 @@
 					{#each store.prefs.order as cardId, index (cardId)}
 						<li class="reports-customize-row glass-card row-hover card-hover px-4 py-3 transition">
 							<div class="reports-customize-row-main">
-								<span class="reports-customize-label">{store.cardLabel(cardId)}</span>
+								<span class="reports-customize-label">{tLabel(store.cardLabel(cardId))}</span>
 								{#if store.isHidden(cardId)}
-									<span class="reports-customize-hidden-badge">Hidden</span>
+									<span class="reports-customize-hidden-badge">{t('Hidden')}</span>
 								{/if}
 							</div>
 							<div class="reports-customize-actions">
 								<NativeButton
 									class="reports-customize-icon-btn"
-									aria-label="Move up"
+									aria-label={t('Move up')}
 									disabled={index === 0}
 									onclick={() => store.moveCard(index, -1)}>↑</NativeButton
 								>
 								<NativeButton
 									class="reports-customize-icon-btn"
-									aria-label="Move down"
+									aria-label={t('Move down')}
 									disabled={index === store.prefs.order.length - 1}
 									onclick={() => store.moveCard(index, 1)}>↓</NativeButton
 								>
@@ -477,7 +493,7 @@
 									class="reports-customize-toggle"
 									onclick={() => store.toggleCard(cardId)}
 								>
-									{store.isHidden(cardId) ? 'Show' : 'Hide'}
+									{store.isHidden(cardId) ? t('Show') : t('Hide')}
 								</button>
 							</div>
 						</li>
@@ -485,10 +501,10 @@
 				</ul>
 				<div class="reports-customize-footer mt-6 flex flex-wrap gap-3">
 					<NativeButton class="btn-secondary px-5" onclick={() => store.resetPreferences()}
-						>Reset to default</NativeButton
+						>{t('Reset to default')}</NativeButton
 					>
 					<NativeButton class="btn-primary px-5" onclick={() => store.closeCustomize()}
-						>Done</NativeButton
+						>{t('Done')}</NativeButton
 					>
 				</div>
 			</div>

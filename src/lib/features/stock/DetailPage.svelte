@@ -1,6 +1,7 @@
 <script lang="ts">
 	// stock.DetailPage (page.templ): toolbar, sub-nav, the active tab and the
 	// page's modal shells.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
@@ -36,19 +37,19 @@
 	function tabFeatureName(tab: string): string {
 		switch (tab) {
 			case 'builder':
-				return 'Chart builder';
+				return t('Chart builder');
 			case 'statements':
-				return 'Financial statements';
+				return t('Financial statements');
 			case 'analysis':
-				return 'Stock analysis';
+				return t('Stock analysis');
 			case 'forecast':
-				return 'Forecast scenarios';
+				return t('Forecast scenarios');
 			case 'compare':
-				return 'Compare stocks';
+				return t('Compare stocks');
 			case 'earnings':
-				return 'Earnings & transcripts';
+				return t('Earnings & transcripts');
 			case 'ownership':
-				return 'Ownership & insider activity';
+				return t('Ownership & insider activity');
 			default:
 				return labelTitle(tab);
 		}
@@ -58,7 +59,7 @@
 {#snippet backLink(href: string, label: string)}
 	<a {href} class="vigil-settings-back stock-back-link">
 		<ChevronLeft class="h-4 w-4 shrink-0" data-lucide="icon" />
-		<span>{label}</span>
+		<span>{tLabel(label)}</span>
 	</a>
 {/snippet}
 
@@ -93,7 +94,7 @@
 		<OwnershipTab vm={vm.ownership} />
 	{:else if vm.activeTab !== '' && vm.activeTab !== 'overview'}
 		<div class="mt-6">
-			<SectionCard title={labelTitle(vm.activeTab)}><ChartPlaceholder /></SectionCard>
+			<SectionCard title={tLabel(labelTitle(vm.activeTab))}><ChartPlaceholder /></SectionCard>
 		</div>
 	{/if}
 {/snippet}
@@ -101,9 +102,9 @@
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
 	<div class="stock-detail-toolbar">
 		{#if !vm.hasPosition && vm.activeTab === 'earnings'}
-			{@render backLink('/portfolio/earnings', 'Earnings calendar')}
+			{@render backLink('/portfolio/earnings', t('Earnings calendar'))}
 		{:else}
-			{@render backLink('/portfolio', 'Holdings')}
+			{@render backLink('/portfolio', t('Holdings'))}
 		{/if}
 		{#if vm.hasPosition && vm.positionID !== '' && !vm.hasLoadError}
 			<PositionActionsMenu symbol={vm.symbol} positionID={vm.positionID} {isPro} />
@@ -112,9 +113,11 @@
 	<StockSubNav symbol={vm.symbol} {tabs} {activePath} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">
-			<p class="font-semibold">Could not load {vm.symbol}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
-			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">Return to holdings</a>
+			<p class="font-semibold">{t('Could not load %@', vm.symbol)}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
+			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block"
+				>{t('Return to holdings')}</a
+			>
 		</div>
 	{:else if vm.activeTab === '' || vm.activeTab === 'overview'}
 		<OverviewTab {vm} />

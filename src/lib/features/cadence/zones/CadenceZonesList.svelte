@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Cadence zones list for one scope: a section per zone, deepest first,
 	// then the symbols Cadence hasn't read yet. Mirrors iOS's CadenceZonesList.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CadenceZoneBadge from '#lib/features/stock/cadence/CadenceZoneBadge.svelte';
 	import { cadenceCopy, cadencePrice } from '#lib/features/stock/cadence/model.js';
@@ -13,43 +14,43 @@
 
 	// The list carries no currency: prices are plain numbers, as on iOS.
 	const price = (v: number) => cadencePrice(v, null, locale);
-	const plural = (n: number) => (n === 1 ? '1 stock' : `${n} stocks`);
+	const plural = (n: number) => (n === 1 ? t('1 stock') : t('%@ stocks', n));
 </script>
 
 {#if vm.state === 'off'}
 	<section class="glass-card p-4 md:p-5" data-testid="cadence-zones-off">
-		<p class="font-semibold">Cadence isn't available on your account yet</p>
-		<p class="mt-2 text-sm text-muted-foreground">It appears here once it's turned on.</p>
+		<p class="font-semibold">{t("Cadence isn't available on your account yet")}</p>
+		<p class="mt-2 text-sm text-muted-foreground">{t("It appears here once it's turned on.")}</p>
 	</section>
 {:else if vm.state === 'error' || !vm.model}
 	<section class="glass-card p-4 md:p-5" role="alert" data-testid="cadence-zones-error">
-		<p class="font-semibold">{cadenceCopy.errorTitle}</p>
-		<p class="mt-2 text-sm text-muted-foreground">Try again in a moment.</p>
+		<p class="font-semibold">{tLabel(cadenceCopy.errorTitle)}</p>
+		<p class="mt-2 text-sm text-muted-foreground">{t('Try again in a moment.')}</p>
 		<a
 			class="mt-4 inline-block text-sm font-medium underline"
 			href={`/cadence?scope=${scope}`}
 			data-sveltekit-reload
 		>
-			Try again
+			{t('Try again')}
 		</a>
 	</section>
 {:else if vm.model.isEmpty}
 	<section class="glass-card p-4 md:p-5" data-testid="cadence-zones-empty">
 		{#if scope === 'watchlist'}
-			<p class="font-semibold">Your watchlist is empty</p>
+			<p class="font-semibold">{t('Your watchlist is empty')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">
-				Watch a stock and Cadence places it at the next update, every 6 hours.
+				{t('Watch a stock and Cadence places it at the next update, every 6 hours.')}
 			</p>
 			<a class="mt-4 inline-block text-sm font-medium underline" href="/portfolio/watchlist">
-				Open your watchlist
+				{t('Open your watchlist')}
 			</a>
 		{:else}
-			<p class="font-semibold">No holdings yet</p>
+			<p class="font-semibold">{t('No holdings yet')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">
-				Add a position and Cadence places it at the next update, every 6 hours.
+				{t('Add a position and Cadence places it at the next update, every 6 hours.')}
 			</p>
 			<a class="mt-4 inline-block text-sm font-medium underline" href="/portfolio">
-				Open your holdings
+				{t('Open your holdings')}
 			</a>
 		{/if}
 	</section>
@@ -58,7 +59,7 @@
 		{#each vm.model.sections as section (section.kind)}
 			<section
 				class={['glass-card p-4 md:p-5', section.isGolden && 'cadence-golden']}
-				aria-label={`${section.title}, ${plural(section.rows.length)}`}
+				aria-label={`${tLabel(section.title)}, ${plural(section.rows.length)}`}
 				data-zone={section.kind}
 			>
 				<header class="flex items-center justify-between gap-3">
@@ -77,7 +78,9 @@
 								<div class="min-w-0">
 									<p class="font-semibold">{row.symbol}</p>
 									<p class="text-xs text-muted-foreground">
-										{row.note ? `${row.basisLabel} · ${row.note}` : row.basisLabel}
+										{row.note
+											? `${tLabel(row.basisLabel)} · ${tLabel(row.note)}`
+											: tLabel(row.basisLabel)}
 									</p>
 								</div>
 								<div class="flex shrink-0 items-center gap-2">
@@ -97,9 +100,9 @@
 
 		{#if vm.model.pending.length > 0}
 			<section class="glass-card p-4 md:p-5" data-testid="cadence-zones-pending">
-				<p class="font-semibold">Waiting for a reading</p>
+				<p class="font-semibold">{t('Waiting for a reading')}</p>
 				<p class="mt-1 text-sm text-muted-foreground">
-					Cadence reads these every 6 hours, once there is enough price history.
+					{t('Cadence reads these every 6 hours, once there is enough price history.')}
 				</p>
 				<ul class="mt-3 flex flex-wrap gap-2">
 					{#each vm.model.pending as symbol (symbol)}

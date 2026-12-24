@@ -1,5 +1,6 @@
 <script lang="ts">
 	// markets.SentimentPage + markets.SentimentBoard
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -12,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>Retail sentiment - Norviq</title>
+	<title>{t('Retail sentiment')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -20,11 +21,11 @@
 	<card.Card>
 		<card.Header>
 			<card.Title>{title}</card.Title>
-			<card.Description>{subtitle}</card.Description>
+			<card.Description>{tLabel(subtitle)}</card.Description>
 		</card.Header>
 		<card.Content>
 			{#if rows.length === 0}
-				<p class="text-sm text-muted-foreground">Nothing to show yet.</p>
+				<p class="text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>
 			{:else}
 				<ul class="divide-y divide-border">
 					{#each rows as row, i (i)}
@@ -42,7 +43,7 @@
 											!row.deltaUp && 'text-[var(--color-loss)]'
 										]}
 									>
-										{row.deltaLabel}
+										{tLabel(row.deltaLabel)}
 									</span>
 								{/if}
 								<SentimentBadge vm={row.badge} />
@@ -56,7 +57,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page markets-page">
-	<vigil.ModernPageHeader title="Retail sentiment" />
+	<vigil.ModernPageHeader title={t('Retail sentiment')} />
 	<div id="markets-sentiment">
 		{#await data.board}
 			<div class="grid gap-4 md:grid-cols-2">
@@ -67,34 +68,36 @@
 		{:then vm}
 			{#if !vm.hasData}
 				<div class="rounded-lg border border-dashed border-border p-8 text-center">
-					<p class="text-sm text-muted-foreground">{vm.emptyReason}</p>
+					<p class="text-sm text-muted-foreground">{tLabel(vm.emptyReason)}</p>
 				</div>
 			{:else}
 				<div class="grid gap-4 md:grid-cols-2">
 					{@render sentimentCard(
-						'Most discussed',
-						'Loudest relative to their own normal volume.',
+						t('Most discussed'),
+						t('Loudest relative to their own normal volume.'),
 						vm.mostDiscussed
 					)}
 					{@render sentimentCard(
-						'Biggest swings',
-						'Largest day-over-day change in tone.',
+						t('Biggest swings'),
+						t('Largest day-over-day change in tone.'),
 						vm.biggestSwings
 					)}
 					{@render sentimentCard(
-						'Most bullish',
-						'Where the conversation leans positive.',
+						t('Most bullish'),
+						t('Where the conversation leans positive.'),
 						vm.bullish
 					)}
 					{@render sentimentCard(
-						'Most bearish',
-						'Where the conversation leans negative.',
+						t('Most bearish'),
+						t('Where the conversation leans negative.'),
 						vm.bearish
 					)}
 				</div>
 				<p class="mt-6 text-xs text-muted-foreground">
-					Sentiment reflects what retail investors are posting, not whether they are right. It is
-					not investment advice. Measured {vm.asOf}.
+					{t(
+						'Sentiment reflects what retail investors are posting, not whether they are right. It is not investment advice. Measured %@.',
+						vm.asOf
+					)}
 				</p>
 			{/if}
 		{/await}

@@ -3,7 +3,7 @@
 	// server sent them. Message.svelte loads it only for a reply that has a chart.
 	// All text from the payload renders as plain text.
 	import EChart from '#lib/charts/EChart.svelte';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		ASSISTANT_CHART_ID,
 		panelFormatter,
@@ -41,7 +41,7 @@
 				{#if panel.headline}
 					<p class="q-chart-head">
 						<strong>{print(panel.headline.value)}</strong>
-						<span class="q-chart-note">{panel.headline.caption}</span>
+						<span class="q-chart-note">{tLabel(panel.headline.caption)}</span>
 					</p>
 				{:else}
 					<ul class={['q-chart-head', panel.series.length > 2 && 'q-chart-pairs']}>
@@ -65,8 +65,8 @@
 		{/each}
 	</div>
 	<footer class="q-chart-note">
-		<p>{t('Source:')} {chart.source} · Norviq</p>
-		{#if chart.footnote}<p>{chart.footnote}</p>{/if}
+		<p>{t('Source: %@ · Norviq', chart.source)}</p>
+		{#if chart.footnote}<p>{tLabel(chart.footnote)}</p>{/if}
 	</footer>
 </div>
 

@@ -8,6 +8,7 @@
 	// endpoints, so rows have one builder (view.ts buildRows on the server).
 	// There is no replay: on `ready` (every connect and reconnect) the page
 	// catches up from the last seq it shows, exact because seqs have no gaps.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { SkeletonBlock, SubmitButton, TextareaField } from '#lib/components/norviq/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -308,7 +309,7 @@
 		const body = draft.trim();
 		if (!body) return;
 		const clientId = newClientId();
-		pending.push({ clientId, body, status: 'Sending…', failed: false });
+		pending.push({ clientId, body, status: t('Sending…'), failed: false });
 		draft = '';
 		input?.dispatchEvent(new Event('input'));
 		await tick();
@@ -320,7 +321,7 @@
 		const find = () => pending.find((p) => p.clientId === clientId);
 		const row = find();
 		if (!row) return;
-		row.status = 'Sending…';
+		row.status = t('Sending…');
 		row.failed = false;
 		const data = new FormData();
 		data.set('body', body);
@@ -334,11 +335,11 @@
 				credentials: 'same-origin'
 			});
 		} catch {
-			failed(clientId, "Couldn't send. Check your connection.");
+			failed(clientId, t("Couldn't send. Check your connection."));
 			return;
 		}
 		if (!response.ok) {
-			failed(clientId, (await response.text()).trim() || "Couldn't send.");
+			failed(clientId, (await response.text()).trim() || t("Couldn't send."));
 			return;
 		}
 		const sent = ((await response.json()) as RowsResponse).rows[0];
@@ -397,15 +398,15 @@
 </script>
 
 <div class="groups-shell" data-group-id={initial.groupId} data-channel-id={initial.channelId}>
-	<nav id="groups-rail" class="groups-rail" aria-label="Your groups">
+	<nav id="groups-rail" class="groups-rail" aria-label={t('Your groups')}>
 		<Rail items={rail} {invitations} />
 	</nav>
-	<aside id="group-channels" class="groups-channels" aria-label="Channels">
+	<aside id="group-channels" class="groups-channels" aria-label={t('Channels')}>
 		<ChannelPanel vm={panel} />
 	</aside>
 	<section class="groups-chat" aria-label={'#' + initial.channelName}>
 		<header class="groups-chat-header">
-			<a href="/groups" class="groups-back lg:hidden" aria-label="All groups">
+			<a href="/groups" class="groups-back lg:hidden" aria-label={t('All groups')}>
 				<Icon name="chevron-left" class="h-5 w-5" />
 			</a>
 			<details class="groups-channel-switcher lg:hidden">
@@ -425,15 +426,17 @@
 				<span class="truncate">{initial.channelName}</span>
 			</h1>
 			{#if initial.channelTopic}
-				<p class="hidden truncate text-sm text-muted-foreground xl:block">{initial.channelTopic}</p>
+				<p class="hidden truncate text-sm text-muted-foreground xl:block">
+					{tLabel(initial.channelTopic)}
+				</p>
 			{/if}
 			<div class="ml-auto flex items-center gap-1">
 				{#if initial.canInvite}
 					<a
 						href={'/groups/' + initial.groupId + '/settings#invite'}
 						class="groups-icon-button"
-						aria-label="Invite friends"
-						title="Invite friends"
+						aria-label={t('Invite friends')}
+						title={t('Invite friends')}
 					>
 						<Icon name="user-plus" class="h-4 w-4" />
 					</a>
@@ -441,14 +444,14 @@
 				<a
 					href={'/groups/' + initial.groupId + '/settings'}
 					class="groups-icon-button"
-					aria-label="Group info"
-					title="Group info"
+					aria-label={t('Group info')}
+					title={t('Group info')}
 				>
 					<Icon name="info" class="h-4 w-4" />
 				</a>
 			</div>
 		</header>
-		<Notices notice={initial.notice} error={initial.error} />
+		<Notices notice={initial.notice} error={tLabel(initial.error)} />
 		<div class="groups-messages" data-groups-scroller bind:this={scroller}>
 			<ol class="groups-message-list" data-groups-list aria-live="polite" bind:this={list}>
 				{#if olderSeq > 0}
@@ -459,12 +462,12 @@
 					{/key}
 				{:else if showStart}
 					<li class={['groups-channel-start', hasMessages && 'has-messages']} data-groups-start>
-						<p class="text-lg font-semibold">Welcome to #{initial.channelName}</p>
+						<p class="text-lg font-semibold">{t('Welcome to #%@', initial.channelName)}</p>
 						<p class="text-sm text-muted-foreground">
 							{#if initial.channelTopic}
-								{initial.channelTopic}
+								{tLabel(initial.channelTopic)}
 							{:else}
-								This is the start of the channel.
+								{t('This is the start of the channel.')}
 							{/if}
 						</p>
 					</li>
@@ -481,7 +484,7 @@
 						<div class="groups-message-body">
 							<p class="groups-message-text" data-pending-text>{row.body}</p>
 							<p class="groups-message-status text-xs text-muted-foreground" data-pending-status>
-								{row.status}{#if row.failed}<a
+								{tLabel(row.status)}{#if row.failed}<a
 										href="#retry"
 										class="font-medium underline"
 										onclick={(e) => {
@@ -489,7 +492,7 @@
 											// Same client id: if the first attempt did land, the
 											// backend answers with that message instead of posting it twice.
 											void post(row.body, row.clientId);
-										}}>Retry</a
+										}}>{t('Retry')}</a
 									>{/if}
 							</p>
 						</div>
@@ -507,29 +510,29 @@
 			>
 				<TextareaField
 					name="body"
-					placeholder={'Message #' + initial.channelName}
+					placeholder={t('Message #%@', initial.channelName)}
 					rows={1}
 					autoResize
 					required
 					wrapperClass="flex-1"
 					class="groups-composer-input"
-					aria-label={'Message #' + initial.channelName}
+					aria-label={t('Message #%@', initial.channelName)}
 					maxlength={2000}
 					onkeydown={enterToSend}
 					data-groups-input="true"
 					bind:value={draft}
 					bind:ref={input}
 				/>
-				<SubmitButton class="groups-send" aria-label="Send">
+				<SubmitButton class="groups-send" aria-label={t('Send')}>
 					<Icon name="send" class="h-4 w-4" />
 				</SubmitButton>
 			</form>
 		{:else}
 			<p class="groups-composer-blocked" data-groups-blocked>
 				{#if initial.postBlocked}
-					{initial.postBlocked}
+					{tLabel(initial.postBlocked)}
 				{:else}
-					You can't post here right now.
+					{t("You can't post here right now.")}
 				{/if}
 			</p>
 		{/if}

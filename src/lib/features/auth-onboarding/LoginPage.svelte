@@ -9,7 +9,7 @@
 	import { enhance } from '$app/forms';
 	import { onMount, tick, untrack, type Component } from 'svelte';
 	import { scale } from 'svelte/transition';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import AuthShell from '#lib/components/norviq/vigil/AuthShell.svelte';
 	import AuthBrandColumn from '#lib/components/norviq/vigil/AuthBrandColumn.svelte';
@@ -105,8 +105,8 @@
 
 {#snippet errors()}
 	<div id="auth-errors" class="space-y-2">
-		<FormErrorBanner message={error} />
-		<ToastBanner message={info} />
+		<FormErrorBanner message={tLabel(error)} />
+		<ToastBanner message={tLabel(info)} />
 	</div>
 	{#if nextPath}
 		<input type="hidden" name="next" value={nextPath} />
@@ -125,7 +125,7 @@
 						<a
 							href="/login"
 							class="text-subhead text-muted-foreground hover:text-foreground"
-							aria-label="Close sign up">✕</a
+							aria-label={t('Close sign up')}>✕</a
 						>
 					</div>
 					<AuthMobileBrand />
@@ -147,7 +147,7 @@
 							<Field
 								name="username"
 								label={t('Username')}
-								placeholder="johndoe"
+								placeholder={t('johndoe')}
 								autocomplete="username"
 								required
 								wrapperClass="space-y-2"

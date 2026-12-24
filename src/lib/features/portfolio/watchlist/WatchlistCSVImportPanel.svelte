@@ -3,6 +3,7 @@
 	// WatchlistCSVImportPreviewPanel. The form posts the file to ?/csvPreview;
 	// the "Import N symbols" button re-posts it to ?/csvCommit (formaction), and
 	// the result replaces the #watchlist-csv-preview block, as the htmx swap did.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
@@ -23,19 +24,19 @@
 
 <div id="list-action-panel">
 	<div class="portfolio-form-header">
-		<h2 id="list-action-title" class="text-xl font-semibold">Import watchlist CSV</h2>
+		<h2 id="list-action-title" class="text-xl font-semibold">{t('Import watchlist CSV')}</h2>
 		<NativeButton
 			class="portfolio-form-close"
 			data-tui-dialog-close=""
 			data-tui-dialog-target={DIALOG}
-			aria-label="Close"
+			aria-label={t('Close')}
 			onclick={close}
 		>
 			<span aria-hidden="true">×</span>
 		</NativeButton>
 	</div>
 	{#if initial.listName !== ''}
-		<p class="mt-2 text-sm text-muted-foreground">Target theme: {initial.listName}</p>
+		<p class="mt-2 text-sm text-muted-foreground">{t('Target theme: %@', initial.listName)}</p>
 	{/if}
 	<form
 		id="watchlist-csv-form"
@@ -58,7 +59,7 @@
 		<Field
 			id="watchlist-csv-file"
 			name="file"
-			label="CSV file"
+			label={t('CSV file')}
 			type="file"
 			required
 			wrapperClass="space-y-2"
@@ -66,20 +67,20 @@
 		/>
 		<div id="watchlist-csv-preview">
 			{#if vm.error !== ''}
-				<FormErrorBanner message={vm.error} />
+				<FormErrorBanner message={tLabel(vm.error)} />
 			{/if}
 			{#if vm.errors.length > 0}
 				<ul class="space-y-1 text-sm text-[var(--color-warning)]">
 					{#each vm.errors as msg, i (i)}
-						<li>{msg}</li>
+						<li>{tLabel(msg)}</li>
 					{/each}
 				</ul>
 			{/if}
 			{#if vm.committed}
 				<div class="rounded-lg border border-[var(--color-success)]/30 p-4">
-					<p class="font-semibold text-[var(--color-success)]">Import complete</p>
+					<p class="font-semibold text-[var(--color-success)]">{t('Import complete')}</p>
 					<p class="mt-1 text-sm text-muted-foreground">
-						{watchlistImportSummary(vm.inserted, vm.updated, vm.listName)}
+						{tLabel(watchlistImportSummary(vm.inserted, vm.updated, vm.listName))}
 					</p>
 				</div>
 			{:else if vm.rows.length > 0}
@@ -87,10 +88,10 @@
 					<table.Table class="csv-preview-table w-full text-sm">
 						<thead>
 							<tr>
-								<th class="text-left text-muted-foreground">Line</th>
-								<th class="text-left">Symbol</th>
-								<th class="text-left">Note</th>
-								<th class="text-left">Action</th>
+								<th class="text-left text-muted-foreground">{t('Line')}</th>
+								<th class="text-left">{t('Symbol')}</th>
+								<th class="text-left">{t('Note')}</th>
+								<th class="text-left">{t('Action')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -98,8 +99,8 @@
 								<tr>
 									<td class="opacity-50">{row.line}</td>
 									<td class="font-semibold">{row.symbol}</td>
-									<td>{row.note}</td>
-									<td>{row.action}</td>
+									<td>{tLabel(row.note)}</td>
+									<td>{tLabel(row.action)}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -111,7 +112,7 @@
 					class="portfolio-form-cancel"
 					data-tui-dialog-close=""
 					data-tui-dialog-target={DIALOG}
-					onclick={close}>Cancel</NativeButton
+					onclick={close}>{t('Cancel')}</NativeButton
 				>
 				{#if vm.rows.length > 0 && !vm.committed}
 					<NativeButton
@@ -120,13 +121,13 @@
 						form="watchlist-csv-form"
 						formaction="?/csvCommit"
 					>
-						Import {vm.rows.length} symbols
+						{t('Import %@ symbols', vm.rows.length)}
 					</NativeButton>
 				{:else if !vm.committed}
 					<NativeButton
 						type="submit"
 						class="btn-primary portfolio-form-save"
-						form="watchlist-csv-form">Preview import</NativeButton
+						form="watchlist-csv-form">{t('Preview import')}</NativeButton
 					>
 				{/if}
 			</div>

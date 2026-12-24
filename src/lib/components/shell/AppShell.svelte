@@ -12,7 +12,7 @@
 	} from '@lucide/svelte';
 	import NorviqLogo from '#lib/components/brand/NorviqLogo.svelte';
 	import { quickQAllowedOn } from '#lib/features/dashboard/assistant/quick.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { achievementsOn, type SocialConfig } from '#lib/nav.js';
 	import { navContextFrom } from '#lib/nav/context.js';
 	import { DOMAIN_META } from '#lib/nav/destinations.js';
@@ -134,7 +134,7 @@
 	<div class="app-frame vigil-app-shell">
 		<header class="app-topbar vigil-topbar lg:hidden">
 			<div class="app-topbar-brand flex min-w-0 items-center gap-2 sm:gap-3">
-				<a href="/dashboard" class="flex shrink-0 items-center gap-2" aria-label="Norviq home">
+				<a href="/dashboard" class="flex shrink-0 items-center gap-2" aria-label={t('Norviq home')}>
 					<NorviqLogo />
 				</a>
 			</div>
@@ -163,8 +163,8 @@
 					<Settings class="h-5 w-5" />
 				</a>
 				<form method="post" action="/logout" data-sveltekit-reload>
-					<button type="submit" class="app-logout-btn" aria-label="Log out">
-						<span class="sm:hidden">Out</span>
+					<button type="submit" class="app-logout-btn" aria-label={t('Log out')}>
+						<span class="sm:hidden">{t('Out')}</span>
 						<span class="hidden sm:inline">{t('Log out')}</span>
 					</button>
 				</form>
@@ -182,7 +182,7 @@
 						<a
 							href="/dashboard"
 							class="flex min-w-0 shrink items-center gap-2 sidebar-collapsed:hidden [&_.norviq-logo]:mx-0 [&_.norviq-logo]:size-7"
-							aria-label="Norviq home"
+							aria-label={t('Norviq home')}
 						>
 							<NorviqLogo />
 						</a>
@@ -190,7 +190,7 @@
 							type="button"
 							onclick={() => shell.toggleSidebar()}
 							class="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sidebar-collapsed:ml-0"
-							aria-label="Toggle sidebar"
+							aria-label={t('Toggle sidebar')}
 							aria-keyshortcuts="Meta+B Control+B"
 						>
 							<PanelLeft class="h-4 w-4" />
@@ -198,7 +198,7 @@
 					</div>
 					<nav
 						class="app-sidebar-nav min-h-0 flex-1 overflow-y-auto p-2"
-						aria-label="Main navigation"
+						aria-label={t('Main navigation')}
 					>
 						{#each sidebar as group (group.key)}
 							{@const open = shell.isOpen(group.key, domain)}
@@ -215,7 +215,7 @@
 									aria-expanded={open}
 									onclick={() => shell.toggleGroup(group.key, groupKeys, domain)}
 								>
-									<span class="truncate">{group.label}</span>
+									<span class="truncate">{tLabel(group.label)}</span>
 									<ChevronRight class="app-sidebar-group-chevron ml-auto h-3.5 w-3.5 shrink-0" />
 								</button>
 								<div class="app-sidebar-group-panel" id="nav-group-{group.key}">
@@ -232,7 +232,8 @@
 													<span class="app-sidebar-link-icon shrink-0" aria-hidden="true"
 														><Icon class="h-4 w-4" /></span
 													>
-													<span class="truncate sidebar-collapsed:hidden">{item.label}</span>
+													<span class="truncate sidebar-collapsed:hidden">{tLabel(item.label)}</span
+													>
 													{#if item.showProBadge}
 														<span class="pro-badge pro-badge-sm sidebar-collapsed:hidden!">Pro</span
 														>
@@ -369,7 +370,7 @@
 			{/await}
 		{/if}
 
-		<nav class="app-bottom-tabs" aria-label="Primary navigation">
+		<nav class="app-bottom-tabs" aria-label={t('Primary navigation')}>
 			{#each bottomBar(t) as tab (tab.key)}
 				{@const active = tab.key === 'more' ? moreActive : domain === tab.key}
 				{@const Icon = tab.key === 'more' ? Ellipsis : domainIcon(tab.key)}
@@ -379,7 +380,7 @@
 					aria-current={active ? 'page' : undefined}
 				>
 					<span class="app-bottom-tab-icon" aria-hidden="true"><Icon class="h-6 w-6" /></span>
-					<span>{tab.label}</span>
+					<span>{tLabel(tab.label)}</span>
 				</a>
 			{/each}
 		</nav>

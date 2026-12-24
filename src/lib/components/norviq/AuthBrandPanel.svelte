@@ -1,5 +1,6 @@
 <script lang="ts">
 	// components.AuthBrandPanel
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 	import BrandLogo from './BrandLogo.svelte';
 
@@ -11,5 +12,5 @@
 	{@render children?.()}
 	<BrandLogo variant="full-large" />
 	<!-- The tagline is live text under the lockup, never baked into the artwork. -->
-	<p class="auth-brand-tagline">Discipline creates freedom.</p>
+	<p class="auth-brand-tagline">{t('Discipline creates freedom.')}</p>
 </aside>

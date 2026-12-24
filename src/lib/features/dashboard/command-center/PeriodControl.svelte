@@ -1,6 +1,6 @@
 <script lang="ts">
 	// dashboard.PeriodControl: plain links, the range lives in the URL.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PeriodOptionVM } from './types.js';
 
 	let { options }: { options: PeriodOptionVM[] } = $props();
@@ -14,7 +14,7 @@
 			data-active={opt.active ? 'true' : 'false'}
 			aria-current={opt.active ? 'page' : undefined}
 		>
-			{opt.label}
+			{tLabel(opt.label)}
 		</a>
 	{/each}
 </nav>

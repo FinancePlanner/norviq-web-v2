@@ -2,7 +2,7 @@
 	// friends.templ SearchResults: the /friends/search partial under the search box.
 	import { EmptyStateInline, FormErrorBanner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import FriendButton from './FriendButton.svelte';
 	import UserRow from './UserRow.svelte';
 	import type { SearchVM } from './types.js';
@@ -11,7 +11,7 @@
 </script>
 
 {#if vm.errorMessage}
-	<FormErrorBanner message={vm.errorMessage} />
+	<FormErrorBanner message={tLabel(vm.errorMessage)} />
 {:else if vm.query === ''}
 	<!-- nothing typed -->
 {:else if vm.users.length === 0}

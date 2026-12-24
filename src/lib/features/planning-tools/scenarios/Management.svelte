@@ -3,6 +3,7 @@
 	// holding risk profiles. Its forms hx-post'ed into #scenario-management-error
 	// (the snapshot review or a FormError); deletes were hx-delete + hx-confirm
 	// answered by HX-Redirect /scenarios.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -32,19 +33,19 @@
 	let slot = $state<Slot>(null);
 
 	const assetClassOptions: Option[] = [
-		{ value: 'stock', label: 'Stock' },
+		{ value: 'stock', label: t('Stock') },
 		{ value: 'etf', label: 'ETF' },
-		{ value: 'mutual_fund', label: 'Mutual fund' },
-		{ value: 'crypto', label: 'Crypto' },
-		{ value: 'cash', label: 'Cash' },
-		{ value: 'bond', label: 'Bond' },
-		{ value: 'real_estate', label: 'Real estate / REIT' },
-		{ value: 'commodity', label: 'Commodity' }
+		{ value: 'mutual_fund', label: t('Mutual fund') },
+		{ value: 'crypto', label: t('Crypto') },
+		{ value: 'cash', label: t('Cash') },
+		{ value: 'bond', label: t('Bond') },
+		{ value: 'real_estate', label: t('Real estate / REIT') },
+		{ value: 'commodity', label: t('Commodity') }
 	];
 
 	// holdingOptions
 	const holdingOptions = $derived<Option[]>([
-		{ value: '', label: 'Choose holding' },
+		{ value: '', label: t('Choose holding') },
 		...workspace.holdings.map((h) => ({ value: uid(h.id), label: `${h.symbol} (${h.category})` }))
 	]);
 
@@ -68,15 +69,15 @@
 
 <div class="mt-8 grid gap-6 xl:grid-cols-2">
 	<section class="glass-card p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">Reusable inputs</p>
-		<h2 class="mt-2 text-xl font-semibold">Saved scenarios</h2>
+		<p class="text-footnote font-semibold text-muted-foreground">{t('Reusable inputs')}</p>
+		<h2 class="mt-2 text-xl font-semibold">{t('Saved scenarios')}</h2>
 		<div class="mt-5 space-y-3">
 			{#each workspace.scenarios as scenario (scenario.id)}
 				{#if scenario.isSaved}
 					<details class="rounded-lg border p-4">
 						<summary class="cursor-pointer"
 							><span class="font-medium">{scenario.name}</span><span
-								class="ml-2 text-footnote text-muted-foreground">{scenario.kind}</span
+								class="ml-2 text-footnote text-muted-foreground">{tLabel(scenario.kind)}</span
 							></summary
 						>
 						<pre class="mt-3 max-h-44 overflow-auto rounded-xl bg-black/5 p-3 text-xs">{resultJSON(
@@ -93,7 +94,7 @@
 							/>
 							<Field
 								name="baseCurrency"
-								label="Snapshot currency"
+								label={t('Snapshot currency')}
 								value="USD"
 								required
 								class="mt-2 w-full"
@@ -102,7 +103,7 @@
 							/>
 							{#if workspace.cryptoHoldings.length > 0}
 								<fieldset class="rounded-xl border p-3 sm:col-span-2">
-									<legend class="px-1 text-xs font-medium">Include crypto holdings</legend>
+									<legend class="px-1 text-xs font-medium">{t('Include crypto holdings')}</legend>
 									{#each workspace.cryptoHoldings as holding (holding.id)}
 										<label class="mr-4 inline-flex items-center gap-2 text-sm">
 											<CheckboxField name="cryptoHoldingId" value={uid(holding.id)} />
@@ -114,45 +115,48 @@
 							<Field
 								name="seed"
 								type="number"
-								placeholder="Random seed (optional)"
-								aria-label="Random seed"
-							/><SecondarySubmitButton>Review and run</SecondarySubmitButton>
+								placeholder={t('Random seed (optional)')}
+								aria-label={t('Random seed')}
+							/><SecondarySubmitButton>{t('Review and run')}</SecondarySubmitButton>
 						</form>
 						<NativeButton
 							class="mt-3 text-sm text-danger"
 							onclick={() =>
 								remove(
 									'/scenarios/configurations/' + uid(scenario.id),
-									'Delete this saved scenario and its runs?'
-								)}>Delete configuration</NativeButton
+									t('Delete this saved scenario and its runs?')
+								)}>{t('Delete configuration')}</NativeButton
 						>
 					</details>
 				{/if}
 			{/each}
 			{#if workspace.scenarios.length === 0}
-				<p class="text-sm text-muted-foreground">Save a run configuration to reuse it here.</p>
+				<p class="text-sm text-muted-foreground">
+					{t('Save a run configuration to reuse it here.')}
+				</p>
 			{/if}
 		</div>
 	</section>
 	<section class="glass-card p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">Reusable inputs</p>
-		<h2 class="mt-2 text-xl font-semibold">Financial goals</h2>
+		<p class="text-footnote font-semibold text-muted-foreground">{t('Reusable inputs')}</p>
+		<h2 class="mt-2 text-xl font-semibold">{t('Financial goals')}</h2>
 		<p class="mt-2 text-sm text-muted-foreground">
-			Goals are managed in the dedicated planning workspace and remain available here as scenario
-			inputs.
+			{t(
+				'Goals are managed in the dedicated planning workspace and remain available here as scenario inputs.'
+			)}
 		</p>
-		<a class="btn-secondary mt-5 inline-flex" href="/goals">Open financial goals</a>
+		<a class="btn-secondary mt-5 inline-flex" href="/goals">{t('Open financial goals')}</a>
 	</section>
 	<section class="glass-card p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">Snapshot classification</p>
-		<h2 class="mt-2 text-xl font-semibold">Holding risk profiles</h2>
+		<p class="text-footnote font-semibold text-muted-foreground">{t('Snapshot classification')}</p>
+		<h2 class="mt-2 text-xl font-semibold">{t('Holding risk profiles')}</h2>
 		<form
 			class="mt-5 grid gap-4 sm:grid-cols-2"
 			onsubmit={(e) => submitTo('/scenarios/risk-profiles', e)}
 		>
 			<SelectField
 				name="holdingId"
-				label="Holding"
+				label={t('Holding')}
 				required
 				class="mt-2"
 				wrapperClass="block text-sm font-medium sm:col-span-2"
@@ -160,7 +164,7 @@
 			/>
 			<SelectField
 				name="assetCategory"
-				label="Asset class"
+				label={t('Asset class')}
 				required
 				options={assetClassOptions}
 				class="mt-2 w-full"
@@ -168,26 +172,26 @@
 			/>
 			<Field
 				name="benchmarkProxy"
-				label="Benchmark proxy"
+				label={t('Benchmark proxy')}
 				placeholder="SPY"
 				class="mt-2 w-full"
 				wrapperClass="block text-sm font-medium"
 			/>
 			<Field
 				name="sector"
-				label="Sector"
+				label={t('Sector')}
 				class="mt-2 w-full"
 				wrapperClass="block text-sm font-medium"
 			/>
 			<Field
 				name="region"
-				label="Region"
+				label={t('Region')}
 				class="mt-2 w-full"
 				wrapperClass="block text-sm font-medium"
 			/>
 			<Field
 				name="manualValue"
-				label="Manual value"
+				label={t('Manual value')}
 				type="number"
 				class="mt-2 w-full"
 				wrapperClass="block text-sm font-medium"
@@ -196,7 +200,7 @@
 			/>
 			<Field
 				name="duration"
-				label="Duration"
+				label={t('Duration')}
 				type="number"
 				class="mt-2 w-full"
 				wrapperClass="block text-sm font-medium"
@@ -205,27 +209,27 @@
 			/>
 			<Field
 				name="convexity"
-				label="Convexity"
+				label={t('Convexity')}
 				type="number"
 				class="mt-2 w-full"
 				wrapperClass="block text-sm font-medium"
 				min="0"
 				step="0.01"
 			/>
-			<SecondarySubmitButton class="sm:col-span-2">Save risk profile</SecondarySubmitButton>
+			<SecondarySubmitButton class="sm:col-span-2">{t('Save risk profile')}</SecondarySubmitButton>
 		</form>
 		<div class="mt-5 space-y-2">
 			{#each workspace.riskProfiles as profile (profile.id)}
 				<div class="flex items-center justify-between rounded-lg border p-3">
 					<div>
-						<p class="text-sm font-medium">{profile.assetCategory}</p>
-						<p class="text-xs text-muted-foreground">Holding {uid(profile.holdingId)}</p>
+						<p class="text-sm font-medium">{tLabel(profile.assetCategory)}</p>
+						<p class="text-xs text-muted-foreground">{t('Holding %@', uid(profile.holdingId))}</p>
 					</div>
 					<NativeButton
 						class="text-sm text-danger"
 						onclick={() =>
-							remove('/scenarios/risk-profiles/' + uid(profile.id), 'Delete this risk profile?')}
-						>Delete</NativeButton
+							remove('/scenarios/risk-profiles/' + uid(profile.id), t('Delete this risk profile?'))}
+						>{t('Delete')}</NativeButton
 					>
 				</div>
 			{/each}
@@ -241,6 +245,6 @@
 			{onredirect}
 		/>
 	{:else if slot?.kind === 'error'}
-		<FormErrorBanner message={slot.message} />
+		<FormErrorBanner message={tLabel(slot.message)} />
 	{/if}
 </div>

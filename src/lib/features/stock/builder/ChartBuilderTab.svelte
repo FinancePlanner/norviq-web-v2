@@ -7,6 +7,7 @@
 	order, both growth values, the hidden limit).
 -->
 <script lang="ts">
+	import { t as tr, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		CheckboxField,
 		Field,
@@ -143,7 +144,7 @@
 				current === value
 					? 'bg-[var(--color-surface)] text-[var(--foreground)] shadow-sm'
 					: 'text-[var(--muted-foreground)]'
-			]}>{label}</span
+			]}>{tLabel(label)}</span
 		>
 	</label>
 {/snippet}
@@ -152,25 +153,25 @@
 	<vigil.Panel class="p-5 md:p-6">
 		<div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
 			<div>
-				<h2 class="text-2xl font-semibold tracking-tight">Build a {symbol} chart</h2>
+				<h2 class="text-2xl font-semibold tracking-tight">{tr('Build a %@ chart', symbol)}</h2>
 			</div>
 			<a
 				href="/chart-builder"
 				class="btn-secondary inline-flex w-auto items-center px-4 py-2 text-sm"
-				>Choose another stock</a
+				>{tr('Choose another stock')}</a
 			>
 		</div>
 	</vigil.Panel>
 
 	{#if vm.error !== ''}
 		<section class="glass-card p-6" role="alert">
-			<p class="font-semibold">Metric catalog unavailable</p>
-			<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.error}</p>
+			<p class="font-semibold">{tr('Metric catalog unavailable')}</p>
+			<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.error)}</p>
 		</section>
 	{:else if vm.groups.length === 0}
 		<section class="glass-card p-6">
 			<p class="text-sm text-[var(--muted-foreground)]">
-				No chart metrics are available right now.
+				{tr('No chart metrics are available right now.')}
 			</p>
 		</section>
 	{:else}
@@ -179,25 +180,26 @@
 				<vigil.Panel class="p-4 md:p-5 lg:sticky lg:top-4">
 					<div class="flex items-center justify-between gap-3">
 						<div>
-							<h3 class="font-semibold">Metrics</h3>
+							<h3 class="font-semibold">{tr('Metrics')}</h3>
 							<p class="mt-1 text-xs text-[var(--muted-foreground)]">
-								<span>{selected.length}</span> of 20 selected
+								<span>{selected.length}</span>
+								{tr('of 20 selected')}
 							</p>
 						</div>
 						<NativeButton
 							class="text-xs font-semibold text-[var(--color-tint)]"
 							onclick={() => (selected = [])}
 						>
-							Clear
+							{tr('Clear')}
 						</NativeButton>
 					</div>
 					<label class="mt-4 block">
-						<span class="sr-only">Filter metrics</span>
+						<span class="sr-only">{tr('Filter metrics')}</span>
 						<Field
 							type="search"
-							placeholder="Search metrics"
+							placeholder={tr('Search metrics')}
 							bind:value={metricQueryInput}
-							aria-label="Search metrics"
+							aria-label={tr('Search metrics')}
 						/>
 					</label>
 					<div class="mt-4 max-h-[36rem] space-y-3 overflow-y-auto pr-1">
@@ -207,7 +209,7 @@
 								open={index < 2}
 							>
 								<summary class="cursor-pointer px-3 py-3 text-sm font-semibold"
-									>{group.label}</summary
+									>{tLabel(group.label)}</summary
 								>
 								<div class="space-y-1 border-t border-[var(--border)] p-2">
 									{#each group.metrics as metric, m (metric.key + ':' + m)}
@@ -229,11 +231,11 @@
 												{disabled}
 											/>
 											<span class="min-w-0 flex-1">
-												<span class="block leading-5">{metric.label}</span>
+												<span class="block leading-5">{tLabel(metric.label)}</span>
 												<span class="mt-0.5 block text-footnote text-[var(--muted-foreground)]">
-													{chartBuilderFormatLabel(metric.format)}
+													{tLabel(chartBuilderFormatLabel(metric.format))}
 													{#if !metric.supportsTTM}
-														<span> (no TTM)</span>
+														<span> {tr('(no TTM)')}</span>
 													{/if}
 												</span>
 											</span>
@@ -250,11 +252,11 @@
 					<div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
 						<fieldset>
 							<legend class="text-footnote font-semibold text-[var(--muted-foreground)]"
-								>Period</legend
+								>{tr('Period')}</legend
 							>
 							<div class="mt-2 grid grid-cols-3 rounded-xl bg-[var(--color-elevated-card)] p-1">
-								{@render radio('period', 'annual', 'Annual', period, (v) => (period = v))}
-								{@render radio('period', 'quarter', 'Quarterly', period, (v) => (period = v))}
+								{@render radio('period', 'annual', tr('Annual'), period, (v) => (period = v))}
+								{@render radio('period', 'quarter', tr('Quarterly'), period, (v) => (period = v))}
 								{@render radio(
 									'period',
 									'ttm',
@@ -268,18 +270,18 @@
 
 						<fieldset>
 							<legend class="text-footnote font-semibold text-[var(--muted-foreground)]"
-								>Chart</legend
+								>{tr('Chart')}</legend
 							>
 							<div class="mt-2 grid grid-cols-2 rounded-xl bg-[var(--color-elevated-card)] p-1">
-								{@render radio('chartType', 'bar', 'Bar', chartType, (v) => (chartType = v))}
-								{@render radio('chartType', 'line', 'Line', chartType, (v) => (chartType = v))}
+								{@render radio('chartType', 'bar', tr('Bar'), chartType, (v) => (chartType = v))}
+								{@render radio('chartType', 'line', tr('Line'), chartType, (v) => (chartType = v))}
 							</div>
 						</fieldset>
 
 						<Field
 							name="compare"
-							label="Compare"
-							description="Up to 3 tickers"
+							label={tr('Compare')}
+							description={tr('Up to 3 tickers')}
 							placeholder="MSFT, GOOG"
 							class="mt-2"
 							wrapperClass="block"
@@ -293,9 +295,9 @@
 							<input type="hidden" name="growth" value="false" />
 							<CheckboxField name="growth" value="true" bind:checked={showGrowth} />
 							<span>
-								<span class="block text-sm font-semibold">Growth table</span>
+								<span class="block text-sm font-semibold">{tr('Growth table')}</span>
 								<span class="block text-[11px] text-[var(--muted-foreground)]"
-									>YoY, total, CAGR</span
+									>{tr('YoY, total, CAGR')}</span
 								>
 							</span>
 						</label>
@@ -303,7 +305,9 @@
 
 					<input type="hidden" name="limit" value={period === 'annual' ? 10 : 20} />
 					<div class="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-5">
-						<SubmitButton class="px-7" disabled={selected.length === 0}>Build chart</SubmitButton>
+						<SubmitButton class="px-7" disabled={selected.length === 0}
+							>{tr('Build chart')}</SubmitButton
+						>
 						<!-- hx-indicator: htmx's injected .htmx-indicator opacity rule, inline. -->
 						<span
 							id="chart-builder-loading"
@@ -313,10 +317,13 @@
 							]}
 							style:opacity={loading ? 1 : 0}
 							style:transition="opacity 200ms ease-in"
-							role="status">Building aligned series…</span
+							role="status">{tr('Building aligned series…')}</span
 						>
 						<p class="basis-full text-xs text-[var(--muted-foreground)]">
-							Peer data is aligned to {symbol} by fiscal year and quarter; unmatched periods remain blank.
+							{tr(
+								'Peer data is aligned to %@ by fiscal year and quarter; unmatched periods remain blank.',
+								symbol
+							)}
 						</p>
 					</div>
 				</vigil.Panel>
@@ -325,9 +332,11 @@
 						<ChartBuilderResult {result} />
 					{:else}
 						<vigil.Panel class="p-8 text-center">
-							<p class="text-sm font-semibold">Ready to build</p>
+							<p class="text-sm font-semibold">{tr('Ready to build')}</p>
 							<p class="mt-2 text-sm text-[var(--muted-foreground)]">
-								Revenue and free cash flow are selected. Adjust the controls, then build your chart.
+								{tr(
+									'Revenue and free cash flow are selected. Adjust the controls, then build your chart.'
+								)}
 							</p>
 						</vigil.Panel>
 					{/if}

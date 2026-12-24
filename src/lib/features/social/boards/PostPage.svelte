@@ -2,6 +2,7 @@
 	// boards.templ PostPage. Rendered by /boards/[slug]/p/[id] and, after a
 	// refused comment without JS, by /boards/p/[id]/comments (Go re-rendered the
 	// post page at the POST URL with a 422).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { commentSubmit } from './comment-submit.js';
 	import { SubmitButton, TextareaField } from '#lib/components/norviq/index.js';
@@ -53,11 +54,11 @@
 			class="mt-4 space-y-2"
 			use:enhance={commentSubmit(post)}
 		>
-			<TextareaField name="body" label="Add a comment" rows={3} required />
-			<SubmitButton>Comment</SubmitButton>
+			<TextareaField name="body" label={t('Add a comment')} rows={3} required />
+			<SubmitButton>{t('Comment')}</SubmitButton>
 		</form>
 	{/if}
-	<section class="mt-6 space-y-3" aria-label="Comments">
+	<section class="mt-6 space-y-3" aria-label={t('Comments')}>
 		{#each comments as comment (comment.id)}
 			<CommentView {post} {viewer} {backURL} {comment} />
 		{/each}

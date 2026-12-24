@@ -4,7 +4,7 @@
 	// #xp-check-in; without JS POST /xp/check-in redirects to /xp.
 	import Check from '@lucide/svelte/icons/check';
 	import { SubmitButton } from '#lib/components/norviq/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { postForm } from './client.js';
 	import { count, type CheckInResponse } from './types.js';
 
@@ -35,13 +35,13 @@
 </script>
 
 {#if errorMessage}
-	<p class="text-subhead text-danger" role="alert">{errorMessage}</p>
+	<p class="text-subhead text-danger" role="alert">{tLabel(errorMessage)}</p>
 {:else if result}
 	<p class="text-subhead font-semibold" role="status">
 		{#if result.alreadyCheckedIn}
 			{t('Already checked in today')}
 		{:else}
-			{'+' + result.xpAwarded + ' XP, ' + count(result.streak, 'day', 'days')}
+			{t('+%@ XP, %@', result.xpAwarded, count(result.streak, 'day', 'days'))}
 		{/if}
 	</p>
 {:else if alreadyToday}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// stock.OwnershipTab — the public ticker page's cards, asked for more rows.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import {
 		CongressTrades,
 		EmptyState,
@@ -14,20 +15,22 @@
 
 <div class="stock-ownership-tab mt-6 space-y-4">
 	{#if vm.insider.present}
-		<SectionCard title="Insider activity"><InsiderActivity vm={vm.insider} /></SectionCard>
+		<SectionCard title={t('Insider activity')}><InsiderActivity vm={vm.insider} /></SectionCard>
 	{/if}
 	{#if vm.institutional.present}
-		<SectionCard title="Institutional ownership"
+		<SectionCard title={t('Institutional ownership')}
 			><InstitutionalOwnership vm={vm.institutional} /></SectionCard
 		>
 	{/if}
 	{#if vm.congress.present}
-		<SectionCard title="Congressional trades"><CongressTrades vm={vm.congress} /></SectionCard>
+		<SectionCard title={t('Congressional trades')}><CongressTrades vm={vm.congress} /></SectionCard>
 	{/if}
 	{#if !vm.hasData}
 		<EmptyState
-			title="No ownership filings"
-			description="Insider filings, 13F holders and congressional disclosures will appear here once they are published for this symbol."
+			title={t('No ownership filings')}
+			description={t(
+				'Insider filings, 13F holders and congressional disclosures will appear here once they are published for this symbol.'
+			)}
 		/>
 	{/if}
 </div>

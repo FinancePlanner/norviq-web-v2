@@ -19,12 +19,12 @@
 </script>
 
 <svelte:head>
-	<title>Feedback - Norviq</title>
+	<title>{t('Feedback')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
-	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title="Feedback">
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Feedback')}>
 		<!-- Go swapped only #feedback-result, so the fields keep what was typed. -->
 		<form
 			class="glass-card space-y-4 p-6"
@@ -43,20 +43,20 @@
 				{/if}
 			</div>
 			<div class="space-y-2">
-				<label class="field-label" for="category">Category</label>
+				<label class="field-label" for="category">{t('Category')}</label>
 				<SelectField id="category" name="topic" required options={topicOptions} />
 			</div>
 			<div class="space-y-2">
-				<label class="field-label" for="message">Message</label>
+				<label class="field-label" for="message">{t('Message')}</label>
 				<TextareaField
 					id="message"
 					name="message"
-					placeholder="Tell us what you think…"
+					placeholder={t('Tell us what you think…')}
 					required
 					class="min-h-32"
 				/>
 			</div>
-			<SubmitButton class="w-auto px-6">Send feedback</SubmitButton>
+			<SubmitButton class="w-auto px-6">{t('Send feedback')}</SubmitButton>
 		</form>
 		<p class="mt-4 text-sm text-muted-foreground">
 			{t('Want to talk it through or see what others think?')}

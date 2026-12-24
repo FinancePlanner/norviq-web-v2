@@ -7,7 +7,7 @@
 		type SegmentItem
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import InviteButton from '#lib/features/social/friends/InviteButton.svelte';
 	import SectionTabs from '#lib/features/social/friends/SectionTabs.svelte';
 	import {
@@ -42,7 +42,7 @@
 </script>
 
 <svelte:head>
-	<title>Leaderboard - Norviq</title>
+	<title>{t('Leaderboard')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -65,7 +65,7 @@
 			)}
 		</p>
 	{/if}
-	<FormErrorBanner message={data.errorMessage} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	{#if !data.errorMessage}
 		{#if !data.board || !hasFriends(data.board)}
 			<div class="mt-6">

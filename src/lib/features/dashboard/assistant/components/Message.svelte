@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// assistant.Message.
 	import type { MessageRow } from '../types.js';
 	import ActionSlot from './ActionSlot.svelte';
@@ -22,7 +23,7 @@
 
 <div class={['muse-message', message.role]} id={'assistant-message-' + message.id}>
 	{#if message.caption !== ''}
-		<p class="muse-caption" data-muse-caption>{message.caption}</p>
+		<p class="muse-caption" data-muse-caption>{tLabel(message.caption)}</p>
 	{/if}
 	<div class="muse-bubble">
 		{#if message.role === 'assistant' && renderMd}
@@ -32,7 +33,7 @@
 		{:else}
 			<div class="muse-text">{message.content}</div>
 		{/if}
-		<time class="muse-time">{message.createdAt}</time>
+		<time class="muse-time">{tLabel(message.createdAt)}</time>
 		{#if panels}
 			<!-- Loaded only for a reply with a chart, as marked is. If it cannot load, the text stands alone. -->
 			{#await import('../chart-card.js').then((m) => m.load())}

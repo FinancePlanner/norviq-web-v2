@@ -1,5 +1,6 @@
 <script lang="ts">
 	// financing.Page (internal/pages/financing/page.templ).
+	import { t } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
@@ -31,13 +32,13 @@
 </script>
 
 <svelte:head>
-	<title>Plan a purchase - Norviq</title>
+	<title>{t('Plan a purchase')} - Norviq</title>
 </svelte:head>
 
 <div
 	class="app-page-content vigil-canvas-page financing-modern-page expenses-modern-page space-y-7"
 >
-	<vigil.ModernPageHeader title="Plan a purchase" />
+	<vigil.ModernPageHeader title={t('Plan a purchase')} />
 	<vigil.CommandSplit>
 		<vigil.CommandSplitMain>
 			<vigil.Panel class="rounded-lg p-6" titleID="financing-form-panel">
@@ -45,37 +46,37 @@
 					<Field
 						id="financing-title"
 						name="title"
-						label="Purchase"
-						placeholder="Tesla Model 3"
+						label={t('Purchase')}
+						placeholder={t('Tesla Model 3')}
 						required
 					/>
 					<div class="grid gap-4 sm:grid-cols-2">
 						<SelectField
 							id="financing-type"
 							name="purchaseType"
-							label="Type"
+							label={t('Type')}
 							options={[
-								{ value: 'vehicle', label: 'Vehicle' },
-								{ value: 'home', label: 'Home or apartment' },
-								{ value: 'utility', label: 'Major utility' },
-								{ value: 'education', label: 'Education' },
-								{ value: 'other', label: 'Other' }
+								{ value: 'vehicle', label: t('Vehicle') },
+								{ value: 'home', label: t('Home or apartment') },
+								{ value: 'utility', label: t('Major utility') },
+								{ value: 'education', label: t('Education') },
+								{ value: 'other', label: t('Other') }
 							]}
 						/>
 						<SelectField
 							id="financing-market"
 							name="market"
-							label="Market"
+							label={t('Market')}
 							options={[
-								{ value: 'PT', label: 'Portugal' },
-								{ value: 'DE', label: 'Germany' },
-								{ value: 'FR', label: 'France' },
-								{ value: 'IT', label: 'Italy' },
-								{ value: 'ES', label: 'Spain' },
-								{ value: 'NL', label: 'Netherlands' },
-								{ value: 'PL', label: 'Poland' },
-								{ value: 'BR', label: 'Brazil' },
-								{ value: 'US', label: 'United States' }
+								{ value: 'PT', label: t('Portugal') },
+								{ value: 'DE', label: t('Germany') },
+								{ value: 'FR', label: t('France') },
+								{ value: 'IT', label: t('Italy') },
+								{ value: 'ES', label: t('Spain') },
+								{ value: 'NL', label: t('Netherlands') },
+								{ value: 'PL', label: t('Poland') },
+								{ value: 'BR', label: t('Brazil') },
+								{ value: 'US', label: t('United States') }
 							]}
 						/>
 					</div>
@@ -83,7 +84,7 @@
 						<Field
 							id="financing-price"
 							name="purchaseAmount"
-							label="Purchase price"
+							label={t('Purchase price')}
 							type="number"
 							required
 							min="0.01"
@@ -92,7 +93,7 @@
 						<Field
 							id="financing-deposit"
 							name="downPayment"
-							label="Deposit"
+							label={t('Deposit')}
 							type="number"
 							value="0"
 							min="0"
@@ -103,7 +104,7 @@
 						<Field
 							id="financing-term"
 							name="termMonths"
-							label="Months"
+							label={t('Months')}
 							type="number"
 							value="84"
 							required
@@ -113,7 +114,7 @@
 						<Field
 							id="financing-date"
 							name="firstPaymentDate"
-							label="First payment"
+							label={t('First payment')}
 							type="date"
 							required
 						/>
@@ -122,7 +123,7 @@
 						<Field
 							id="financing-payment"
 							name="monthlyPayment"
-							label="Quoted monthly payment"
+							label={t('Quoted monthly payment')}
 							type="number"
 							min="0"
 							step="0.01"
@@ -130,7 +131,7 @@
 						<Field
 							id="financing-rate"
 							name="nominalRate"
-							label="Nominal annual rate (%)"
+							label={t('Nominal annual rate (%)')}
 							type="number"
 							min="0"
 							step="0.01"
@@ -139,12 +140,12 @@
 					<Field
 						id="financing-effective"
 						name="effectiveRate"
-						label="Disclosed TAEG / APR / CET (%)"
+						label={t('Disclosed TAEG / APR / CET (%)')}
 						type="number"
 						min="0"
 						step="0.01"
 					/>
-					<SubmitButton class="w-full">Simulate affordability</SubmitButton>
+					<SubmitButton class="w-full">{t('Simulate affordability')}</SubmitButton>
 				</form>
 			</vigil.Panel>
 		</vigil.CommandSplitMain>
@@ -154,10 +155,11 @@
 					<FinancingResult vm={result} isPro={resultIsPro} onsave={swap} />
 				{:else}
 					<vigil.Panel class="rounded-lg p-7" titleID="financing-intro-panel">
-						<h2 class="text-2xl font-semibold">See the full payment impact</h2>
+						<h2 class="text-2xl font-semibold">{t('See the full payment impact')}</h2>
 						<p class="mt-3 opacity-70">
-							See whether you still reach your savings target while paying the plan. Future
-							installments stay separate from what you have already spent.
+							{t(
+								'See whether you still reach your savings target while paying the plan. Future installments stay separate from what you have already spent.'
+							)}
 						</p>
 					</vigil.Panel>
 				{/if}
@@ -166,7 +168,7 @@
 	</vigil.CommandSplit>
 	{#if data.plans.length > 0}
 		<vigil.Panel class="rounded-lg p-7" titleID="financing-plans-panel">
-			<p class="command-metric-label">Tracked commitments</p>
+			<p class="command-metric-label">{t('Tracked commitments')}</p>
 			<div class="mt-4 grid gap-3 md:grid-cols-2">
 				{#each data.plans as plan, i (i)}
 					<article class="rounded-lg border border-black/5 p-4">
@@ -175,11 +177,11 @@
 								<h2 class="font-semibold">{plan.title}</h2>
 								<MetaLine
 									class="mt-1 text-xs text-muted-foreground"
-									items={[plan.market, `${plan.termMonths} months`]}
+									items={[plan.market, t('%@ months', plan.termMonths)]}
 								/>
 							</div>
 							<p class="font-semibold tabular-nums">
-								{money(plan.monthlyPayment, plan.currency)} / month
+								{t('%@ / month', money(plan.monthlyPayment, plan.currency))}
 							</p>
 						</div>
 					</article>

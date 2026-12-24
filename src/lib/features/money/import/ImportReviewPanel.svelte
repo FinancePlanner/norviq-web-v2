@@ -7,6 +7,7 @@
 	// Oddity kept from Go: the "Include" column's checkbox *excludes* a row
 	// when checked (name exclude_N), and is pre-checked + disabled for rows
 	// that are not importable.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import { onDestroy } from 'svelte';
@@ -47,7 +48,7 @@
 	}
 </script>
 
-<FormErrorBanner message={vm.error} />
+<FormErrorBanner message={tLabel(vm.error)} />
 <form id="review-form" method="POST" action="?/preview" bind:this={formEl} use:enhance={submit}>
 	<input type="hidden" name="session_id" value={vm.sessionID} />
 	<input type="hidden" name="file_name" value={vm.fileName} />
@@ -65,28 +66,28 @@
 
 	<section class="glass-card">
 		<h3>{vm.fileName}</h3>
-		<StatPill label="Rows" value={String(vm.totalRows)} />
-		<StatPill label="Ready" value={String(vm.importableRows)} positive />
+		<StatPill label={t('Rows')} value={String(vm.totalRows)} />
+		<StatPill label={t('Ready')} value={String(vm.importableRows)} positive />
 		{#if vm.duplicateRows > 0}
-			<StatPill label="Already added" value={String(vm.duplicateRows)} />
+			<StatPill label={t('Already added')} value={String(vm.duplicateRows)} />
 		{/if}
 		{#if vm.attentionRows > 0}
-			<StatPill label="Needs a decision" value={String(vm.attentionRows)} />
+			<StatPill label={t('Needs a decision')} value={String(vm.attentionRows)} />
 		{/if}
 		{#if vm.excludedRows > 0}
-			<StatPill label="Excluded" value={String(vm.excludedRows)} />
+			<StatPill label={t('Excluded')} value={String(vm.excludedRows)} />
 		{/if}
 		{#if vm.dateRange}
-			<StatPill label="Dates" value={vm.dateRange} />
+			<StatPill label={t('Dates')} value={vm.dateRange} />
 		{/if}
 	</section>
 
 	{#if vm.warnings.length > 0}
 		<section class="glass-card">
-			<h3>Worth checking</h3>
+			<h3>{t('Worth checking')}</h3>
 			<ul>
 				{#each vm.warnings as warning, i (i)}
-					<li>{warning}</li>
+					<li>{tLabel(warning)}</li>
 				{/each}
 			</ul>
 		</section>
@@ -94,11 +95,13 @@
 
 	{#if vm.categories.length > 0}
 		<section class="glass-card">
-			<h3>Where do these belong?</h3>
-			<p class="field-hint">We do not guess a pillar. Rows without one stay out of the import.</p>
+			<h3>{t('Where do these belong?')}</h3>
+			<p class="field-hint">
+				{t('We do not guess a pillar. Rows without one stay out of the import.')}
+			</p>
 			<table class="expenses-plan-table">
 				<thead>
-					<tr><th>From your sheet</th><th>Pillar</th></tr>
+					<tr><th>{t('From your sheet')}</th><th>{t('Pillar')}</th></tr>
 				</thead>
 				<tbody>
 					{#each vm.categories as category (category.sourceValue)}
@@ -110,9 +113,9 @@
 									name={'pillar_' + category.sourceValue}
 									onchange={() => schedulePreview(400)}
 								>
-									<option value="" selected={category.pillar === ''}>Choose…</option>
+									<option value="" selected={category.pillar === ''}>{t('Choose…')}</option>
 									{#each pillarOptions(category.pillar) as opt (opt.value)}
-										<option value={opt.value} selected={opt.selected}>{opt.label}</option>
+										<option value={opt.value} selected={opt.selected}>{tLabel(opt.label)}</option>
 									{/each}
 								</select>
 							</td>
@@ -125,10 +128,11 @@
 
 	{#if vm.currencies.length > 0}
 		<section class="glass-card">
-			<h3>Exchange rates</h3>
+			<h3>{t('Exchange rates')}</h3>
 			<p class="field-hint">
-				These rows are in another currency. Without a rate they are left out rather than converted
-				at face value.
+				{t(
+					'These rows are in another currency. Without a rate they are left out rather than converted at face value.'
+				)}
 			</p>
 			{#each vm.currencies as currency (currency)}
 				<label class="field-label" for={'rate_' + currency}>{currency}</label>
@@ -145,10 +149,10 @@
 	{/if}
 
 	<section class="glass-card">
-		<h3>Columns</h3>
+		<h3>{t('Columns')}</h3>
 		<table class="expenses-plan-table">
 			<thead>
-				<tr><th>Column</th><th>Example</th><th>Import as</th></tr>
+				<tr><th>{t('Column')}</th><th>{t('Example')}</th><th>{t('Import as')}</th></tr>
 			</thead>
 			<tbody>
 				{#each vm.columns as column (column.letter)}
@@ -156,7 +160,7 @@
 						<td>
 							{column.header}
 							{#if column.lowConfidence}
-								<span class="field-hint">check this</span>
+								<span class="field-hint">{t('check this')}</span>
 							{/if}
 						</td>
 						<td>{column.sample}</td>
@@ -180,23 +184,23 @@
 	<section class="glass-card">
 		<h3>
 			{#if vm.truncated}
-				{`First ${vm.rows.length} of ${vm.totalRows} rows`}
+				{t('First %@ of %@ rows', vm.rows.length, vm.totalRows)}
 			{:else}
-				Rows
+				{t('Rows')}
 			{/if}
 		</h3>
 		{#if vm.rows.length === 0}
 			<EmptyState
-				title="Nothing to import"
-				description="We could not read any expense rows from that sheet."
+				title={t('Nothing to import')}
+				description={t('We could not read any expense rows from that sheet.')}
 			/>
 		{:else}
 			<table class="expenses-plan-table">
 				<thead>
 					<tr
-						><th>Include</th><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th
-							>Status</th
-						></tr
+						><th>{t('Include')}</th><th>{t('Date')}</th><th>{t('Description')}</th><th
+							>{t('Category')}</th
+						><th>{t('Amount')}</th><th>{t('Status')}</th></tr
 					>
 				</thead>
 				<tbody>
@@ -216,9 +220,9 @@
 							<td>{row.category}</td>
 							<td>{row.amount}</td>
 							<td>
-								{row.statusLabel}
+								{tLabel(row.statusLabel)}
 								{#if row.message}
-									<span class="field-hint">{row.message}</span>
+									<span class="field-hint">{tLabel(row.message)}</span>
 								{/if}
 							</td>
 						</tr>
@@ -230,8 +234,10 @@
 
 	<section class="glass-card">
 		<SubmitButton disabled={!canCommit(vm)} formaction="?/commit">
-			{`Import ${vm.importableRows} expenses`}
+			{t('Import %@ expenses', vm.importableRows)}
 		</SubmitButton>
-		<SecondaryButton type="submit" formaction="?/discard" formnovalidate>Cancel</SecondaryButton>
+		<SecondaryButton type="submit" formaction="?/discard" formnovalidate
+			>{t('Cancel')}</SecondaryButton
+		>
 	</section>
 </form>

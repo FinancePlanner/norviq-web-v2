@@ -3,6 +3,7 @@
 	// boards.BannedPage (rendered by loadBoardsViewer for a banned member,
 	// title "Boards - Norviq", noindex); anything else falls back to the
 	// shell's generic error, as (app)/+error.svelte renders it.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { BOARDS_BANNED } from '#lib/features/public/articles/articles.js';
@@ -12,7 +13,7 @@
 
 <svelte:head>
 	{#if banned}
-		<title>Boards - Norviq</title>
+		<title>{t('Boards')} - Norviq</title>
 		<meta name="robots" content="noindex" />
 	{:else}
 		<title>Norviq</title>
@@ -21,16 +22,17 @@
 
 {#if banned}
 	<div class="app-page-content vigil-document-page boards-page">
-		<vigil.ModernPageHeader title="Boards" />
+		<vigil.ModernPageHeader title={t('Boards')} />
 		<p class="glass-card dash-panel max-w-xl p-6 text-sm">
-			Your access to Norviq Boards has been removed. The rest of Norviq works as usual. If you think
-			this is a mistake, write to us from Settings → Feedback.
+			{t(
+				'Your access to Norviq Boards has been removed. The rest of Norviq works as usual. If you think this is a mistake, write to us from Settings → Feedback.'
+			)}
 		</p>
 	</div>
 {:else}
 	<div class="app-page-content mx-auto max-w-xl py-16 text-center">
 		<p class="text-5xl font-bold">{page.status}</p>
 		<p class="mt-3 text-muted-foreground">{page.error?.message}</p>
-		<a href="/dashboard" class="btn-primary mt-6 inline-flex">Back to dashboard</a>
+		<a href="/dashboard" class="btn-primary mt-6 inline-flex">{t('Back to dashboard')}</a>
 	</div>
 {/if}

@@ -4,6 +4,7 @@
 	literals in Go too (no i18n.T).
 -->
 <script lang="ts">
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GrowthSparkline from '#lib/charts/GrowthSparkline.svelte';
@@ -65,11 +66,11 @@
 		<vigil.CommandDeck class="is-2col">
 			{#if vm.kpis.length > 0}
 				<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5">
-					<p class="fin-analysis-eyebrow">At a glance</p>
+					<p class="fin-analysis-eyebrow">{t('At a glance')}</p>
 					<div class="fin-analysis-kpi-grid mt-3">
 						{#each vm.kpis as kpi, i (i)}
 							<div class="fin-analysis-kpi">
-								<p class="fin-analysis-kpi-label">{kpi.label}</p>
+								<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
 								<p
 									class={cls('fin-analysis-kpi-value spring-pop', metricToneClass(kpi.tone))}
 									data-motion="spring"
@@ -86,18 +87,20 @@
 				<vigil.Panel class="fin-analysis-dcf p-5 md:p-6">
 					<div class="flex flex-wrap items-end justify-between gap-3">
 						<div>
-							<p class="fin-analysis-eyebrow">Fair value range</p>
+							<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
 							<p class="fin-analysis-dcf-current spring-pop mt-1" data-motion="spring">
-								{band.currentLabel}
+								{tLabel(band.currentLabel)}
 							</p>
 							<p class="fin-analysis-dcf-sub mt-1">
-								{#if band.upsideLabel !== ''}{band.upsideLabel}{:else if band.downsideLabel !== ''}{band.downsideLabel}{/if}
+								{#if band.upsideLabel !== ''}{tLabel(
+										band.upsideLabel
+									)}{:else if band.downsideLabel !== ''}{tLabel(band.downsideLabel)}{/if}
 							</p>
 						</div>
 						<div class="fin-analysis-dcf-legend text-right text-xs text-muted-foreground">
-							<p>Bear {band.bearLabel}</p>
-							<p>Base {band.baseLabel}</p>
-							<p>Bull {band.bullLabel}</p>
+							<p>{t('Bear %@', band.bearLabel)}</p>
+							<p>{t('Base %@', band.baseLabel)}</p>
+							<p>{t('Bull %@', band.bullLabel)}</p>
 						</div>
 					</div>
 					<div class="fin-dcf-track mt-5">
@@ -111,9 +114,9 @@
 					<div
 						class="fin-dcf-labels mt-2 flex justify-between text-[11px] font-semibold text-muted-foreground"
 					>
-						<span>Bear</span>
-						<span>Base</span>
-						<span>Bull</span>
+						<span>{t('Bear')}</span>
+						<span>{t('Base')}</span>
+						<span>{t('Bull')}</span>
 					</div>
 				</vigil.Panel>
 			{/if}
@@ -123,11 +126,11 @@
 			<vigil.Panel class="fin-analysis-consensus p-5 md:p-6">
 				<div class="flex flex-wrap items-start justify-between gap-4">
 					<div>
-						<p class="fin-analysis-eyebrow">Analyst consensus</p>
+						<p class="fin-analysis-eyebrow">{t('Analyst consensus')}</p>
 						<div class="portfolio-metric-row mt-3">
-							{@render analysisMetric('Rating', c.consensus)}
-							{@render analysisMetric('Coverage', String(c.totalRatings))}
-							{@render analysisMetric('Bullish', c.bullishPct)}
+							{@render analysisMetric(t('Rating'), c.consensus)}
+							{@render analysisMetric(t('Coverage'), String(c.totalRatings))}
+							{@render analysisMetric(t('Bullish'), c.bullishPct)}
 						</div>
 					</div>
 					{#if c.buckets.length > 0}
@@ -137,7 +140,7 @@
 									<div
 										class={'fin-consensus-seg fin-consensus-' + consensusBucketClass(bucket.label)}
 										style="flex-grow: {bucket.count}"
-										title="{bucket.label}: {bucket.count}"
+										title="{tLabel(bucket.label)}: {bucket.count}"
 									></div>
 								{/each}
 							</div>
@@ -148,7 +151,7 @@
 											class={'fin-consensus-dot fin-consensus-' +
 												consensusBucketClass(bucket.label)}
 										></span>
-										{bucket.label}
+										{tLabel(bucket.label)}
 										{bucket.count}
 									</span>
 								{/each}
@@ -159,14 +162,18 @@
 			</vigil.Panel>
 		{/if}
 		{#if vm.sections.length > 0}
-			<nav class="fin-analysis-nav" aria-label="Analysis sections" {@attach analysisScrollSpy(spy)}>
+			<nav
+				class="fin-analysis-nav"
+				aria-label={t('Analysis sections')}
+				{@attach analysisScrollSpy(spy)}
+			>
 				{#each vm.sections as section (section.id)}
 					<a
 						href="#fin-{section.id}"
 						class={cls('fin-analysis-nav-link', isActive(section.id) ? 'is-active' : '')}
 						aria-current={isActive(section.id) ? 'location' : undefined}
 					>
-						{section.title}
+						{tLabel(section.title)}
 						{#if section.id !== 'estimates' && section.metrics.length > 0}
 							<span class="fin-analysis-nav-count">{section.metrics.length}</span>
 						{/if}
@@ -182,18 +189,18 @@
 						<vigil.DataTable class="fin-estimates-wrap mt-4">
 							<thead>
 								<tr>
-									<th scope="col">Period</th>
-									<th scope="col" class="text-right">Revenue</th>
+									<th scope="col">{t('Period')}</th>
+									<th scope="col" class="text-right">{t('Revenue')}</th>
 									<th scope="col" class="text-right">EPS</th>
 									<th scope="col" class="text-right">EBITDA</th>
-									<th scope="col" class="text-right">Net income</th>
-									<th scope="col" class="text-right">Analysts</th>
+									<th scope="col" class="text-right">{t('Net income')}</th>
+									<th scope="col" class="text-right">{t('Analysts')}</th>
 								</tr>
 							</thead>
 							<tbody>
 								{#each vm.estimates as row, i (i)}
 									<tr>
-										<th scope="row">{row.period}</th>
+										<th scope="row">{tLabel(row.period)}</th>
 										<td class="vigil-mono text-right tabular-nums">{row.revenue}</td>
 										<td class="vigil-mono text-right tabular-nums">{row.eps}</td>
 										<td class="vigil-mono text-right tabular-nums">{row.ebitda}</td>
@@ -209,11 +216,11 @@
 				<vigil.Panel class="fin-analysis-section p-5 md:p-6" titleID={'fin-' + section.id}>
 					{@render sectionHead(section.id, section.title, section.subtitle)}
 					{#if section.growthSparklines.length > 0}
-						<div class="fin-growth-sparklines mt-4" aria-label="Multi-year growth trends">
+						<div class="fin-growth-sparklines mt-4" aria-label={t('Multi-year growth trends')}>
 							{#each section.growthSparklines as item (item.label)}
 								<div class="fin-growth-sparkline-card">
 									<div class="fin-growth-sparkline-head">
-										<p class="fin-growth-sparkline-label">{item.label}</p>
+										<p class="fin-growth-sparkline-label">{tLabel(item.label)}</p>
 										<p class={cls('fin-growth-sparkline-latest', metricToneClass(item.tone))}>
 											{item.latest}
 										</p>
@@ -230,12 +237,12 @@
 					<div class="fin-analysis-metric-grid mt-4">
 						{#each section.metrics as metric, i (i)}
 							<div class="fin-analysis-metric">
-								<p class="command-metric-label">{metric.label}</p>
+								<p class="command-metric-label">{tLabel(metric.label)}</p>
 								<p class={cls('command-metric-value', metricSentimentClass(metric.tone))}>
 									{metric.value}
 								</p>
 								{#if metric.hint !== ''}
-									<p class="fin-analysis-metric-hint">{metric.hint}</p>
+									<p class="fin-analysis-metric-hint">{tLabel(metric.hint)}</p>
 								{/if}
 							</div>
 						{/each}
@@ -244,13 +251,17 @@
 			{/if}
 		{/each}
 		<p class="fin-analysis-footnote">
-			Figures are trailing or consensus where labeled. Growth rates use fiscal-year comparisons.
+			{t(
+				'Figures are trailing or consensus where labeled. Growth rates use fiscal-year comparisons.'
+			)}
 		</p>
 	{:else}
-		<SectionCard title="Analysis">
+		<SectionCard title={t('Analysis')}>
 			<EmptyState
-				title="Analysis unavailable"
-				description="Fundamental metrics will populate when market data is available for this symbol."
+				title={t('Analysis unavailable')}
+				description={t(
+					'Fundamental metrics will populate when market data is available for this symbol.'
+				)}
 			/>
 		</SectionCard>
 	{/if}
@@ -258,9 +269,9 @@
 
 {#snippet sectionHead(id: string, title: string, subtitle: string)}
 	<header class="fin-analysis-section-head">
-		<h2 id="fin-{id}" class="fin-analysis-section-title">{title}</h2>
+		<h2 id="fin-{id}" class="fin-analysis-section-title">{tLabel(title)}</h2>
 		{#if subtitle !== ''}
-			<p class="fin-analysis-section-sub">{subtitle}</p>
+			<p class="fin-analysis-section-sub">{tLabel(subtitle)}</p>
 		{/if}
 	</header>
 {/snippet}
@@ -268,7 +279,7 @@
 <!-- analysisMetric(label, value): the consensus row's label/value pair. -->
 {#snippet analysisMetric(label: string, value: string)}
 	<div class="command-metric">
-		<span class="command-metric-label">{label}</span>
+		<span class="command-metric-label">{tLabel(label)}</span>
 		<span class="command-metric-value">{value}</span>
 	</div>
 {/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// components.NativeSelect — a bare <select> with no wrapper, for selects that
 	// must stay a direct child of a grid. No .field-input: only `class`.
 	import type { HTMLSelectAttributes } from 'svelte/elements';
@@ -39,7 +40,7 @@
 			value={opt.value}
 			selected={opt.selected || undefined}
 			disabled={opt.disabled || undefined}
-			{...opt.attrs}>{opt.label}</option
+			{...opt.attrs}>{tLabel(opt.label)}</option
 		>
 	{/each}
 </select>

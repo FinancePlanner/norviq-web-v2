@@ -2,6 +2,7 @@
 	// onboarding.CSVPage + CSVPreviewPanel. The form posts to ?/preview and the
 	// panel's import button re-submits it to ?/commit (form + formaction), so the
 	// file selected above is sent again. The form is never reset.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import CSVImportFormatHint from '#lib/components/norviq/CSVImportFormatHint.svelte';
@@ -33,13 +34,16 @@
 				: []
 	);
 	const replaceCopy = $derived(
-		`Replace positions you already hold in ${replaceSymbols.join(', ')}. Without this, the import stops rather than leaving two rows for the same symbol.`
+		t(
+			'Replace positions you already hold in %@. Without this, the import stops rather than leaving two rows for the same symbol.',
+			replaceSymbols.join(', ')
+		)
 	);
 	const showMergeToggle = $derived(conflicts.length > 0 || (vm?.needsMergeConfirm ?? false));
 	const importSummary = (inserted: number, updated: number) =>
 		inserted === 0 && updated === 0
-			? 'No positions were changed.'
-			: 'Added or updated your portfolio.';
+			? t('No positions were changed.')
+			: t('Added or updated your portfolio.');
 	const submit = withSpinner(
 		() =>
 			async ({ update }) =>
@@ -47,12 +51,14 @@
 	);
 </script>
 
-<svelte:head><title>CSV import - Norviq</title></svelte:head>
+<svelte:head><title>{t('CSV import')} - Norviq</title></svelte:head>
 
 <div class="onboarding-page onboarding-modern-page">
-	<a href="/onboarding/import" class="onboarding-back">← Back</a>
-	<h1 class="onboarding-title">CSV import</h1>
-	<p class="onboarding-lead mt-2">Upload a broker export. We'll preview rows before importing.</p>
+	<a href="/onboarding/import" class="onboarding-back">{t('← Back')}</a>
+	<h1 class="onboarding-title">{t('CSV import')}</h1>
+	<p class="onboarding-lead mt-2">
+		{t("Upload a broker export. We'll preview rows before importing.")}
+	</p>
 	<div class="mt-6">
 		<CSVImportFormatHint />
 	</div>
@@ -68,7 +74,7 @@
 		<SelectField
 			id="provider"
 			name="provider"
-			label="Broker format"
+			label={t('Broker format')}
 			required
 			wrapperClass="space-y-2"
 			{options}
@@ -76,31 +82,33 @@
 		<Field
 			id="file"
 			name="file"
-			label="CSV file"
+			label={t('CSV file')}
 			type="file"
 			required
 			class="mt-2"
 			wrapperClass="mt-6"
 			accept=".csv,text/csv"
 		/>
-		<SubmitButton class="mt-6 w-auto px-6">Preview import</SubmitButton>
+		<SubmitButton class="mt-6 w-auto px-6">{t('Preview import')}</SubmitButton>
 	</form>
 	<div id="csv-preview" class="mt-6">
 		{#if vm}
 			<div class="csv-preview onboarding-step-card glass-card p-6">
 				{#if vm.error}
-					<FormErrorBanner message={vm.error} />
+					<FormErrorBanner message={tLabel(vm.error)} />
 				{/if}
 				{#if vm.committed}
-					<p class="font-semibold text-[var(--color-success)]">Import complete</p>
-					<p class="mt-2 text-sm text-muted-foreground">{importSummary(vm.inserted, vm.updated)}</p>
+					<p class="font-semibold text-[var(--color-success)]">{t('Import complete')}</p>
+					<p class="mt-2 text-sm text-muted-foreground">
+						{tLabel(importSummary(vm.inserted, vm.updated))}
+					</p>
 					{#if vm.errors.length > 0}
 						<p class="mt-4 text-sm font-semibold text-[var(--color-warning)]">
-							Some rows were skipped:
+							{t('Some rows were skipped:')}
 						</p>
 						<ul class="mt-1 space-y-1 text-sm text-[var(--color-warning)]">
 							{#each vm.errors as msg, i (i)}
-								<li>{msg}</li>
+								<li>{tLabel(msg)}</li>
 							{/each}
 						</ul>
 					{/if}
@@ -108,21 +116,21 @@
 					{#if vm.errors.length > 0}
 						<ul class="mt-2 space-y-1 text-sm text-[var(--color-warning)]">
 							{#each vm.errors as msg, i (i)}
-								<li>{msg}</li>
+								<li>{tLabel(msg)}</li>
 							{/each}
 						</ul>
 					{/if}
 					{#if vm.rows.length === 0}
-						<p class="text-sm text-muted-foreground">No rows found in this file.</p>
+						<p class="text-sm text-muted-foreground">{t('No rows found in this file.')}</p>
 					{:else}
 						<div class="csv-preview-table-wrap mt-4 overflow-x-auto">
 							<table.Table class="csv-preview-table w-full text-sm">
 								<thead>
 									<tr>
-										<th class="text-left text-muted-foreground">Line</th>
-										<th class="text-left">Symbol</th>
-										<th class="text-right">Shares</th>
-										<th class="text-right">Price</th>
+										<th class="text-left text-muted-foreground">{t('Line')}</th>
+										<th class="text-left">{t('Symbol')}</th>
+										<th class="text-right">{t('Shares')}</th>
+										<th class="text-right">{t('Price')}</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -133,7 +141,7 @@
 												{row.symbol}
 												{#if row.replacesExisting}
 													<span class="block text-xs font-normal text-muted-foreground"
-														>Replaces your existing {row.symbol}</span
+														>{t('Replaces your existing %@', row.symbol)}</span
 													>
 												{/if}
 											</td>
@@ -156,15 +164,15 @@
 									class="mt-0.5"
 									checked={vm.needsMergeConfirm}
 								/>
-								<span>{replaceCopy}</span>
+								<span>{tLabel(replaceCopy)}</span>
 							</label>
 						{/if}
 						<div class="mt-6 flex flex-wrap items-center gap-3">
 							<!-- form + formaction retarget this button at the commit action. -->
 							<SubmitButton class="w-auto px-6" form="csv-form" formaction="?/commit"
-								>Import {vm.rows.length} positions</SubmitButton
+								>{t('Import %@ positions', vm.rows.length)}</SubmitButton
 							>
-							<span class="text-xs text-muted-foreground">Uses the file selected above</span>
+							<span class="text-xs text-muted-foreground">{t('Uses the file selected above')}</span>
 						</div>
 					{/if}
 				{/if}

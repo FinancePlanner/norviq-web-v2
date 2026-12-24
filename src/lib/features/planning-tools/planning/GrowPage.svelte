@@ -1,6 +1,7 @@
 <script lang="ts">
 	// planning.GrowPage(vm) — internal/pages/planning/grow.templ. Rendered by
 	// GET /planning/grow and, after a no-JS post, by POST /planning/grow/preview.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton, SwitchField } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -18,15 +19,15 @@
 
 <vigil.CanvasPage
 	pageClass="planning-grow-page"
-	title="Grow"
-	subtitle="Project what your savings and contributions grow to."
+	title={t('Grow')}
+	subtitle={t('Project what your savings and contributions grow to.')}
 >
 	{#if vm.error}
 		<div
 			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	{#if vm.notice}
@@ -34,12 +35,12 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="status"
 		>
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 		<vigil.Panel titleID="grow-form-title">
-			<vigil.PanelHeader id="grow-form-title" title="Your plan" />
+			<vigil.PanelHeader id="grow-form-title" title={t('Your plan')} />
 			<form
 				method="post"
 				action="/planning/grow/preview"
@@ -51,16 +52,16 @@
 			>
 				<Field
 					name="initialAmount"
-					label="Starting amount"
+					label={t('Starting amount')}
 					type="number"
 					value={vm.draft.initialAmount}
-					description={growPrefillHint(vm)}
+					description={tLabel(growPrefillHint(vm))}
 					min="0"
 					step="100"
 				/>
 				<Field
 					name="monthlyContribution"
-					label="Monthly contribution"
+					label={t('Monthly contribution')}
 					type="number"
 					value={vm.draft.monthlyContribution}
 					min="0"
@@ -69,7 +70,7 @@
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field
 						name="years"
-						label="Years"
+						label={t('Years')}
 						type="number"
 						value={vm.draft.years}
 						min="0"
@@ -78,7 +79,7 @@
 					/>
 					<Field
 						name="returnPercent"
-						label="Expected return (%)"
+						label={t('Expected return (%)')}
 						type="number"
 						value={vm.draft.returnPercent}
 						min="-99"
@@ -89,17 +90,17 @@
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field
 						name="contributionGrowth"
-						label="Contribution rises (%/yr)"
+						label={t('Contribution rises (%/yr)')}
 						type="number"
 						value={vm.draft.contributionGrowth}
-						description="Applied once a year, after the first."
+						description={t('Applied once a year, after the first.')}
 						min="0"
 						max="100"
 						step="0.5"
 					/>
 					<Field
 						name="inflationPercent"
-						label="Inflation (%)"
+						label={t('Inflation (%)')}
 						type="number"
 						value={vm.draft.inflationPercent}
 						min="-99"
@@ -109,13 +110,13 @@
 				</div>
 				<SwitchField
 					name="adjustForInflation"
-					label="Show in today's money"
+					label={t("Show in today's money")}
 					value="1"
 					checked={vm.draft.adjustForInflation}
-					description="Shows the result in today’s money, after inflation."
+					description={t('Shows the result in today’s money, after inflation.')}
 				/>
 				<div class="flex gap-3">
-					<SubmitButton class="w-auto px-6">Project</SubmitButton>
+					<SubmitButton class="w-auto px-6">{t('Project')}</SubmitButton>
 				</div>
 			</form>
 		</vigil.Panel>

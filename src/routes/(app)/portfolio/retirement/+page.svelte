@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/retirement.templ RetirementPage / RetirementPickerPage
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -35,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>Retirement plan - Norviq</title>
+	<title>{t('Retirement plan')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
@@ -50,7 +51,7 @@
 )}
 	<Field
 		{name}
-		{label}
+		label={tLabel(label)}
 		type="number"
 		{value}
 		required
@@ -64,35 +65,37 @@
 
 {#snippet retirementMetric(label: string, value: string)}
 	<div class="rounded-lg bg-current/5 px-4 py-4">
-		<p class="text-xs text-muted-foreground">{label}</p>
+		<p class="text-xs text-muted-foreground">{tLabel(label)}</p>
 		<p class="mt-2 font-semibold tabular-nums">{value}</p>
 	</div>
 {/snippet}
 
 {#if data.picker && !form?.projected}
 	<div class="app-page-content vigil-canvas-page retirement-planner portfolio-modern-page">
-		<vigil.ModernPageHeader title="Retirement plan" />
+		<vigil.ModernPageHeader title={t('Retirement plan')} />
 		{#if data.errorMessage}
 			<div
 				class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 				role="alert"
 			>
-				{data.errorMessage}
+				{tLabel(data.errorMessage)}
 			</div>
 		{/if}
 		{#if data.items.length === 0}
 			<div class="mt-6">
 				<EmptyState
-					title="No portfolio yet"
-					description="Create a portfolio first, then plan the retirement it should fund."
-					actionLabel="Create a portfolio"
+					title={t('No portfolio yet')}
+					description={t('Create a portfolio first, then plan the retirement it should fund.')}
+					actionLabel={t('Create a portfolio')}
 					actionHref="/portfolios"
 				/>
 			</div>
 		{:else}
 			<section class="glass-card mt-6 p-5 md:p-6">
-				<h2 class="text-lg font-semibold">Choose a portfolio</h2>
-				<p class="mt-1 text-sm text-muted-foreground">Pick the portfolio to plan retirement for.</p>
+				<h2 class="text-lg font-semibold">{t('Choose a portfolio')}</h2>
+				<p class="mt-1 text-sm text-muted-foreground">
+					{t('Pick the portfolio to plan retirement for.')}
+				</p>
 				<div class="mt-5 grid gap-3 sm:grid-cols-2">
 					{#each data.items as item (item.id)}
 						<a
@@ -107,7 +110,7 @@
 {:else if vm}
 	{#snippet toolbar()}
 		{#if vm.portfolios.length > 1}
-			<label class="sr-only" for="retirement-portfolio-switch">Switch portfolio</label>
+			<label class="sr-only" for="retirement-portfolio-switch">{t('Switch portfolio')}</label>
 			<select
 				id="retirement-portfolio-switch"
 				class="w-auto form-select"
@@ -120,7 +123,8 @@
 				{/each}
 			</select>
 		{/if}
-		<a class="btn-secondary" href={'/portfolios?portfolio=' + vm.portfolio.id}>Portfolio settings</a
+		<a class="btn-secondary" href={'/portfolios?portfolio=' + vm.portfolio.id}
+			>{t('Portfolio settings')}</a
 		>
 	{/snippet}
 	<div
@@ -128,7 +132,7 @@
 		class="app-page-content vigil-canvas-page retirement-planner portfolio-modern-page"
 	>
 		<vigil.ModernPageHeader
-			title="Retirement plan"
+			title={t('Retirement plan')}
 			subtitle={vm.portfolio.name}
 			actions={toolbar}
 		/>
@@ -137,7 +141,7 @@
 				class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 				role="status"
 			>
-				{vm.notice}
+				{tLabel(vm.notice)}
 			</div>
 		{/if}
 		{#if vm.error}
@@ -145,49 +149,50 @@
 				class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 				role="alert"
 			>
-				{vm.error}
+				{tLabel(vm.error)}
 			</div>
 		{/if}
 		<div
 			class="mt-5 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="note"
 		>
-			This plans one portfolio around a salary. To plan around what your life actually costs — and
-			be told the exact move that closes the gap — use
-			<a class="underline" href="/planning/retire">Retire</a>.
+			{t(
+				'This plans one portfolio around a salary. To plan around what your life actually costs, use'
+			)}
+			<a class="underline" href="/planning/retire">{t('Retire')}</a>.
 		</div>
 		{#if vm.projection}
 			{@const p = vm.projection}
 			<vigil.Panel class="mt-6 p-5 md:p-6" titleID="readiness-title">
 				<div class="flex flex-wrap items-end justify-between gap-4">
 					<div>
-						<p class="text-sm text-muted-foreground">Estimated readiness</p>
+						<p class="text-sm text-muted-foreground">{t('Estimated readiness')}</p>
 						<h2 id="readiness-title" class="vigil-mono mt-1 text-4xl font-semibold tabular-nums">
 							{formatFloat(p.summary.readinessProbability * 100, 0) + '%'}
 						</h2>
 					</div>
-					<p class="text-sm text-muted-foreground">Rule set {p.ruleVersion}</p>
+					<p class="text-sm text-muted-foreground">{t('Rule set %@', p.ruleVersion)}</p>
 				</div>
 				<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 					{@render retirementMetric(
-						'At retirement',
+						t('At retirement'),
 						money(p.currency, p.summary.medianValueAtRetirement)
 					)}
 					{@render retirementMetric(
-						'Sustainable spending',
+						t('Sustainable spending'),
 						money(p.currency, p.summary.sustainableAnnualSpending, ' / year')
 					)}
 					{@render retirementMetric(
-						'Retirement income',
+						t('Retirement income'),
 						money(p.currency, p.summary.projectedAnnualRetirementIncome, ' / year')
 					)}
 					{@render retirementMetric(
-						'Contribution headroom',
+						t('Contribution headroom'),
 						money(p.currency, p.summary.annualContributionHeadroom, ' / year')
 					)}
 				</div>
 				{#each p.warnings ?? [] as warning, i (i)}
-					<p class="mt-3 text-sm text-warning">{warning}</p>
+					<p class="mt-3 text-sm text-warning">{tLabel(warning)}</p>
 				{/each}
 			</vigil.Panel>
 		{/if}
@@ -203,10 +208,10 @@
 		>
 			<div class="vigil-command-split-main">
 				<vigil.Panel class="p-5 md:p-6">
-					<h2 class="text-lg font-semibold">Timeline and income</h2>
+					<h2 class="text-lg font-semibold">{t('Timeline and income')}</h2>
 					<div class="mt-5 grid grid-cols-2 gap-4">
 						{@render retirementInput(
-							'Current age',
+							t('Current age'),
 							'currentAge',
 							String(vm.plan.input.currentAge),
 							'18',
@@ -214,7 +219,7 @@
 							'1'
 						)}
 						{@render retirementInput(
-							'Retirement age',
+							t('Retirement age'),
 							'retirementAge',
 							String(vm.plan.input.retirementAge),
 							'40',
@@ -222,7 +227,7 @@
 							'1'
 						)}
 						{@render retirementInput(
-							'Plan through age',
+							t('Plan through age'),
 							'longevityAge',
 							String(vm.plan.input.longevityAge),
 							'70',
@@ -231,7 +236,7 @@
 						)}
 						<SelectField
 							name="jurisdiction"
-							label="Country"
+							label={t('Country')}
 							class="w-full"
 							wrapperClass="block text-sm"
 							options={countries.map((c) => ({
@@ -241,7 +246,7 @@
 							}))}
 						/>
 						{@render retirementInput(
-							'Annual salary',
+							t('Annual salary'),
 							'annualSalary',
 							formatFloat(vm.plan.input.annualSalary, 0),
 							'0',
@@ -249,7 +254,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Desired annual spending',
+							t('Desired annual spending'),
 							'desiredSpending',
 							formatFloat(vm.plan.input.desiredAnnualSpending, 0),
 							'0',
@@ -257,7 +262,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Public pension per year',
+							t('Public pension per year'),
 							'publicPension',
 							pensionAmount(vm.plan),
 							'0',
@@ -265,7 +270,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Pension start age',
+							t('Pension start age'),
 							'pensionAge',
 							pensionAge(vm.plan),
 							'50',
@@ -277,10 +282,10 @@
 			</div>
 			<vigil.CommandSplitAside>
 				<vigil.Panel class="p-5 md:p-6">
-					<h2 class="text-lg font-semibold">Portfolio assumptions</h2>
+					<h2 class="text-lg font-semibold">{t('Portfolio assumptions')}</h2>
 					<div class="mt-5 grid grid-cols-2 gap-4">
 						{@render retirementInput(
-							'Current balance',
+							t('Current balance'),
 							'balance',
 							accountValue(vm.plan, 'balance'),
 							'0',
@@ -288,7 +293,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Annual contribution',
+							t('Annual contribution'),
 							'contribution',
 							accountValue(vm.plan, 'contribution'),
 							'0',
@@ -296,7 +301,7 @@
 							'100'
 						)}
 						{@render retirementInput(
-							'Expected return (%)',
+							t('Expected return (%)'),
 							'return',
 							formatFloat(vm.plan.input.expectedAnnualReturn * 100, 1),
 							'-20',
@@ -304,7 +309,7 @@
 							'0.1'
 						)}
 						{@render retirementInput(
-							'Volatility (%)',
+							t('Volatility (%)'),
 							'volatility',
 							formatFloat(vm.plan.input.annualVolatility * 100, 1),
 							'0',
@@ -312,7 +317,7 @@
 							'0.1'
 						)}
 						{@render retirementInput(
-							'Inflation (%)',
+							t('Inflation (%)'),
 							'inflation',
 							formatFloat(vm.plan.input.inflationRate * 100, 1),
 							'0',
@@ -320,7 +325,7 @@
 							'0.1'
 						)}
 						{@render retirementInput(
-							'Annual fee (%)',
+							t('Annual fee (%)'),
 							'fee',
 							accountValue(vm.plan, 'fee'),
 							'0',
@@ -329,15 +334,16 @@
 						)}
 					</div>
 					<p class="mt-5 text-xs leading-relaxed text-muted-foreground">
-						You enter public pension amounts yourself. Norviq never changes your assumptions without
-						asking.
+						{t(
+							'You enter public pension amounts yourself. Norviq never changes your assumptions without asking.'
+						)}
 					</p>
 					<div class="mt-6 flex flex-wrap gap-3">
 						<NativeButton type="submit" class="btn-secondary" name="intent" value="save"
-							>Save plan</NativeButton
+							>{t('Save plan')}</NativeButton
 						>
 						<NativeButton type="submit" class="btn-primary" name="intent" value="project"
-							>Save and run projection</NativeButton
+							>{t('Save and run projection')}</NativeButton
 						>
 					</div>
 				</vigil.Panel>

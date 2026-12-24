@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ DirectoryPage. The
 	// strings are English literals in Go too (no i18n.T on boards pages).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton, TextareaField, withSpinner } from '#lib/components/norviq/index.js';
@@ -18,28 +19,28 @@
 </script>
 
 <svelte:head>
-	<title>Boards - Norviq</title>
+	<title>{t('Boards')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-canvas-page boards-page">
 	<vigil.ModernPageHeader
-		title="Boards"
-		subtitle="Topic boards made by Norviq members. Ideas and questions, not advice."
+		title={t('Boards')}
+		subtitle={t('Topic boards made by Norviq members. Ideas and questions, not advice.')}
 	/>
 	<Banners viewer={data.viewer} {notice} errorText={form?.error ?? ''} />
 	{#if data.daily}
-		<section class="glass-card dash-panel mb-6" aria-label="Daily post" data-daily-post>
+		<section class="glass-card dash-panel mb-6" aria-label={t('Daily post')} data-daily-post>
 			<PostRowView post={data.daily} viewer={data.viewer} backURL="/boards" />
 		</section>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 		<section
 			class="glass-card dash-panel divide-y divide-[var(--color-border)]"
-			aria-label="All boards"
+			aria-label={t('All boards')}
 		>
 			{#if data.boards.length === 0}
-				<p class="p-6 text-sm text-muted-foreground">No boards yet. Start the first one.</p>
+				<p class="p-6 text-sm text-muted-foreground">{t('No boards yet. Start the first one.')}</p>
 			{/if}
 			{#each data.boards as board (board.slug)}
 				<a
@@ -54,26 +55,26 @@
 						</p>
 						<MetaLine
 							class="shrink-0 text-xs text-muted-foreground"
-							items={[`${board.postCount} posts`, board.lastActivity]}
+							items={[t('%@ posts', board.postCount), board.lastActivity]}
 						/>
 					</div>
 					{#if board.description}
-						<p class="mt-1 text-sm text-muted-foreground">{board.description}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(board.description)}</p>
 					{/if}
 				</a>
 			{/each}
 			{#if data.next}
 				<div class="p-4">
-					<a class="btn-secondary px-4" href={'/boards?cursor=' + data.next}>More boards</a>
+					<a class="btn-secondary px-4" href={'/boards?cursor=' + data.next}>{t('More boards')}</a>
 				</div>
 			{/if}
 		</section>
 		<aside class="space-y-4">
 			{#if data.viewer.canWrite}
 				<section class="glass-card dash-panel p-5">
-					<h2 class="text-base font-semibold">Start a board</h2>
+					<h2 class="text-base font-semibold">{t('Start a board')}</h2>
 					<p class="mt-1 text-xs text-muted-foreground">
-						Up to 3 a day. Keep it about money, markets or Norviq.
+						{t('Up to 3 a day. Keep it about money, markets or Norviq.')}
 					</p>
 					<form
 						method="post"
@@ -87,26 +88,26 @@
 					>
 						<Field
 							name="name"
-							label="Name"
+							label={t('Name')}
 							value={values.name}
 							required
-							placeholder="Dividend investing"
+							placeholder={t('Dividend investing')}
 						/>
 						<Field
 							name="slug"
-							label="Address"
+							label={t('Address')}
 							value={values.slug}
 							required
-							placeholder="dividends"
-							description="norviq.org/boards/… — lowercase letters, numbers and dashes."
+							placeholder={t('dividends')}
+							description={t('norviq.org/boards/… — lowercase letters, numbers and dashes.')}
 						/>
 						<TextareaField
 							name="description"
-							label="What it's for"
+							label={t("What it's for")}
 							value={values.description}
 							rows={3}
 						/>
-						<SubmitButton fullWidth>Create board</SubmitButton>
+						<SubmitButton fullWidth>{t('Create board')}</SubmitButton>
 					</form>
 				</section>
 			{/if}
@@ -115,7 +116,7 @@
 				class="btn-secondary block px-4 text-center"
 				data-boards-activity-link
 			>
-				Activity
+				{t('Activity')}
 				{#if data.unread > 0}
 					<span class="ml-1 rounded-full bg-[var(--color-accent)] px-2 py-0.5 text-xs text-white"
 						>{data.unread}</span
@@ -123,7 +124,8 @@
 				{/if}
 			</a>
 			{#if data.viewer.isAdmin}
-				<a href="/admin/community" class="btn-secondary block px-4 text-center">Moderation</a>
+				<a href="/admin/community" class="btn-secondary block px-4 text-center">{t('Moderation')}</a
+				>
 			{/if}
 		</aside>
 	</div>

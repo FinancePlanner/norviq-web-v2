@@ -1,5 +1,6 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { LANG_COOKIE, resolveRequestLanguage, translator } from '#lib/i18n/index.ts';
+import '#lib/i18n/register-pt-PT.ts';
+import { LANG_COOKIE, resolveRequestLanguage, translate, translator } from '#lib/i18n/index.ts';
 import { Session } from '#lib/server/session.js';
 import { config } from '#lib/server/env.js';
 import { usesDisplayFace, withDisplayFacePreload } from '#lib/design/display-face.js';
@@ -104,7 +105,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// locals.locale, not the request's: a page whose language comes from its
 		// URL (/brief/{date}/{slot}?lang=pt-PT) sets it in its load.
 		transformPageChunk: ({ html }) => {
-			const page = html.replace('%lang%', event.locals.locale);
+			const page = html
+				.replace('%lang%', event.locals.locale)
+				.replace('%skip%', translate(event.locals.locale, 'Skip to content'));
 			return displayFace ? withDisplayFacePreload(page) : page;
 		}
 	});

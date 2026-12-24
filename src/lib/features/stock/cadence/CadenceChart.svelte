@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// Closing prices with each period tinted by the zone it closed in, and
 	// dashed lines where each zone starts today. The tint bands are history;
 	// the lines are today's levels, so the two need not line up. Inline SVG
@@ -62,13 +63,13 @@
 </script>
 
 {#if !g || !point}
-	<p class="py-10 text-center text-sm text-muted-foreground">{cadenceCopy.chartEmpty}</p>
+	<p class="py-10 text-center text-sm text-muted-foreground">{tLabel(cadenceCopy.chartEmpty)}</p>
 {:else}
 	<!-- The period under the pointer, or the newest one. -->
 	<p class="text-sm tabular-nums" aria-hidden="true">
 		<span class="text-muted-foreground">{formatMonth(point.periodEnd)}</span>
 		<span class="font-semibold">{price(point.close)}</span>
-		<span class="text-muted-foreground">· {zoneStyle(point.zone).title}</span>
+		<span class="text-muted-foreground">· {tLabel(zoneStyle(point.zone).title)}</span>
 	</p>
 	<div class="mt-2" bind:this={frame}>
 		<svg
@@ -117,7 +118,7 @@
 			{/each}
 			{#each g.xTicks as tick (tick.x)}
 				<!-- Labels end at their tick, so the newest is never cut off. -->
-				<text class="label" x={tick.x} y={HEIGHT - 6} text-anchor="end">{tick.label}</text>
+				<text class="label" x={tick.x} y={HEIGHT - 6} text-anchor="end">{tLabel(tick.label)}</text>
 			{/each}
 			{#if hover !== null}
 				<line

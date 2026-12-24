@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// Destination rows for the domain index pages and /more: icon, name, the
 	// one-line description when there is one, and the Pro badge when locked.
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -18,8 +19,8 @@
 			>
 				<span class="nq-row-icon" aria-hidden="true"><Icon class="h-4 w-4" /></span>
 				<div class="nq-row-body">
-					<p class="nq-row-title">{item.label}</p>
-					{#if item.description}<p class="nq-row-subtitle">{item.description}</p>{/if}
+					<p class="nq-row-title">{tLabel(item.label)}</p>
+					{#if item.description}<p class="nq-row-subtitle">{tLabel(item.description)}</p>{/if}
 				</div>
 				{#if item.showProBadge}
 					<span class="pro-badge pro-badge-sm ml-auto">Pro</span>

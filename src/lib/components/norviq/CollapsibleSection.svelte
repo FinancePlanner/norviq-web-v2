@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// components.CollapsibleSection(title, desc, open) { children } — a native
 	// <details>; `open` is a first-render default, the browser owns it after.
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -19,7 +20,7 @@
 		<span class="min-w-0 flex-1">
 			<span class="block text-body font-semibold">{title}</span>
 			{#if desc}
-				<span class="mt-0.5 block text-footnote text-muted-foreground">{desc}</span>
+				<span class="mt-0.5 block text-footnote text-muted-foreground">{tLabel(desc)}</span>
 			{/if}
 		</span>
 		<ChevronDown

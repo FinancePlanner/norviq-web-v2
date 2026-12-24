@@ -1,5 +1,6 @@
 <script lang="ts">
 	// reports.DeepDiveReportPage
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
@@ -20,15 +21,16 @@
 		href="/reports/deep-dive"
 		class="mb-2 flex items-center gap-1 text-sm text-muted-foreground hover:opacity-100"
 	>
-		<ArrowLeft class="h-4 w-4" data-lucide="icon" /> Back to Deep Dives
+		<ArrowLeft class="h-4 w-4" data-lucide="icon" />
+		{t('Back to Deep Dives')}
 	</a>
-	<vigil.ModernPageHeader title={vm.title} subtitle={vm.description} />
+	<vigil.ModernPageHeader title={vm.title} subtitle={tLabel(vm.description)} />
 
 	{#if !vm.dataAvailable}
 		<div class="mt-8">
 			<EmptyState
-				title="Not enough data yet"
-				description="Norviq doesn’t have enough data for this report yet."
+				title={t('Not enough data yet')}
+				description={t('Norviq doesn’t have enough data for this report yet.')}
 			/>
 		</div>
 	{:else}
@@ -37,7 +39,7 @@
 				<div class="space-y-4">
 					{#each vm.calendar as day, i (i)}
 						<div class="flex items-center justify-between border-b border-border pb-2">
-							<span>{day.date}</span>
+							<span>{tLabel(day.date)}</span>
 							<span class={statPillValueClassLocal(day.positive)}>{day.pnlPercent}</span>
 						</div>
 					{/each}
@@ -49,7 +51,7 @@
 							<div class="flex items-center gap-2">
 								<span class="h-3 w-3 rounded-full" style={'background-color: ' + sector.color}
 								></span>
-								<span>{sector.label}</span>
+								<span>{tLabel(sector.label)}</span>
 							</div>
 							<span>{sector.percent}</span>
 						</div>
@@ -72,7 +74,7 @@
 					{/each}
 				</div>
 			{:else}
-				<p class="opacity-70">Report generated successfully.</p>
+				<p class="opacity-70">{t('Report generated successfully.')}</p>
 			{/if}
 		</div>
 	{/if}

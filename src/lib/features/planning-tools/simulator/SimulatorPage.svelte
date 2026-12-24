@@ -7,6 +7,7 @@
 	// #simulator-result). "Add position" and "Save" answer the whole page in Go
 	// (renderSimulator), which htmx then swapped into #simulator-result,
 	// nesting a full page inside the panel; here they re-render the page.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		Field,
@@ -60,15 +61,15 @@
 
 <vigil.CanvasPage
 	pageClass="simulator-page"
-	title="Portfolio simulator"
-	subtitle="See what a portfolio would cost to build before you buy it."
+	title={t('Portfolio simulator')}
+	subtitle={t('See what a portfolio would cost to build before you buy it.')}
 >
 	{#if pageVM.error}
 		<div
 			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
-			{pageVM.error}
+			{tLabel(pageVM.error)}
 		</div>
 	{/if}
 	{#if pageVM.notice}
@@ -76,15 +77,15 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="status"
 		>
-			{pageVM.notice}
+			{tLabel(pageVM.notice)}
 		</div>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 		<vigil.Panel titleID="simulator-builder-title">
 			<vigil.PanelHeader
 				id="simulator-builder-title"
-				title="Positions"
-				desc="Weights can add up to less than 100%. The rest is held as cash."
+				title={t('Positions')}
+				desc={t('Weights can add up to less than 100%. The rest is held as cash.')}
 			/>
 			{#key formKey}
 				<form
@@ -93,11 +94,11 @@
 					class="flex flex-col gap-4"
 					use:enhance={previewEnhance<SimulatorActionData>(() => resultEl, onData)}
 				>
-					<Field name="name" label="Name" type="text" value={pageVM.draft.name} />
+					<Field name="name" label={t('Name')} type="text" value={pageVM.draft.name} />
 					<div class="grid gap-4 sm:grid-cols-2">
 						<Field
 							name="targetCapital"
-							label="Amount to invest"
+							label={t('Amount to invest')}
 							type="number"
 							value={capitalValue(pageVM.draft.targetCapital)}
 							min="0"
@@ -105,7 +106,7 @@
 						/>
 						<Field
 							name="baseCurrency"
-							label="Currency"
+							label={t('Currency')}
 							type="text"
 							value={pageVM.draft.baseCurrency}
 						/>
@@ -113,17 +114,19 @@
 					{#if pageVM.portfolios.length > 0}
 						<SelectField
 							name="sourcePortfolioId"
-							label="Compare against"
-							placeholder="Start from scratch"
-							description="Start from the holdings of a portfolio and see which trades you would need."
+							label={t('Compare against')}
+							placeholder={t('Start from scratch')}
+							description={t(
+								'Start from the holdings of a portfolio and see which trades you would need.'
+							)}
 							options={portfolioOptions}
 						/>
 					{/if}
 					<vigil.DataTable>
 						<thead>
 							<tr>
-								<th scope="col">Ticker</th>
-								<th scope="col">Weight %</th>
+								<th scope="col">{t('Ticker')}</th>
+								<th scope="col">{t('Weight %')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -135,7 +138,7 @@
 											type="text"
 											value={leg.symbol}
 											placeholder="AAPL"
-											aria-label={'Ticker ' + (index + 1)}
+											aria-label={t('Ticker %@', index + 1)}
 											autocapitalize="characters"
 										/>
 									</td>
@@ -144,7 +147,7 @@
 											name="weight"
 											type="number"
 											value={weightValue(leg.targetBasisPoints)}
-											aria-label={'Weight ' + (index + 1)}
+											aria-label={t('Weight %@', index + 1)}
 											min="0"
 											max="100"
 											step="0.01"
@@ -163,31 +166,35 @@
 							]}
 						>
 							{#if overAllocated}
-								{'Weights total ' +
-									percent(claimedBasisPoints(pageVM.draft)) +
-									' — that is more than the whole portfolio.'}
+								{t(
+									'Weights total %@ — that is more than the whole portfolio.',
+									percent(claimedBasisPoints(pageVM.draft))
+								)}
 							{:else}
-								{percent(claimedBasisPoints(pageVM.draft)) +
-									' allocated, ' +
-									percent(cashBasisPoints(pageVM.draft)) +
-									' held as cash.'}
+								{t(
+									'%@ allocated, %@ held as cash.',
+									percent(claimedBasisPoints(pageVM.draft)),
+									percent(cashBasisPoints(pageVM.draft))
+								)}
 							{/if}
 						</p>
 						<SecondarySubmitButton name="action" value="add-row" formnovalidate
-							>Add position</SecondarySubmitButton
+							>{t('Add position')}</SecondarySubmitButton
 						>
 					</div>
 					<SwitchField
 						name="fractionalShares"
-						label="Allow fractional shares"
-						description="Off means whole shares only, which is what most brokers allow — and why there is usually cash left over."
+						label={t('Allow fractional shares')}
+						description={t(
+							'Off means whole shares only, which is what most brokers allow — and why there is usually cash left over.'
+						)}
 						checked={pageVM.draft.fractionalSharesEnabled}
 						value="true"
 					/>
 					<div class="flex flex-wrap gap-2">
-						<SubmitButton disabled={overAllocated}>Simulate</SubmitButton>
+						<SubmitButton disabled={overAllocated}>{t('Simulate')}</SubmitButton>
 						<SecondarySubmitButton disabled={overAllocated} formaction="/simulator/save"
-							>Save</SecondarySubmitButton
+							>{t('Save')}</SecondarySubmitButton
 						>
 					</div>
 				</form>

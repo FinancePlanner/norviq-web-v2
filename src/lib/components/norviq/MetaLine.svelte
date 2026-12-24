@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// Short facts side by side, separated by space instead of "a · b".
 	// Empty items are skipped.
 	let {
@@ -16,5 +17,6 @@
 
 <!-- The literal space keeps the items apart for screen readers and copied text. -->
 <p class={['flex flex-wrap gap-x-3', className]}>
-	{#each shown as item, i (i)}<span>{item}</span>{' '}{/each}
+	{#each shown as item, i (i)}<span>{typeof item === 'string' ? tLabel(item) : item}</span
+		>{' '}{/each}
 </p>

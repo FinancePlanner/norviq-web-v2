@@ -2,6 +2,7 @@
 	// dashboard.ActionQueuePanel / ActionQueueBody: the NOW rail. "Done" posts
 	// to /dashboard/action/{id}/read, which answers with the refreshed queue
 	// (Go: hx-post → swap #cc-action-queue).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EmptyStateInline from '#lib/components/norviq/EmptyStateInline.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
@@ -30,10 +31,10 @@
 {#snippet actionRow(item: ActionItemVM)}
 	<li class="cc-action-row" data-tone={item.tone} data-kind={item.kind}>
 		<a class="cc-action-main" href={item.href}>
-			<span class="cc-action-kind">{item.kindLabel}</span>
-			<span class="cc-action-title">{item.title}</span>
+			<span class="cc-action-kind">{tLabel(item.kindLabel)}</span>
+			<span class="cc-action-title">{tLabel(item.title)}</span>
 			{#if item.body}
-				<span class="cc-action-body">{item.body}</span>
+				<span class="cc-action-body">{tLabel(item.body)}</span>
 			{/if}
 			{#if item.relativeTime}
 				<span class="cc-action-time">{item.relativeTime}</span>
@@ -41,12 +42,12 @@
 		</a>
 		<GhostButton
 			class="cc-action-dismiss"
-			aria-label={'Dismiss ' + item.title}
-			title="Mark as read"
+			aria-label={t('Dismiss %@', item.title)}
+			title={t('Mark as read')}
 			loading={pending === item.id}
 			onclick={() => markRead(item)}
 		>
-			Done
+			{t('Done')}
 		</GhostButton>
 	</li>
 {/snippet}
@@ -55,25 +56,29 @@
 	<vigil.Panel class="cc-action-panel" titleID="cc-action-title">
 		<div class="cc-panel-head">
 			<div class="cc-panel-head-copy">
-				<h2 id="cc-action-title" class="cc-panel-title">Action queue</h2>
+				<h2 id="cc-action-title" class="cc-panel-title">{t('Action queue')}</h2>
 			</div>
 			{#if vm.unreadCount > 0}
-				<span class="cc-action-count" aria-label={`${vm.unreadCount} unread items`}>
+				<span class="cc-action-count" aria-label={t('%@ unread items', vm.unreadCount)}>
 					{vm.unreadCount}
 				</span>
 			{/if}
 		</div>
 		{#if vm.loadError}
 			<EmptyStateInline
-				title="Action queue unavailable"
-				description="We could not reach your notifications just now. Everything else on this page still loaded."
-				actionLabel="Open notifications"
+				title={t('Action queue unavailable')}
+				description={t(
+					'We could not reach your notifications just now. Everything else on this page still loaded.'
+				)}
+				actionLabel={t('Open notifications')}
 				actionHref="/notifications"
 			/>
 		{:else if vm.actionQueue.length === 0}
 			<EmptyStateInline
-				title="Nothing needs you"
-				description="No open alerts across your portfolio, budget or tax. New items land here as they arrive."
+				title={t('Nothing needs you')}
+				description={t(
+					'No open alerts across your portfolio, budget or tax. New items land here as they arrive.'
+				)}
 			/>
 		{:else}
 			<ul class="cc-action-list">
@@ -82,8 +87,8 @@
 						<li class="cc-action-row cc-action-group" data-tone={group.tone} data-kind={group.kind}>
 							<details class="cc-action-group-details">
 								<summary class="cc-action-group-summary">
-									<span class="cc-action-kind">{group.kindLabel}</span>
-									<span class="cc-action-title">{groupSummaryTitle(group)}</span>
+									<span class="cc-action-kind">{tLabel(group.kindLabel)}</span>
+									<span class="cc-action-title">{tLabel(groupSummaryTitle(group))}</span>
 								</summary>
 								<ul class="cc-action-sublist">
 									{#each group.items as item (item.id)}

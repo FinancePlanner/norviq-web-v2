@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import AuthShell from '#lib/components/norviq/vigil/AuthShell.svelte';
 	import AuthBrandColumn from '#lib/components/norviq/vigil/AuthBrandColumn.svelte';
@@ -38,9 +38,9 @@
 </script>
 
 <AuthMeta
-	title="Reset password - Norviq"
+	title={t('Reset password - Norviq')}
 	keywords="Reset password"
-	description="Reset your Norviq password."
+	description={t('Reset your Norviq password.')}
 />
 
 <div class="auth-container auth-container-wide">
@@ -82,8 +82,8 @@
 							placeholder="name@domain.com"
 							required
 						/>
-						<FormErrorBanner message={result.error} />
-						<ToastBanner message={result.success} />
+						<FormErrorBanner message={tLabel(result.error)} />
+						<ToastBanner message={tLabel(result.success)} />
 						<SubmitButton fullWidth>{t('Send reset instructions')}</SubmitButton>
 					</form>
 				{/key}

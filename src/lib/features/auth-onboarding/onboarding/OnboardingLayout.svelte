@@ -2,6 +2,7 @@
 	// templates.OnboardingLayout: topbar (logo + log out), progress bar when
 	// step > 0, then the page. <meta name="robots" content="noindex"> is
 	// onboarding.MetaTags(); the <title> comes from each page.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 	import BrandLogo from '#lib/components/norviq/BrandLogo.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -27,7 +28,7 @@
 			<BrandLogo variant="icon" />
 		</a>
 		<form method="POST" action="/logout">
-			<NativeButton type="submit" class="app-logout-btn text-sm">Log out</NativeButton>
+			<NativeButton type="submit" class="app-logout-btn text-sm">{t('Log out')}</NativeButton>
 		</form>
 	</header>
 	<div id="main-content" class="onboarding-content mx-auto w-full max-w-3xl px-4 py-8">

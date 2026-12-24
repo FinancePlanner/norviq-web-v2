@@ -3,28 +3,28 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import CadenceZonesList from '#lib/features/cadence/zones/CadenceZonesList.svelte';
 	import { cadenceCopy } from '#lib/features/stock/cadence/model.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const scopes = [
-		{ key: 'holdings', label: 'Holdings' },
-		{ key: 'watchlist', label: 'Watchlist' }
+		{ key: 'holdings', label: t('Holdings') },
+		{ key: 'watchlist', label: t('Watchlist') }
 	] as const;
 </script>
 
 <svelte:head>
-	<title>Cadence - Norviq</title>
+	<title>{t('Cadence')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-deck-page">
 	<vigil.ModernPageHeader
-		title="Cadence"
-		subtitle="Where each of your stocks sits against its own history."
+		title={t('Cadence')}
+		subtitle={t('Where each of your stocks sits against its own history.')}
 	/>
-	<nav class="segmented-control mb-4 w-fit" aria-label="List">
+	<nav class="segmented-control mb-4 w-fit" aria-label={t('List')}>
 		{#each scopes as s (s.key)}
 			<a
 				href={`/cadence?scope=${s.key}`}
@@ -32,12 +32,12 @@
 				aria-current={data.scope === s.key ? 'page' : undefined}
 				data-sveltekit-noscroll
 			>
-				{s.label}
+				{tLabel(s.label)}
 			</a>
 		{/each}
 	</nav>
 	{#await data.zones}
-		<div class="flex flex-col gap-4" aria-busy="true" aria-label="Loading Cadence">
+		<div class="flex flex-col gap-4" aria-busy="true" aria-label={t('Loading Cadence')}>
 			{#each [0, 1, 2] as i (i)}
 				<SkeletonBlock heightClass="h-32 rounded-lg" />
 			{/each}
@@ -45,5 +45,5 @@
 	{:then vm}
 		<CadenceZonesList {vm} scope={data.scope} locale={locale()} />
 	{/await}
-	<p class="mt-6 text-xs text-muted-foreground">{cadenceCopy.disclaimer}</p>
+	<p class="mt-6 text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
 </div>

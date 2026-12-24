@@ -4,6 +4,7 @@
 	// "Add group" appends the #rebalance-group-template markup, "+ Add holding"
 	// the #rebalance-leaf-template markup, "×" removes a holding row. Group
 	// indices never renumber, exactly like Alpine's nextGroup counter.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -72,8 +73,8 @@
 	}
 
 	const kindOptions = (kind?: string) => [
-		{ value: 'security', label: 'Security', selected: kind === 'security' },
-		{ value: 'cash', label: 'Cash', selected: kind === 'cash' }
+		{ value: 'security', label: t('Security'), selected: kind === 'security' },
+		{ value: 'cash', label: t('Cash'), selected: kind === 'cash' }
 	];
 	const action = $derived(
 		`/portfolio/rebalancing?portfolio=${encodeURIComponent(vm.selected!.id)}&/model`
@@ -82,9 +83,9 @@
 
 <section class="glass-card p-5 md:p-6" aria-labelledby="policy-title">
 	<div>
-		<h2 id="policy-title" class="text-lg font-semibold">Allocation policy</h2>
+		<h2 id="policy-title" class="text-lg font-semibold">{t('Allocation policy')}</h2>
 		<p class="mt-1 text-sm text-muted-foreground">
-			Set a target for each group and for the holdings inside it.
+			{t('Set a target for each group and for the holdings inside it.')}
 		</p>
 	</div>
 	<form method="POST" {action} use:enhance={withSpinner()} class="mt-5 space-y-4">
@@ -94,7 +95,7 @@
 		{/if}
 		<Field
 			name="name"
-			label="Model name"
+			label={t('Model name')}
 			value={editorName(vm)}
 			required
 			class="w-full"
@@ -103,13 +104,13 @@
 		<div class="grid grid-cols-2 gap-3">
 			<SelectField
 				name="groupingMode"
-				label="Grouping"
+				label={t('Grouping')}
 				wrapperClass="text-sm"
 				options={groupingOptionList(editorGrouping(vm))}
 			/>
 			<Field
 				name="minimumTradeAmount"
-				label="Min. trade"
+				label={t('Min. trade')}
 				type="number"
 				value={fixed(editorMinimumTrade(vm), 2)}
 				class="w-full"
@@ -120,7 +121,7 @@
 		<div class="grid grid-cols-2 gap-3">
 			<Field
 				name="assetThreshold"
-				label="Asset alert %"
+				label={t('Asset alert %')}
 				type="number"
 				value={fixed(editorAssetThreshold(vm), 2)}
 				class="w-full"
@@ -129,7 +130,7 @@
 			/>
 			<Field
 				name="totalThreshold"
-				label="Total alert %"
+				label={t('Total alert %')}
 				type="number"
 				value={fixed(editorTotalThreshold(vm), 2)}
 				class="w-full"
@@ -146,7 +147,7 @@
 								name="bucketName[]"
 								value={group.bucket.name}
 								required
-								aria-label="Group name"
+								aria-label={t('Group name')}
 							/><NativeInput
 								name="bucketTarget[]"
 								type="number"
@@ -154,7 +155,7 @@
 								class="text-right"
 								step="0.01"
 								required
-								aria-label="Group target percent"
+								aria-label={t('Group target percent')}
 							/>
 						</div>
 						<div class="mt-2 space-y-2" data-rebalance-leaves={String(index)}>
@@ -166,7 +167,7 @@
 							class="mt-2 text-sm font-medium text-muted-foreground hover:opacity-100"
 							onclick={() => addLeaf(index)}
 						>
-							+ Add holding
+							{t('+ Add holding')}
 						</NativeButton>
 					</div>
 				{:else}
@@ -175,17 +176,17 @@
 						<div class="grid grid-cols-[1fr_6rem] gap-2">
 							<NativeInput
 								name="bucketName[]"
-								placeholder="Group name"
+								placeholder={t('Group name')}
 								required
-								aria-label="Group name"
+								aria-label={t('Group name')}
 							/><NativeInput
 								name="bucketTarget[]"
 								type="number"
 								class="text-right"
 								step="0.01"
-								placeholder="Target %"
+								placeholder={t('Target %')}
 								required
-								aria-label="Group target percent"
+								aria-label={t('Group target percent')}
 							/><input type="hidden" name="bucketId[]" />
 						</div>
 						<div class="mt-2 space-y-2" data-rebalance-leaves={String(index)}>
@@ -198,21 +199,21 @@
 			{/each}
 		</div>
 		<div class="flex gap-2">
-			<NativeButton class="btn-secondary flex-1" onclick={addGroup}>Add group</NativeButton
-			><SubmitButton class="flex-1">Save policy</SubmitButton>
+			<NativeButton class="btn-secondary flex-1" onclick={addGroup}>{t('Add group')}</NativeButton
+			><SubmitButton class="flex-1">{t('Save policy')}</SubmitButton>
 		</div>
 		<div class="grid grid-cols-2 gap-3">
 			<CheckboxField
 				name="fractionalSharesEnabled"
-				label="Fractional shares"
+				label={t('Fractional shares')}
 				checked={editorFractional(vm)}
 				wrapperClass="flex items-center gap-2 text-sm"
 			/><Field
 				name="flatFee"
-				label="Flat fee"
+				label={t('Flat fee')}
 				type="number"
 				value={fixed(editorFlatFee(vm), 2)}
-				placeholder="Fee per trade"
+				placeholder={t('Fee per trade')}
 				class="w-full"
 				wrapperClass="text-sm"
 				step="0.01"
@@ -230,14 +231,14 @@
 				value={row.leaf.id}
 			/><NativeSelect
 				name="leafKind[]"
-				aria-label="Holding kind"
+				aria-label={t('Holding kind')}
 				options={kindOptions(row.leaf.kind)}
 			/><NativeInput
 				name="leafSymbol[]"
 				value={row.leaf.symbol ?? ''}
 				class="tabular-nums"
-				placeholder="Ticker"
-				aria-label="Ticker"
+				placeholder={t('Ticker')}
+				aria-label={t('Ticker')}
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
@@ -245,17 +246,17 @@
 				class="text-right"
 				step="0.01"
 				required
-				aria-label="Target percent"
+				aria-label={t('Target percent')}
 			/><NativeInput
 				name="leafName[]"
 				value={row.leaf.name}
 				class="col-span-3"
-				placeholder="Target name"
+				placeholder={t('Target name')}
 				required
-				aria-label="Holding name"
+				aria-label={t('Holding name')}
 			/><NativeButton
 				class="text-sm text-muted-foreground hover:opacity-100"
-				aria-label="Remove holding"
+				aria-label={t('Remove holding')}
 				onclick={() => removeLeaf(group, row.key)}>×</NativeButton
 			>
 		</div>
@@ -267,16 +268,16 @@
 				name="leafId[]"
 			/><SelectField
 				name="leafKind[]"
-				aria-label="Holding kind"
+				aria-label={t('Holding kind')}
 				options={[
-					{ value: 'security', label: 'Security' },
-					{ value: 'cash', label: 'Cash' }
+					{ value: 'security', label: t('Security') },
+					{ value: 'cash', label: t('Cash') }
 				]}
 			/><NativeInput
 				name="leafSymbol[]"
 				class="tabular-nums"
-				placeholder="Ticker"
-				aria-label="Ticker"
+				placeholder={t('Ticker')}
+				aria-label={t('Ticker')}
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
@@ -284,16 +285,16 @@
 				step="0.01"
 				placeholder="%"
 				required
-				aria-label="Target percent"
+				aria-label={t('Target percent')}
 			/><NativeInput
 				name="leafName[]"
 				class="col-span-3"
-				placeholder="Target name"
+				placeholder={t('Target name')}
 				required
-				aria-label="Holding name"
+				aria-label={t('Holding name')}
 			/><NativeButton
 				class="text-sm text-muted-foreground hover:opacity-100"
-				aria-label="Remove holding"
+				aria-label={t('Remove holding')}
 				onclick={() => removeLeaf(group, row.key)}>×</NativeButton
 			>
 		</div>
@@ -305,15 +306,15 @@
 				name="leafId[]"
 			/><input type="hidden" name="leafKind[]" value="security" /><NativeInput
 				name="leafName[]"
-				placeholder="Holding name"
+				placeholder={t('Holding name')}
 				required
-				aria-label="Holding name"
+				aria-label={t('Holding name')}
 			/><NativeInput
 				name="leafSymbol[]"
 				class="tabular-nums"
-				placeholder="Ticker"
+				placeholder={t('Ticker')}
 				required
-				aria-label="Ticker"
+				aria-label={t('Ticker')}
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
@@ -321,7 +322,7 @@
 				step="0.01"
 				placeholder="%"
 				required
-				aria-label="Target percent"
+				aria-label={t('Target percent')}
 			/>
 		</div>
 	{/if}

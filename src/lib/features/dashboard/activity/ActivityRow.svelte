@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// dashboard.ActivityRow(item, compact): one feed event as a vigil list row.
 	// compact (dashboard feed) shows the relative time; the activity page shows
 	// the timestamp.
@@ -17,7 +18,7 @@
 	const time = $derived(compact ? item.relativeTime : item.timestamp);
 </script>
 
-<ListRow {tone} title={item.title} subtitle={item.subtitle}>
+<ListRow {tone} title={item.title} subtitle={tLabel(item.subtitle)}>
 	{#snippet icon()}<ActivityTypeIcon kind={item.iconKind} />{/snippet}
 	{#snippet trailing()}
 		{#if item.hasAmount}

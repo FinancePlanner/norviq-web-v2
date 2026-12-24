@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ ActivityPage.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { CheckboxField, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -9,28 +10,28 @@
 </script>
 
 <svelte:head>
-	<title>Boards activity - Norviq</title>
+	<title>{t('Boards activity')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-document-page boards-page">
 	<vigil.ModernPageHeader
-		title="Boards activity"
-		subtitle="Replies to you and upvotes on your posts."
+		title={t('Boards activity')}
+		subtitle={t('Replies to you and upvotes on your posts.')}
 	/>
 	{#if data.notice}
 		<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
-			{data.notice}
+			{tLabel(data.notice)}
 		</p>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
 		<section
 			class="glass-card dash-panel divide-y divide-[var(--color-border)]"
-			aria-label="Activity"
+			aria-label={t('Activity')}
 		>
 			{#if data.rows.length === 0}
 				<p class="p-6 text-sm text-muted-foreground">
-					Nothing yet. Replies and upvotes on your posts show up here.
+					{t('Nothing yet. Replies and upvotes on your posts show up here.')}
 				</p>
 			{/if}
 			{#each data.rows as row, i (i)}
@@ -43,14 +44,14 @@
 					data-activity-row
 				>
 					<p class="text-sm">
-						{#if row.unread}<span class="sr-only">Unread.</span>{/if}
+						{#if row.unread}<span class="sr-only">{t('Unread.')}</span>{/if}
 						<span class="font-medium">{row.actor}</span>
 						{#if row.kind === 'reply'}
-							replied on
+							{t('replied on')}
 						{:else if row.kind === 'upvote'}
-							upvoted
+							{t('upvoted')}
 						{:else}
-							on
+							{t('on')}
 						{/if}
 						<span class="font-medium">{row.title}</span>
 						<span class="ml-2 text-xs text-muted-foreground">{row.age}</span>
@@ -62,15 +63,17 @@
 			{/each}
 			{#if data.next}
 				<div class="p-4">
-					<a class="btn-secondary px-4" href={'/boards/activity?cursor=' + data.next}>Older</a>
+					<a class="btn-secondary px-4" href={'/boards/activity?cursor=' + data.next}
+						>{t('Older')}</a
+					>
 				</div>
 			{/if}
 		</section>
 		<aside>
 			<section class="glass-card dash-panel p-5">
-				<h2 class="text-base font-semibold">Push notifications</h2>
+				<h2 class="text-base font-semibold">{t('Push notifications')}</h2>
 				<p class="mt-1 text-xs text-muted-foreground">
-					Sent to the Norviq iPhone app. This list always keeps everything.
+					{t('Sent to the Norviq iPhone app. This list always keeps everything.')}
 				</p>
 				<form
 					method="post"
@@ -81,17 +84,17 @@
 					<CheckboxField
 						name="reply_push"
 						value="true"
-						label="Replies to me"
+						label={t('Replies to me')}
 						checked={data.replyPush}
 					/>
 					<CheckboxField
 						name="upvote_push"
 						value="true"
-						label="Upvotes on my posts"
-						description="At most one push an hour per post."
+						label={t('Upvotes on my posts')}
+						description={t('At most one push an hour per post.')}
 						checked={data.upvotePush}
 					/>
-					<SubmitButton fullWidth>Save</SubmitButton>
+					<SubmitButton fullWidth>{t('Save')}</SubmitButton>
 				</form>
 			</section>
 		</aside>

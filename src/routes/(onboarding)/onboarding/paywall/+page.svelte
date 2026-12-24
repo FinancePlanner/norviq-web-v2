@@ -1,6 +1,7 @@
 <script lang="ts">
 	// onboarding.PaywallPage. RevenueCat runs through billingPage() on
 	// #subscription-root, with the same data-* contract as the Go page.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { billingPage } from '#lib/billing-client.js';
 	import BrandLogo from '#lib/components/norviq/BrandLogo.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -11,7 +12,7 @@
 	const vm = $derived(data.vm);
 </script>
 
-<svelte:head><title>Norviq Pro - Norviq</title></svelte:head>
+<svelte:head><title>{t('Norviq Pro')} - Norviq</title></svelte:head>
 
 <div
 	class="onboarding-page onboarding-modern-page"
@@ -25,24 +26,24 @@
 >
 	<div class="onboarding-hero onboarding-step-card glass-card p-8 text-center md:p-10">
 		<BrandLogo variant="full-large" />
-		<h1 class="onboarding-title mt-6">Everything you need.</h1>
-		<p class="onboarding-lead mx-auto mt-3 max-w-lg">Cancel anytime.</p>
+		<h1 class="onboarding-title mt-6">{t('Everything you need.')}</h1>
+		<p class="onboarding-lead mx-auto mt-3 max-w-lg">{t('Cancel anytime.')}</p>
 	</div>
 	<div class="onboarding-step-card glass-card mt-6 p-6 text-left md:p-8">
-		<p class="text-footnote font-semibold text-muted-foreground">Wealth</p>
+		<p class="text-footnote font-semibold text-muted-foreground">{t('Wealth')}</p>
 		<ul class="mt-4 space-y-3 text-sm">
-			<li>Unlimited holdings, watchlists and alerts</li>
-			<li>10-year projections, chart builder and scenarios</li>
+			<li>{t('Unlimited holdings, watchlists and alerts')}</li>
+			<li>{t('10-year projections, chart builder and scenarios')}</li>
 		</ul>
-		<p class="mt-6 text-footnote font-semibold text-muted-foreground">Spending</p>
+		<p class="mt-6 text-footnote font-semibold text-muted-foreground">{t('Spending')}</p>
 		<ul class="mt-4 space-y-3 text-sm">
-			<li>Auto-categorised expenses, budgets and receipt scanning</li>
-			<li>Read-only bank sync</li>
+			<li>{t('Auto-categorised expenses, budgets and receipt scanning')}</li>
+			<li>{t('Read-only bank sync')}</li>
 		</ul>
-		<p class="mt-6 text-footnote font-semibold text-muted-foreground">Intelligence</p>
+		<p class="mt-6 text-footnote font-semibold text-muted-foreground">{t('Intelligence')}</p>
 		<ul class="mt-4 space-y-3 text-sm">
-			<li>AI assistant, sentiment insights and macro data</li>
-			<li>Connections to Claude, ChatGPT and other assistants, and sync across devices</li>
+			<li>{t('AI assistant, sentiment insights and macro data')}</li>
+			<li>{t('Connections to Claude, ChatGPT and other assistants, and sync across devices')}</li>
 		</ul>
 	</div>
 	<div class="onboarding-step-card glass-card mt-6 p-6 md:p-8">
@@ -57,14 +58,14 @@
 			<SubscriptionPlanCards options={vm.planOptions} />
 		{:else}
 			<p class="text-sm text-muted-foreground">
-				Subscribe in the iOS app, or continue with the free plan.
+				{t('Subscribe in the iOS app, or continue with the free plan.')}
 			</p>
 			{#if vm.appStoreURL}
 				<a
 					href={vm.appStoreURL}
 					class="btn-primary mt-4 inline-flex px-5"
 					target="_blank"
-					rel="noopener">Get Norviq on iOS</a
+					rel="noopener">{t('Get Norviq on iOS')}</a
 				>
 			{/if}
 		{/if}
@@ -72,15 +73,15 @@
 			<NativeButton
 				type="submit"
 				class="onboarding-skip-link text-sm text-muted-foreground hover:opacity-100"
-				>Continue with limited Norviq</NativeButton
+				>{t('Continue with limited Norviq')}</NativeButton
 			>
 		</form>
 		<p class="mt-4 text-center text-xs text-muted-foreground">
-			<a href="/privacy">Privacy Policy</a>
+			<a href="/privacy">{t('Privacy Policy')}</a>
 			<span class="px-2">•</span>
-			<a href="/terms">Terms of Use</a>
+			<a href="/terms">{t('Terms of Use')}</a>
 			<span class="px-2">•</span>
-			<a href="/legal">Legal notice</a>
+			<a href="/legal">{t('Legal notice')}</a>
 		</p>
 	</div>
 </div>

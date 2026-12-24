@@ -4,6 +4,7 @@
 	// itself (hx-trigger="every 2s"); here a TanStack query polls the same URL,
 	// now JSON, until the run settles. "Cancel run" was hx-delete on that URL,
 	// swapping in the returned card; a failed request left the card as it was.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { NativeButton } from '#lib/components/norviq/index.js';
@@ -56,7 +57,7 @@
 
 {#snippet metric(label: string, value: string)}
 	<div class="rounded-lg border p-3">
-		<p class="text-footnote font-semibold text-muted-foreground">{label}</p>
+		<p class="text-footnote font-semibold text-muted-foreground">{tLabel(label)}</p>
 		<p class="mt-1 text-sm font-semibold tabular-nums">{value}</p>
 	</div>
 {/snippet}
@@ -64,7 +65,7 @@
 <article id={'scenario-run-' + id} class="glass-card p-5">
 	<div class="flex items-start justify-between gap-4">
 		<div>
-			<p class="font-semibold capitalize">{run.state}</p>
+			<p class="font-semibold capitalize">{tLabel(run.state)}</p>
 		</div>
 		<p class="tabular-nums">{formatFloat(progress, 0)}%</p>
 	</div>
@@ -75,44 +76,47 @@
 		<NativeButton
 			class="mt-4 text-sm font-medium text-danger"
 			disabled={cancelling}
-			onclick={cancel}>Cancel run</NativeButton
+			onclick={cancel}>{t('Cancel run')}</NativeButton
 		>
 	{/if}
 	{#if run.errorMessage != null}
-		<p class="mt-4 text-sm text-danger">{run.errorMessage}</p>
+		<p class="mt-4 text-sm text-danger">{tLabel(run.errorMessage)}</p>
 	{/if}
 	{#if run.result != null}
 		{@const result = run.result}
 		<div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
 			{@render metric(
-				'Portfolio Δ',
+				t('Portfolio Δ'),
 				formatOptionalPercent(optionalNumber(result, 'portfolio_change_percent'))
 			)}
 			{@render metric(
-				'Max drawdown',
+				t('Max drawdown'),
 				formatOptionalPercent(optionalNumber(result, 'maximum_drawdown'))
 			)}
 			{@render metric(
-				'Goal delay',
+				t('Goal delay'),
 				formatOptionalMonths(optionalNumber(result, 'goal_delay_months'))
 			)}
 			{@render metric(
-				'Contribution Δ',
+				t('Contribution Δ'),
 				formatOptionalMoney(optionalNumber(result, 'contribution_delta'))
 			)}
-			{@render metric('Recovery', formatOptionalMonths(optionalNumber(result, 'recovery_months')))}
 			{@render metric(
-				'Expense cut',
+				t('Recovery'),
+				formatOptionalMonths(optionalNumber(result, 'recovery_months'))
+			)}
+			{@render metric(
+				t('Expense cut'),
 				formatOptionalMoney(optionalNumber(result, 'expense_impact_monthly'))
 			)}
 		</div>
 		<a
 			class="mt-4 inline-flex text-sm font-medium text-success"
 			href={'/scenarios/runs/' + id + '/report.pdf'}
-			data-sveltekit-reload>Download private PDF</a
+			data-sveltekit-reload>{t('Download private PDF')}</a
 		>
 		<details class="mt-4">
-			<summary class="cursor-pointer text-sm font-medium">Inspect result</summary>
+			<summary class="cursor-pointer text-sm font-medium">{t('Inspect result')}</summary>
 			<pre class="mt-3 max-h-80 overflow-auto rounded-lg bg-black/5 p-4 text-xs">{resultJSON(
 					run.result
 				)}</pre>

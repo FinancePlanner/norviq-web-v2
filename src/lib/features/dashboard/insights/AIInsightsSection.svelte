@@ -3,7 +3,7 @@
 	// + AIInsightCard. `ai` is the page load's streamed /dashboard/insights/ai
 	// result; null (no Pro / feature unavailable) leaves the shell's loading
 	// line in place, which is what Go's refused hx-get left behind.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AIConsentCard from '#lib/components/norviq/AIConsentCard.svelte';
 	import ProGateWrap from '#lib/components/norviq/ProGateWrap.svelte';
 	import CommandDeck from '#lib/components/norviq/vigil/CommandDeck.svelte';
@@ -37,20 +37,22 @@
 									<p class="text-sm text-danger">{t(card.error)}</p>
 								{:else}
 									<p class="command-metric-label">{t(card.kindLabel)}</p>
-									<h3 class="mt-2 text-lg font-semibold">{card.title}</h3>
-									<p class="mt-3 text-sm leading-relaxed text-muted-foreground">{card.body}</p>
+									<h3 class="mt-2 text-lg font-semibold">{tLabel(card.title)}</h3>
+									<p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+										{tLabel(card.body)}
+									</p>
 									{#if card.highlights.length > 0}
 										<ul class="mt-4 space-y-2">
 											{#each card.highlights as h, j (j)}
 												<li class="flex items-baseline justify-between gap-3 text-sm">
-													<span class="opacity-70">{h.label}</span>
+													<span class="opacity-70">{tLabel(h.label)}</span>
 													<span class="font-semibold tabular-nums">{h.value}</span>
 												</li>
 											{/each}
 										</ul>
 									{/if}
 									{#if card.disclaimer}
-										<p class="mt-4 text-xs text-muted-foreground">{card.disclaimer}</p>
+										<p class="mt-4 text-xs text-muted-foreground">{tLabel(card.disclaimer)}</p>
 									{/if}
 								{/if}
 							</article>

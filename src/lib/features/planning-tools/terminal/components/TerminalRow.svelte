@@ -6,6 +6,7 @@
 	// value, the error, the footer); here the answer is the same data and only
 	// those slots change, so a cell the reader has moved on to keeps what they
 	// are typing. Inputs are never re-created, so focus stays where it is.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -114,7 +115,7 @@
 	}
 
 	function remove() {
-		if (!confirm('Delete the ' + head.ticker + ' scenario?')) return;
+		if (!confirm(t('Delete the %@ scenario?', head.ticker))) return;
 		return workspaceAction(`/terminal/positions/${id}`, 'DELETE');
 	}
 
@@ -148,7 +149,7 @@
 					type="text"
 					bind:value={values.ticker}
 					class="w-24"
-					aria-label="Ticker"
+					aria-label={t('Ticker')}
 					autocomplete="off"
 					onchange={(e: Event) =>
 						edit({
@@ -163,7 +164,7 @@
 			<CompactCell
 				rowID={id}
 				name="sharesOutstanding"
-				label="Shares outstanding"
+				label={t('Shares outstanding')}
 				symbol=""
 				bind:value={values.sharesOutstanding}
 				bind:compact={compacts.sharesOutstanding}
@@ -174,7 +175,7 @@
 			<CompactCell
 				rowID={id}
 				name="terminalShareCount"
-				label="Terminal share count"
+				label={t('Terminal share count')}
 				symbol=""
 				bind:value={values.terminalShareCount}
 				bind:compact={compacts.terminalShareCount}
@@ -185,7 +186,7 @@
 			<CompactCell
 				rowID={id}
 				name="terminalMarketCap"
-				label="Terminal market cap"
+				label={t('Terminal market cap')}
 				symbol={initial.currencySymbol}
 				bind:value={values.terminalMarketCap}
 				bind:compact={compacts.terminalMarketCap}
@@ -199,7 +200,7 @@
 			<CompactCell
 				rowID={id}
 				name="valueWanted"
-				label="Value wanted"
+				label={t('Value wanted')}
 				symbol={initial.currencySymbol}
 				bind:value={values.valueWanted}
 				bind:compact={compacts.valueWanted}
@@ -219,7 +220,7 @@
 					type="text"
 					bind:value={values.sharesOwned}
 					class="w-24 tabular-nums"
-					aria-label="Shares owned"
+					aria-label={t('Shares owned')}
 					autocomplete="off"
 					inputmode="decimal"
 					onchange={(e: Event) =>
@@ -229,7 +230,7 @@
 		</td>
 		<td class="terminal-calc">
 			<div id={`tp-${id}-derived-progress`}>
-				<Progress pct={calc.progressPct} label={calc.progressLabel} valid={calc.valid} />
+				<Progress pct={calc.progressPct} label={tLabel(calc.progressLabel)} valid={calc.valid} />
 			</div>
 		</td>
 		<td class="terminal-calc tabular-nums">
@@ -237,7 +238,7 @@
 				<ShareCount full={calc.stillNeeded} whole={calc.stillNeededWhole} />
 				{#if calc.valid}
 					<span class="block text-footnote text-muted-foreground"
-						>≈ {calc.gapValueAtTerminal} at terminal</span
+						>{t('≈ %@ at terminal', calc.gapValueAtTerminal)}</span
 					>
 				{/if}
 			</div>
@@ -248,14 +249,14 @@
 					class={iconButtonClass}
 					onclick={() => (open = !open)}
 					aria-expanded={open}
-					aria-label={'Details for ' + head.ticker}
+					aria-label={t('Details for %@', head.ticker)}
 				>
 					<Icon name="chevron-down" class="h-4 w-4" />
 				</NativeButton>
 				<NativeButton
 					class={iconButtonClass}
 					disabled={head.isFirst}
-					aria-label={'Move ' + head.ticker + ' up'}
+					aria-label={t('Move %@ up', head.ticker)}
 					onclick={() => move('up')}
 				>
 					<Icon name="arrow-up" class="h-4 w-4" />
@@ -263,19 +264,23 @@
 				<NativeButton
 					class={iconButtonClass}
 					disabled={head.isLast}
-					aria-label={'Move ' + head.ticker + ' down'}
+					aria-label={t('Move %@ down', head.ticker)}
 					onclick={() => move('down')}
 				>
 					<Icon name="arrow-down" class="h-4 w-4" />
 				</NativeButton>
 				<NativeButton
 					class={iconButtonClass}
-					aria-label={'Duplicate ' + head.ticker}
+					aria-label={t('Duplicate %@', head.ticker)}
 					onclick={() => workspaceAction(`/terminal/positions/${id}/duplicate`)}
 				>
 					<Icon name="copy" class="h-4 w-4" />
 				</NativeButton>
-				<NativeButton class={iconButtonClass} aria-label={'Delete ' + head.ticker} onclick={remove}>
+				<NativeButton
+					class={iconButtonClass}
+					aria-label={t('Delete %@', head.ticker)}
+					onclick={remove}
+				>
 					<Icon name="trash-2" class="h-4 w-4" />
 				</NativeButton>
 			</div>
@@ -285,7 +290,7 @@
 		<td colspan="11">
 			<div id={`tp-${id}-error`}>
 				{#if errorText}
-					<p role="alert" class="text-footnote text-destructive">{errorText}</p>
+					<p role="alert" class="text-footnote text-destructive">{tLabel(errorText)}</p>
 				{/if}
 			</div>
 		</td>
@@ -298,12 +303,12 @@
 						<Field
 							id={`tp-${id}-currentSharePrice`}
 							name="currentSharePrice"
-							label="Current share price (optional)"
+							label={t('Current share price (optional)')}
 							type="text"
 							bind:value={values.currentSharePrice}
 							placeholder="185.50"
 							class="tabular-nums"
-							aria-label="Current share price"
+							aria-label={t('Current share price')}
 							autocomplete="off"
 							inputmode="decimal"
 							onchange={(e: Event) =>
@@ -313,13 +318,12 @@
 					<div id={`tp-${id}-derived-capitalToday`}>
 						{#if calc.capitalAtTodayPrice}
 							<p class="text-footnote">
-								Capital at today's price: <span class="font-semibold tabular-nums"
-									>{calc.capitalAtTodayPrice}</span
-								>
+								{t("Capital at today's price:")}
+								<span class="font-semibold tabular-nums">{calc.capitalAtTodayPrice}</span>
 							</p>
 						{:else}
 							<p class="text-footnote text-muted-foreground">
-								Add a current price to see what these shares cost today.
+								{t('Add a current price to see what these shares cost today.')}
 							</p>
 						{/if}
 					</div>
@@ -327,11 +331,11 @@
 				<div class="space-y-2">
 					<div id={`tp-${id}-ai-actions-slot`} class="flex flex-wrap gap-2">
 						<SecondaryButton onclick={() => ai('facts')}>
-							Fill with AI
+							{t('Fill with AI')}
 							{@render proBadge()}
 						</SecondaryButton>
 						<SecondaryButton onclick={() => ai('scenario')}>
-							Suggest scenario
+							{t('Suggest scenario')}
 							{@render proBadge()}
 						</SecondaryButton>
 					</div>

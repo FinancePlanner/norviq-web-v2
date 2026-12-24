@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// components.NewsHeadlineList(items)
 	let { items }: { items: NewsHeadlineVM[] } = $props();
 </script>
@@ -25,7 +26,7 @@
 						<span aria-hidden="true">·</span>
 					{/if}
 					{#if item.timeAgo}
-						<span>{item.timeAgo}</span>
+						<span>{tLabel(item.timeAgo)}</span>
 					{/if}
 				</span>
 				<span class="news-headline-title">{item.title}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import { isActivePath } from '#lib/nav.js';
 	import type { NavItemVM } from '#lib/nav/visible.js';
@@ -10,7 +11,7 @@
 	let { links, activePath }: { links: NavItemVM[]; activePath?: string } = $props();
 </script>
 
-<nav class="section-subnav" aria-label="Section navigation">
+<nav class="section-subnav" aria-label={t('Section navigation')}>
 	{#each links as item (item.path)}
 		<a
 			href={item.path}
@@ -18,7 +19,7 @@
 				? 'section-subnav-link section-subnav-link-active'
 				: 'section-subnav-link'}
 		>
-			{item.label}
+			{tLabel(item.label)}
 			{#if item.showProBadge}<span class="pro-badge pro-badge-sm">Pro</span>{/if}
 		</a>
 	{/each}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// dashboard.WhyMovedShell / WhyMovedStrip. `vm` undefined = shell; null =
 	// nothing to show (Go's empty 200 collapsed the shell).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import type { WhyMovedVM } from './types.js';
 
@@ -23,13 +24,13 @@
 	<section class="why-moved-strip glass-card w-full p-4 md:p-5" aria-labelledby="why-moved-title">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 id="why-moved-title" class="why-moved-title">
-				Why your portfolio moved
+				{t('Why your portfolio moved')}
 				{#if vm.changeLabel}
-					<span class="why-moved-change">{vm.changeLabel}</span>
+					<span class="why-moved-change">{tLabel(vm.changeLabel)}</span>
 				{/if}
 			</h2>
 			{#if vm.sourceLine}
-				<span class="why-moved-source">{vm.sourceLine}</span>
+				<span class="why-moved-source">{tLabel(vm.sourceLine)}</span>
 			{/if}
 		</div>
 		{#if vm.aiSummary}
@@ -38,7 +39,7 @@
 			</p>
 		{/if}
 		{#if vm.capacityLine}
-			<p class="why-moved-source">{vm.capacityLine}</p>
+			<p class="why-moved-source">{tLabel(vm.capacityLine)}</p>
 		{/if}
 		{#if vm.moverChips.length > 0}
 			<div class="why-moved-chips">
@@ -54,7 +55,7 @@
 						>
 						{#if chip.sentimentLabel}
 							<span class={['why-moved-sentiment', sentimentClass(chip.sentimentLabel)]}
-								>{chip.sentimentLabel}, {chip.postCount}
+								>{tLabel(chip.sentimentLabel)}, {chip.postCount}
 								{chip.postCount === 1 ? 'post' : 'posts'}</span
 							>
 						{/if}
@@ -66,7 +67,7 @@
 			<div class="why-moved-context">
 				{#each vm.indexChips as index, i (i)}
 					<span class="why-moved-index">
-						{index.label}
+						{tLabel(index.label)}
 						<span
 							class={[
 								'tabular-nums',
@@ -78,7 +79,7 @@
 				{/each}
 				{#if !vm.isPro && vm.moverChips.length > 0}
 					<a href="/settings/subscription" class="why-moved-teaser"
-						>See the posts behind the sentiment →</a
+						>{t('See the posts behind the sentiment →')}</a
 					>
 				{/if}
 			</div>

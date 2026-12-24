@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	// articles.templ ComposePage, inside the app shell (Go renderShell with the
 	// title "{Heading} - Norviq"). The live preview was an hx-post to
 	// /articles/preview on "input changed delay:600ms"; it is the same POST
@@ -52,17 +53,18 @@
 </script>
 
 <svelte:head>
-	<title>{vm.heading + ' - Norviq'}</title>
+	<title>{tLabel(vm.heading) + ' - Norviq'}</title>
 </svelte:head>
 
 <div class="mx-auto w-full max-w-3xl px-6 py-8">
-	<h1 class="text-2xl font-semibold">{vm.heading}</h1>
+	<h1 class="text-2xl font-semibold">{tLabel(vm.heading)}</h1>
 	<p class="mt-1 text-sm text-muted-foreground">
-		Your article is public and shows on each ticker's page. {DISCLAIMER}
+		{t("Your article is public and shows on each ticker's page.")}
+		{tLabel(DISCLAIMER)}
 	</p>
 	{#if vm.error !== ''}
 		<p role="alert" class="mt-4 rounded-lg border border-[var(--color-danger)] p-3 text-sm">
-			{vm.error}
+			{tLabel(vm.error)}
 		</p>
 	{/if}
 	{#if !vm.blocked}
@@ -78,37 +80,37 @@
 			{/if}
 			<Field
 				name="title"
-				label="Title"
+				label={t('Title')}
 				value={vm.form.title}
 				required
 				placeholder="Why 2027 could reprice NextDecade"
 			/>
 			<Field
 				name="tickers"
-				label="Tickers"
+				label={t('Tickers')}
 				value={vm.form.tickers}
 				required
 				placeholder="NEXT, NVDA"
-				description="One to five, separated by commas."
+				description={t('One to five, separated by commas.')}
 			/>
 			<fieldset class="space-y-2">
-				<legend class="text-sm font-medium">Key points</legend>
+				<legend class="text-sm font-medium">{t('Key points')}</legend>
 				<p class="text-xs text-muted-foreground">
-					One to three one-line takeaways. They lead the article and the share card.
+					{t('One to three one-line takeaways. They lead the article and the share card.')}
 				</p>
 				{#each vm.form.bullets as b, i (i)}
 					<Field
 						name={'bullet' + (i + 1)}
 						value={b}
-						placeholder="A one-line takeaway"
+						placeholder={t('A one-line takeaway')}
 						maxlength={240}
-						aria-label={'Key point ' + (i + 1)}
+						aria-label={t('Key point %@', i + 1)}
 					/>
 				{/each}
 			</fieldset>
 			<TextareaField
 				name="body"
-				label="Article (Markdown)"
+				label={t('Article (Markdown)')}
 				value={vm.form.body}
 				rows={18}
 				required
@@ -117,7 +119,7 @@
 				oninput={schedulePreview}
 			/>
 			<section>
-				<h2 class="text-sm font-medium">Preview</h2>
+				<h2 class="text-sm font-medium">{t('Preview')}</h2>
 				<div id="article-preview" class="prose mt-2 max-w-none rounded-lg border border-border p-4">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitised by #lib/markdown.js -->
 					{@html previewHTML}
@@ -125,25 +127,27 @@
 			</section>
 			<Field
 				name="disclosure"
-				label="Disclosure"
+				label={t('Disclosure')}
 				value={vm.form.disclosure}
 				required
-				placeholder="I hold a position in $NEXT."
-				description={'Required. For example: "No position", "I hold shares", "I may trade within 72 hours".'}
+				placeholder={t('I hold a position in $NEXT.')}
+				description={t(
+					'Required. For example: "No position", "I hold shares", "I may trade within 72 hours".'
+				)}
 			/>
 			<Field
 				name="cover"
-				label="Cover image (optional)"
+				label={t('Cover image (optional)')}
 				type="file"
 				accept="image/jpeg,image/png,image/webp"
 			/>
 			{#if vm.form.coverImageID !== ''}
 				<input type="hidden" name="cover_image_id" value={vm.form.coverImageID} />
 				<p class="text-xs text-muted-foreground">
-					The current cover stays unless you choose a new one.
+					{t('The current cover stays unless you choose a new one.')}
 				</p>
 			{/if}
-			<SubmitButton>{vm.submit}</SubmitButton>
+			<SubmitButton>{tLabel(vm.submit)}</SubmitButton>
 		</form>
 	{/if}
 </div>

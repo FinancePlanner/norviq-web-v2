@@ -3,6 +3,7 @@
 	// state only mirrors the fields so the example chips can fill them and the
 	// percent field can show for percent cadence (assets/terminal.js
 	// terminalAutobuyForm); the server validates everything.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -80,30 +81,30 @@
 	{#if chips.length > 0}
 		<div class="flex flex-wrap gap-2">
 			{#each chips as chip (chip.label)}
-				<SecondaryButton onclick={() => prefill(chip)}>{chip.label}</SecondaryButton>
+				<SecondaryButton onclick={() => prefill(chip)}>{tLabel(chip.label)}</SecondaryButton>
 			{/each}
 		</div>
 	{/if}
 	<Field
 		id={fid + '-label'}
 		name="label"
-		label="Name"
+		label={t('Name')}
 		type="text"
 		bind:value={label}
-		placeholder="Weekly buy"
+		placeholder={t('Weekly buy')}
 		required
 	/>
 	<SelectField
 		id={fid + '-cadence'}
 		name="cadence"
-		label="How often"
+		label={t('How often')}
 		{options}
 		bind:value={cadence}
 	/>
 	<Field
 		id={fid + '-amount'}
 		name="amount"
-		label="Amount"
+		label={t('Amount')}
 		type="text"
 		bind:value={amount}
 		placeholder="50"
@@ -111,12 +112,12 @@
 	/>
 	<div class="space-y-2" style:display={cadence === Cadence.Percent ? undefined : 'none'}>
 		<p class="text-footnote text-muted-foreground">
-			For a percent, the amount is the monthly base it is taken from.
+			{t('For a percent, the amount is the monthly base it is taken from.')}
 		</p>
 		<Field
 			id={fid + '-percent'}
 			name="percent"
-			label="Percent of base (%)"
+			label={t('Percent of base (%)')}
 			type="text"
 			bind:value={percent}
 			placeholder="4"
@@ -126,21 +127,21 @@
 	<Field
 		id={fid + '-ticker'}
 		name="ticker"
-		label="Ticker (optional)"
+		label={t('Ticker (optional)')}
 		type="text"
 		bind:value={ticker}
 		placeholder="VOO"
 		autocomplete="off"
 	/>
 	{#if initial.error}
-		<p role="alert" class="text-footnote text-destructive">{initial.error}</p>
+		<p role="alert" class="text-footnote text-destructive">{tLabel(initial.error)}</p>
 	{/if}
 	<div class="flex gap-2">
 		{#if initial.id === ''}
-			<SubmitButton>Add autobuy</SubmitButton>
+			<SubmitButton>{t('Add autobuy')}</SubmitButton>
 		{:else}
-			<SubmitButton>Save</SubmitButton>
-			<GhostButton onclick={() => oncancel?.()}>Cancel</GhostButton>
+			<SubmitButton>{t('Save')}</SubmitButton>
+			<GhostButton onclick={() => oncancel?.()}>{t('Cancel')}</GhostButton>
 		{/if}
 	</div>
 </form>

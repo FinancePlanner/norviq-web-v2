@@ -3,7 +3,7 @@
 	// dismissals live in this device's storage; the server would otherwise paint
 	// an item that then vanishes. Until mount a skeleton holds the space.
 	import { onMount } from 'svelte';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { dismissFocus, readDismissed } from './focus-dismissals.js';
 	import { focusText } from './focus-copy.js';
 	import { focusItems, type FocusInput, type FocusItem } from './focus.js';
@@ -52,7 +52,7 @@
 			{#each items as item (item.key)}
 				{@const copy = focusText(item, t, locale(), currency)}
 				<li class="focus-row">
-					<a class="focus-link" href={copy.href}>{copy.text}</a>
+					<a class="focus-link" href={copy.href}>{tLabel(copy.text)}</a>
 					<button
 						type="button"
 						class="focus-dismiss"

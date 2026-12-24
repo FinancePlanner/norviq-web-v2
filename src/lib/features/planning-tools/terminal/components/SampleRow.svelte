@@ -1,6 +1,7 @@
 <script lang="ts">
 	// SampleRow: the empty-state example — static text, never stored. "Use this
 	// row" posts its values to the create route; "Dismiss" sets a cookie.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
 	import ShareCount from './ShareCount.svelte';
@@ -21,7 +22,9 @@
 	<tr>
 		<td>
 			<span class="font-semibold">{row.ticker}</span>
-			<span class="ml-1 rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-semibold">Sample</span>
+			<span class="ml-1 rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-semibold"
+				>{t('Sample')}</span
+			>
 		</td>
 		<td class="text-muted-foreground tabular-nums">{row.sharesOutstandingCompact}</td>
 		<td class="tabular-nums">{row.terminalShareCountCompact}</td>
@@ -33,7 +36,7 @@
 		</td>
 		<td class="tabular-nums">{row.sharesOwned}</td>
 		<td class="terminal-calc">
-			<Progress pct={row.progressPct} label={row.progressLabel} valid={row.valid} />
+			<Progress pct={row.progressPct} label={tLabel(row.progressLabel)} valid={row.valid} />
 		</td>
 		<td class="terminal-calc tabular-nums">
 			<ShareCount full={row.stillNeeded} whole={row.stillNeededWhole} />
@@ -41,13 +44,13 @@
 		<td>
 			<div class="flex flex-wrap gap-1">
 				<PrimaryButton
-					aria-label="Use this row"
+					aria-label={t('Use this row')}
 					onclick={() => action('/terminal/positions', SAMPLE_CREATE_VALS)}
-					>Use this row</PrimaryButton
+					>{t('Use this row')}</PrimaryButton
 				>
 				<GhostButton
-					aria-label="Dismiss the sample"
-					onclick={() => action('/terminal/sample/dismiss')}>Dismiss</GhostButton
+					aria-label={t('Dismiss the sample')}
+					onclick={() => action('/terminal/sample/dismiss')}>{t('Dismiss')}</GhostButton
 				>
 			</div>
 		</td>

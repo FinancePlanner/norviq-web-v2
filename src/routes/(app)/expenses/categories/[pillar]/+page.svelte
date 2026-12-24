@@ -1,5 +1,6 @@
 <script lang="ts">
 	// expenses.CategoryPage + CategoryExpenseRow (internal/pages/expenses/category.templ).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { EmptyState, NativeButton, SectionCard, StatPill } from '#lib/components/norviq/index.js';
@@ -10,7 +11,7 @@
 	// hx-delete + hx-confirm → DELETE /expenses/{id} (owned by the planner
 	// port), which answers 204 with x-redirect (Go's HX-Redirect).
 	async function deleteExpense(id: string) {
-		if (!confirm('Delete this expense?')) return;
+		if (!confirm(t('Delete this expense?'))) return;
 		const url = `/expenses/${id}?month=${data.monthQuery}&pillar=${data.pillarKey.toLowerCase()}`;
 		const res = await fetch(url, { method: 'DELETE' });
 		if (res.ok) await goto(res.headers.get('x-redirect') ?? location.href, { invalidateAll: true });
@@ -23,16 +24,16 @@
 </svelte:head>
 
 <div class="app-page-content vigil-canvas-page expenses-category-page expenses-modern-page">
-	<a href={data.backURL} class="vigil-settings-back">← Back to planner</a>
+	<a href={data.backURL} class="vigil-settings-back">{t('← Back to planner')}</a>
 	<vigil.ModernPageHeader title={data.pillarLabel} subtitle={data.monthLabel} />
 	<vigil.CommandSplit>
 		<vigil.CommandSplitMain>
 			<vigil.Panel class="rounded-lg p-6" titleID="category-expenses-panel">
-				<SectionCard title="Expenses in this pillar">
+				<SectionCard title={t('Expenses in this pillar')}>
 					{#if data.expenses.length === 0}
 						<EmptyState
-							title="No expenses in this pillar yet"
-							description="Recorded spending in this pillar will show up here."
+							title={t('No expenses in this pillar yet')}
+							description={t('Recorded spending in this pillar will show up here.')}
 						/>
 					{:else}
 						<ul class="expenses-category-list vigil-dense-list mt-4 space-y-2">
@@ -42,7 +43,7 @@
 								>
 									<div>
 										<p class="font-semibold">{row.title}</p>
-										<p class="text-xs text-muted-foreground">{row.date}</p>
+										<p class="text-xs text-muted-foreground">{tLabel(row.date)}</p>
 									</div>
 									<div class="flex items-center gap-3">
 										<p class="font-semibold tabular-nums">{row.amount}</p>
@@ -50,7 +51,7 @@
 											class="expenses-delete-btn text-xs font-semibold text-muted-foreground hover:opacity-100"
 											onclick={() => deleteExpense(row.id)}
 										>
-											Delete
+											{t('Delete')}
 										</NativeButton>
 									</div>
 								</li>
@@ -62,11 +63,11 @@
 		</vigil.CommandSplitMain>
 		<vigil.CommandSplitAside>
 			<vigil.Panel class="rounded-lg p-5" titleID="category-stats-panel">
-				<p class="command-metric-label">Pillar budget</p>
+				<p class="command-metric-label">{t('Pillar budget')}</p>
 				<div class="mt-4 grid gap-3">
-					<StatPill label="Planned" value={data.planned} />
-					<StatPill label="Spent" value={data.spent} />
-					<StatPill label="Remaining" value={data.remaining} />
+					<StatPill label={t('Planned')} value={data.planned} />
+					<StatPill label={t('Spent')} value={data.spent} />
+					<StatPill label={t('Remaining')} value={data.remaining} />
 				</div>
 				<div
 					class="pillar-progress mt-5 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"

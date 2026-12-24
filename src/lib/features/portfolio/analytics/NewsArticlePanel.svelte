@@ -3,6 +3,7 @@
 	// article. Go hx-post/hx-put'd and answered HX-Redirect (success) or this
 	// panel again with the error and the submitted values; here the news page's
 	// ?/createArticle / ?/updateArticle actions do the same.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -37,22 +38,22 @@
 <div id="news-action-panel">
 	<div class="portfolio-form-header">
 		{#if vm.isEdit}
-			<h2 id="news-action-title" class="text-xl font-semibold">Edit saved article</h2>
+			<h2 id="news-action-title" class="text-xl font-semibold">{t('Edit saved article')}</h2>
 		{:else}
-			<h2 id="news-action-title" class="text-xl font-semibold">Save article</h2>
+			<h2 id="news-action-title" class="text-xl font-semibold">{t('Save article')}</h2>
 		{/if}
 		<NativeButton
 			class="portfolio-form-close"
 			data-tui-dialog-close=""
 			data-tui-dialog-target={DIALOG}
-			aria-label="Close"
+			aria-label={t('Close')}
 			onclick={close}
 		>
 			<span aria-hidden="true">×</span>
 		</NativeButton>
 	</div>
 	{#if error !== ''}
-		<p class="mt-4 text-sm text-danger" role="alert">{error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(error)}</p>
 	{/if}
 	<form
 		class="portfolio-form mt-6 space-y-6"
@@ -79,7 +80,7 @@
 		<Field
 			id="news-symbol"
 			name="symbol"
-			label="Symbol"
+			label={t('Symbol')}
 			bind:value={values.symbol}
 			placeholder="AAPL"
 			required
@@ -88,7 +89,7 @@
 		<Field
 			id="news-headline"
 			name="headline"
-			label="Headline"
+			label={t('Headline')}
 			bind:value={values.headline}
 			required
 			wrapperClass="space-y-2"
@@ -96,9 +97,9 @@
 		<Field
 			id="news-source"
 			name="source"
-			label="Source"
+			label={t('Source')}
 			bind:value={values.source}
-			placeholder="Optional"
+			placeholder={t('Optional')}
 			wrapperClass="space-y-2"
 		/>
 		<Field
@@ -113,16 +114,16 @@
 		<TextareaField
 			id="news-summary"
 			name="summary"
-			label="Summary"
+			label={t('Summary')}
 			bind:value={values.summary}
-			placeholder="Optional"
+			placeholder={t('Optional')}
 			class="min-h-24"
 			wrapperClass="space-y-2"
 		/>
 		<Field
 			id="news-published-at"
 			name="published_at"
-			label="Published at"
+			label={t('Published at')}
 			bind:value={values.published_at}
 			placeholder="2026-06-16T12:00:00Z"
 			wrapperClass="space-y-2"
@@ -132,13 +133,13 @@
 				class="portfolio-form-cancel"
 				data-tui-dialog-close=""
 				data-tui-dialog-target={DIALOG}
-				onclick={close}>Cancel</NativeButton
+				onclick={close}>{t('Cancel')}</NativeButton
 			>
 			<SubmitButton class="portfolio-form-save">
 				{#if vm.isEdit}
-					Save changes
+					{t('Save changes')}
 				{:else}
-					Save article
+					{t('Save article')}
 				{/if}
 			</SubmitButton>
 		</div>

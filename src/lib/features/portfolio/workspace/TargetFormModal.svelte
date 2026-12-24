@@ -2,6 +2,7 @@
 	// pages/portfolio/targets.templ TargetFormModal. Go swapped this fragment into
 	// #target-action-panel (GET /portfolio/targets/add, /{id}/edit); here the page
 	// renders it from row data. Posts to ?/create or ?/update.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		NativeButton,
@@ -30,9 +31,9 @@
 		>
 		<h2 class="mb-4 text-xl font-bold">
 			{#if vm.isEdit}
-				Edit Target for {vm.symbol}
+				{t('Edit Target for %@', vm.symbol)}
 			{:else}
-				Add Target
+				{t('Add Target')}
 			{/if}
 		</h2>
 
@@ -40,7 +41,7 @@
 			<div
 				class="mb-4 rounded-xl bg-[var(--color-danger)]/20 p-3 text-sm text-[var(--color-danger)]"
 			>
-				{vm.error}
+				{tLabel(vm.error)}
 			</div>
 		{/if}
 
@@ -59,7 +60,7 @@
 				<input type="hidden" name="symbol" value={vm.symbol} />
 			{:else}
 				<VaultTextField
-					label="Symbol"
+					label={t('Symbol')}
 					name="symbol"
 					inputType="text"
 					placeholder="AAPL"
@@ -70,19 +71,19 @@
 
 			<div class="space-y-2">
 				<!-- svelte-ignore a11y_label_has_associated_control -->
-				<label class="field-label">Scenario</label>
+				<label class="field-label">{t('Scenario')}</label>
 				<SelectField
 					name="scenario"
 					options={[
-						{ value: 'Base', label: 'Base', selected: vm.scenario === 'Base' },
-						{ value: 'Bull', label: 'Bull', selected: vm.scenario === 'Bull' },
-						{ value: 'Bear', label: 'Bear', selected: vm.scenario === 'Bear' }
+						{ value: 'Base', label: t('Base'), selected: vm.scenario === 'Base' },
+						{ value: 'Bull', label: t('Bull'), selected: vm.scenario === 'Bull' },
+						{ value: 'Bear', label: t('Bear'), selected: vm.scenario === 'Bear' }
 					]}
 				/>
 			</div>
 
 			<VaultTextField
-				label="Target Price"
+				label={t('Target Price')}
 				name="targetPrice"
 				inputType="number"
 				placeholder="150.00"
@@ -92,7 +93,7 @@
 
 			<div class="grid grid-cols-2 gap-4">
 				<VaultTextField
-					label="Low Price"
+					label={t('Low Price')}
 					name="lowPrice"
 					inputType="number"
 					placeholder="100.00"
@@ -100,7 +101,7 @@
 					required
 				/>
 				<VaultTextField
-					label="High Price"
+					label={t('High Price')}
 					name="highPrice"
 					inputType="number"
 					placeholder="200.00"
@@ -111,13 +112,13 @@
 
 			<div class="space-y-2">
 				<!-- svelte-ignore a11y_label_has_associated_control -->
-				<label class="field-label">Rationale</label>
+				<label class="field-label">{t('Rationale')}</label>
 				<TextareaField name="rationale" value={vm.rationale} rows={3} />
 			</div>
 
 			<div class="mt-6 flex justify-end gap-3">
-				<NativeButton class="portfolio-form-cancel" onclick={onclose}>Cancel</NativeButton>
-				<SubmitButton class="portfolio-form-save">Save Target</SubmitButton>
+				<NativeButton class="portfolio-form-cancel" onclick={onclose}>{t('Cancel')}</NativeButton>
+				<SubmitButton class="portfolio-form-save">{t('Save Target')}</SubmitButton>
 			</div>
 		</form>
 	</div>

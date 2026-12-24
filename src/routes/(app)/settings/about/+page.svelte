@@ -10,14 +10,14 @@
 </script>
 
 <svelte:head>
-	<title>About - Norviq</title>
+	<title>{t('About')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div
 	class="app-page-content vigil-document-page settings-modern-page settings-section-page settings-about"
 >
-	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title="About Norviq">
+	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('About Norviq')}>
 		<div class="text-center">
 			<BrandLogo variant="full-large" />
 		</div>
@@ -26,37 +26,37 @@
 				href="https://www.norviq.org/privacy"
 				class="settings-about-link glass-card block px-5 py-4"
 				target="_blank"
-				rel="noopener">Privacy policy</a
+				rel="noopener">{t('Privacy policy')}</a
 			>
 			<a
 				href="https://www.norviq.org/terms"
 				class="settings-about-link glass-card block px-5 py-4"
 				target="_blank"
-				rel="noopener">Terms of service</a
+				rel="noopener">{t('Terms of service')}</a
 			>
 			<a
 				href="https://www.norviq.org/legal"
 				class="settings-about-link glass-card block px-5 py-4"
 				target="_blank"
-				rel="noopener">Legal notice</a
+				rel="noopener">{t('Legal notice')}</a
 			>
 			<a
 				href="https://www.norviq.org/security"
 				class="settings-about-link glass-card block px-5 py-4"
 				target="_blank"
-				rel="noopener">Security</a
+				rel="noopener">{t('Security')}</a
 			>
 			<a
 				href="https://instagram.com/norviqplan"
 				class="settings-about-link glass-card block px-5 py-4"
 				target="_blank"
-				rel="noopener">Follow on Instagram</a
+				rel="noopener">{t('Follow on Instagram')}</a
 			>
 			<a
 				href="https://x.com/NorviqPlanner"
 				class="settings-about-link glass-card block px-5 py-4"
 				target="_blank"
-				rel="noopener">Follow on X</a
+				rel="noopener">{t('Follow on X')}</a
 			>
 			<a
 				href={DiscordURL}
@@ -67,6 +67,6 @@
 				>{t('Join us on Discord')}</a
 			>
 		</nav>
-		<p class="mt-8 text-center text-xs opacity-40">Version {version}</p>
+		<p class="mt-8 text-center text-xs opacity-40">{t('Version %@', version)}</p>
 	</vigil.SettingsShell>
 </div>

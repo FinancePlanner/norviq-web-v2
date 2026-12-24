@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/tax/page.templ (tax.Page).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import { applyAction, enhance } from '$app/forms';
@@ -64,25 +65,31 @@
 </script>
 
 <svelte:head>
-	<title>Tax strategy - Norviq</title>
+	<title>{t('Tax strategy')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<vigil.DeckPage pageClass="tax-modern-page" title="Tax strategy">
+<vigil.DeckPage pageClass="tax-modern-page" title={t('Tax strategy')}>
 	<form method="get" action="/tax" class="flex flex-wrap items-end gap-3">
 		<label class="field-label"
-			>Jurisdiction
+			>{t('Jurisdiction')}
 			<SelectField
 				name="jurisdiction"
 				class="mt-2"
 				options={valueOptions(['US', 'PT', 'ES', 'DE', 'FR', 'IT'], vm.jurisdiction, '')}
 			/>
 		</label>
-		<Field name="taxYear" label="Tax year" type="number" value={String(vm.taxYear)} class="mt-2" />
-		<SecondarySubmitButton class="px-4">Update rules</SecondarySubmitButton>
+		<Field
+			name="taxYear"
+			label={t('Tax year')}
+			type="number"
+			value={String(vm.taxYear)}
+			class="mt-2"
+		/>
+		<SecondarySubmitButton class="px-4">{t('Update rules')}</SecondarySubmitButton>
 	</form>
 	{#if vm.errorMessage !== ''}
-		<div class="mt-6"><FormErrorBanner message={vm.errorMessage} /></div>
+		<div class="mt-6"><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
 	{/if}
 	{#if actionError !== ''}
 		<div class="mt-6"><FormErrorBanner message={actionError} /></div>
@@ -92,51 +99,54 @@
 	<section class="glass-card mt-6 border border-warning/20 bg-warning/5 p-5">
 		{#if vm.jurisdiction === 'US'}
 			<p class="text-sm font-semibold">
-				US estimates become actionable once your tax profile is complete.
+				{t('US estimates become actionable once your tax profile is complete.')}
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Always review with a tax professional before filing or trading.
+				{t('Always review with a tax professional before filing or trading.')}
 			</p>
 		{:else if vm.jurisdiction === 'FR' || vm.jurisdiction === 'IT'}
 			<p class="text-sm font-semibold">
-				Capital gains rules for France and Italy are not available yet.
+				{t('Capital gains rules for France and Italy are not available yet.')}
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Your imported lots stay here for your records and for a tax professional.
+				{t('Your imported lots stay here for your records and for a tax professional.')}
 			</p>
 		{:else if vm.jurisdiction === 'ES'}
 			<p class="text-sm font-semibold">
-				Estimates only for Spain, until a professional has validated the rules.
+				{t('Estimates only for Spain, until a professional has validated the rules.')}
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				You set whether each security is listed or unlisted. Norviq can’t look this up from the
-				ISIN.
+				{t(
+					'You set whether each security is listed or unlisted. Norviq can’t look this up from the ISIN.'
+				)}
 			</p>
 		{:else if vm.jurisdiction === 'PT' || vm.jurisdiction === 'DE'}
 			<p class="text-sm font-semibold">
-				Estimates only for {vm.jurisdiction}, until a professional has validated the rules.
+				{t('Estimates only for %@, until a professional has validated the rules.', vm.jurisdiction)}
 			</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Norviq does not suggest loss-harvesting trades here yet.
+				{t('Norviq does not suggest loss-harvesting trades here yet.')}
 			</p>
 		{:else}
-			<p class="text-sm font-semibold">Educational estimates only.</p>
-			<p class="mt-1 text-sm text-muted-foreground">Confirm the assumptions below before acting.</p>
+			<p class="text-sm font-semibold">{t('Educational estimates only.')}</p>
+			<p class="mt-1 text-sm text-muted-foreground">
+				{t('Confirm the assumptions below before acting.')}
+			</p>
 		{/if}
 	</section>
 
 	<div class="mt-6">
 		<vigil.MetricStrip>
 			<vigil.Metric
-				label="Estimated tax drag"
+				label={t('Estimated tax drag')}
 				value={money(vm.dashboard.summary.embeddedUnrealizedLiability)}
 			/>
 			<vigil.Metric
-				label="Harvestable losses"
+				label={t('Harvestable losses')}
 				value={money(vm.dashboard.summary.harvestableLosses)}
 			/>
 			<vigil.Metric
-				label="Potential net benefit"
+				label={t('Potential net benefit')}
 				value={money(vm.dashboard.summary.estimatedNetBenefit)}
 			/>
 		</vigil.MetricStrip>
@@ -145,23 +155,23 @@
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="tax-drag-panel">
 			<div class="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<p class="command-metric-label">Tax drag projection</p>
+					<p class="command-metric-label">{t('Tax drag projection')}</p>
 					<h2 class="mt-2 text-2xl font-semibold tabular-nums">
-						{money(vm.dashboard.taxDrag.projectedYearEndTax)} projected this year
+						{t('%@ projected this year', money(vm.dashboard.taxDrag.projectedYearEndTax))}
 					</h2>
 				</div>
 				<p class="text-sm text-muted-foreground">
-					Year to date {money(vm.dashboard.taxDrag.yearToDateTax)}
+					{t('Year to date %@', money(vm.dashboard.taxDrag.yearToDateTax))}
 				</p>
 			</div>
 			<vigil.CommandDeck class="is-3col mt-5">
 				{#each vm.dashboard.taxDrag.components as component (component.id)}
 					<div class="rounded-lg border border-current/10 p-4">
-						<p class="command-metric-label">{component.label}</p>
+						<p class="command-metric-label">{tLabel(component.label)}</p>
 						<p class="mt-1 text-lg font-semibold tabular-nums">
 							{money(component.projectedYearEnd)}
 						</p>
-						<p class="mt-1 text-xs text-muted-foreground">{component.dataQuality}</p>
+						<p class="mt-1 text-xs text-muted-foreground">{tLabel(component.dataQuality)}</p>
 					</div>
 				{/each}
 			</vigil.CommandDeck>
@@ -169,10 +179,10 @@
 	{/if}
 	{#if vm.dashboard.assumptions.length > 0}
 		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="tax-assumptions-panel">
-			<p class="command-metric-label">Assumptions</p>
+			<p class="command-metric-label">{t('Assumptions')}</p>
 			<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 				{#each vm.dashboard.assumptions as line, i (i)}
-					<li>{line}</li>
+					<li>{tLabel(line)}</li>
 				{/each}
 			</ul>
 		</vigil.Panel>
@@ -186,13 +196,14 @@
 
 	{#if !vm.isPro}
 		<section class="glass-card mt-8 p-7">
-			<h2 class="text-2xl font-semibold">Get the full tax workspace with Pro</h2>
+			<h2 class="text-2xl font-semibold">{t('Get the full tax workspace with Pro')}</h2>
 			<p class="mt-2 max-w-2xl opacity-70">
-				Classify accounts, review each opportunity, compare scenarios, set alerts, and export
-				workpapers.
+				{t(
+					'Classify accounts, review each opportunity, compare scenarios, set alerts, and export workpapers.'
+				)}
 			</p>
 			<PrimaryButton href="/settings/subscription" class="mt-5 inline-flex"
-				>View Pro plans</PrimaryButton
+				>{t('View Pro plans')}</PrimaryButton
 			>
 		</section>
 	{/if}
@@ -206,9 +217,9 @@
 		</div>
 		{#if vm.dashboard.locationOpportunities && vm.dashboard.locationOpportunities.length > 0}
 			<section class="mt-10">
-				<h2 class="text-2xl font-semibold">Asset location</h2>
+				<h2 class="text-2xl font-semibold">{t('Asset location')}</h2>
 				<p class="mt-1 opacity-60">
-					Compare which account to hold an asset in before you rebalance.
+					{t('Compare which account to hold an asset in before you rebalance.')}
 				</p>
 				<div class="mt-4 grid gap-4 lg:grid-cols-2">
 					{#each vm.dashboard.locationOpportunities as item (item.id)}
@@ -218,20 +229,20 @@
 								<div>
 									<h3 class="text-xl font-semibold">{item.title}</h3>
 									<p class="text-sm text-muted-foreground">
-										{sprintfPercent(item.confidence * 100, 0)} confidence
+										{t('%@ confidence', sprintfPercent(item.confidence * 100, 0))}
 									</p>
 								</div>
 								<span class="rounded-full border border-current/10 px-3 py-1 text-xs"
-									>{item.supportLevel}</span
+									>{tLabel(item.supportLevel)}</span
 								>
 							</div>
 							<div class="mt-5 grid grid-cols-2 gap-3">
 								<div>
-									<p class="text-xs text-muted-foreground">Annual savings</p>
+									<p class="text-xs text-muted-foreground">{t('Annual savings')}</p>
 									<p class="font-semibold">{money(item.annualSavings)}</p>
 								</div>
 								<div>
-									<p class="text-xs text-muted-foreground">Immediate tax cost</p>
+									<p class="text-xs text-muted-foreground">{t('Immediate tax cost')}</p>
 									<p class="font-semibold">{money(item.immediateTaxCost)}</p>
 								</div>
 							</div>
@@ -246,7 +257,7 @@
 									name="jurisdiction"
 									value={vm.jurisdiction}
 								/><input type="hidden" name="taxYear" value={vm.taxYear} /><SecondarySubmitButton
-									>Compare placement</SecondarySubmitButton
+									>{t('Compare placement')}</SecondarySubmitButton
 								>
 							</form>
 						</article>
@@ -255,8 +266,10 @@
 			</section>
 		{/if}
 		<section class="mt-10">
-			<h2 class="text-2xl font-semibold">Opportunities</h2>
-			<p class="mt-1 opacity-60">Select lots, choose replacements, then compare the result.</p>
+			<h2 class="text-2xl font-semibold">{t('Opportunities')}</h2>
+			<p class="mt-1 opacity-60">
+				{t('Select lots, choose replacements, then compare the result.')}
+			</p>
 			<form
 				method="get"
 				action="/tax"
@@ -265,38 +278,38 @@
 				<input type="hidden" name="jurisdiction" value={vm.jurisdiction} />
 				<input type="hidden" name="taxYear" value={vm.taxYear} />
 				<label class="field-label"
-					>Account
+					>{t('Account')}
 					<SelectField
 						name="accountId"
 						class="mt-2"
-						options={accountOptions(vm, vm.accountFilter, 'All accounts')}
+						options={accountOptions(vm, vm.accountFilter, t('All accounts'))}
 					/>
 				</label>
 				<label class="field-label"
-					>Asset class
+					>{t('Asset class')}
 					<SelectField
 						name="assetClass"
 						class="mt-2"
-						options={valueOptions(vm.assetClasses, vm.assetFilter, 'All asset classes')}
+						options={valueOptions(vm.assetClasses, vm.assetFilter, t('All asset classes'))}
 					/>
 				</label>
 				<label class="field-label"
-					>Status
+					>{t('Status')}
 					<SelectField
 						name="status"
 						class="mt-2"
 						options={valueOptions(
 							['actionable', 'watch', 'blocked', 'dismissed', 'accepted'],
 							vm.statusFilter,
-							'All statuses'
+							t('All statuses')
 						)}
 					/>
 				</label>
 				<div class="flex items-end gap-2">
-					<SecondarySubmitButton>Apply filters</SecondarySubmitButton>
+					<SecondarySubmitButton>{t('Apply filters')}</SecondarySubmitButton>
 					{#if filtered}
 						<a class="btn-secondary" href="/tax?jurisdiction={vm.jurisdiction}&taxYear={vm.taxYear}"
-							>Clear</a
+							>{t('Clear')}</a
 						>
 					{/if}
 				</div>
@@ -308,19 +321,21 @@
 					value={vm.taxYear}
 				/>
 				{#if vm.dashboard.opportunities.length === 0}
-					<p class="glass-card p-6 opacity-60">No supported opportunities meet your threshold.</p>
+					<p class="glass-card p-6 opacity-60">
+						{t('No supported opportunities meet your threshold.')}
+					</p>
 				{:else}
 					<vigil.DataTable class="mt-4">
 						<thead>
 							<tr>
-								<th scope="col">Select</th>
-								<th scope="col">Symbol</th>
-								<th scope="col">Type</th>
-								<th scope="col">Period</th>
-								<th scope="col">Status</th>
-								<th scope="col">Loss</th>
-								<th scope="col">Benefit</th>
-								<th scope="col">Replacement</th>
+								<th scope="col">{t('Select')}</th>
+								<th scope="col">{t('Symbol')}</th>
+								<th scope="col">{t('Type')}</th>
+								<th scope="col">{t('Period')}</th>
+								<th scope="col">{t('Status')}</th>
+								<th scope="col">{t('Loss')}</th>
+								<th scope="col">{t('Benefit')}</th>
+								<th scope="col">{t('Replacement')}</th>
 								<th scope="col"></th>
 							</tr>
 						</thead>
@@ -330,12 +345,12 @@
 							{/each}
 						</tbody>
 					</vigil.DataTable>
-					<SubmitButton class="mt-5">Compare selected lots</SubmitButton>
+					<SubmitButton class="mt-5">{t('Compare selected lots')}</SubmitButton>
 				{/if}
 			</form>
 			<div id="tax-workspace" class="mt-5">
 				{#if workspaceError !== ''}
-					<FormErrorBanner message={workspaceError} />
+					<FormErrorBanner message={tLabel(workspaceError)} />
 				{:else if workspace?.kind === 'scenario'}
 					<ScenarioPanel s={workspace.scenario} submit={workspaceSubmit} />
 				{:else if workspace?.kind === 'location'}
@@ -348,22 +363,23 @@
 		{#if vm.actionPlans.length > 0}
 			<!-- actionPlanHistory -->
 			<section class="mt-10">
-				<h2 class="text-2xl font-semibold">Plan history</h2>
+				<h2 class="text-2xl font-semibold">{t('Plan history')}</h2>
 				<div class="mt-4 overflow-x-auto rounded-lg border border-current/10">
 					<table class="w-full text-left text-sm">
 						<thead
 							><tr
-								><th class="p-4">Created</th><th>Strategy</th><th>Status</th><th>Legs</th><th
-									>Rebalancing drafts</th
-								></tr
+								><th class="p-4">{t('Created')}</th><th>{t('Strategy')}</th><th>{t('Status')}</th
+								><th>{t('Legs')}</th><th>{t('Rebalancing drafts')}</th></tr
 							></thead
 						>
 						<tbody>
 							{#each vm.actionPlans as plan (plan.id)}
 								<tr class="border-t border-current/10"
-									><td class="p-4">{isoDate(plan.createdAt)}</td><td>{actionPlanKind(plan)}</td><td
-										>{plan.status}</td
-									><td>{actionPlanLegCount(plan)}</td><td>{rebalancingPlanCount(plan)}</td></tr
+									><td class="p-4">{tLabel(isoDate(plan.createdAt))}</td><td
+										>{tLabel(actionPlanKind(plan))}</td
+									><td>{tLabel(plan.status)}</td><td>{actionPlanLegCount(plan)}</td><td
+										>{rebalancingPlanCount(plan)}</td
+									></tr
 								>
 							{/each}
 						</tbody>
@@ -375,15 +391,17 @@
 			<!-- carryforwardLedger -->
 			<section class="mt-10">
 				<div class="mb-4">
-					<h2 class="text-2xl font-semibold">Carried tax losses</h2>
-					<p class="opacity-60">Eligible balances, expiry, and consumption history.</p>
+					<h2 class="text-2xl font-semibold">{t('Carried tax losses')}</h2>
+					<p class="opacity-60">{t('Eligible balances, expiry, and consumption history.')}</p>
 				</div>
 				<div class="glass-card p-6">
-					<p class="text-sm text-muted-foreground">Available for {vm.carryforwards.asOfTaxYear}</p>
+					<p class="text-sm text-muted-foreground">
+						{t('Available for %@', vm.carryforwards.asOfTaxYear)}
+					</p>
 					<p class="mt-1 text-3xl font-semibold">{money(vm.carryforwards.totalAvailable)}</p>
 					<div class="mt-6 grid gap-3">
 						{#if vm.carryforwards.balances.length === 0}
-							<p class="opacity-60">No carried losses recorded.</p>
+							<p class="opacity-60">{t('No carried losses recorded.')}</p>
 						{/if}
 						{#each vm.carryforwards.balances as balance (balance.id)}
 							<details class="rounded-lg border border-current/10 p-4">
@@ -393,19 +411,19 @@
 											<div class="flex items-center gap-2">
 												<p class="font-medium">{balance.sourceTaxYear}</p>
 												<span class="rounded-full bg-black/5 px-2 py-0.5 text-xs"
-													>{lossCategory(balance)}</span
+													>{tLabel(lossCategory(balance))}</span
 												>
 											</div>
-											<p class="text-sm text-muted-foreground">{lossExpiry(balance)}</p>
+											<p class="text-sm text-muted-foreground">{tLabel(lossExpiry(balance))}</p>
 										</div>
 										<p class="font-semibold">{money(balance.remainingAmount)}</p>
 									</div></summary
 								>
 								<div class="mt-4 border-t border-current/10 pt-4 text-sm">
-									<p>Original loss: {money(balance.originalAmount)}</p>
+									<p>{t('Original loss: %@', money(balance.originalAmount))}</p>
 									{#each balance.applications as application (application.id)}
 										<p class="mt-2 opacity-70">
-											Applied in {application.targetTaxYear}: {money(application.amount)}
+											{t('Applied in %@: %@', application.targetTaxYear, money(application.amount))}
 										</p>
 									{/each}
 								</div>
@@ -417,14 +435,16 @@
 		{/if}
 		{#if vm.jurisdiction === 'FR' || vm.jurisdiction === 'IT'}
 			<section class="glass-card mt-8 p-6">
-				<p class="text-footnote font-semibold text-muted-foreground">Loss carryforwards</p>
+				<p class="text-footnote font-semibold text-muted-foreground">{t('Loss carryforwards')}</p>
 				<p class="mt-2 text-sm text-muted-foreground">
-					Loss-carryforward ledgers are not calculated for {vm.jurisdiction} until a complete capital-gains
-					rule pack is enabled. Imported lots remain visible for your records only.
+					{t(
+						'Loss-carryforward ledgers are not calculated for %@ until a complete capital-gains rule pack is enabled. Imported lots remain visible for your records only.',
+						vm.jurisdiction
+					)}
 				</p>
 			</section>
 		{/if}
 	{/if}
 	<ReportsPanel {vm} />
-	<p class="mt-10 text-sm text-muted-foreground">{vm.dashboard.disclaimer}</p>
+	<p class="mt-10 text-sm text-muted-foreground">{tLabel(vm.dashboard.disclaimer)}</p>
 </vigil.DeckPage>

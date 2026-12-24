@@ -12,6 +12,7 @@
 	// (and inside the compare <form>), so it rendered once per run, with nested
 	// forms the browser dropped. v2 renders it once, after the runs list, and
 	// only when there are runs, as Go did.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import {
 		CheckboxField,
@@ -53,23 +54,23 @@
 	let comparePending = $state(false);
 
 	const assetClassOptions: Option[] = [
-		{ value: 'stock', label: 'Stock' },
+		{ value: 'stock', label: t('Stock') },
 		{ value: 'etf', label: 'ETF' },
-		{ value: 'mutual_fund', label: 'Mutual fund' },
-		{ value: 'crypto', label: 'Crypto' },
-		{ value: 'cash', label: 'Cash' },
-		{ value: 'bond', label: 'Bond' },
-		{ value: 'real_estate', label: 'Real estate / REIT' },
-		{ value: 'commodity', label: 'Commodity' }
+		{ value: 'mutual_fund', label: t('Mutual fund') },
+		{ value: 'crypto', label: t('Crypto') },
+		{ value: 'cash', label: t('Cash') },
+		{ value: 'bond', label: t('Bond') },
+		{ value: 'real_estate', label: t('Real estate / REIT') },
+		{ value: 'commodity', label: t('Commodity') }
 	];
 
 	// options.go
 	const portfolioOptions = $derived<Option[]>([
-		{ value: '', label: 'Choose portfolio' },
+		{ value: '', label: t('Choose portfolio') },
 		...workspace.portfolios.map((p) => ({ value: uid(p.id), label: p.name }))
 	]);
 	const goalOptions = $derived<Option[]>([
-		{ value: '', label: 'No linked goal' },
+		{ value: '', label: t('No linked goal') },
 		...workspace.goals.map((g) => ({ value: uid(g.id), label: g.name }))
 	]);
 	const historicalPresetOptions = $derived<Option[]>(
@@ -112,15 +113,15 @@
 </script>
 
 <svelte:head>
-	<title>Scenario planning - Norviq</title>
+	<title>{t('Scenario planning')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-canvas-page scenarios-modern-page">
-	<vigil.ModernPageHeader title="Scenario planning" />
+	<vigil.ModernPageHeader title={t('Scenario planning')} />
 	{#if data.errorMessage !== ''}
 		<div class="mt-6">
-			<FormErrorBanner message={data.errorMessage} />
+			<FormErrorBanner message={tLabel(data.errorMessage)} />
 		</div>
 	{/if}
 	{#if data.errorMessage === ''}
@@ -128,15 +129,15 @@
 			<div class="vigil-command-split-main">
 				<vigil.Panel class="p-6">
 					<div class="mb-6">
-						<h2 class="text-title3 font-semibold">Build a stress test</h2>
+						<h2 class="text-title3 font-semibold">{t('Build a stress test')}</h2>
 					</div>
 					<form onsubmit={reviewSnapshot} class="space-y-5">
 						<div id="scenario-form-error">
-							{#if formError}<FormErrorBanner message={formError} />{/if}
+							{#if formError}<FormErrorBanner message={tLabel(formError)} />{/if}
 						</div>
 						<Field
 							name="name"
-							label="Name"
+							label={t('Name')}
 							value="Portfolio stress test"
 							required
 							class="mt-2 w-full"
@@ -145,7 +146,7 @@
 						<div class="grid gap-4 sm:grid-cols-2">
 							<SelectField
 								name="portfolioId"
-								label="Portfolio"
+								label={t('Portfolio')}
 								required
 								class="mt-2"
 								wrapperClass="block text-sm font-medium"
@@ -153,7 +154,7 @@
 							/>
 							<Field
 								name="baseCurrency"
-								label="Base currency"
+								label={t('Base currency')}
 								value="USD"
 								required
 								class="mt-2 w-full"
@@ -162,7 +163,7 @@
 							/>
 							{#if workspace.cryptoHoldings.length > 0}
 								<fieldset class="rounded-lg border p-4 sm:col-span-2">
-									<legend class="px-1 text-sm font-medium">Include crypto holdings</legend>
+									<legend class="px-1 text-sm font-medium">{t('Include crypto holdings')}</legend>
 									<div class="mt-2 grid gap-2 sm:grid-cols-2">
 										{#each workspace.cryptoHoldings as holding (holding.id)}
 											<label class="flex items-center gap-2 text-sm">
@@ -172,38 +173,38 @@
 										{/each}
 									</div>
 									<p class="mt-2 text-xs text-muted-foreground">
-										Only the crypto you select is included.
+										{t('Only the crypto you select is included.')}
 									</p>
 								</fieldset>
 							{/if}
 						</div>
 						<SelectField
 							name="financialGoalId"
-							label="Financial goal (optional)"
+							label={t('Financial goal (optional)')}
 							class="mt-2"
 							wrapperClass="block text-sm font-medium"
 							options={goalOptions}
 						/>
 						<fieldset>
-							<legend class="text-sm font-medium">Scenario type</legend>
+							<legend class="text-sm font-medium">{t('Scenario type')}</legend>
 							<div class="mt-2 grid grid-cols-3 gap-2">
 								<label class="cursor-pointer rounded-lg border p-3 text-center text-sm">
 									<NativeInput type="radio" name="kind" value="historical" class="mr-1" checked />
-									Historical
+									{t('Historical')}
 								</label>
 								<label class="cursor-pointer rounded-lg border p-3 text-center text-sm">
 									<NativeInput type="radio" name="kind" value="custom" class="mr-1" />
-									Custom
+									{t('Custom')}
 								</label>
 								<label class="cursor-pointer rounded-lg border p-3 text-center text-sm">
 									<NativeInput type="radio" name="kind" value="monte_carlo" class="mr-1" />
-									Monte Carlo
+									{t('Monte Carlo')}
 								</label>
 							</div>
 						</fieldset>
 						<SelectField
 							name="historicalPreset"
-							label="Historical event"
+							label={t('Historical event')}
 							class="mt-2"
 							wrapperClass="block text-sm font-medium"
 							options={historicalPresetOptions}
@@ -211,14 +212,14 @@
 						<div class="grid gap-4 sm:grid-cols-2">
 							<SelectField
 								name="assetClassTarget"
-								label="Asset class"
+								label={t('Asset class')}
 								options={assetClassOptions}
 								class="mt-2 w-full"
 								wrapperClass="block text-sm font-medium"
 							/>
 							<Field
 								name="assetClassShock"
-								label="Asset-class shock (%)"
+								label={t('Asset-class shock (%)')}
 								type="number"
 								value="-20"
 								class="mt-2 w-full"
@@ -229,18 +230,18 @@
 							/>
 							<SelectField
 								name="recovery"
-								label="Recovery"
+								label={t('Recovery')}
 								options={[
-									{ value: 'none', label: 'None' },
-									{ value: 'linear', label: 'Linear' },
-									{ value: 'mean_reverting', label: 'Mean reverting' }
+									{ value: 'none', label: t('None') },
+									{ value: 'linear', label: t('Linear') },
+									{ value: 'mean_reverting', label: t('Mean reverting') }
 								]}
 								class="mt-2 w-full"
 								wrapperClass="block text-sm font-medium"
 							/>
 							<Field
 								name="customHorizonMonths"
-								label="Custom horizon (months)"
+								label={t('Custom horizon (months)')}
 								type="number"
 								value="12"
 								class="mt-2 w-full"
@@ -250,7 +251,7 @@
 							/>
 							<Field
 								name="rateShiftBps"
-								label="Rate shift (bps)"
+								label={t('Rate shift (bps)')}
 								type="number"
 								value="0"
 								class="mt-2 w-full"
@@ -260,7 +261,7 @@
 							/>
 							<Field
 								name="volatilityMultiplier"
-								label="Volatility multiplier"
+								label={t('Volatility multiplier')}
 								type="number"
 								value="1"
 								class="mt-2 w-full"
@@ -271,7 +272,7 @@
 							/>
 							<Field
 								name="monteCarloHorizonMonths"
-								label="Monte Carlo horizon (months)"
+								label={t('Monte Carlo horizon (months)')}
 								type="number"
 								value="360"
 								class="mt-2 w-full"
@@ -281,7 +282,7 @@
 							/>
 							<Field
 								name="paths"
-								label="Paths"
+								label={t('Paths')}
 								type="number"
 								value="10000"
 								class="mt-2 w-full"
@@ -291,18 +292,18 @@
 							/>
 							<SelectField
 								name="distribution"
-								label="Distribution"
+								label={t('Distribution')}
 								options={[
-									{ value: 'block_bootstrap', label: 'Block bootstrap' },
-									{ value: 'normal', label: 'Multivariate normal' },
-									{ value: 'student_t', label: 'Student-t' }
+									{ value: 'block_bootstrap', label: t('Block bootstrap') },
+									{ value: 'normal', label: t('Multivariate normal') },
+									{ value: 'student_t', label: t('Student-t') }
 								]}
 								class="mt-2 w-full"
 								wrapperClass="block text-sm font-medium"
 							/>
 							<Field
 								name="annualReturn"
-								label="Expected annual return (%)"
+								label={t('Expected annual return (%)')}
 								type="number"
 								value="7"
 								class="mt-2 w-full"
@@ -313,7 +314,7 @@
 							/>
 							<Field
 								name="annualVolatility"
-								label="Annual volatility (%)"
+								label={t('Annual volatility (%)')}
 								type="number"
 								value="15"
 								class="mt-2 w-full"
@@ -324,7 +325,7 @@
 							/>
 							<Field
 								name="inflation"
-								label="Inflation (%)"
+								label={t('Inflation (%)')}
 								type="number"
 								value="2"
 								class="mt-2 w-full"
@@ -335,7 +336,7 @@
 							/>
 							<Field
 								name="monthlyContribution"
-								label="Monthly contribution"
+								label={t('Monthly contribution')}
 								type="number"
 								value="0"
 								class="mt-2 w-full"
@@ -345,7 +346,7 @@
 							/>
 							<Field
 								name="contributionGrowth"
-								label="Annual contribution growth (%)"
+								label={t('Annual contribution growth (%)')}
 								type="number"
 								value="0"
 								class="mt-2 w-full"
@@ -356,7 +357,7 @@
 							/>
 							<Field
 								name="degreesOfFreedom"
-								label="Student-t degrees of freedom"
+								label={t('Student-t degrees of freedom')}
 								type="number"
 								value="5"
 								class="mt-2 w-full"
@@ -367,7 +368,7 @@
 							/>
 							<Field
 								name="bootstrapBlockMonths"
-								label="Bootstrap block (months)"
+								label={t('Bootstrap block (months)')}
 								type="number"
 								value="6"
 								class="mt-2 w-full"
@@ -377,27 +378,30 @@
 							/>
 							<Field
 								name="seed"
-								label="Random seed (optional)"
+								label={t('Random seed (optional)')}
 								type="number"
 								class="mt-2 w-full"
 								wrapperClass="block text-sm font-medium"
 							/>
 						</div>
 						<details class="rounded-lg border p-4">
-							<summary class="cursor-pointer text-sm font-medium">Scoped custom shocks</summary>
+							<summary class="cursor-pointer text-sm font-medium"
+								>{t('Scoped custom shocks')}</summary
+							>
 							<p class="mt-2 text-xs text-muted-foreground">
-								Optional target and percentage pairs. Applicable shocks compound; a holding target
-								overrides broader percentage shocks.
+								{t(
+									'Optional target and percentage pairs. Applicable shocks compound; a holding target overrides broader percentage shocks.'
+								)}
 							</p>
 							<div class="mt-4 grid gap-4 sm:grid-cols-2">
 								<Field
 									name="holdingShockTarget"
-									label="Holding ID"
+									label={t('Holding ID')}
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
 								/><Field
 									name="holdingShock"
-									label="Holding shock (%)"
+									label={t('Holding shock (%)')}
 									type="number"
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
@@ -407,12 +411,12 @@
 								/>
 								<Field
 									name="sectorShockTarget"
-									label="Sector"
+									label={t('Sector')}
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
 								/><Field
 									name="sectorShock"
-									label="Sector shock (%)"
+									label={t('Sector shock (%)')}
 									type="number"
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
@@ -422,12 +426,12 @@
 								/>
 								<Field
 									name="regionShockTarget"
-									label="Region"
+									label={t('Region')}
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
 								/><Field
 									name="regionShock"
-									label="Region shock (%)"
+									label={t('Region shock (%)')}
 									type="number"
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
@@ -437,13 +441,13 @@
 								/>
 								<Field
 									name="currencyShockTarget"
-									label="Currency"
+									label={t('Currency')}
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
 									maxlength={3}
 								/><Field
 									name="currencyShock"
-									label="Currency shock (%)"
+									label={t('Currency shock (%)')}
 									type="number"
 									class="mt-2 w-full"
 									wrapperClass="block text-sm font-medium"
@@ -455,29 +459,29 @@
 						</details>
 						<details class="rounded-lg border p-4">
 							<summary class="cursor-pointer text-sm font-medium"
-								>Advanced multi-asset assumptions</summary
+								>{t('Advanced multi-asset assumptions')}</summary
 							>
 							<p class="mt-2 text-xs text-muted-foreground">
-								Optional JSON arrays using the same asset order. Covariance is annualized.
+								{t('Optional JSON arrays using the same asset order. Covariance is annualized.')}
 							</p>
 							<div class="mt-4 grid gap-4">
 								<TextareaField
 									name="assetWeights"
-									label="Asset weights"
+									label={t('Asset weights')}
 									placeholder="[0.6, 0.4]"
 									class="mt-2 min-h-20 w-full font-mono text-xs"
 									wrapperClass="block text-sm font-medium"
 								/>
 								<TextareaField
 									name="assetAnnualReturns"
-									label="Annual returns"
+									label={t('Annual returns')}
 									placeholder="[0.08, 0.04]"
 									class="mt-2 min-h-20 w-full font-mono text-xs"
 									wrapperClass="block text-sm font-medium"
 								/>
 								<TextareaField
 									name="annualCovariance"
-									label="Annual covariance matrix"
+									label={t('Annual covariance matrix')}
 									placeholder="[[0.04, 0.006], [0.006, 0.01]]"
 									class="mt-2 min-h-24 w-full font-mono text-xs"
 									wrapperClass="block text-sm font-medium"
@@ -486,11 +490,11 @@
 						</details>
 						<CheckboxField
 							name="isSaved"
-							label="Save this configuration"
+							label={t('Save this configuration')}
 							value="true"
 							wrapperClass="flex items-center gap-2 text-sm"
 						/>
-						<SubmitButton class="w-full">Review snapshot</SubmitButton>
+						<SubmitButton class="w-full">{t('Review snapshot')}</SubmitButton>
 					</form>
 					<div
 						id="scenario-snapshot-loading"
@@ -508,24 +512,26 @@
 								onredirect={navigate}
 							/>
 						{:else if review?.kind === 'error'}
-							<FormErrorBanner message={review.message} />
+							<FormErrorBanner message={tLabel(review.message)} />
 						{/if}
 					</div>
 				</vigil.Panel>
 			</div>
 			<vigil.CommandSplitAside>
 				<div class="flex items-end justify-between">
-					<h2 class="text-title3 font-semibold">Recent runs</h2>
+					<h2 class="text-title3 font-semibold">{t('Recent runs')}</h2>
 					<span class="text-footnote text-muted-foreground tabular-nums"
-						>{workspace.runs.length} runs</span
+						>{t('%@ runs', workspace.runs.length)}</span
 					>
 				</div>
 				<form onsubmit={compare}>
 					<div class="vigil-dense-list mt-4">
 						{#if workspace.runs.length === 0}
 							<EmptyState
-								title="No scenarios yet"
-								description="Build your first stress test to see its progress and results here."
+								title={t('No scenarios yet')}
+								description={t(
+									'Build your first stress test to see its progress and results here.'
+								)}
 							/>
 						{/if}
 						{#each workspace.runs as run (run.id)}
@@ -535,14 +541,16 @@
 										name="runId"
 										value={uid(run.id)}
 										wrapperClass="mt-6"
-										aria-label="Include run in comparison"
+										aria-label={t('Include run in comparison')}
 									/>
 								{/if}
 								<div class="min-w-0 flex-1"><RunCard {run} /></div>
 							</div>
 						{/each}
 					</div>
-					<SecondarySubmitButton class="mt-4 w-full">Compare selected runs</SecondarySubmitButton>
+					<SecondarySubmitButton class="mt-4 w-full"
+						>{t('Compare selected runs')}</SecondarySubmitButton
+					>
 				</form>
 				{#if workspace.runs.length > 0}
 					<Management

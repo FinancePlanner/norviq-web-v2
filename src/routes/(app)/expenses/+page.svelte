@@ -7,7 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { goto, preloadData } from '$app/navigation';
 	import type { Component } from 'svelte';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { allocationPie } from '#lib/charts/index.js';
 	import {
@@ -54,7 +54,7 @@
 		vm.donut
 			? allocationPie(
 					'expenses-donut-chart',
-					['Spent', 'Remaining'],
+					[t('Spent'), t('Remaining')],
 					[vm.donut.spent, vm.donut.remaining]
 				)
 			: null
@@ -101,12 +101,12 @@
 			const err = result.error as { proGate?: string; message?: string };
 			if (result.status === 402)
 				panel = { kind: 'gate', name: err?.proGate ?? gate?.name ?? 'Norviq Pro' };
-			else panel = { kind: 'error', message: err?.message || 'Failed to render form' };
+			else panel = { kind: 'error', message: err?.message || t('Failed to render form') };
 			return;
 		}
 		const pageData = result.data as { vm?: unknown; state?: unknown };
 		if (result.status >= 400 || (!pageData.vm && !pageData.state)) {
-			panel = { kind: 'error', message: 'Failed to render form' };
+			panel = { kind: 'error', message: t('Failed to render form') };
 			return;
 		}
 		const key = new URL(href, location.href).pathname.split('/')[2] ?? '';
@@ -162,48 +162,49 @@
 {#snippet headerActions()}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger class="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-sm">
-			More
+			{t('More')}
 			<Icon name="chevron-down" class="h-4 w-4" />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="w-56">
 			<DropdownMenu.Item onSelect={() => goto('/expenses/import')}
-				>Import spreadsheet</DropdownMenu.Item
+				>{t('Import spreadsheet')}</DropdownMenu.Item
 			>
 			<DropdownMenu.Item
 				onSelect={() =>
 					openPanel('/expenses/receipt/import', {
 						feature: 'receipt_scan',
-						name: 'Receipt scanning'
-					})}>Scan receipts</DropdownMenu.Item
+						name: t('Receipt scanning')
+					})}>{t('Scan receipts')}</DropdownMenu.Item
 			>
 			<DropdownMenu.Item onSelect={() => goto('/expenses/financing')}
-				>Plan a purchase</DropdownMenu.Item
+				>{t('Plan a purchase')}</DropdownMenu.Item
 			>
 			<DropdownMenu.Item
 				onSelect={() =>
 					openPanel('/expenses/partner', {
 						feature: 'household_partner',
-						name: 'Household partner'
+						name: t('Household partner')
 					})}
 			>
-				Household partner
+				{t('Household partner')}
 				{#if !isPro}<span class="ms-auto text-footnote text-muted-foreground">Pro</span>{/if}
 			</DropdownMenu.Item>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 	<NativeButton
 		class="btn-primary w-auto px-5 py-2 text-sm"
-		onclick={() => openPanel('/expenses/record?month=' + vm.monthQuery)}>Record spend</NativeButton
+		onclick={() => openPanel('/expenses/record?month=' + vm.monthQuery)}
+		>{t('Record spend')}</NativeButton
 	>
 {/snippet}
 
 {#snippet monthStepper()}
-	<nav class="expenses-month-stepper" aria-label="Month">
-		<a href={vm.prevMonthURL} class="expenses-month-step" aria-label="Previous month"
+	<nav class="expenses-month-stepper" aria-label={t('Month')}>
+		<a href={vm.prevMonthURL} class="expenses-month-step" aria-label={t('Previous month')}
 			><Icon name="chevron-left" class="h-4 w-4" /></a
 		>
-		<span class="expenses-month-current" aria-current="date">{vm.monthLabel}</span>
-		<a href={vm.nextMonthURL} class="expenses-month-step" aria-label="Next month"
+		<span class="expenses-month-current" aria-current="date">{tLabel(vm.monthLabel)}</span>
+		<a href={vm.nextMonthURL} class="expenses-month-step" aria-label={t('Next month')}
 			><Icon name="chevron-right" class="h-4 w-4" /></a
 		>
 	</nav>
@@ -212,7 +213,7 @@
 {#snippet usedDelta()}
 	{#if vm.spentPct > 0}
 		<vigil.HeroDelta
-			text={`${formatFloat(vm.spentPct, 0)}% used`}
+			text={t('%@%% used', formatFloat(vm.spentPct, 0))}
 			sentiment={vm.spentPct > 100 ? 'negative' : ''}
 		/>
 	{/if}
@@ -220,7 +221,7 @@
 
 {#snippet pillarMetric(label: string, value: string, tone: string)}
 	<div class="pillar-metric">
-		<span class="command-metric-label">{label}</span>
+		<span class="command-metric-label">{tLabel(label)}</span>
 		<span class={['command-metric-value', tone]}>{value}</span>
 	</div>
 {/snippet}
@@ -229,13 +230,15 @@
 	<vigil.ModernPageHeader title={t('Budget')} meta={monthStepper} actions={headerActions} />
 	{#if vm.hasLoadError}
 		<div class="glass-card p-6" role="alert">
-			<p class="font-semibold">Could not load budget data</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="font-semibold">{t('Could not load budget data')}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{/if}
-	<FormErrorBanner message={actionMessage} />
-	<vigil.Hero label="Spent this month" value={vm.spentTotal} delta={usedDelta}>
-		<p class="text-subhead text-muted-foreground">{vm.spentTotal} of {vm.plannedTotal} planned</p>
+	<FormErrorBanner message={tLabel(actionMessage)} />
+	<vigil.Hero label={t('Spent this month')} value={vm.spentTotal} delta={usedDelta}>
+		<p class="text-subhead text-muted-foreground">
+			{t('%@ of %@ planned', vm.spentTotal, vm.plannedTotal)}
+		</p>
 		<div class="expenses-budget-meta">
 			{#if donut}
 				<div class="expenses-donut overview-chart-wrap">
@@ -247,13 +250,15 @@
 				data-guide="budget-salary"
 				onclick={() => openPanel('/expenses/salary?month=' + vm.monthQuery)}
 			>
-				<span class="command-metric-label">Net salary</span>
+				<span class="command-metric-label">{t('Net salary')}</span>
 				<span class="command-metric-value" data-format="$">{vm.salary}</span>
-				<span class="text-footnote text-muted-foreground">Edit salary and pillar targets</span>
+				<span class="text-footnote text-muted-foreground"
+					>{t('Edit salary and pillar targets')}</span
+				>
 			</NativeButton>
 			{#if vm.hasPartner}
 				<div class="expenses-budget-partner command-metric">
-					<span class="command-metric-label">Household partner</span>
+					<span class="command-metric-label">{t('Household partner')}</span>
 					<span class="command-metric-value">{vm.partnerName}</span>
 				</div>
 			{/if}
@@ -270,54 +275,56 @@
 		>
 			<div class="modern-section-heading">
 				<div>
-					<h2 id="budget-drift-title">Monthly surplus</h2>
-					<p>Spending against your targets. What is left over can go to your investment plan.</p>
+					<h2 id="budget-drift-title">{t('Monthly surplus')}</h2>
+					<p>
+						{t('Spending against your targets. What is left over can go to your investment plan.')}
+					</p>
 				</div>
 				{#if drift.hasTargets}
 					<span
 						class={'budget-status-' + drift.level + ' rounded-full px-3 py-1 text-xs font-semibold'}
-						>{drift.levelLabel}</span
+						>{tLabel(drift.levelLabel)}</span
 					>
 				{/if}
 			</div>
 			{#if !drift.hasTargets}
 				<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
 					<p class="text-subhead text-muted-foreground">
-						Set spending targets for {vm.monthLabel} to see your surplus.
+						{t('Set spending targets for %@ to see your surplus.', vm.monthLabel)}
 					</p>
 					<NativeButton
 						class="btn-secondary px-4 py-2 text-sm"
 						onclick={() => openPanel('/expenses/plan-item?month=' + vm.monthQuery)}
-						>Add a target</NativeButton
+						>{t('Add a target')}</NativeButton
 					>
 				</div>
 			{:else}
 				<div class="grid gap-4 md:grid-cols-4">
 					<div>
-						<p class="field-label">Actual / target</p>
+						<p class="field-label">{t('Actual / target')}</p>
 						<p class="font-semibold tabular-nums">{drift.totalActual} / {drift.totalTarget}</p>
 					</div>
 					<div>
-						<p class="field-label">Drift</p>
+						<p class="field-label">{t('Drift')}</p>
 						<p class="font-semibold tabular-nums">{drift.driftAmount} ({drift.driftPercent})</p>
 					</div>
 					<div>
-						<p class="field-label">Investment target</p>
+						<p class="field-label">{t('Investment target')}</p>
 						<p class="font-semibold tabular-nums">{drift.investmentTarget}</p>
 					</div>
 					<div>
-						<p class="field-label">Overspend this month</p>
+						<p class="field-label">{t('Overspend this month')}</p>
 						<p class="font-semibold tabular-nums">{drift.lostCapital}</p>
 					</div>
 				</div>
 				{#if vm.discipline}
 					<div class="expenses-ruled mt-5 grid gap-4 pt-4 sm:grid-cols-4">
 						<div>
-							<p class="field-label">Discipline score</p>
+							<p class="field-label">{t('Discipline score')}</p>
 							<p class="font-semibold tabular-nums">{vm.discipline.score}</p>
 						</div>
 						<div>
-							<p class="field-label">Within plan</p>
+							<p class="field-label">{t('Within plan')}</p>
 							<p class="font-semibold">{vm.discipline.compliance}</p>
 						</div>
 					</div>
@@ -327,7 +334,9 @@
 						<table class="expenses-plan-table">
 							<thead
 								><tr
-									><th>Category</th><th>Status</th><th>Actual</th><th>Target</th><th>Drift</th></tr
+									><th>{t('Category')}</th><th>{t('Status')}</th><th>{t('Actual')}</th><th
+										>{t('Target')}</th
+									><th>{t('Drift')}</th></tr
 								></thead
 							>
 							<tbody>
@@ -335,7 +344,7 @@
 									<tr
 										><td class="font-semibold">{row.title}</td><td
 											><span class={'budget-status-inline budget-status-' + row.level}
-												>{row.levelLabel}</span
+												>{tLabel(row.levelLabel)}</span
 											></td
 										><td class="tabular-nums">{row.actual}</td><td class="tabular-nums"
 											>{row.target}</td
@@ -350,10 +359,11 @@
 					<div class="mt-6 border-t border-black/10 pt-5 dark:border-white/10">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div>
-								<h3 class="font-semibold">Reallocate next month’s targets</h3>
+								<h3 class="font-semibold">{t('Reallocate next month’s targets')}</h3>
 								<p class="text-sm text-muted-foreground">
-									Move spending targets into Investments. No money is transferred and no trade is
-									placed.
+									{t(
+										'Move spending targets into Investments. No money is transferred and no trade is placed.'
+									)}
 								</p>
 							</div>
 							{#if !isPro}
@@ -377,13 +387,13 @@
 									>
 										<SelectField
 											name="portfolio_list_id"
-											label="Investment portfolio"
+											label={t('Investment portfolio')}
 											options={destinationPortfolioOptions(vm.portfolioLists)}
 											bind:ref={destinationPortfolio}
 										/>
 										<SelectField
 											name="financial_goal_id"
-											label="Financial goal"
+											label={t('Financial goal')}
 											options={destinationGoalOptions(vm.financialGoals)}
 											onchange={(e: Event) => {
 												const p = (e.currentTarget as HTMLSelectElement).selectedOptions[0]?.dataset
@@ -392,8 +402,9 @@
 											}}
 										/>
 										<p class="text-xs text-muted-foreground sm:col-span-2">
-											Selecting a goal also routes the contribution forecast to that goal’s
-											portfolio.
+											{t(
+												'Selecting a goal also routes the contribution forecast to that goal’s portfolio.'
+											)}
 										</p>
 									</div>
 								{/if}
@@ -402,7 +413,7 @@
 										<label class="block rounded-lg bg-black/5 p-4 dark:bg-white/5">
 											<span class="flex justify-between gap-3 text-sm"
 												><span class="font-semibold">{row.title}</span><span
-													>{row.suggestedCutLabel} suggested</span
+													>{t('%@ suggested', row.suggestedCutLabel)}</span
 												></span
 											>
 											<NativeInput
@@ -414,22 +425,23 @@
 												min="0"
 												max={formatFloat(row.suggestedCut, 2)}
 												step="1"
-												aria-label={'Reduce ' + row.title + ' next month'}
+												aria-label={t('Reduce %@ next month', row.title)}
 											/>
 										</label>
 									{/if}
 								{/each}
 								<div class="flex flex-wrap items-center justify-between gap-3">
 									<p class="text-sm">
-										<strong>{money(monthly, drift.currencyCode)}</strong> monthly ·
-										<strong>{money(annual, drift.currencyCode)}</strong> annual runway
+										<strong>{money(monthly, drift.currencyCode)}</strong>
+										{t('monthly')} · <strong>{money(annual, drift.currencyCode)}</strong>
+										{t('annual runway')}
 									</p>
-									<SubmitButton>Commit for next month</SubmitButton>
+									<SubmitButton>{t('Commit for next month')}</SubmitButton>
 								</div>
 							</form>
 						{:else}
 							<a class="btn-secondary mt-4 inline-flex" href="/settings/subscription"
-								>Unlock simulator</a
+								>{t('Unlock simulator')}</a
 							>
 						{/if}
 					</div>
@@ -450,22 +462,22 @@
 						<Icon name={pillar.icon || 'layers'} class="h-5 w-5" />
 					</span>
 					<span class="pillar-card-heading">
-						<span class="pillar-card-title">{pillar.label}</span>
-						<span class="pillar-card-subtitle">{pillar.hint}</span>
+						<span class="pillar-card-title">{tLabel(pillar.label)}</span>
+						<span class="pillar-card-subtitle">{tLabel(pillar.hint)}</span>
 					</span>
 				</div>
 				<div class="pillar-card-metrics">
-					{@render pillarMetric('Goal', pillar.target, '')}
-					{@render pillarMetric('Planned', pillar.planned, '')}
-					{@render pillarMetric('Actual', pillar.spent, '')}
+					{@render pillarMetric(t('Goal'), pillar.target, '')}
+					{@render pillarMetric(t('Planned'), pillar.planned, '')}
+					{@render pillarMetric(t('Actual'), pillar.spent, '')}
 					{#if pillar.hasTarget}
-						{@render pillarMetric('Left', pillar.left, pillar.overspent ? 'is-negative' : '')}
+						{@render pillarMetric(t('Left'), pillar.left, pillar.overspent ? 'is-negative' : '')}
 					{:else}
-						{@render pillarMetric('Left', '--', '')}
+						{@render pillarMetric(t('Left'), '--', '')}
 					{/if}
 				</div>
 				{#if pillar.hasTarget}
-					<p class="pillar-card-progress-label">{pillar.progressLabel}</p>
+					<p class="pillar-card-progress-label">{tLabel(pillar.progressLabel)}</p>
 					<div class="pillar-progress">
 						<div
 							class={['pillar-progress-fill', 'is-' + pillar.progressState]}
@@ -473,7 +485,7 @@
 						></div>
 					</div>
 				{:else}
-					<p class="pillar-card-progress-label">No goal set</p>
+					<p class="pillar-card-progress-label">{t('No goal set')}</p>
 				{/if}
 			</a>
 		{/each}
@@ -481,12 +493,12 @@
 
 	<div class="vigil-list-region">
 		<section>
-			<CardHeader title="Recent activity" />
+			<CardHeader title={t('Recent activity')} />
 			{#if vm.activity.length === 0}
 				<EmptyState
-					title={'Nothing logged in ' + vm.monthLabel}
-					description="Record a purchase, or use the month arrows to see other months."
-					actionLabel="Record spend"
+					title={t('Nothing logged in %@', vm.monthLabel)}
+					description={t('Record a purchase, or use the month arrows to see other months.')}
+					actionLabel={t('Record spend')}
 					actionHref="#"
 				/>
 			{:else}
@@ -494,18 +506,18 @@
 					<div class="mt-3 grid gap-2 sm:grid-cols-[1fr_10rem]">
 						<Field
 							type="search"
-							placeholder="Search spending log"
+							placeholder={t('Search spending log')}
 							bind:value={q}
-							aria-label="Search spending log"
+							aria-label={t('Search spending log')}
 						/>
 						<SelectField
 							bind:value={pillarFilter}
-							aria-label="Filter spending pillar"
+							aria-label={t('Filter spending pillar')}
 							options={[
-								{ value: '', label: 'All pillars' },
-								{ value: 'Fundamentals', label: 'Fundamentals' },
-								{ value: 'Future you', label: 'Future you' },
-								{ value: 'Fun', label: 'Fun' }
+								{ value: '', label: t('All pillars') },
+								{ value: 'Fundamentals', label: t('Fundamentals') },
+								{ value: 'Future you', label: t('Future you') },
+								{ value: 'Fun', label: t('Fun') }
 							]}
 						/>
 					</div>
@@ -539,47 +551,47 @@
 	<section class="expenses-plan-panel">
 		<div class="modern-section-heading">
 			<div>
-				<h2>Plan items</h2>
+				<h2>{t('Plan items')}</h2>
 			</div>
 			<NativeButton
 				class="btn-secondary w-auto px-5 py-2 text-sm"
 				onclick={() => openPanel('/expenses/plan-item?month=' + vm.monthQuery)}
-				>Add item</NativeButton
+				>{t('Add item')}</NativeButton
 			>
 			{#if isPro && vm.drift}
 				<a
 					class="btn-secondary w-auto px-5 py-2 text-sm"
-					href={'/expenses/bulk?month=' + vm.monthQuery}>Bulk edit</a
+					href={'/expenses/bulk?month=' + vm.monthQuery}>{t('Bulk edit')}</a
 				>
 			{/if}
 		</div>
 		{#if vm.planItems.length === 0}
 			<p class="modern-empty-copy">
-				No plan items yet. Add rent, subscriptions, or savings targets.
+				{t('No plan items yet. Add rent, subscriptions, or savings targets.')}
 			</p>
 		{:else}
 			<div class="expenses-plan-table-wrap">
 				<table class="expenses-plan-table">
 					<thead>
 						<tr>
-							<th>Item</th>
-							<th>Category</th>
-							<th>Planned</th>
-							<th><span class="sr-only">Actions</span></th>
+							<th>{t('Item')}</th>
+							<th>{t('Category')}</th>
+							<th>{t('Planned')}</th>
+							<th><span class="sr-only">{t('Actions')}</span></th>
 						</tr>
 					</thead>
 					<tbody>
 						{#each vm.planItems as item (item.id)}
 							<tr>
 								<td><p class="font-semibold">{item.title}</p></td>
-								<td>{item.pillar}</td>
+								<td>{tLabel(item.pillar)}</td>
 								<td class="tabular-nums">{item.planned}</td>
 								<td class="text-right">
 									<NativeButton
 										class="btn-secondary px-3 py-1 text-xs"
 										onclick={() =>
 											openPanel(`/expenses/plan-item/${item.id}?month=${vm.monthQuery}`)}
-										>Edit</NativeButton
+										>{t('Edit')}</NativeButton
 									>
 								</td>
 							</tr>
@@ -596,10 +608,12 @@
 			id="expenses-dca-panel"
 			class="glass-card dash-panel expenses-deck-panel expenses-dca-panel"
 		>
-			<p class="deck-panel-title">This month in {vm.capacity?.symbol || 'your ticker'}</p>
+			<p class="deck-panel-title">
+				{t('This month in %@', vm.capacity?.symbol || t('your ticker'))}
+			</p>
 			{#if vm.capacity}
-				<p class="expenses-dca-hero">{vm.capacity.hero}</p>
-				<p class="text-center text-xs text-muted-foreground">{vm.capacity.priceLine}</p>
+				<p class="expenses-dca-hero">{tLabel(vm.capacity.hero)}</p>
+				<p class="text-center text-xs text-muted-foreground">{tLabel(vm.capacity.priceLine)}</p>
 				{#if vm.capacity.overspend.length > 0}
 					<ul class="mt-3 space-y-1 text-xs text-muted-foreground">
 						{#each vm.capacity.overspend as row, i (i)}
@@ -617,7 +631,7 @@
 					<div class="min-w-0 flex-1">
 						<Field
 							name="symbol"
-							label="DCA ticker"
+							label={t('DCA ticker')}
 							value={vm.capacity.symbol}
 							placeholder="VWCE"
 							class="tabular-nums"
@@ -625,31 +639,34 @@
 							autocomplete="off"
 						/>
 					</div>
-					<SubmitButton class="btn-secondary !w-auto shrink-0 px-3">Set ticker</SubmitButton>
+					<SubmitButton class="btn-secondary !w-auto shrink-0 px-3">{t('Set ticker')}</SubmitButton>
 				</form>
-				<p class="mt-2 text-center text-caption text-muted-foreground">{vm.capacity.disclaimer}</p>
+				<p class="mt-2 text-center text-caption text-muted-foreground">
+					{tLabel(vm.capacity.disclaimer)}
+				</p>
 				{#if vm.drift && vm.drift.hasSuggestions && isPro}
 					<a
 						href="#budget-drift-panel"
-						class="link-tint mt-auto text-center text-subhead font-semibold">Review reallocation</a
+						class="link-tint mt-auto text-center text-subhead font-semibold"
+						>{t('Review reallocation')}</a
 					>
 				{/if}
 			{:else if vm.drift}
-				<p class="expenses-dca-hero">+{vm.drift.surplusReady} leftover</p>
+				<p class="expenses-dca-hero">{t('+%@ leftover', vm.drift.surplusReady)}</p>
 				<div class="expenses-dca-gauge" style={` --dca-pct: ${fmtDeployPct(vm.drift.deployPct)};`}>
 					<div class="expenses-dca-gauge-fill"></div>
 				</div>
 				<p class="text-center text-xs text-muted-foreground">
-					Investment target {vm.drift.investmentTarget}
+					{t('Investment target %@', vm.drift.investmentTarget)}
 				</p>
 			{:else}
 				<p class="text-sm text-muted-foreground">
-					Set salary and pillar targets to calculate leftover cash as units of a holding.
+					{t('Set salary and pillar targets to calculate leftover cash as units of a holding.')}
 				</p>
 				<NativeButton
 					class="btn-secondary mt-auto w-full"
 					onclick={() => openPanel('/expenses/salary?month=' + vm.monthQuery)}
-					>Set up budget</NativeButton
+					>{t('Set up budget')}</NativeButton
 				>
 			{/if}
 		</div>
@@ -660,35 +677,39 @@
 				id="expenses-tax-teaser"
 				class="glass-card dash-panel expenses-deck-panel expenses-tax-teaser"
 			>
-				<p class="deck-panel-title">Tax estimate</p>
-				<p class="text-sm text-muted-foreground">Loading estimates…</p>
+				<p class="deck-panel-title">{t('Tax estimate')}</p>
+				<p class="text-sm text-muted-foreground">{t('Loading estimates…')}</p>
 			</div>
 		{:then tax}
 			<div
 				id="expenses-tax-teaser"
 				class="glass-card dash-panel expenses-deck-panel expenses-tax-teaser"
 			>
-				<p class="deck-panel-title">Tax estimate</p>
+				<p class="deck-panel-title">{t('Tax estimate')}</p>
 				{#if tax.loadError}
-					<p class="text-sm text-muted-foreground">Tax estimates unavailable.</p>
-					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Open tax strategy</a>
+					<p class="text-sm text-muted-foreground">{t('Tax estimates unavailable.')}</p>
+					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold"
+						>{t('Open tax strategy')}</a
+					>
 				{:else if !tax.hasData}
 					<p class="text-sm text-muted-foreground">
-						Complete your tax profile to see estimates for your country.
+						{t('Complete your tax profile to see estimates for your country.')}
 					</p>
-					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Set up tax profile</a>
+					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold"
+						>{t('Set up tax profile')}</a
+					>
 				{:else}
 					<MetaLine items={[tax.jurisdiction, tax.taxYear]} />
 					<div class="expenses-tax-teaser-chart mt-2 space-y-2">
 						{#if tax.estimatedDrag}
 							<p>
-								<span class="text-muted-foreground">Est. tax drag</span>
+								<span class="text-muted-foreground">{t('Est. tax drag')}</span>
 								<span class="expenses-deck-amount">{tax.estimatedDrag}</span>
 							</p>
 						{/if}
 						{#if tax.netBenefit}
 							<p>
-								<span class="text-muted-foreground">Potential net benefit</span>
+								<span class="text-muted-foreground">{t('Potential net benefit')}</span>
 								<span class="expenses-deck-amount is-credit">{tax.netBenefit}</span>
 							</p>
 						{/if}
@@ -696,7 +717,9 @@
 					{#if tax.optimization}
 						<p class="mt-2 text-xs text-[var(--color-success)]">{tax.optimization}</p>
 					{/if}
-					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Full tax dashboard</a>
+					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold"
+						>{t('Full tax dashboard')}</a
+					>
 				{/if}
 			</div>
 		{/await}
@@ -706,10 +729,10 @@
 		{#if vm.drift && (vm.alertPolicy || isPro)}
 			{@const drift = vm.drift}
 			<section>
-				<CardHeader title="Budget settings" />
+				<CardHeader title={t('Budget settings')} />
 				{#if vm.alertPolicy}
 					<details class="mt-4">
-						<summary class="cursor-pointer font-semibold">Drift alert policy</summary>
+						<summary class="cursor-pointer font-semibold">{t('Drift alert policy')}</summary>
 						<form
 							method="POST"
 							action="?/alertPolicy"
@@ -720,7 +743,7 @@
 							<input type="hidden" name="month" value={vm.monthQuery} />
 							<Field
 								name="category_threshold"
-								label="Category threshold (%)"
+								label={t('Category threshold (%)')}
 								type="number"
 								value={vm.alertPolicy.categoryThreshold}
 								required
@@ -730,7 +753,7 @@
 							/>
 							<Field
 								name="total_threshold"
-								label="Total budget threshold (%)"
+								label={t('Total budget threshold (%)')}
 								type="number"
 								value={vm.alertPolicy.totalThreshold}
 								required
@@ -740,25 +763,25 @@
 							/>
 							<CheckboxField
 								name="alerts_enabled"
-								label="Enable drift alerts"
+								label={t('Enable drift alerts')}
 								value="true"
 								checked={vm.alertPolicy.alertsEnabled}
 							/>
 							<CheckboxField
 								name="alert_on_unbudgeted"
-								label="Alert on unbudgeted spending"
+								label={t('Alert on unbudgeted spending')}
 								value="true"
 								checked={vm.alertPolicy.alertOnUnbudgeted}
 							/>
 							<div class="sm:col-span-2">
-								<SecondarySubmitButton>Save alert policy</SecondarySubmitButton>
+								<SecondarySubmitButton>{t('Save alert policy')}</SecondarySubmitButton>
 							</div>
 						</form>
 					</details>
 				{/if}
 				{#if isPro}
 					<div class="expenses-ruled mt-5 pt-4">
-						<h3 class="font-semibold">Budget templates</h3>
+						<h3 class="font-semibold">{t('Budget templates')}</h3>
 						<div class="mt-3 flex flex-wrap gap-2">
 							<form
 								method="POST"
@@ -770,12 +793,12 @@
 								<input type="hidden" name="month" value={vm.monthQuery} />
 								<Field
 									name="name"
-									placeholder="Template name"
+									placeholder={t('Template name')}
 									required
 									maxlength={80}
-									aria-label="Template name"
+									aria-label={t('Template name')}
 								/>
-								<SecondarySubmitButton>Save current targets</SecondarySubmitButton>
+								<SecondarySubmitButton>{t('Save current targets')}</SecondarySubmitButton>
 							</form>
 							{#each vm.templates as template (template.id)}
 								<form
@@ -785,7 +808,9 @@
 									onsubmit={(e) => {
 										if (
 											!confirm(
-												'Replace this month’s target items with the selected template? Recorded expenses will not be changed.'
+												t(
+													'Replace this month’s target items with the selected template? Recorded expenses will not be changed.'
+												)
 											)
 										)
 											e.preventDefault();
@@ -796,19 +821,19 @@
 									<input type="hidden" name="revision" value={String(drift.revision)} />
 									<input type="hidden" name="month" value={vm.monthQuery} />
 									<input type="hidden" name="replace_existing" value="true" />
-									<SecondarySubmitButton>Apply {template.name}</SecondarySubmitButton>
+									<SecondarySubmitButton>{t('Apply %@', template.name)}</SecondarySubmitButton>
 								</form>
 							{/each}
 						</div>
 					</div>
 					{#if vm.reallocations.length > 0}
 						<div class="mt-5">
-							<h3 class="font-semibold">Recent reallocations</h3>
+							<h3 class="font-semibold">{t('Recent reallocations')}</h3>
 							<ul class="mt-2 space-y-2">
 								{#each vm.reallocations as event, i (i)}
 									<li class="flex justify-between border-b border-[var(--border)] py-2 text-sm">
-										<span>{event.effectiveMonth}</span><strong
-											>{event.freedCapital} to Investments</strong
+										<span>{tLabel(event.effectiveMonth)}</span><strong
+											>{t('%@ to Investments', event.freedCapital)}</strong
 										>
 									</li>
 								{/each}
@@ -819,29 +844,29 @@
 			</section>
 		{/if}
 		<section>
-			<CardHeader title="Categories" />
+			<CardHeader title={t('Categories')} />
 			<div id="expenses-categories-body">
 				<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
 					<p class="text-sm text-muted-foreground">
-						Labels like groceries or subscriptions for your spending.
+						{t('Labels like groceries or subscriptions for your spending.')}
 					</p>
 					<NativeButton
 						class="btn-secondary px-4 py-2 text-sm"
 						onclick={() => openPanel('/expenses/category?month=' + vm.monthQuery)}
-						>Add category</NativeButton
+						>{t('Add category')}</NativeButton
 					>
 				</div>
 				{#if vm.categories.length === 0}
 					<p class="mt-4 text-sm text-muted-foreground">
-						No categories yet. Add custom labels or use the defaults when recording spend.
+						{t('No categories yet. Add custom labels or use the defaults when recording spend.')}
 					</p>
 				{:else}
 					<ul class="expenses-plan-list mt-3" {@attach staggerOnMount(':scope > li', 30)}>
 						{#each vm.categories as item (item.id)}
 							<li class="expenses-plan-row">
 								<div class="min-w-0 flex-1">
-									<p class="truncate font-semibold">{item.name}</p>
-									<MetaLine items={[item.isDefault && 'Default', item.pillarLabel]} />
+									<p class="truncate font-semibold">{tLabel(item.name)}</p>
+									<MetaLine items={[item.isDefault && t('Default'), item.pillarLabel]} />
 								</div>
 								{#if item.canDelete}
 									<form
@@ -850,7 +875,7 @@
 										class="contents"
 										use:enhance={withSpinner()}
 										onsubmit={(e) => {
-											if (!confirm('Delete this category?')) e.preventDefault();
+											if (!confirm(t('Delete this category?'))) e.preventDefault();
 										}}
 									>
 										<input type="hidden" name="id" value={item.id} />
@@ -858,7 +883,7 @@
 											type="submit"
 											data-nq-submit={undefined}
 											class="btn-secondary px-3 py-1 text-xs text-[var(--color-danger)]"
-											>Delete</NativeButton
+											>{t('Delete')}</NativeButton
 										>
 									</form>
 								{/if}
@@ -869,21 +894,21 @@
 			</div>
 		</section>
 		<section>
-			<CardHeader title="Recurring" />
+			<CardHeader title={t('Recurring')} />
 			<div id="expenses-recurring-body">
 				<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
 					<p class="text-sm text-muted-foreground">
-						Templates for rent, subscriptions, and other repeat spend.
+						{t('Templates for rent, subscriptions, and other repeat spend.')}
 					</p>
 					<NativeButton
 						class="btn-secondary px-4 py-2 text-sm"
 						onclick={() =>
 							openPanel('/expenses/recurring?month=' + vm.monthQuery, {
 								feature: 'recurring_templates',
-								name: 'Recurring templates'
+								name: t('Recurring templates')
 							})}
 					>
-						Add recurring
+						{t('Add recurring')}
 						{#if !isPro}
 							<span class="stock-pro-badge">Pro</span>
 						{/if}
@@ -891,11 +916,11 @@
 				</div>
 				{#if !isPro}
 					<p class="mt-4 text-sm text-muted-foreground">
-						Upgrade to Pro to save recurring expense templates and log them in one tap.
+						{t('Upgrade to Pro to save recurring expense templates and log them in one tap.')}
 					</p>
 				{:else if vm.recurring.length === 0}
 					<p class="mt-4 text-sm text-muted-foreground">
-						No recurring templates yet. Add rent, subscriptions, or other repeat expenses.
+						{t('No recurring templates yet. Add rent, subscriptions, or other repeat expenses.')}
 					</p>
 				{:else}
 					<ul class="expenses-plan-list mt-3" {@attach staggerOnMount(':scope > li', 30)}>
@@ -912,15 +937,15 @@
 									class="btn-secondary px-3 py-1 text-xs"
 									onclick={() =>
 										openPanel(`/expenses/record?month=${vm.monthQuery}&recurring=${item.id}`)}
-									>Log</NativeButton
+									>{t('Log')}</NativeButton
 								>
 								<NativeButton
 									class="btn-secondary px-3 py-1 text-xs"
 									onclick={() =>
 										openPanel(`/expenses/recurring/${item.id}?month=${vm.monthQuery}`, {
 											feature: 'recurring_templates',
-											name: 'Recurring templates'
-										})}>Edit</NativeButton
+											name: t('Recurring templates')
+										})}>{t('Edit')}</NativeButton
 								>
 							</li>
 						{/each}
@@ -929,11 +954,13 @@
 			</div>
 		</section>
 		<section>
-			<CardHeader title="Suggestions" />
+			<CardHeader title={t('Suggestions')} />
 			{#if vm.suggestionsError}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.suggestionsError}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.suggestionsError)}</p>
 			{:else if vm.suggestions.length === 0}
-				<p class="text-sm text-muted-foreground">Suggestions appear once you record expenses.</p>
+				<p class="text-sm text-muted-foreground">
+					{t('Suggestions appear once you record expenses.')}
+				</p>
 			{:else}
 				<div class="expenses-suggestions mt-4 space-y-3">
 					{#each vm.suggestions.filter((s) => !dismissed.includes(s.id)) as item (item.id)}
@@ -941,10 +968,10 @@
 							<div class="flex items-start justify-between gap-3">
 								<div class="min-w-0 flex-1">
 									<p class="font-semibold">{item.title}</p>
-									<p class="mt-1 text-sm text-muted-foreground">{item.message}</p>
+									<p class="mt-1 text-sm text-muted-foreground">{tLabel(item.message)}</p>
 									{#if item.savings !== '' && item.savings !== '$0.00'}
 										<p class="mt-2 text-xs font-semibold text-muted-foreground">
-											Potential savings: {item.savings}
+											{t('Potential savings: %@', item.savings)}
 										</p>
 									{/if}
 								</div>
@@ -962,7 +989,7 @@
 										type="submit"
 										data-nq-submit={undefined}
 										class="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
-										aria-label="Dismiss suggestion">Dismiss</NativeButton
+										aria-label={t('Dismiss suggestion')}>{t('Dismiss')}</NativeButton
 									>
 								</form>
 							</div>
@@ -984,7 +1011,7 @@
 				<div id="expense-action-panel"><ProGateOverlay featureName={panel.name} /></div>
 			{:else if panel.kind === 'error'}
 				<div id="expense-action-panel">
-					<p class="text-sm text-danger" role="alert">{panel.message}</p>
+					<p class="text-sm text-danger" role="alert">{tLabel(panel.message)}</p>
 				</div>
 			{:else if panel.kind === 'receipts'}
 				<ReceiptImportPanel data={panel.data as never} />

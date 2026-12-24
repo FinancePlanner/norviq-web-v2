@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/settings/social.templ FriendsPrivacyPage.
 	import { enhance } from '$app/forms';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		FormErrorBanner,
 		SecondarySubmitButton,
@@ -26,7 +26,7 @@
 </script>
 
 <svelte:head>
-	<title>Friends privacy - Norviq</title>
+	<title>{t('Friends privacy')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -38,7 +38,7 @@
 		subtitle={t('Only friends see these. Amounts of money are never shared, only percentages.')}
 	>
 		<ToastBanner message={data.successMessage ? t(data.successMessage) : ''} />
-		<FormErrorBanner message={data.errorMessage} />
+		<FormErrorBanner message={tLabel(data.errorMessage)} />
 		{#if !data.hasLoadError}
 			<form
 				method="post"

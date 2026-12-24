@@ -2,6 +2,7 @@
 	// Port of pages/expenses/import.templ ImportPage. Go rendered this GET as a
 	// bare fragment (no shell, no <title>); v2 renders it inside the app shell
 	// with a title, which is what a link from the planner needs.
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -53,10 +54,10 @@
 	});
 </script>
 
-<svelte:head><title>Import spreadsheet - Norviq</title></svelte:head>
+<svelte:head><title>{t('Import spreadsheet')} - Norviq</title></svelte:head>
 
 <div class="app-page-content">
-	<vigil.ModernPageHeader title="Import spreadsheet" />
+	<vigil.ModernPageHeader title={t('Import spreadsheet')} />
 	<section class="glass-card">
 		<FormErrorBanner message="" />
 		<form
@@ -66,7 +67,7 @@
 			enctype="multipart/form-data"
 			use:enhance={submit}
 		>
-			<label class="field-label" for="file">Spreadsheet</label>
+			<label class="field-label" for="file">{t('Spreadsheet')}</label>
 			<input
 				id="file"
 				name="file"
@@ -76,9 +77,9 @@
 				required
 			/>
 			<p class="field-hint">
-				.xlsx only, up to 8 MB. Nothing is imported until you have checked what we found.
+				{t('.xlsx only, up to 8 MB. Nothing is imported until you have checked what we found.')}
 			</p>
-			<SubmitButton>Analyze spreadsheet</SubmitButton>
+			<SubmitButton>{t('Analyze spreadsheet')}</SubmitButton>
 		</form>
 	</section>
 	<div id="import-loading" class="skeleton-indicator" class:htmx-request={pending}>
@@ -88,7 +89,7 @@
 		{#if gate}
 			<ProGateOverlay featureName={gate} />
 		{:else if panel?.kind === 'error'}
-			<FormErrorBanner message={panel.message} />
+			<FormErrorBanner message={tLabel(panel.message)} />
 		{:else if panel?.kind === 'consent'}
 			<AIConsentCard next={panel.next} dismissible={true} notNowHref="" />
 		{:else if panel?.kind === 'review'}

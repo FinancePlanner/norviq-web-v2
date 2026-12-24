@@ -16,7 +16,7 @@
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { formatFloat } from '#lib/format.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		cashFlowSourceLabel,
 		forecastAction,
@@ -32,7 +32,7 @@
 	// portfolioOptions(vm.Portfolios, selectedPortfolio, "Choose portfolio"). Go
 	// compared the forecast's portfolioListId string with uuid.String() (lower case).
 	const portfolioOptions = $derived<Option[]>([
-		{ value: '', label: 'Choose portfolio' },
+		{ value: '', label: t('Choose portfolio') },
 		...vm.portfolios.map((p) => {
 			const id = p.id.toLowerCase();
 			return {
@@ -49,28 +49,28 @@
 	const fmt = (value: number, code: string) => money(value, code, locale());
 
 	function confirmDelete(event: SubmitEvent) {
-		if (!confirm('Delete this forecast and its runs?')) event.preventDefault();
+		if (!confirm(t('Delete this forecast and its runs?'))) event.preventDefault();
 	}
 </script>
 
 <svelte:head>
-	<title>Net worth forecast - Norviq</title>
+	<title>{t('Net worth forecast')} - Norviq</title>
 	<meta name="keywords" content="Portfolio holdings" />
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
 <div class="app-page-content vigil-deck-page automation-modern-page space-y-6">
 	<vigil.ModernPageHeader
-		title="Net worth forecast"
-		subtitle="Projected from your portfolio, income, spending, cash, and crypto."
+		title={t('Net worth forecast')}
+		subtitle={t('Projected from your portfolio, income, spending, cash, and crypto.')}
 	/>
 	{#if vm.error !== ''}
-		<div class="rounded-xl border border-danger p-4" role="alert">{vm.error}</div>
+		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
 	<section class="glass-card p-5 md:p-6">
 		<div class="flex items-start justify-between gap-4">
 			<div>
-				<h2 class="text-lg font-semibold">Forecast assumptions</h2>
+				<h2 class="text-lg font-semibold">{t('Forecast assumptions')}</h2>
 				{#if vm.defaults}
 					{@const d = vm.defaults}
 					<p class="mt-1 text-sm text-muted-foreground">
@@ -85,13 +85,13 @@
 				{/if}
 			</div>
 			{#if vm.editing}
-				<GhostButton href="/forecast">Cancel editing</GhostButton>
+				<GhostButton href="/forecast">{t('Cancel editing')}</GhostButton>
 			{/if}
 		</div>
 		<form class="mt-4 grid gap-4 md:grid-cols-4" method="post" action={forecastAction(vm)}>
 			<SelectField
 				name="portfolio_id"
-				label="Portfolio"
+				label={t('Portfolio')}
 				required
 				disabled={vm.editing != null}
 				wrapperClass="grid gap-1 text-sm"
@@ -99,14 +99,14 @@
 			/>
 			<Field
 				name="name"
-				label="Name"
+				label={t('Name')}
 				value={forecastValue(vm, 'name')}
 				required
 				wrapperClass="grid gap-1 text-sm"
 			/>
 			<Field
 				name="base_currency"
-				label="Base currency"
+				label={t('Base currency')}
 				value={forecastValue(vm, 'baseCurrency')}
 				required
 				class="tabular-nums"
@@ -116,7 +116,7 @@
 			/>
 			<Field
 				name="horizon"
-				label="Horizon (months)"
+				label={t('Horizon (months)')}
 				type="number"
 				value={forecastValue(vm, 'horizon')}
 				required
@@ -126,7 +126,7 @@
 			/>
 			<Field
 				name="path_count"
-				label="Simulation paths"
+				label={t('Simulation paths')}
 				type="number"
 				value={forecastValue(vm, 'pathCount')}
 				required
@@ -137,27 +137,27 @@
 			/>
 			<Field
 				name="income"
-				label="Monthly income override"
+				label={t('Monthly income override')}
 				type="number"
 				value={forecastValue(vm, 'income')}
-				placeholder="Use suggested"
+				placeholder={t('Use suggested')}
 				wrapperClass="grid gap-1 text-sm"
 				step="0.01"
 				min="0"
 			/>
 			<Field
 				name="spending"
-				label="Monthly spending override"
+				label={t('Monthly spending override')}
 				type="number"
 				value={forecastValue(vm, 'spending')}
-				placeholder="Use suggested"
+				placeholder={t('Use suggested')}
 				wrapperClass="grid gap-1 text-sm"
 				step="0.01"
 				min="0"
 			/>
 			<Field
 				name="target"
-				label="Target amount"
+				label={t('Target amount')}
 				type="number"
 				value={forecastValue(vm, 'target')}
 				wrapperClass="grid gap-1 text-sm"
@@ -166,7 +166,7 @@
 			/>
 			<Field
 				name="income_growth"
-				label="Income growth %"
+				label={t('Income growth %')}
 				type="number"
 				value={forecastValue(vm, 'incomeGrowth')}
 				wrapperClass="grid gap-1 text-sm"
@@ -174,7 +174,7 @@
 			/>
 			<Field
 				name="spending_growth"
-				label="Spending growth %"
+				label={t('Spending growth %')}
 				type="number"
 				value={forecastValue(vm, 'spendingGrowth')}
 				wrapperClass="grid gap-1 text-sm"
@@ -182,7 +182,7 @@
 			/>
 			<Field
 				name="inflation"
-				label="Inflation %"
+				label={t('Inflation %')}
 				type="number"
 				value={forecastValue(vm, 'inflation')}
 				wrapperClass="grid gap-1 text-sm"
@@ -191,17 +191,17 @@
 			/>
 			<CheckboxField
 				name="cash"
-				label="Include cash"
+				label={t('Include cash')}
 				checked={vm.editing == null || vm.editing.includeCash}
 				wrapperClass="flex items-center gap-2 text-sm"
 			/>
 			<CheckboxField
 				name="crypto"
-				label="Include crypto"
+				label={t('Include crypto')}
 				checked={vm.editing != null && vm.editing.includeCrypto}
 				wrapperClass="flex items-center gap-2 text-sm"
 			/>
-			<div><SubmitButton class="btn-primary">{forecastSubmitLabel(vm)}</SubmitButton></div>
+			<div><SubmitButton class="btn-primary">{tLabel(forecastSubmitLabel(vm))}</SubmitButton></div>
 		</form>
 	</section>
 	<section class="grid gap-4 md:grid-cols-2">
@@ -211,22 +211,22 @@
 				<MetaLine
 					class="text-sm text-muted-foreground"
 					items={[
-						`${forecast.horizonMonths} months`,
-						`${forecast.pathCount} simulated outcomes`,
+						t('%@ months', forecast.horizonMonths),
+						t('%@ simulated outcomes', forecast.pathCount),
 						forecast.baseCurrency
 					]}
 				/>
 				<div class="mt-3 flex flex-wrap gap-2">
 					<form method="post" action={'/forecast/' + forecast.id + '/run'}>
-						<SubmitButton class="btn-primary">Run now</SubmitButton>
+						<SubmitButton class="btn-primary">{t('Run now')}</SubmitButton>
 					</form>
-					<GhostButton href={'/forecast?edit=' + forecast.id}>Edit</GhostButton>
+					<GhostButton href={'/forecast?edit=' + forecast.id}>{t('Edit')}</GhostButton>
 					<form
 						method="post"
 						action={'/forecast/' + forecast.id + '/delete'}
 						onsubmit={confirmDelete}
 					>
-						<SubmitButton>Delete</SubmitButton>
+						<SubmitButton>{t('Delete')}</SubmitButton>
 					</form>
 				</div>
 			</article>
@@ -241,21 +241,24 @@
 	</section>
 	{#if run}
 		<section class="rounded-lg border p-5">
-			<h2 class="text-lg font-semibold">Latest projection</h2>
+			<h2 class="text-lg font-semibold">{t('Latest projection')}</h2>
 			<p class="text-sm text-muted-foreground">
-				Starting value {fmt(run.startingValue, currency)}. Income and spending remain separate
-				throughout the simulation.
+				{t(
+					'Starting value %@. Income and spending remain separate throughout the simulation.',
+					fmt(run.startingValue, currency)
+				)}
 			</p>
 			{#if run.targetProbability != null}
 				<p class="mt-2 font-semibold">
-					Target probability: {formatFloat(run.targetProbability * 100, 1)}%
+					{t('Target probability: %@%%', formatFloat(run.targetProbability * 100, 1))}
 				</p>
 			{/if}
 			<div class="mt-4 overflow-x-auto">
 				<table.Table class="w-full text-sm">
 					<thead
 						><tr class="text-left"
-							><th>Month</th><th class="text-right">Income</th><th class="text-right">Spending</th
+							><th>{t('Month')}</th><th class="text-right">{t('Income')}</th><th class="text-right"
+								>{t('Spending')}</th
 							><th class="text-right">P10</th><th class="text-right">P50</th><th class="text-right"
 								>P90</th
 							></tr

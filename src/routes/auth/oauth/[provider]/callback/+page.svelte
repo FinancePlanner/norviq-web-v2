@@ -1,5 +1,6 @@
 <script lang="ts">
 	// oauth.go renderOAuthPageError: the sign-in page (AuthLayout) with the message.
+	import { t } from '#lib/i18n/context.svelte.js';
 	import AuthLayout from '#lib/features/auth-onboarding/AuthLayout.svelte';
 	import AuthMeta from '#lib/features/auth-onboarding/AuthMeta.svelte';
 	import LoginPage from '#lib/features/auth-onboarding/LoginPage.svelte';
@@ -14,9 +15,9 @@
 </script>
 
 <AuthMeta
-	title="Sign in - Norviq"
+	title={t('Sign in - Norviq')}
 	keywords="Sign in - Norviq"
-	description="Securely access your Norviq account."
+	description={t('Securely access your Norviq account.')}
 />
 <AuthLayout>
 	<LoginPage isSignup={false} errorMessage={result?.error ?? ''} nextPath={result?.next ?? ''} />

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// tax.opportunityTableRow. The dismiss/restore buttons submit the enclosing
 	// scenario form to /tax?/dismiss|restore&id=… (Go: formaction /tax/opportunities/{id}/dismiss|restore).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { CheckboxField, NativeButton, SelectField } from '#lib/components/norviq/index.js';
 	import { money, replacementOptions } from '../helpers.js';
 	import type { TaxOpportunityResponse } from '../types.js';
@@ -14,14 +15,15 @@
 			name="opportunityId"
 			value={item.id}
 			disabled={item.status !== 'actionable'}
-			aria-label={'Select ' + item.symbol}
+			aria-label={t('Select %@', item.symbol)}
 		/>
 	</td>
 	<td class="py-3 font-semibold">{item.symbol}</td>
-	<td class="py-3 text-sm text-muted-foreground">{item.instrumentType}</td>
-	<td class="py-3 text-sm text-muted-foreground">{item.holdingPeriod}</td>
+	<td class="py-3 text-sm text-muted-foreground">{tLabel(item.instrumentType)}</td>
+	<td class="py-3 text-sm text-muted-foreground">{tLabel(item.holdingPeriod)}</td>
 	<td class="py-3"
-		><span class="rounded-full border border-current/10 px-2 py-0.5 text-xs">{item.status}</span
+		><span class="rounded-full border border-current/10 px-2 py-0.5 text-xs"
+			>{tLabel(item.status)}</span
 		></td
 	>
 	<td class="py-3 tabular-nums">{money(item.unrealizedLoss)}</td>
@@ -47,7 +49,7 @@
 				formmethod="post"
 				formnovalidate
 			>
-				Restore
+				{t('Restore')}
 			</NativeButton>
 		{:else if item.status === 'actionable' || item.status === 'watch'}
 			<NativeButton
@@ -57,7 +59,7 @@
 				formmethod="post"
 				formnovalidate
 			>
-				Dismiss
+				{t('Dismiss')}
 			</NativeButton>
 		{/if}
 	</td>

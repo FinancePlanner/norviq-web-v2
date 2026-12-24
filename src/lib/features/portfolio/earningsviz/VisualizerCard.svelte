@@ -1,6 +1,7 @@
 <script lang="ts">
 	// pages/earningsviz/visualizer.templ VisualizerCard. Build `vm` with
 	// loadEarningsVisualizerViewModel() (visualizer.server.ts).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import CardHeader from '#lib/components/norviq/CardHeader.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -20,10 +21,10 @@
 			class={'earnings-flow-node earnings-flow-node-' + metric.tone}
 			style={'min-height:' + metric.widthPercent}
 		>
-			<span>{metric.label}</span>
-			<strong>{metric.value}</strong>
+			<span>{tLabel(metric.label)}</span>
+			<strong>{tLabel(metric.value)}</strong>
 			{#if metric.subtext}
-				<small>{metric.subtext}</small>
+				<small>{tLabel(metric.subtext)}</small>
 			{/if}
 		</div>
 	{/if}
@@ -32,8 +33,8 @@
 {#snippet breakdownPill(metric: FlowMetricVM)}
 	{#if metric.visible}
 		<div class="earnings-flow-pill">
-			<span>{metric.label}</span>
-			<strong>{metric.value}</strong>
+			<span>{tLabel(metric.label)}</span>
+			<strong>{tLabel(metric.value)}</strong>
 		</div>
 	{/if}
 {/snippet}
@@ -42,12 +43,12 @@
 	<div class="earnings-flow-header">
 		<div>
 			<CardHeader
-				title="Earnings visualizer"
-				desc="Income statement flow from revenue to net income."
+				title={t('Earnings visualizer')}
+				desc={t('Income statement flow from revenue to net income.')}
 			/>
 		</div>
 		<form method="get" action={vm.action} class="earnings-flow-controls">
-			<label class="sr-only" for="earnings-flow-symbol">Symbol</label>
+			<label class="sr-only" for="earnings-flow-symbol">{t('Symbol')}</label>
 			<Field
 				id="earnings-flow-symbol"
 				name="symbol"
@@ -57,7 +58,7 @@
 				autocomplete="off"
 			/>
 			{#if vm.filings.length > 0}
-				<label class="sr-only" for="earnings-flow-filing">Filing</label>
+				<label class="sr-only" for="earnings-flow-filing">{t('Filing')}</label>
 				<SelectField
 					id="earnings-flow-filing"
 					name="filing"
@@ -65,14 +66,16 @@
 					options={filingOptions}
 				/>
 			{/if}
-			<NativeButton type="submit" class="btn-secondary px-4 py-2 text-sm">Generate</NativeButton>
+			<NativeButton type="submit" class="btn-secondary px-4 py-2 text-sm"
+				>{t('Generate')}</NativeButton
+			>
 		</form>
 	</div>
 	{#if vm.hasData}
 		<div class="earnings-flow-meta">
 			<div>
 				<p class="earnings-flow-company">{vm.symbol}</p>
-				<p class="text-xs text-muted-foreground">{vm.filingLabel}</p>
+				<p class="text-xs text-muted-foreground">{tLabel(vm.filingLabel)}</p>
 			</div>
 			{#if vm.eps}
 				<div class="earnings-flow-eps">
@@ -81,7 +84,7 @@
 				</div>
 			{/if}
 		</div>
-		<div class="earnings-flow-diagram" aria-label={'Income statement flow for ' + vm.symbol}>
+		<div class="earnings-flow-diagram" aria-label={t('Income statement flow for %@', vm.symbol)}>
 			<div class="earnings-flow-column">
 				{@render flowNode(vm.revenue)}
 			</div>
@@ -110,11 +113,13 @@
 		{/if}
 	{:else}
 		<div class="earnings-flow-empty">
-			<p class="font-semibold">Income statement data unavailable</p>
+			<p class="font-semibold">{t('Income statement data unavailable')}</p>
 			{#if vm.error}
-				<p class="mt-1 text-sm text-muted-foreground">{vm.error}</p>
+				<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.error)}</p>
 			{:else}
-				<p class="mt-1 text-sm text-muted-foreground">Enter a symbol to generate the flow.</p>
+				<p class="mt-1 text-sm text-muted-foreground">
+					{t('Enter a symbol to generate the flow.')}
+				</p>
 			{/if}
 		</div>
 	{/if}

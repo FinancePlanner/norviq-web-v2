@@ -64,6 +64,7 @@ export default defineConfig({
 							}
 						]
 					},
+					setupFiles: ['src/lib/i18n/register-pt-PT.ts'],
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					exclude: ['src/lib/server/**']
 				}
@@ -75,6 +76,7 @@ export default defineConfig({
 					environment: 'node',
 					// Vitest blanks every CSS import; the guard specs import CSS with ?raw to read the real text.
 					css: { include: [/\.css\?raw/] },
+					setupFiles: ['src/lib/i18n/register-pt-PT.ts'],
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

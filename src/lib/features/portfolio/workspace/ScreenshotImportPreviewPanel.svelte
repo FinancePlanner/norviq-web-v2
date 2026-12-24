@@ -6,6 +6,7 @@
 	// inputs with hx-include. Nested forms are invalid in Svelte, so the commit
 	// block is a <div> and its button posts the surrounding form to ?/commit
 	// (the upload page drops the image files from that submission).
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { FormErrorBanner, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import {
@@ -20,56 +21,60 @@
 	let { vm }: { vm: ScreenshotImportVM } = $props();
 	const conflicts = $derived(conflictSymbols(vm));
 	const replaceCopy = $derived(
-		`Replace positions you already hold in ${conflicts.join(', ')}. Without this, the import stops rather than leaving two rows for the same symbol.`
+		t(
+			'Replace positions you already hold in %@. Without this, the import stops rather than leaving two rows for the same symbol.',
+			conflicts.join(', ')
+		)
 	);
 </script>
 
 {#if vm.error}
-	<FormErrorBanner message={vm.error} />
+	<FormErrorBanner message={tLabel(vm.error)} />
 {/if}
 {#if vm.errors.length > 0}
 	<ul class="space-y-1 text-sm text-[var(--color-warning)]">
 		{#each vm.errors as msg, i (i)}
-			<li>{msg}</li>
+			<li>{tLabel(msg)}</li>
 		{/each}
 	</ul>
 {/if}
 {#if vm.committed}
 	<div class="rounded-lg border border-[var(--color-success)]/30 p-4">
-		<p class="font-semibold text-[var(--color-success)]">Import complete</p>
+		<p class="font-semibold text-[var(--color-success)]">{t('Import complete')}</p>
 		<p class="mt-1 text-sm text-muted-foreground">
-			{screenshotImportSummary(vm.inserted, vm.updated)}
+			{tLabel(screenshotImportSummary(vm.inserted, vm.updated))}
 		</p>
 		{#if vm.replacedSymbols.length > 0}
 			<p class="mt-1 text-sm text-muted-foreground">
-				Replaced previously imported positions: {vm.replacedSymbols.join(', ')}
+				{t('Replaced previously imported positions: %@', vm.replacedSymbols.join(', '))}
 			</p>
 		{/if}
 	</div>
 {:else if vm.rows.length > 0}
 	<div class="space-y-4">
 		<div class="flex flex-wrap items-center gap-2 text-sm">
-			<span class="rounded-full bg-muted px-3 py-1">{kindLabel(vm)}</span>
+			<span class="rounded-full bg-muted px-3 py-1">{tLabel(kindLabel(vm))}</span>
 			<span class="text-muted-foreground">
-				{vm.rows.length} positions from {vm.imageCount} image(s)
+				{t('%@ positions from %@ image(s)', vm.rows.length, vm.imageCount)}
 			</span>
 		</div>
 		{#if !hasCostBasis(vm)}
 			<p class="rounded-lg border border-[var(--color-warning)]/30 p-3 text-sm">
-				A holdings screen shows what you own now, not what you paid. Purchase prices were left blank
-				rather than guessed — fill them in if you want accurate gains.
+				{t(
+					'A holdings screen shows what you own now, not what you paid. Purchase prices were left blank rather than guessed — fill them in if you want accurate gains.'
+				)}
 			</p>
 		{/if}
 		<div class="overflow-x-auto">
 			<table.Table class="csv-preview-table w-full text-sm">
 				<thead>
 					<tr>
-						<th class="text-left">Symbol</th>
-						<th class="text-left">Shares</th>
-						<th class="text-left">Buy price</th>
-						<th class="text-left">Buy date</th>
-						<th class="text-left">Notes</th>
-						<th class="text-left">Keep</th>
+						<th class="text-left">{t('Symbol')}</th>
+						<th class="text-left">{t('Shares')}</th>
+						<th class="text-left">{t('Buy price')}</th>
+						<th class="text-left">{t('Buy date')}</th>
+						<th class="text-left">{t('Notes')}</th>
+						<th class="text-left">{t('Keep')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -81,7 +86,7 @@
 									type="text"
 									name={'row_symbol_' + i}
 									value={row.symbol}
-									aria-label="Symbol"
+									aria-label={t('Symbol')}
 								/>
 								<input type="hidden" name={'row_existing_' + i} value={row.existing} />
 							</td>
@@ -92,7 +97,7 @@
 									inputmode="decimal"
 									name={'row_shares_' + i}
 									value={row.shares}
-									aria-label="Shares"
+									aria-label={t('Shares')}
 								/>
 							</td>
 							<td>
@@ -102,7 +107,7 @@
 									inputmode="decimal"
 									name={'row_buy_price_' + i}
 									value={row.buyPrice}
-									aria-label="Buy price"
+									aria-label={t('Buy price')}
 								/>
 							</td>
 							<td>
@@ -111,16 +116,16 @@
 									type="date"
 									name={'row_buy_date_' + i}
 									value={row.buyDate}
-									aria-label="Buy date"
+									aria-label={t('Buy date')}
 								/>
 							</td>
 							<td class="text-muted-foreground">
 								{#if row.willReplace}
-									<span class="text-[var(--color-warning)]">Replaces imported position</span>
+									<span class="text-[var(--color-warning)]">{t('Replaces imported position')}</span>
 								{:else if row.existing === 'manual'}
-									<span>You already hold this manually</span>
+									<span>{t('You already hold this manually')}</span>
 								{:else if lowConfidence(row)}
-									<span class="text-[var(--color-warning)]">Hard to read — check</span>
+									<span class="text-[var(--color-warning)]">{t('Hard to read — check')}</span>
 								{/if}
 							</td>
 							<td>
@@ -129,7 +134,7 @@
 									name={'row_keep_' + i}
 									value="1"
 									checked
-									aria-label={'Import ' + row.symbol}
+									aria-label={t('Import %@', row.symbol)}
 								/>
 							</td>
 						</tr>
@@ -150,11 +155,11 @@
 						class="mt-0.5"
 						checked={vm.needsMergeConfirm}
 					/>
-					<span>{replaceCopy}</span>
+					<span>{tLabel(replaceCopy)}</span>
 				</label>
 			{/if}
 			<SubmitButton class="portfolio-form-save" formaction="?/commit" formnovalidate
-				>Import checked positions</SubmitButton
+				>{t('Import checked positions')}</SubmitButton
 			>
 		</div>
 	</div>
