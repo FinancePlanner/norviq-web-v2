@@ -2,7 +2,7 @@
 	// pages/portfolio/targets.templ TargetFormModal. Go swapped this fragment into
 	// #target-action-panel (GET /portfolio/targets/add, /{id}/edit); here the page
 	// renders it from row data. Posts to ?/create or ?/update.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		NativeButton,
@@ -41,7 +41,7 @@
 			<div
 				class="mb-4 rounded-xl bg-[var(--color-danger)]/20 p-3 text-sm text-[var(--color-danger)]"
 			>
-				{vm.error}
+				{tLabel(vm.error)}
 			</div>
 		{/if}
 

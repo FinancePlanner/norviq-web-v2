@@ -1,6 +1,6 @@
 <script lang="ts">
 	// stock.StatementsTab
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
 	import StatementTable from './StatementTable.svelte';
 	import type { StatementsTabVM } from '../detail.js';
@@ -11,7 +11,7 @@
 <div class="mt-6 grid gap-4 lg:grid-cols-2">
 	<SectionCard title={t('Balance sheet')}>
 		{#if vm.error !== ''}
-			<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.error}</p>
+			<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.error)}</p>
 		{:else if vm.balanceSheet.length > 0}
 			{#if vm.balancePeriod !== ''}<p class="stock-statement-period">{vm.balancePeriod}</p>{/if}
 			<StatementTable rows={vm.balanceSheet} />

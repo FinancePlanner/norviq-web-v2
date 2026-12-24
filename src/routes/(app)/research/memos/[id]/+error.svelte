@@ -10,7 +10,7 @@
 <svelte:head>
 	<title
 		>{page.status === 402 && page.error?.proGate
-			? `${page.error.proGate} - Pro required - Norviq`
+			? `${page.error.proGate} - ${t('Pro required')} - Norviq`
 			: page.status === 404
 				? 'Memo - Norviq'
 				: 'Norviq'}</title

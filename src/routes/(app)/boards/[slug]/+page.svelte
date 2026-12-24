@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ BoardPage (+
 	// boardActions, sortTab, kindChip).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -33,7 +33,7 @@
 </svelte:head>
 
 <div class="app-page-content vigil-canvas-page boards-page">
-	<vigil.ModernPageHeader title={data.board.name} subtitle={data.board.description}>
+	<vigil.ModernPageHeader title={data.board.name} subtitle={tLabel(data.board.description)}>
 		{#snippet actions()}
 			<a href="/boards" class="btn-secondary px-4">{t('All boards')}</a>
 			{#if data.viewer.canWrite}
@@ -66,7 +66,7 @@
 						'rounded-full px-3 py-1 text-sm font-medium',
 						data.sort === s.sort && 'bg-[var(--color-accent)] text-white'
 					]}
-					aria-current={data.sort === s.sort ? 'page' : undefined}>{s.label}</a
+					aria-current={data.sort === s.sort ? 'page' : undefined}>{tLabel(s.label)}</a
 				>
 			{/each}
 		</div>
@@ -76,7 +76,7 @@
 				class={[
 					'rounded-full border border-[var(--color-border)] px-3 py-1 text-sm',
 					data.kind === k.kind && 'bg-[var(--color-accent)] text-white'
-				]}>{k.label}</a
+				]}>{tLabel(k.label)}</a
 			>
 		{/each}
 		{#if data.tag}

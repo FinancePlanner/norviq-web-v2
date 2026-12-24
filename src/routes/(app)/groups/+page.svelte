@@ -1,6 +1,6 @@
 <script lang="ts">
 	// groups.templ HomePage.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import HomeView from '#lib/features/social/groups/HomeView.svelte';
 	import GroupsMeta from '#lib/features/social/groups/GroupsMeta.svelte';
 	import type { PageProps } from './$types';
@@ -14,5 +14,5 @@
 	invitations={data.invitations}
 	canDiscover={data.canDiscover}
 	notice={data.notice}
-	error={data.error}
+	error={tLabel(data.error)}
 />

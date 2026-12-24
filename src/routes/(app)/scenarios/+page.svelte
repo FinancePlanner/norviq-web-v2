@@ -12,7 +12,7 @@
 	// (and inside the compare <form>), so it rendered once per run, with nested
 	// forms the browser dropped. v2 renders it once, after the runs list, and
 	// only when there are runs, as Go did.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import {
 		CheckboxField,
@@ -121,7 +121,7 @@
 	<vigil.ModernPageHeader title={t('Scenario planning')} />
 	{#if data.errorMessage !== ''}
 		<div class="mt-6">
-			<FormErrorBanner message={data.errorMessage} />
+			<FormErrorBanner message={tLabel(data.errorMessage)} />
 		</div>
 	{/if}
 	{#if data.errorMessage === ''}
@@ -133,7 +133,7 @@
 					</div>
 					<form onsubmit={reviewSnapshot} class="space-y-5">
 						<div id="scenario-form-error">
-							{#if formError}<FormErrorBanner message={formError} />{/if}
+							{#if formError}<FormErrorBanner message={tLabel(formError)} />{/if}
 						</div>
 						<Field
 							name="name"
@@ -512,7 +512,7 @@
 								onredirect={navigate}
 							/>
 						{:else if review?.kind === 'error'}
-							<FormErrorBanner message={review.message} />
+							<FormErrorBanner message={tLabel(review.message)} />
 						{/if}
 					</div>
 				</vigil.Panel>

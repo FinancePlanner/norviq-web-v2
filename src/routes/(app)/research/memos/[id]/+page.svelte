@@ -1,7 +1,7 @@
 <script lang="ts">
 	// /research/memos/{id} (internal/pages/research/memo.templ MemoPage). Every
 	// figure in the mark block comes from the server; sections are escaped prose.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import AIConsentPage from '#lib/components/norviq/AIConsentPage.svelte';
@@ -43,7 +43,7 @@
 					<dl class="mt-4 grid gap-3 sm:grid-cols-2">
 						{#each vm.mark as row, i (i)}
 							<div>
-								<dt class="text-xs font-bold text-muted-foreground">{row.label}</dt>
+								<dt class="text-xs font-bold text-muted-foreground">{tLabel(row.label)}</dt>
 								<dd class="mt-1 text-sm">{row.value}</dd>
 							</div>
 						{/each}
@@ -52,7 +52,7 @@
 			{/if}
 			{#each vm.sections as section, i (i)}
 				<article class="glass-card dash-panel p-6">
-					<h2 class="text-lg font-semibold">{section.heading}</h2>
+					<h2 class="text-lg font-semibold">{tLabel(section.heading)}</h2>
 					{#each section.paragraphs as paragraph, j (j)}
 						<p class="mt-3 text-sm leading-relaxed">{paragraph}</p>
 					{/each}
@@ -61,10 +61,10 @@
 			{#if vm.verdict}
 				<article class="glass-card dash-panel p-6">
 					<h2 class="text-lg font-semibold">{t("Q's view")}</h2>
-					<p class="mt-3 text-sm leading-relaxed">{vm.verdict}</p>
+					<p class="mt-3 text-sm leading-relaxed">{tLabel(vm.verdict)}</p>
 				</article>
 			{/if}
-			<p class="text-xs text-muted-foreground">{vm.footer}</p>
+			<p class="text-xs text-muted-foreground">{tLabel(vm.footer)}</p>
 			{#if vm.sources.length > 0}
 				<article class="glass-card dash-panel p-6">
 					<h2 class="text-sm font-semibold">{t('Sources')}</h2>

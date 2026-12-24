@@ -5,7 +5,7 @@
 	// DS 2.0 P1: in the account currency, and the change is measured over the
 	// fetched range with its basis, hidden when the history is stale.
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { overviewLiquidity } from './overview.js';
 	import type { OverviewViewModel } from './types.js';
 
@@ -25,7 +25,7 @@
 
 <vigil.Hero label={t('Holdings value')} value={vm.totalWealth} {delta}>
 	{#if vm.asOfCaption}
-		<p class="text-caption text-muted-foreground">{vm.asOfCaption}</p>
+		<p class="text-caption text-muted-foreground">{tLabel(vm.asOfCaption)}</p>
 	{/if}
 	{#if liquidity || vm.spendingThisMonth}
 		<vigil.MetricStrip>

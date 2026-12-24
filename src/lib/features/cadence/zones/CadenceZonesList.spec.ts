@@ -1,9 +1,11 @@
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { zone } from '#lib/features/stock/cadence/fixtures.js';
 import CadenceZonesList from './CadenceZonesList.svelte';
 import { cadenceZonesModel } from './model.js';
 import type { CadenceZonesVM } from './load.server.js';
+
+vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
 
 const ok = (items: Parameters<typeof cadenceZonesModel>[0]): CadenceZonesVM => ({
 	state: 'ok',

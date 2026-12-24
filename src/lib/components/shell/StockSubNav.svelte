@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import { isActivePath, type StockTab } from '#lib/nav.js';
 
@@ -14,7 +14,7 @@
 	<nav class="stock-sub-nav" aria-label={t('%@ sections', symbol)}>
 		{#each tabs as item (item.path)}
 			<a href={item.path} aria-current={isActivePath(current, item.path) ? 'page' : undefined}>
-				{item.label}
+				{tLabel(item.label)}
 				{#if item.showProBadge}<span class="stock-pro-badge">Pro</span>{/if}
 			</a>
 		{/each}

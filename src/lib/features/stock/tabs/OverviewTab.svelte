@@ -1,6 +1,6 @@
 <script lang="ts">
 	// stock.OverviewTab and its cards (overview.templ).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { CardHeader, NativeButton, TechnicalsStrip } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { staggerOnMount } from '#lib/motion.js';
@@ -83,14 +83,15 @@
 				<h2 id="thesis-drift-title" class="stock-section-title mt-1">{t('Thesis confidence')}</h2>
 				{#if vm.sentiment.hasData}
 					<div class="mt-4 flex flex-wrap items-center gap-3">
-						<SentimentLabelBadge label={vm.sentiment.aggregateLabel} />
+						<SentimentLabelBadge label={tLabel(vm.sentiment.aggregateLabel)} />
 						<p class="text-sm text-muted-foreground">
-							{notablePostCountLabel(vm.sentiment.postCount)}
+							{tLabel(notablePostCountLabel(vm.sentiment.postCount))}
 						</p>
 					</div>
 					{#if vm.consensus.hasData}
 						<p class="mt-3 text-sm">
-							Analyst consensus <span class="font-semibold">{vm.consensus.consensus}</span>
+							{t('Analyst consensus')}
+							<span class="font-semibold">{tLabel(vm.consensus.consensus)}</span>
 							<span class="opacity-60"> {t('(%@ ratings)', vm.consensus.totalRatings)}</span>
 						</p>
 					{/if}
@@ -165,7 +166,7 @@
 				<section class="stock-section-card glass-card p-6 md:p-8">
 					<h2 class="stock-section-title">{t('Analyst consensus')}</h2>
 					{#if vm.consensus.error !== ''}
-						<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.consensus.error}</p>
+						<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.consensus.error)}</p>
 					{:else}
 						<div class="portfolio-metric-row mt-4">
 							<HeroMetric label={t('Consensus')} value={vm.consensus.consensus} />
@@ -176,7 +177,7 @@
 							{#each vm.consensus.buckets as bucket (bucket.label)}
 								{#if bucket.count > 0}
 									<div class="stock-consensus-row flex items-center justify-between text-sm">
-										<dt class="opacity-70">{bucket.label}</dt>
+										<dt class="opacity-70">{tLabel(bucket.label)}</dt>
 										<dd class="font-semibold">{bucket.count}</dd>
 									</div>
 								{/if}
@@ -215,7 +216,7 @@
 								<div class="stock-target-delta text-right">
 									{#if target.delta !== ''}
 										<span class={'stock-target-delta-badge ' + deltaBadgeClass(target.deltaClass)}
-											>{target.delta}</span
+											>{tLabel(target.delta)}</span
 										>
 									{/if}
 									<div class="stock-target-visual mt-1.5" aria-hidden="true">
@@ -284,7 +285,7 @@
 		<section class="stock-section-card glass-card p-6 md:p-8">
 			<h2 class="stock-section-title">{t('Key ratios')}</h2>
 			{#if vm.basicFinancials.error !== ''}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.basicFinancials.error}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.basicFinancials.error)}</p>
 			{:else}
 				<p class="mt-1 text-sm text-muted-foreground">{t('Latest market fundamentals')}</p>
 				<StatementTable rows={vm.basicFinancials.metrics} />

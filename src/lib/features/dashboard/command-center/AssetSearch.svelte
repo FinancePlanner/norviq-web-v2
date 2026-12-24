@@ -2,7 +2,7 @@
 	// components.PinesSearchField("/dashboard/search", "asset-search-results")
 	// + dashboard.AssetSearchResults. Results come from GET /dashboard/search
 	// (JSON; Go aggregated search + period returns server-side).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import PinesSearchField from '#lib/components/norviq/PinesSearchField.svelte';
 	import type { SearchResultVM } from '../panels/types.js';
@@ -34,7 +34,7 @@
 		class={['pines-search-return', returnClass(changeClass)]}
 		aria-label={(spoken[label] ?? label) + ' ' + orDash(value)}
 	>
-		<span class="pines-search-return-label">{label}</span>
+		<span class="pines-search-return-label">{tLabel(label)}</span>
 		<span class="pines-search-return-value">{orDash(value)}</span>
 	</span>
 {/snippet}

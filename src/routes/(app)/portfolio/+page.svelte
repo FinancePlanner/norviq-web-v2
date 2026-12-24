@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/holdings.templ HoldingsPage (+ scripts.js holdingsPage()).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto } from '$app/navigation';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
@@ -196,7 +196,7 @@
 	{#if vm.hasLoadError}
 		<div class="portfolio-error glass-card" role="alert">
 			<p class="font-semibold">{t('Could not load portfolio')}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">{t('Try again')}</a>
 		</div>
 	{:else}
@@ -218,7 +218,7 @@
 						type="button"
 						class={['portfolio-filter-btn', filter === f.id && 'portfolio-filter-btn-active']}
 						aria-pressed={filter === f.id}
-						onclick={() => (filter = f.id)}>{f.label}</button
+						onclick={() => (filter = f.id)}>{tLabel(f.label)}</button
 					>
 				{/each}
 			</div>

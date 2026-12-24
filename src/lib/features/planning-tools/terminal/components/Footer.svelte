@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// Footer: the summary's three totals. Cell edits replace it (Go: out of band).
 	import type { FooterVM } from '../types.js';
 
@@ -7,7 +8,7 @@
 
 {#snippet footerStat(label: string, value: string, note: string)}
 	<div class="rounded-xl border border-border p-3">
-		<p class="text-footnote text-muted-foreground">{label}</p>
+		<p class="text-footnote text-muted-foreground">{tLabel(label)}</p>
 		<p class="text-title3 font-semibold tabular-nums">{value}</p>
 		{#if note}
 			<p class="text-footnote text-muted-foreground">{note}</p>

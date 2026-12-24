@@ -1,7 +1,7 @@
 <script lang="ts">
 	// stock.EarningsTranscriptPanel + the earningsAudioPlayer Alpine component
 	// (assets/scripts.js): speechSynthesis read-aloud of the transcript.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { NativeButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
 	import type { TranscriptViewModel } from '../detail.js';
@@ -87,7 +87,9 @@
 	{#if vm}
 		<div class="portfolio-form-header">
 			<h2 id="earnings-transcript-title" class="text-xl font-semibold">
-				{vm.symbol} transcript{vm.quarter !== '' ? ', ' + vm.quarter : ''}
+				{vm.quarter !== ''
+					? t('%@ transcript, %@', vm.symbol, vm.quarter)
+					: t('%@ transcript', vm.symbol)}
 			</h2>
 			<NativeButton
 				class="portfolio-form-close"
@@ -101,17 +103,18 @@
 			</NativeButton>
 		</div>
 		{#if vm.error !== ''}
-			<p class="mt-6 text-sm text-muted-foreground" role="alert">{vm.error}</p>
+			<p class="mt-6 text-sm text-muted-foreground" role="alert">{tLabel(vm.error)}</p>
 		{:else}
 			<div class="mt-6 flex flex-wrap items-center gap-3">
 				{#if supported}
-					<SecondaryButton class="px-4 py-2 text-sm" onclick={toggle}>{buttonLabel}</SecondaryButton
+					<SecondaryButton class="px-4 py-2 text-sm" onclick={toggle}
+						>{tLabel(buttonLabel)}</SecondaryButton
 					>
 				{/if}
 				{#if playing}
 					<SecondaryButton class="px-4 py-2 text-sm" onclick={stop}>{t('Stop')}</SecondaryButton>
 				{/if}
-				<p class="text-xs text-muted-foreground">{status}</p>
+				<p class="text-xs text-muted-foreground">{tLabel(status)}</p>
 			</div>
 			<div
 				class="stock-transcript-body mt-6 text-sm leading-relaxed whitespace-pre-wrap opacity-90"

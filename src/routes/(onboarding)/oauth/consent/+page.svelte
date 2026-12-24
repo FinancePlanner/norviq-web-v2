@@ -1,7 +1,7 @@
 <script lang="ts">
 	// oauth.ConsentPage. Deny / Authorize are plain form posts: the response is
 	// a redirect to the MCP client's (possibly custom-scheme) redirect URI.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AuthShell from '#lib/components/norviq/vigil/AuthShell.svelte';
 	import AuthBrandColumn from '#lib/components/norviq/vigil/AuthBrandColumn.svelte';
 	import AuthFormColumn from '#lib/components/norviq/vigil/AuthFormColumn.svelte';
@@ -36,7 +36,7 @@
 					</p>
 				</header>
 				{#if vm.errorMessage}
-					<FormErrorBanner message={vm.errorMessage} />
+					<FormErrorBanner message={tLabel(vm.errorMessage)} />
 				{/if}
 				<div class="space-y-2">
 					<p class="field-label">{t('This will allow it to:')}</p>
@@ -44,7 +44,7 @@
 						{#each vm.scopeDescriptions as desc, i (i)}
 							<li class="flex items-start gap-2">
 								<span aria-hidden="true">✓</span>
-								<span>{desc}</span>
+								<span>{tLabel(desc)}</span>
 							</li>
 						{/each}
 					</ul>

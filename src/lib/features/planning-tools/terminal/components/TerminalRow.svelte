@@ -6,7 +6,7 @@
 	// value, the error, the footer); here the answer is the same data and only
 	// those slots change, so a cell the reader has moved on to keeps what they
 	// are typing. Inputs are never re-created, so focus stays where it is.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -230,7 +230,7 @@
 		</td>
 		<td class="terminal-calc">
 			<div id={`tp-${id}-derived-progress`}>
-				<Progress pct={calc.progressPct} label={calc.progressLabel} valid={calc.valid} />
+				<Progress pct={calc.progressPct} label={tLabel(calc.progressLabel)} valid={calc.valid} />
 			</div>
 		</td>
 		<td class="terminal-calc tabular-nums">
@@ -249,14 +249,14 @@
 					class={iconButtonClass}
 					onclick={() => (open = !open)}
 					aria-expanded={open}
-					aria-label={'Details for ' + head.ticker}
+					aria-label={t('Details for %@', head.ticker)}
 				>
 					<Icon name="chevron-down" class="h-4 w-4" />
 				</NativeButton>
 				<NativeButton
 					class={iconButtonClass}
 					disabled={head.isFirst}
-					aria-label={'Move ' + head.ticker + ' up'}
+					aria-label={t('Move %@ up', head.ticker)}
 					onclick={() => move('up')}
 				>
 					<Icon name="arrow-up" class="h-4 w-4" />
@@ -264,19 +264,23 @@
 				<NativeButton
 					class={iconButtonClass}
 					disabled={head.isLast}
-					aria-label={'Move ' + head.ticker + ' down'}
+					aria-label={t('Move %@ down', head.ticker)}
 					onclick={() => move('down')}
 				>
 					<Icon name="arrow-down" class="h-4 w-4" />
 				</NativeButton>
 				<NativeButton
 					class={iconButtonClass}
-					aria-label={'Duplicate ' + head.ticker}
+					aria-label={t('Duplicate %@', head.ticker)}
 					onclick={() => workspaceAction(`/terminal/positions/${id}/duplicate`)}
 				>
 					<Icon name="copy" class="h-4 w-4" />
 				</NativeButton>
-				<NativeButton class={iconButtonClass} aria-label={'Delete ' + head.ticker} onclick={remove}>
+				<NativeButton
+					class={iconButtonClass}
+					aria-label={t('Delete %@', head.ticker)}
+					onclick={remove}
+				>
 					<Icon name="trash-2" class="h-4 w-4" />
 				</NativeButton>
 			</div>
@@ -286,7 +290,7 @@
 		<td colspan="11">
 			<div id={`tp-${id}-error`}>
 				{#if errorText}
-					<p role="alert" class="text-footnote text-destructive">{errorText}</p>
+					<p role="alert" class="text-footnote text-destructive">{tLabel(errorText)}</p>
 				{/if}
 			</div>
 		</td>
@@ -327,11 +331,11 @@
 				<div class="space-y-2">
 					<div id={`tp-${id}-ai-actions-slot`} class="flex flex-wrap gap-2">
 						<SecondaryButton onclick={() => ai('facts')}>
-							Fill with AI
+							{t('Fill with AI')}
 							{@render proBadge()}
 						</SecondaryButton>
 						<SecondaryButton onclick={() => ai('scenario')}>
-							Suggest scenario
+							{t('Suggest scenario')}
 							{@render proBadge()}
 						</SecondaryButton>
 					</div>

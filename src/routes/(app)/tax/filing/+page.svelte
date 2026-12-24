@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/tax/filing.templ (tax.FilingPage).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -39,21 +39,22 @@
 		<NativeButton type="submit" class="btn-secondary">{t('Show')}</NativeButton>
 	</form>
 	{#if vm.errorMessage !== ''}
-		<p class="mt-6 text-sm text-danger" role="alert">{vm.errorMessage}</p>
+		<p class="mt-6 text-sm text-danger" role="alert">{tLabel(vm.errorMessage)}</p>
 	{/if}
 	{#if !vm.isPro}
 		<div class="mt-8">
 			<ProGateOverlay featureName="Annual filing pack" />
 			{#if vm.taxPackURL !== ''}
 				<p class="mt-4 text-sm text-muted-foreground">
-					Not ready for Pro? Buy just the {vm.taxYear} pack:
+					{t('Not ready for Pro? Buy just the %@ pack:', vm.taxYear)}
 					<a
 						href={vm.taxPackURL}
 						rel="noopener"
 						target="_blank"
 						class="ml-1 underline underline-offset-2">{t('Buy the %@ filing pack', vm.taxYear)}</a
-					>. It unlocks this page and the PDF/CSV for that year only; the app refreshes once the
-					purchase is confirmed.
+					>. {t(
+						'It unlocks this page and the PDF/CSV for that year only; the app refreshes once the purchase is confirmed.'
+					)}
 				</p>
 			{/if}
 		</div>
@@ -114,7 +115,7 @@
 		</section>
 		{#each preview.sections as section (section.id)}
 			<section class="mt-10" aria-labelledby={'filing-' + section.id}>
-				<h2 id={'filing-' + section.id} class="text-lg font-semibold">{section.title}</h2>
+				<h2 id={'filing-' + section.id} class="text-lg font-semibold">{tLabel(section.title)}</h2>
 				{#if section.rows.length === 0}
 					<p class="mt-2 text-sm text-muted-foreground">{t('No rows.')}</p>
 				{:else}
@@ -124,7 +125,7 @@
 								<tr>
 									{#each section.columns as column, i (i)}
 										<th scope="col" class="px-2 py-1 text-left font-medium text-muted-foreground"
-											>{column}</th
+											>{tLabel(column)}</th
 										>
 									{/each}
 								</tr>
@@ -142,7 +143,7 @@
 					</div>
 				{/if}
 				{#each section.notes as note, i (i)}
-					<p class="mt-2 text-xs text-muted-foreground">{note}</p>
+					<p class="mt-2 text-xs text-muted-foreground">{tLabel(note)}</p>
 				{/each}
 			</section>
 		{/each}
@@ -164,7 +165,7 @@
 					<NativeButton type="submit" class="btn-secondary">{t('Generate CSV')}</NativeButton>
 				</form>
 			</div>
-			<p class="mt-4 max-w-2xl text-xs text-muted-foreground">{preview.disclaimer}</p>
+			<p class="mt-4 max-w-2xl text-xs text-muted-foreground">{tLabel(preview.disclaimer)}</p>
 			<p class="mt-1 text-xs text-muted-foreground">
 				{t('Generated files appear under Workpapers on the tax page.')}
 			</p>

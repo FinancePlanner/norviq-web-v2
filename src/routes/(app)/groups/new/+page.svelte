@@ -1,7 +1,7 @@
 <script lang="ts">
 	// groups.templ NewGroupPage: topic, ticker, name, emoji, description,
 	// visibility. Private is the default.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { Field, NativeInput, SubmitButton, TextareaField } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GroupsMeta from '#lib/features/social/groups/GroupsMeta.svelte';
@@ -22,7 +22,7 @@
 		title={t('New group')}
 		subtitle={t('It starts with #general. You can add channels and invite friends next.')}
 	/>
-	<Notices error={vm.error} />
+	<Notices error={tLabel(vm.error)} />
 	<form method="post" action="/groups/new" class="glass-card dash-panel space-y-5 p-5">
 		<fieldset>
 			<legend class="field-label">{t("What's it about?")}</legend>
@@ -36,7 +36,7 @@
 							class="sr-only"
 							bind:group={topic}
 						/>
-						<span>{option.label}</span>
+						<span>{tLabel(option.label)}</span>
 					</label>
 				{/each}
 			</div>

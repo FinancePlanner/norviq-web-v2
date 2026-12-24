@@ -1,6 +1,6 @@
 <script lang="ts">
 	// tax.reportsPanel (Workpapers). Generate posts to /tax?/reports (Go: hx-post="/tax/reports").
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		EmptyState,
@@ -19,7 +19,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
 			<h2 class="text-2xl font-semibold">{t('Workpapers')}</h2>
-			<p class="opacity-60">{workpaperDescription(vm.isPro)}</p>
+			<p class="opacity-60">{tLabel(workpaperDescription(vm.isPro))}</p>
 		</div>
 		{#if vm.isPro}
 			<div class="flex flex-wrap gap-2">

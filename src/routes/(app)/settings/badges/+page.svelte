@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Icon } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,7 +24,7 @@
 		{#if vm.hasLoadError}
 			<div class="glass-card mt-6 p-6" role="alert">
 				<p class="font-semibold">{t('Could not load badges')}</p>
-				<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+				<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 			</div>
 		{:else}
 			<div class="settings-badges-summary glass-card mt-6 p-6 text-center">
@@ -47,11 +47,13 @@
 						<span class="badge-icon" aria-hidden="true">
 							<Icon name={badge.unlocked ? 'badge-check' : 'circle-dashed'} class="h-7 w-7" />
 						</span>
-						<p class="mt-3 font-semibold">{badge.title}</p>
-						<p class="mt-1 text-sm text-muted-foreground">{badge.description}</p>
-						<p class="mt-3 text-xs font-semibold text-muted-foreground">{badge.tierLabel}</p>
+						<p class="mt-3 font-semibold">{tLabel(badge.title)}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(badge.description)}</p>
+						<p class="mt-3 text-xs font-semibold text-muted-foreground">
+							{tLabel(badge.tierLabel)}
+						</p>
 						{#if badge.progressText !== ''}
-							<p class="mt-1 text-sm text-muted-foreground">{badge.progressText}</p>
+							<p class="mt-1 text-sm text-muted-foreground">{tLabel(badge.progressText)}</p>
 						{/if}
 						{#if badge.progressPct > 0 && !badge.unlocked}
 							<div class="settings-badge-track mt-3" aria-hidden="true">

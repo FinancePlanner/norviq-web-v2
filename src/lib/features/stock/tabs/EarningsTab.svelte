@@ -1,6 +1,6 @@
 <script lang="ts">
 	// stock.EarningsTab + EarningsEventRow
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, NativeButton, SectionCard } from '#lib/components/norviq/index.js';
 	import { VisualizerCard } from '#lib/features/portfolio/earningsviz/index.js';
 	import { staggerOnMount } from '#lib/motion.js';
@@ -19,7 +19,7 @@
 				class={['stock-earnings-streak mt-2 text-sm font-semibold', earnings.streakTone]}
 				data-earnings-streak
 			>
-				{earnings.streakHeadline}
+				{tLabel(earnings.streakHeadline)}
 			</p>
 		{/if}
 		{#if earnings.hasData}
@@ -50,7 +50,7 @@
 									{/if}
 									<div>
 										<dt class="text-xs text-muted-foreground">{t('Result')}</dt>
-										<dd class={['font-semibold', event.verdictTone]}>{event.verdict}</dd>
+										<dd class={['font-semibold', event.verdictTone]}>{tLabel(event.verdict)}</dd>
 									</div>
 								</dl>
 							</div>

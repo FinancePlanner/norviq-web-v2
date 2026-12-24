@@ -8,7 +8,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { SecondaryButton, SubmitButton } from '#lib/components/norviq/index.js';
 	import { shareImage } from '#lib/components/norviq/share-image.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import CadenceChart from './CadenceChart.svelte';
 	import CadenceZoneBadge from './CadenceZoneBadge.svelte';
 	import {
@@ -81,7 +81,7 @@
 					{#each TIMEFRAMES as tf (tf)}
 						{#if tf !== 'M' && !isPro}
 							<a href="/settings/subscription" class="segmented-link gap-1">
-								{timeframeTitle(tf)}
+								{tLabel(timeframeTitle(tf))}
 								<Lock class="h-3 w-3" aria-hidden="true" data-lucide="icon" />
 								<span class="sr-only">{t('Part of Pro')}</span>
 							</a>
@@ -92,7 +92,7 @@
 								aria-pressed={timeframe === tf}
 								onclick={() => (selected = tf)}
 							>
-								{timeframeTitle(tf)}
+								{tLabel(timeframeTitle(tf))}
 							</button>
 						{/if}
 					{/each}
@@ -117,20 +117,20 @@
 			aria-label={t('Cadence')}
 		>
 			{#if model.state === 'notCovered'}
-				<p class="font-semibold">{cadenceCopy.notCoveredTitle(model.symbol)}</p>
+				<p class="font-semibold">{tLabel(cadenceCopy.notCoveredTitle(model.symbol))}</p>
 				{#if isHeld}
 					<p class="mt-2 text-sm text-muted-foreground">
-						{cadenceCopy.notCoveredHeld(model.symbol)}
+						{tLabel(cadenceCopy.notCoveredHeld(model.symbol))}
 					</p>
 				{:else if watchlist === 'added'}
 					<p class="mt-2 text-sm text-muted-foreground" role="status">
-						{cadenceCopy.watchlistAdded}
+						{tLabel(cadenceCopy.watchlistAdded)}
 					</p>
 				{:else}
-					<p class="mt-2 text-sm text-muted-foreground">{cadenceCopy.watchlistPrompt}</p>
+					<p class="mt-2 text-sm text-muted-foreground">{tLabel(cadenceCopy.watchlistPrompt)}</p>
 					{#if watchlist === 'failed'}
 						<p class="mt-2 text-sm text-[var(--color-warning)]" role="alert">
-							{cadenceCopy.watchlistFailed}
+							{tLabel(cadenceCopy.watchlistFailed)}
 						</p>
 					{/if}
 					<form
@@ -166,20 +166,20 @@
 					<CadenceZoneBadge kind={headline.kind} />
 				</div>
 				{#if headline.explanation}
-					<p class="mt-2 text-sm text-muted-foreground">{headline.explanation}</p>
+					<p class="mt-2 text-sm text-muted-foreground">{tLabel(headline.explanation)}</p>
 				{/if}
 				{#if headline.comparison}
-					<p class="mt-3 text-body font-semibold">{headline.comparison}</p>
+					<p class="mt-3 text-body font-semibold">{tLabel(headline.comparison)}</p>
 				{/if}
 				{#if headline.previousNote}
-					<p class="mt-1 text-sm text-muted-foreground">{headline.previousNote}</p>
+					<p class="mt-1 text-sm text-muted-foreground">{tLabel(headline.previousNote)}</p>
 				{/if}
-				<p class="mt-1 text-sm text-muted-foreground tabular-nums">{headline.basisLine}</p>
+				<p class="mt-1 text-sm text-muted-foreground tabular-nums">{tLabel(headline.basisLine)}</p>
 				{#if headline.guardNote}
-					<p class="mt-1 text-sm text-muted-foreground">{headline.guardNote}</p>
+					<p class="mt-1 text-sm text-muted-foreground">{tLabel(headline.guardNote)}</p>
 				{/if}
 				{#if headline.guardUncheckedNote}
-					<p class="mt-1 text-sm text-muted-foreground">{headline.guardUncheckedNote}</p>
+					<p class="mt-1 text-sm text-muted-foreground">{tLabel(headline.guardUncheckedNote)}</p>
 				{/if}
 				<div class="cadence-rule mt-4 pt-4">
 					<CadenceChart {model} {price} />
@@ -188,7 +188,7 @@
 		</section>
 	{/if}
 
-	<p class="text-xs text-muted-foreground">{cadenceCopy.disclaimer}</p>
+	<p class="text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
 </div>
 
 <style>

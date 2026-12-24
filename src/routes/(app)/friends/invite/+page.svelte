@@ -3,7 +3,7 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import { Field, FormErrorBanner, PrimaryButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { formatDate } from '#lib/features/social/friends/types.js';
 	import type { PageProps } from './$types';
 
@@ -31,7 +31,7 @@
 	title={t('Invite friends')}
 	subtitle={t('Share your invite link on Instagram, Facebook, X or WhatsApp.')}
 >
-	<FormErrorBanner message={data.errorMessage} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	{#if data.link}
 		<vigil.Panel titleID="invite-link-title">
 			<vigil.PanelHeader

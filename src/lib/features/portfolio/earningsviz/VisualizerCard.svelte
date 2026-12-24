@@ -1,7 +1,7 @@
 <script lang="ts">
 	// pages/earningsviz/visualizer.templ VisualizerCard. Build `vm` with
 	// loadEarningsVisualizerViewModel() (visualizer.server.ts).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import CardHeader from '#lib/components/norviq/CardHeader.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -21,10 +21,10 @@
 			class={'earnings-flow-node earnings-flow-node-' + metric.tone}
 			style={'min-height:' + metric.widthPercent}
 		>
-			<span>{metric.label}</span>
-			<strong>{metric.value}</strong>
+			<span>{tLabel(metric.label)}</span>
+			<strong>{tLabel(metric.value)}</strong>
 			{#if metric.subtext}
-				<small>{metric.subtext}</small>
+				<small>{tLabel(metric.subtext)}</small>
 			{/if}
 		</div>
 	{/if}
@@ -33,8 +33,8 @@
 {#snippet breakdownPill(metric: FlowMetricVM)}
 	{#if metric.visible}
 		<div class="earnings-flow-pill">
-			<span>{metric.label}</span>
-			<strong>{metric.value}</strong>
+			<span>{tLabel(metric.label)}</span>
+			<strong>{tLabel(metric.value)}</strong>
 		</div>
 	{/if}
 {/snippet}
@@ -75,7 +75,7 @@
 		<div class="earnings-flow-meta">
 			<div>
 				<p class="earnings-flow-company">{vm.symbol}</p>
-				<p class="text-xs text-muted-foreground">{vm.filingLabel}</p>
+				<p class="text-xs text-muted-foreground">{tLabel(vm.filingLabel)}</p>
 			</div>
 			{#if vm.eps}
 				<div class="earnings-flow-eps">
@@ -84,7 +84,7 @@
 				</div>
 			{/if}
 		</div>
-		<div class="earnings-flow-diagram" aria-label={'Income statement flow for ' + vm.symbol}>
+		<div class="earnings-flow-diagram" aria-label={t('Income statement flow for %@', vm.symbol)}>
 			<div class="earnings-flow-column">
 				{@render flowNode(vm.revenue)}
 			</div>
@@ -115,7 +115,7 @@
 		<div class="earnings-flow-empty">
 			<p class="font-semibold">{t('Income statement data unavailable')}</p>
 			{#if vm.error}
-				<p class="mt-1 text-sm text-muted-foreground">{vm.error}</p>
+				<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.error)}</p>
 			{:else}
 				<p class="mt-1 text-sm text-muted-foreground">
 					{t('Enter a symbol to generate the flow.')}

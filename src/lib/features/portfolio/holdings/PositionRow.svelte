@@ -2,7 +2,7 @@
 	// pages/portfolio/row.templ PositionRow. The ⋯ menu items did hx-get into
 	// #position-action-panel and opened position-action-dialog; `onaction`
 	// gets the same URL and does both.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { Icon, NativeButton, SentimentBadge } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -70,7 +70,7 @@
 					{row.symbol}
 					<SentimentBadge vm={row.sentiment} />
 				</p>
-				<p class="portfolio-row-subtitle">{row.subtitle}</p>
+				<p class="portfolio-row-subtitle">{tLabel(row.subtitle)}</p>
 				<MetaLine class="portfolio-row-shares" items={[row.sharesLabel, `Cost ${row.costBasis}`]} />
 				{#if row.targetAlertPrice !== ''}
 					<p class="portfolio-row-alert">
@@ -92,7 +92,7 @@
 				class="portfolio-row-menu-btn"
 				bind:ref={menubtn}
 				onclick={toggle}
-				aria-label={'Actions for ' + row.symbol}
+				aria-label={t('Actions for %@', row.symbol)}
 				aria-haspopup="menu"
 				aria-expanded={open}
 			>

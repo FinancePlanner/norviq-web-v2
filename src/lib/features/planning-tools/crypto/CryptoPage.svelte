@@ -1,7 +1,7 @@
 <script lang="ts">
 	// crypto.Page(vm) — internal/pages/crypto/page.templ (overview, news,
 	// portfolio) with the Markets/Bubbles body from markets.templ.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { preloadData } from '$app/navigation';
 	import {
@@ -98,7 +98,7 @@
 	{#if vm.hasLoadError && vm.tab !== 'news' && vm.tab !== 'portfolio'}
 		<div class="glass-card mt-6 p-6" role="alert">
 			<p class="font-semibold">{t('Could not load crypto data')}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{:else if (vm.tab === 'market' || vm.tab === 'bubbles') && vm.markets}
 		<CryptoMarkets view={vm.markets.view} tf={vm.markets.tf} size={vm.markets.size} />
@@ -178,7 +178,7 @@
 						{/key}
 					{:else if panel.kind === 'error'}
 						<div id="crypto-action-panel">
-							<p class="text-sm text-danger" role="alert">{panel.message}</p>
+							<p class="text-sm text-danger" role="alert">{tLabel(panel.message)}</p>
 						</div>
 					{:else}
 						<div id="crypto-action-panel"></div>

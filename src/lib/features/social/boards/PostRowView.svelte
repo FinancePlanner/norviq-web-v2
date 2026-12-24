@@ -1,7 +1,7 @@
 <script lang="ts">
 	// boards.templ PostRowView + rowMenu: one board line laid out like the Men
 	// of Hunger board (vote, title and domain, tags, author and age, counts).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import ReportForm from './ReportForm.svelte';
@@ -54,9 +54,9 @@
 				>
 			{/if}
 			<span class="font-medium text-[var(--color-accent)]">{post.author}</span>
-			<span>{post.age}</span>
+			<span>{tLabel(post.age)}</span>
 			<a href={postURL(post)} class="hover:underline">
-				{commentLabel(post.comments)}
+				{tLabel(commentLabel(post.comments))}
 			</a>
 			{#if post.newComments > 0}
 				<a href={postURL(post)} class="font-medium text-[var(--color-accent)]"

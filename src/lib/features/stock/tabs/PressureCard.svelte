@@ -2,7 +2,7 @@
 	// stock.PressureShell / PressureCard / PressureUnavailable. Go lazy-loaded
 	// GET /portfolio/{symbol}/pressure on load; this reads the one backend
 	// call it wrapped through the /api/v1 proxy.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { SkeletonBlock } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -48,7 +48,7 @@
 		<vigil.Panel class="p-5 md:p-6" titleID="pressure-title">
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<h2 id="pressure-title" class="text-lg font-semibold">{t('Trading pressure')}</h2>
-				<span class={['pressure-chip', pressureChipClass(vm.temperature)]}>{vm.label}</span>
+				<span class={['pressure-chip', pressureChipClass(vm.temperature)]}>{tLabel(vm.label)}</span>
 			</div>
 
 			<div class="mt-5 flex items-center gap-4">

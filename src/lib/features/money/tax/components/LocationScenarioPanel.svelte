@@ -1,6 +1,6 @@
 <script lang="ts">
 	// tax.LocationScenarioPanel — swapped into #tax-workspace after POST /tax/location-scenarios.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -23,7 +23,7 @@
 		{#each s.opportunities as opportunity (opportunity.id)}
 			{#each opportunity.legs as leg (leg.id)}
 				<div class="flex justify-between rounded-lg border border-current/10 p-4">
-					<span>{leg.side} {leg.symbol}</span><strong>{money(leg.notional)}</strong>
+					<span>{tLabel(leg.side)} {leg.symbol}</span><strong>{money(leg.notional)}</strong>
 				</div>
 			{/each}
 		{/each}

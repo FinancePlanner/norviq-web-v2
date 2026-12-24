@@ -2,7 +2,7 @@
 	// onboarding.CSVPage + CSVPreviewPanel. The form posts to ?/preview and the
 	// panel's import button re-submits it to ?/commit (form + formaction), so the
 	// file selected above is sent again. The form is never reset.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import CSVImportFormatHint from '#lib/components/norviq/CSVImportFormatHint.svelte';
@@ -92,18 +92,20 @@
 		{#if vm}
 			<div class="csv-preview onboarding-step-card glass-card p-6">
 				{#if vm.error}
-					<FormErrorBanner message={vm.error} />
+					<FormErrorBanner message={tLabel(vm.error)} />
 				{/if}
 				{#if vm.committed}
 					<p class="font-semibold text-[var(--color-success)]">{t('Import complete')}</p>
-					<p class="mt-2 text-sm text-muted-foreground">{importSummary(vm.inserted, vm.updated)}</p>
+					<p class="mt-2 text-sm text-muted-foreground">
+						{tLabel(importSummary(vm.inserted, vm.updated))}
+					</p>
 					{#if vm.errors.length > 0}
 						<p class="mt-4 text-sm font-semibold text-[var(--color-warning)]">
 							{t('Some rows were skipped:')}
 						</p>
 						<ul class="mt-1 space-y-1 text-sm text-[var(--color-warning)]">
 							{#each vm.errors as msg, i (i)}
-								<li>{msg}</li>
+								<li>{tLabel(msg)}</li>
 							{/each}
 						</ul>
 					{/if}
@@ -111,7 +113,7 @@
 					{#if vm.errors.length > 0}
 						<ul class="mt-2 space-y-1 text-sm text-[var(--color-warning)]">
 							{#each vm.errors as msg, i (i)}
-								<li>{msg}</li>
+								<li>{tLabel(msg)}</li>
 							{/each}
 						</ul>
 					{/if}
@@ -159,7 +161,7 @@
 									class="mt-0.5"
 									checked={vm.needsMergeConfirm}
 								/>
-								<span>{replaceCopy}</span>
+								<span>{tLabel(replaceCopy)}</span>
 							</label>
 						{/if}
 						<div class="mt-6 flex flex-wrap items-center gap-3">

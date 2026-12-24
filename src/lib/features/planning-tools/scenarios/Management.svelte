@@ -3,7 +3,7 @@
 	// holding risk profiles. Its forms hx-post'ed into #scenario-management-error
 	// (the snapshot review or a FormError); deletes were hx-delete + hx-confirm
 	// answered by HX-Redirect /scenarios.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -77,7 +77,7 @@
 					<details class="rounded-lg border p-4">
 						<summary class="cursor-pointer"
 							><span class="font-medium">{scenario.name}</span><span
-								class="ml-2 text-footnote text-muted-foreground">{scenario.kind}</span
+								class="ml-2 text-footnote text-muted-foreground">{tLabel(scenario.kind)}</span
 							></summary
 						>
 						<pre class="mt-3 max-h-44 overflow-auto rounded-xl bg-black/5 p-3 text-xs">{resultJSON(
@@ -222,7 +222,7 @@
 			{#each workspace.riskProfiles as profile (profile.id)}
 				<div class="flex items-center justify-between rounded-lg border p-3">
 					<div>
-						<p class="text-sm font-medium">{profile.assetCategory}</p>
+						<p class="text-sm font-medium">{tLabel(profile.assetCategory)}</p>
 						<p class="text-xs text-muted-foreground">{t('Holding %@', uid(profile.holdingId))}</p>
 					</div>
 					<NativeButton
@@ -245,6 +245,6 @@
 			{onredirect}
 		/>
 	{:else if slot?.kind === 'error'}
-		<FormErrorBanner message={slot.message} />
+		<FormErrorBanner message={tLabel(slot.message)} />
 	{/if}
 </div>

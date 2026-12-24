@@ -37,31 +37,28 @@
 				<div class="rounded-lg border p-4">
 					<p class="text-footnote font-semibold text-muted-foreground">{t('Run %@', index + 1)}</p>
 					<p class="mt-2 text-sm">
-						Portfolio Δ <strong
+						{t('Portfolio change')}
+						<strong
 							>{formatOptionalPercent(
 								optionalNumber(run.result, 'portfolio_change_percent')
 							)}</strong
 						>
 					</p>
 					<p class="mt-1 text-sm">
-						Maximum drawdown <strong
-							>{formatFloat(numberFrom(run.result, 'maximum_drawdown') * 100, 1)}%</strong
-						>
+						{t('Maximum drawdown')}
+						<strong>{formatFloat(numberFrom(run.result, 'maximum_drawdown') * 100, 1)}%</strong>
 					</p>
 					<p class="mt-1 text-sm">
-						Goal delay <strong
-							>{formatOptionalMonths(optionalNumber(run.result, 'goal_delay_months'))}</strong
-						>
+						{t('Goal delay')}
+						<strong>{formatOptionalMonths(optionalNumber(run.result, 'goal_delay_months'))}</strong>
 					</p>
 					<p class="mt-1 text-sm">
-						Contribution Δ <strong
-							>{formatOptionalMoney(optionalNumber(run.result, 'contribution_delta'))}</strong
-						>
+						{t('Contribution change')}
+						<strong>{formatOptionalMoney(optionalNumber(run.result, 'contribution_delta'))}</strong>
 					</p>
 					<p class="mt-1 text-sm">
-						Goal success <strong
-							>{formatOptionalPercent(optionalNumber(run.result, 'goal_probability'))}</strong
-						>
+						{t('Goal success')}
+						<strong>{formatOptionalPercent(optionalNumber(run.result, 'goal_probability'))}</strong>
 					</p>
 				</div>
 			{/if}

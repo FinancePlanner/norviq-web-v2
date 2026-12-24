@@ -1,6 +1,6 @@
 <script lang="ts">
 	// markets.Page + markets.Overview (the /markets/overview fragment).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { ConnectAgentPill, EmptyState, SkeletonBlock } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -77,7 +77,7 @@
 			{#each vm.indices as index, i (i)}
 				<vigil.Panel class="p-4">
 					<p class="text-footnote font-semibold text-muted-foreground">
-						{index.label}
+						{tLabel(index.label)}
 						{#if index.isProxy}
 							<span class="ml-1 font-normal">({index.proxy})</span>
 						{/if}

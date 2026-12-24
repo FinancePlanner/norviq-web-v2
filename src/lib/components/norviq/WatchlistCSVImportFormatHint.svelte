@@ -8,8 +8,11 @@
 >
 	<p class="font-semibold">{t('Watchlist CSV format')}</p>
 	<p class="mt-2 opacity-70">
-		Include a header row. Required column: <code>symbol</code> or <code>ticker</code>.
-		<code>notes</code>, <code>note</code>, <code>memo</code>, or <code>comment</code> is optional.
+		{t('Include a header row. Required column:')} <code>symbol</code>
+		{t('or')} <code>ticker</code>.
+		<code>notes</code>, <code>note</code>, <code>memo</code>
+		{t('or')} <code>comment</code>
+		{t('is optional.')}
 	</p>
 	<code class="mt-2 block font-mono text-xs">symbol,notes</code>
 </div>

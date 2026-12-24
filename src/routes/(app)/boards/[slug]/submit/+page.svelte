@@ -23,7 +23,7 @@
 
 <div class="app-page-content vigil-document-page boards-page">
 	<vigil.ModernPageHeader
-		title={'Post to ' + data.board.name}
+		title={t('Post to %@', data.board.name)}
 		subtitle={t('Link something worth reading, ask a question, or show what you built.')}
 	/>
 	<Banners viewer={data.viewer} errorText={form?.error ?? ''} />

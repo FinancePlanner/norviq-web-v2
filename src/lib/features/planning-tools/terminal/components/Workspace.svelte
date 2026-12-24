@@ -3,7 +3,7 @@
 	// Go swapped #terminal-workspace's outerHTML; a new `vm` re-creates it here
 	// the same way (keyed on `version`), while a cell edit only updates its row
 	// and the footer.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import CreateForm from './CreateForm.svelte';
 	import TerminalRow from './TerminalRow.svelte';
@@ -31,7 +31,7 @@
 {:else}
 	<section id="terminal-workspace" class="space-y-4" aria-label={t('Terminal scenarios')}>
 		{#if vm.notice}
-			<p role="alert" class="text-footnote text-destructive">{vm.notice}</p>
+			<p role="alert" class="text-footnote text-destructive">{tLabel(vm.notice)}</p>
 		{/if}
 		<CreateForm vm={vm.create} {onworkspace} />
 		<vigil.DataTable class="terminal-table">
@@ -42,18 +42,18 @@
 					<th scope="col">{t('Terminal share count')}</th>
 					<th scope="col">{t('Terminal market cap')}</th>
 					<th scope="col" class="terminal-calc"
-						>Terminal share price<span class="sr-only"> {t('(calculated)')}</span></th
+						>{t('Terminal share price')}<span class="sr-only"> {t('(calculated)')}</span></th
 					>
 					<th scope="col">{t('Value wanted')}</th>
 					<th scope="col" class="terminal-calc"
-						>Shares needed<span class="sr-only"> {t('(calculated)')}</span></th
+						>{t('Shares needed')}<span class="sr-only"> {t('(calculated)')}</span></th
 					>
 					<th scope="col">{t('Owned')}</th>
 					<th scope="col" class="terminal-calc"
-						>Progress<span class="sr-only"> {t('(calculated)')}</span></th
+						>{t('Progress')}<span class="sr-only"> {t('(calculated)')}</span></th
 					>
 					<th scope="col" class="terminal-calc"
-						>Still needed<span class="sr-only"> {t('(calculated)')}</span></th
+						>{t('Still needed')}<span class="sr-only"> {t('(calculated)')}</span></th
 					>
 					<th scope="col"><span class="sr-only">{t('Actions')}</span></th>
 				</tr>

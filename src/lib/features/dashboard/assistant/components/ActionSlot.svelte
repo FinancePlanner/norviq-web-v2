@@ -5,7 +5,7 @@
 	// same routes answer with an ActionOutcome and this slot re-renders.
 	// A WatchResult's reply joins the transcript through `onreply` (Go's
 	// hx-swap-oob="beforeend:#assistant-transcript").
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import type { ActionOutcome, ActionRow, MessageRow } from '../types.js';
@@ -132,7 +132,7 @@
 				<span>{t('Not applied')}</span>
 			{/if}
 		</p>
-		<p class="mt-2 text-sm font-semibold">{outcome.vm.message}</p>
+		<p class="mt-2 text-sm font-semibold">{tLabel(outcome.vm.message)}</p>
 	</div>
 {:else if outcome?.kind === 'watchResult'}
 	{@const vm = outcome.vm}
@@ -152,7 +152,7 @@
 					<Icon name="circle-check" class="size-4" />
 				</span>
 			{/if}
-			<span>{vm.message}</span>
+			<span>{tLabel(vm.message)}</span>
 		</p>
 	</div>
 {:else if outcome?.kind === 'watchCard'}
@@ -167,7 +167,7 @@
 {:else if outcome?.kind === 'tradesExpired'}
 	<div id={'assistant-action-' + outcome.id} class="assistant-action">
 		<p class="assistant-kicker"><span>{t('Not applied')}</span></p>
-		<p class="mt-2 text-sm font-semibold">{outcome.message}</p>
+		<p class="mt-2 text-sm font-semibold">{tLabel(outcome.message)}</p>
 	</div>
 {:else if action.trades}
 	<TradesCard

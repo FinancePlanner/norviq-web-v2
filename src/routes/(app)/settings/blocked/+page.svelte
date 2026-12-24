@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/settings/social.templ BlockedUsersPage.
 	import { enhance } from '$app/forms';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		EmptyState,
 		FormErrorBanner,
@@ -29,7 +29,7 @@
 		subtitle={t("Blocked people can't find you, add you or see your progress.")}
 	>
 		<ToastBanner message={data.successMessage ? t(data.successMessage) : ''} />
-		<FormErrorBanner message={data.errorMessage} />
+		<FormErrorBanner message={tLabel(data.errorMessage)} />
 		{#if !data.hasLoadError}
 			{#if data.users.length === 0}
 				<EmptyState

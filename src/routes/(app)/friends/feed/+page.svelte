@@ -7,7 +7,7 @@
 		ToastBanner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AchievementIcon from '#lib/features/social/friends/AchievementIcon.svelte';
 	import CongratsButton from '#lib/features/social/friends/CongratsButton.svelte';
 	import InviteButton from '#lib/features/social/friends/InviteButton.svelte';
@@ -71,7 +71,7 @@
 	</vigil.ModernPageHeader>
 	<SectionTabs activePath="/friends/feed" />
 	<ToastBanner message={data.notice ? t(data.notice) : ''} />
-	<FormErrorBanner message={data.errorMessage} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	{#if data.items.length === 0}
 		{#if !data.errorMessage}
 			<EmptyState
@@ -98,7 +98,7 @@
 									>{userTitle(item.actor)}</a
 								>
 								{' ' + t('unlocked') + ' '}
-								<span class="font-semibold">{item.achievement.title}</span>
+								<span class="font-semibold">{tLabel(item.achievement.title)}</span>
 								{#if item.achievement.tier}
 									<span class="text-muted-foreground"
 										>{' (' + t(tierLabelID(item.achievement.tier)) + ')'}</span

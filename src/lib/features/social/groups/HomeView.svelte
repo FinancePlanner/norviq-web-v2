@@ -1,7 +1,7 @@
 <script lang="ts">
 	// groups.templ HomePage: invitations, then the viewer's groups by latest
 	// activity. Also the body of groupsFailure's 404 (Error set, no groups).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		EmptyState,
 		Field,
@@ -41,7 +41,7 @@
 			<a href="/groups/new" class="btn-primary px-5" data-groups-new>{t('New group')}</a>
 		{/snippet}
 	</vigil.ModernPageHeader>
-	<Notices {notice} {error} />
+	<Notices {notice} error={tLabel(error)} />
 	{#if invitations.length > 0}
 		<section
 			class="glass-card dash-panel mb-6 divide-y divide-[var(--color-border)]"
@@ -54,12 +54,13 @@
 					<div class="min-w-0 flex-1">
 						<p class="font-semibold">{invitation.group.name}</p>
 						<p class="text-sm text-muted-foreground">
-							{#if invitation.inviter}
-								{t('%@ invited you,', '@' + invitation.inviter)}
-							{:else}
-								{t("You're invited,")}
-							{/if}
-							{invitation.group.members} members
+							{invitation.inviter
+								? t(
+										'%@ invited you, %@ members',
+										'@' + invitation.inviter,
+										invitation.group.members
+									)
+								: t("You're invited, %@ members", invitation.group.members)}
 						</p>
 					</div>
 					<form method="post" action={'/groups/invitations/' + invitation.id + '/decline'}>

@@ -13,6 +13,8 @@ vi.mock(
 		)
 );
 
+vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
+
 import { render } from 'svelte/server';
 import type { MarketBriefVM } from '#lib/features/dashboard/market-brief/types.js';
 import BriefPage from '../BriefPage.svelte';

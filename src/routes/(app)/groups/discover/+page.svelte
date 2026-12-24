@@ -1,6 +1,6 @@
 <script lang="ts">
 	// groups.templ DiscoverPage.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, Field, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GroupTile from '#lib/features/social/groups/GroupTile.svelte';
@@ -17,7 +17,7 @@
 		title={t('Discover groups')}
 		subtitle={t('Public groups anyone can join. Search a name, or $AAPL for a ticker.')}
 	/>
-	<Notices error={data.error} />
+	<Notices error={tLabel(data.error)} />
 	<form
 		method="get"
 		action="/groups/discover"
@@ -65,7 +65,7 @@
 							{/if}
 						</p>
 						<p class="mt-0.5 truncate text-sm text-muted-foreground">
-							{group.members} members{group.description ? `. ${group.description}` : ''}
+							{t('%@ members', group.members)}{group.description ? `. ${group.description}` : ''}
 						</p>
 					</div>
 					{#if group.member}

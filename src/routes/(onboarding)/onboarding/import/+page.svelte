@@ -1,6 +1,6 @@
 <script lang="ts">
 	// onboarding.ImportMenuPage
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 
@@ -34,8 +34,8 @@
 				<span class="onboarding-choice-icon" aria-hidden="true">
 					<Icon name={c.icon} class="h-5 w-5" />
 				</span>
-				<h2 class="mt-4 text-lg font-semibold">{c.title}</h2>
-				<p class="mt-2 text-sm text-muted-foreground">{c.description}</p>
+				<h2 class="mt-4 text-lg font-semibold">{tLabel(c.title)}</h2>
+				<p class="mt-2 text-sm text-muted-foreground">{tLabel(c.description)}</p>
 			</a>
 		{/each}
 		<form

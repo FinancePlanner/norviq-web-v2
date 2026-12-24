@@ -1,6 +1,6 @@
 <script lang="ts">
 	// markets.SentimentPage + markets.SentimentBoard
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -21,7 +21,7 @@
 	<card.Card>
 		<card.Header>
 			<card.Title>{title}</card.Title>
-			<card.Description>{subtitle}</card.Description>
+			<card.Description>{tLabel(subtitle)}</card.Description>
 		</card.Header>
 		<card.Content>
 			{#if rows.length === 0}
@@ -43,7 +43,7 @@
 											!row.deltaUp && 'text-[var(--color-loss)]'
 										]}
 									>
-										{row.deltaLabel}
+										{tLabel(row.deltaLabel)}
 									</span>
 								{/if}
 								<SentimentBadge vm={row.badge} />
@@ -68,7 +68,7 @@
 		{:then vm}
 			{#if !vm.hasData}
 				<div class="rounded-lg border border-dashed border-border p-8 text-center">
-					<p class="text-sm text-muted-foreground">{vm.emptyReason}</p>
+					<p class="text-sm text-muted-foreground">{tLabel(vm.emptyReason)}</p>
 				</div>
 			{:else}
 				<div class="grid gap-4 md:grid-cols-2">

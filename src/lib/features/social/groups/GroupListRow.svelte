@@ -1,6 +1,6 @@
 <script lang="ts">
 	// groups.templ groupListRow(group).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import GroupTile from './GroupTile.svelte';
 	import { badgeText, topicLabel } from './view.js';
@@ -26,7 +26,7 @@
 					<Icon name="bell-off" class="h-3.5 w-3.5" />
 				</span>
 			{/if}
-			<span class="ml-auto shrink-0 text-xs text-muted-foreground">{group.activity}</span>
+			<span class="ml-auto shrink-0 text-xs text-muted-foreground">{tLabel(group.activity)}</span>
 		</div>
 		<p class="mt-0.5 truncate text-sm text-muted-foreground">
 			{#if group.preview}
@@ -37,7 +37,7 @@
 		</p>
 	</div>
 	{#if group.unread > 0}
-		<span class="groups-unread-badge" aria-label={group.unread + ' unread'}
+		<span class="groups-unread-badge" aria-label={t('%@ unread', group.unread)}
 			>{badgeText(group.unread)}</span
 		>
 	{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// onboarding.BudgetPage + BudgetForm
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
@@ -27,7 +27,7 @@
 	</p>
 	<div class="onboarding-step-card glass-card mt-8 p-6 md:p-8">
 		<form method="POST" action="/onboarding/budget" id="budget-form" use:enhance={submit}>
-			<FormErrorBanner message={vm.error} />
+			<FormErrorBanner message={tLabel(vm.error)} />
 			<VaultTextField
 				label={t('Net monthly salary')}
 				name="net_salary"
@@ -40,8 +40,8 @@
 					<div class="budget-pillar-field onboarding-field-card">
 						<div class="flex items-start justify-between gap-4">
 							<div>
-								<p class="font-semibold">{p.label}</p>
-								<p class="text-sm text-muted-foreground">{p.hint}</p>
+								<p class="font-semibold">{tLabel(p.label)}</p>
+								<p class="text-sm text-muted-foreground">{tLabel(p.hint)}</p>
 							</div>
 							<div class="w-24">
 								<input

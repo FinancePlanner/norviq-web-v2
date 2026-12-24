@@ -1,6 +1,6 @@
 <script lang="ts">
 	// components.InsiderActivity(vm) — no-op when !vm.present.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { insiderFlowLabel, type InsiderVM } from './market-signals.js';
 
 	let { vm }: { vm: InsiderVM } = $props();
@@ -12,15 +12,15 @@
 			<p
 				class="market-insider-cluster positive mb-3 inline-block rounded-full border px-3 py-1 text-sm font-semibold"
 			>
-				{vm.clusterBuy}
+				{tLabel(vm.clusterBuy)}
 			</p>
 		{/if}
 		<p class="text-sm text-muted-foreground">
-			{vm.windowLabel}
+			{tLabel(vm.windowLabel)}
 			<span class="mx-2">·</span>
-			{insiderFlowLabel(vm)}
+			{tLabel(insiderFlowLabel(vm))}
 			<span class="mx-2">·</span>
-			net <span class={['font-semibold', vm.netSharesTone]}>{vm.netShares}</span>
+			{t('net')} <span class={['font-semibold', vm.netSharesTone]}>{vm.netShares}</span>
 		</p>
 		{#if vm.trades.length > 0}
 			<table class="mt-4 w-full text-left text-sm">
@@ -43,7 +43,7 @@
 									<span class="block text-xs text-muted-foreground">{trade.title}</span>
 								{/if}
 							</td>
-							<td class="py-2">{trade.kind}</td>
+							<td class="py-2">{tLabel(trade.kind)}</td>
 							<td class="py-2 text-right tabular-nums">{trade.shares}</td>
 							<td class="py-2 text-right tabular-nums">{trade.value}</td>
 						</tr>

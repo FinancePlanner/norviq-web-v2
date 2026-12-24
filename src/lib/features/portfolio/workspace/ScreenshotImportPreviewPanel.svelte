@@ -6,7 +6,7 @@
 	// inputs with hx-include. Nested forms are invalid in Svelte, so the commit
 	// block is a <div> and its button posts the surrounding form to ?/commit
 	// (the upload page drops the image files from that submission).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { FormErrorBanner, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import {
@@ -26,12 +26,12 @@
 </script>
 
 {#if vm.error}
-	<FormErrorBanner message={vm.error} />
+	<FormErrorBanner message={tLabel(vm.error)} />
 {/if}
 {#if vm.errors.length > 0}
 	<ul class="space-y-1 text-sm text-[var(--color-warning)]">
 		{#each vm.errors as msg, i (i)}
-			<li>{msg}</li>
+			<li>{tLabel(msg)}</li>
 		{/each}
 	</ul>
 {/if}
@@ -39,7 +39,7 @@
 	<div class="rounded-lg border border-[var(--color-success)]/30 p-4">
 		<p class="font-semibold text-[var(--color-success)]">{t('Import complete')}</p>
 		<p class="mt-1 text-sm text-muted-foreground">
-			{screenshotImportSummary(vm.inserted, vm.updated)}
+			{tLabel(screenshotImportSummary(vm.inserted, vm.updated))}
 		</p>
 		{#if vm.replacedSymbols.length > 0}
 			<p class="mt-1 text-sm text-muted-foreground">
@@ -50,7 +50,7 @@
 {:else if vm.rows.length > 0}
 	<div class="space-y-4">
 		<div class="flex flex-wrap items-center gap-2 text-sm">
-			<span class="rounded-full bg-muted px-3 py-1">{kindLabel(vm)}</span>
+			<span class="rounded-full bg-muted px-3 py-1">{tLabel(kindLabel(vm))}</span>
 			<span class="text-muted-foreground">
 				{t('%@ positions from %@ image(s)', vm.rows.length, vm.imageCount)}
 			</span>
@@ -131,7 +131,7 @@
 									name={'row_keep_' + i}
 									value="1"
 									checked
-									aria-label={'Import ' + row.symbol}
+									aria-label={t('Import %@', row.symbol)}
 								/>
 							</td>
 						</tr>
@@ -152,7 +152,7 @@
 						class="mt-0.5"
 						checked={vm.needsMergeConfirm}
 					/>
-					<span>{replaceCopy}</span>
+					<span>{tLabel(replaceCopy)}</span>
 				</label>
 			{/if}
 			<SubmitButton class="portfolio-form-save" formaction="?/commit" formnovalidate

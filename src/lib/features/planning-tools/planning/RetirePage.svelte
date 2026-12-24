@@ -4,7 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import RetireResultPanel from './RetireResultPanel.svelte';
 	import { previewEnhance } from './preview-enhance.js';
 	import { retireCostHint, retireValueHint, type RetireViewModel } from './vm.js';
@@ -27,7 +27,7 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	{#if vm.noBudget}
@@ -90,7 +90,7 @@
 					label={t('Cost of life (monthly)')}
 					type="number"
 					value={vm.draft.monthlyCost}
-					description={retireCostHint(vm)}
+					description={tLabel(retireCostHint(vm))}
 					min="0"
 					step="50"
 				/>
@@ -134,7 +134,7 @@
 						label={t('Invested today')}
 						type="number"
 						value={vm.draft.initialAmount}
-						description={retireValueHint(vm)}
+						description={tLabel(retireValueHint(vm))}
 						min="0"
 						step="100"
 					/>

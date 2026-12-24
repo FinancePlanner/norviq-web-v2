@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/retirement.templ RetirementPage / RetirementPickerPage
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -51,7 +51,7 @@
 )}
 	<Field
 		{name}
-		{label}
+		label={tLabel(label)}
 		type="number"
 		{value}
 		required
@@ -65,7 +65,7 @@
 
 {#snippet retirementMetric(label: string, value: string)}
 	<div class="rounded-lg bg-current/5 px-4 py-4">
-		<p class="text-xs text-muted-foreground">{label}</p>
+		<p class="text-xs text-muted-foreground">{tLabel(label)}</p>
 		<p class="mt-2 font-semibold tabular-nums">{value}</p>
 	</div>
 {/snippet}
@@ -78,7 +78,7 @@
 				class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 				role="alert"
 			>
-				{data.errorMessage}
+				{tLabel(data.errorMessage)}
 			</div>
 		{/if}
 		{#if data.items.length === 0}
@@ -141,7 +141,7 @@
 				class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 				role="status"
 			>
-				{vm.notice}
+				{tLabel(vm.notice)}
 			</div>
 		{/if}
 		{#if vm.error}
@@ -149,15 +149,16 @@
 				class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 				role="alert"
 			>
-				{vm.error}
+				{tLabel(vm.error)}
 			</div>
 		{/if}
 		<div
 			class="mt-5 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="note"
 		>
-			This plans one portfolio around a salary. To plan around what your life actually costs — and
-			be told the exact move that closes the gap — use
+			{t(
+				'This plans one portfolio around a salary. To plan around what your life actually costs, use'
+			)}
 			<a class="underline" href="/planning/retire">{t('Retire')}</a>.
 		</div>
 		{#if vm.projection}
@@ -191,7 +192,7 @@
 					)}
 				</div>
 				{#each p.warnings ?? [] as warning, i (i)}
-					<p class="mt-3 text-sm text-warning">{warning}</p>
+					<p class="mt-3 text-sm text-warning">{tLabel(warning)}</p>
 				{/each}
 			</vigil.Panel>
 		{/if}

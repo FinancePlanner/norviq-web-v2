@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 
 	// onboarding.ProgressBar(activeStep)
 	let { activeStep }: { activeStep: number } = $props();
@@ -19,7 +19,7 @@
 		{#each onboardingSteps as label, i (label)}
 			<li class={progressItemClass(i + 1, activeStep)}>
 				<span class="onboarding-progress-dot" aria-hidden="true">{i + 1}</span>
-				<span class="onboarding-progress-label">{label}</span>
+				<span class="onboarding-progress-label">{tLabel(label)}</span>
 			</li>
 		{/each}
 	</ol>

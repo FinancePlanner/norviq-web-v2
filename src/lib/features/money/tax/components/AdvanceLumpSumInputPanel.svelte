@@ -68,7 +68,7 @@
 									name="lot_id"
 									label={t('Use lot')}
 									value={lot.id}
-									description={'Opened ' + isoDate(lot.openedAt)}
+									description={t('Opened %@', isoDate(lot.openedAt))}
 									wrapperClass="field-label"
 								/>
 								<Field

@@ -2,7 +2,7 @@
 	// settings.ConnectPanel: client tabs, a mode toggle and the matching snippet.
 	// Every client's snippets are rendered up front (as in Go) because the
 	// plaintext token exists on this one render only.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { BrandMark, CopyButton } from '#lib/components/norviq/index.js';
 	import { MUSE_SAFETY_LINE, type ConnectClientVM, type VerifyStateVM } from './connect.js';
@@ -74,7 +74,7 @@
 						<BrandMark name={c.brand} class="h-5 w-5" />
 					</span>
 				{/if}
-				{c.label}
+				{tLabel(c.label)}
 			</a>
 		{/each}
 	</div>
@@ -113,7 +113,7 @@
 							<span class="mcp-connect-step-num" aria-hidden="true">3</span>
 							<div class="mcp-connect-step-copy">
 								<strong>{t('Enter the token only in the secure prompt Muse opens')}</strong>
-								<small class="opacity-70">{MUSE_SAFETY_LINE}</small>
+								<small class="opacity-70">{tLabel(MUSE_SAFETY_LINE)}</small>
 								{#if verifyTokenID !== '' && verify}
 									<ConnectVerify vm={verify} />
 								{/if}
@@ -123,7 +123,7 @@
 				</div>
 			{:else if c.oauthOnly}
 				<div class="mcp-connect-oauth mt-4">
-					<p class="text-sm text-muted-foreground">{c.oauthHint}</p>
+					<p class="text-sm text-muted-foreground">{tLabel(c.oauthHint)}</p>
 					<div class="mt-3 space-y-2">
 						<span class="field-label">{t('Server address')}</span>
 						{@render snippetBlock('mcp-endpoint-' + c.id, mcpEndpoint)}
@@ -141,7 +141,7 @@
 								onclick={(e) => {
 									e.preventDefault();
 									mode = m.value;
-								}}>{m.label}</a
+								}}>{tLabel(m.label)}</a
 							>
 						{/if}
 					{/each}
@@ -173,7 +173,7 @@
 										<a href="/install.sh" class="underline" data-sveltekit-reload
 											>{t('Read the installer script')}</a
 										>
-										before piping it into your shell.
+										{t('before piping it into your shell.')}
 									</p>
 								</div>
 							{/if}

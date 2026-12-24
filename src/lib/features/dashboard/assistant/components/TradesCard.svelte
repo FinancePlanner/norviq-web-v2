@@ -4,7 +4,7 @@
 	// the confirm body is built from the rows as they stand here, so what the
 	// user sees is what gets saved. All text from the model renders as plain
 	// text.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -129,11 +129,13 @@
 			</select>
 		</label>
 	{:else}
-		<p class="mt-3 text-sm">Saving to <strong>{destination}</strong></p>
+		<p class="mt-3 text-sm">{t('Saving to')} <strong>{destination}</strong></p>
 	{/if}
 
 	{#if blockedBySync}
-		<p class="mt-3 text-sm font-semibold text-[var(--color-danger)]" role="alert">{SYNCED_COPY}</p>
+		<p class="mt-3 text-sm font-semibold text-[var(--color-danger)]" role="alert">
+			{tLabel(SYNCED_COPY)}
+		</p>
 	{/if}
 
 	<fieldset disabled={busy} class="mt-3 min-w-0 border-0 p-0">
@@ -169,7 +171,7 @@
 									type="checkbox"
 									bind:checked={row.keep}
 									disabled={recorded}
-									aria-label={'Save ' + row.symbol}
+									aria-label={t('Save %@', row.symbol)}
 								/>
 							</td>
 							<td>
@@ -209,7 +211,7 @@
 											qHint.warn ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
 										]}
 									>
-										{qHint.text}
+										{tLabel(qHint.text)}
 									</p>
 								{/if}
 							</td>
@@ -230,7 +232,7 @@
 											pHint.warn ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
 										]}
 									>
-										{pHint.text}
+										{tLabel(pHint.text)}
 									</p>
 								{/if}
 							</td>
@@ -271,7 +273,7 @@
 											fHint.warn ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
 										]}
 									>
-										{fHint.text}
+										{tLabel(fHint.text)}
 									</p>
 								{/if}
 							</td>
@@ -285,7 +287,7 @@
 											? 'text-[var(--color-danger)]'
 											: 'text-[var(--color-warning)]'}
 									>
-										{issue.message}
+										{tLabel(issue.message)}
 									</p>
 								{/each}
 								{#if problems[i]}
@@ -303,16 +305,16 @@
 	</fieldset>
 
 	{#if skipped}
-		<p class="mt-2 text-xs text-muted-foreground">{skipped}</p>
+		<p class="mt-2 text-xs text-muted-foreground">{tLabel(skipped)}</p>
 	{/if}
 
 	{#if showTaxNote}
-		<p class="mt-2 text-xs text-muted-foreground">{SELL_TAX_NOTE}</p>
+		<p class="mt-2 text-xs text-muted-foreground">{tLabel(SELL_TAX_NOTE)}</p>
 	{/if}
 
 	{#if error}
 		<div class="mt-3 text-sm text-[var(--color-danger)]" role="alert">
-			<p>{error.message}</p>
+			<p>{tLabel(error.message)}</p>
 			{#each placed.unplaced as message, k (k)}
 				<p>{message}</p>
 			{/each}

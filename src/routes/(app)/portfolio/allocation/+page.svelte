@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/subpages.templ AllocationPage (allocationBody and helpers).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { allocationPie } from '#lib/charts/index.js';
@@ -132,10 +132,10 @@
 	<div class="allocation-inline-meta">
 		{#each metrics as metric, i (i)}
 			<div class={'allocation-inline-metric allocation-tone-' + metric.tone}>
-				<span>{metric.label}</span>
-				<strong>{metric.value}</strong>
+				<span>{tLabel(metric.label)}</span>
+				<strong>{tLabel(metric.value)}</strong>
 				{#if metric.delta !== ''}
-					<em>{metric.delta}</em>
+					<em>{tLabel(metric.delta)}</em>
 				{/if}
 			</div>
 		{/each}
@@ -164,7 +164,7 @@
 				{#each vm.costRows as row, i (i)}
 					<li class="allocation-legend-row">
 						<span class="allocation-legend-dot" style={'background:' + row.color}></span>
-						<span class="allocation-legend-label">{row.label}</span>
+						<span class="allocation-legend-label">{tLabel(row.label)}</span>
 						<span class="allocation-legend-value">{row.value}</span>
 						<span class="allocation-legend-percent">{row.percent}</span>
 					</li>
@@ -227,7 +227,7 @@
 						<div class="allocation-sector-row">
 							<div class="allocation-sector-name">
 								<span class="allocation-legend-dot" style={'background:' + row.color}></span>
-								<span>{row.label}</span>
+								<span>{tLabel(row.label)}</span>
 							</div>
 							<span class="allocation-sector-weight">{row.percent}</span>
 							<span class="allocation-sector-overweight">{row.overweight}</span>
@@ -337,10 +337,10 @@
 							{#each vm.summaryMetrics as metric, i (i)}
 								<div class={'allocation-metric allocation-tone-' + metric.tone}>
 									<div class="allocation-metric-content">
-										<span class="allocation-metric-label">{metric.label}</span>
-										<strong class="allocation-metric-value">{metric.value}</strong>
+										<span class="allocation-metric-label">{tLabel(metric.label)}</span>
+										<strong class="allocation-metric-value">{tLabel(metric.value)}</strong>
 										{#if metric.delta !== ''}
-											<span class="allocation-metric-delta">{metric.delta}</span>
+											<span class="allocation-metric-delta">{tLabel(metric.delta)}</span>
 										{/if}
 									</div>
 								</div>
@@ -364,16 +364,16 @@
 										<Icon name={tipIcon(tip.tone)} class="h-4 w-4" />
 									</span>
 									<div class="allocation-tip-body">
-										<span class="allocation-tip-kicker">{tipLabel(tip.tone)}</span>
-										<h3>{tip.title}</h3>
-										<p>{tip.detail}</p>
+										<span class="allocation-tip-kicker">{tLabel(tipLabel(tip.tone))}</span>
+										<h3>{tLabel(tip.title)}</h3>
+										<p>{tLabel(tip.detail)}</p>
 										{#if tip.value !== '' || tip.action !== ''}
 											<div class="allocation-tip-footer">
 												{#if tip.value !== ''}
 													<strong>{tip.value}</strong>
 												{/if}
 												{#if tip.action !== ''}
-													<small>{tip.action}</small>
+													<small>{tLabel(tip.action)}</small>
 												{/if}
 											</div>
 										{/if}
@@ -447,7 +447,7 @@
 								<div class="allocation-holdings-row">
 									<span class="allocation-table-symbol">
 										<span class="allocation-legend-dot" style={'background:' + row.color}></span>
-										<span>{row.label}</span>
+										<span>{tLabel(row.label)}</span>
 									</span>
 									<span class="allocation-table-muted">{t('Not available')}</span>
 									<span class="allocation-table-badge">{t('Unclassified')}</span>

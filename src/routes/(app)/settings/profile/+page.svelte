@@ -11,7 +11,7 @@
 	} from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { registerPasskey } from '#lib/features/auth-onboarding/passkey.js';
 	import type { PageProps } from './$types';
 
@@ -57,8 +57,8 @@
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Edit profile')}>
 		<div id="profile-feedback">
-			<ToastBanner message={feedback.successMessage} />
-			<FormErrorBanner message={feedback.errorMessage} />
+			<ToastBanner message={tLabel(feedback.successMessage)} />
+			<FormErrorBanner message={tLabel(feedback.errorMessage)} />
 		</div>
 		<form
 			class="glass-card mt-6 space-y-4 p-6"
@@ -107,9 +107,9 @@
 			</p>
 			<div id="passkey-register-feedback" class="mt-3">
 				{#if passkeyResult?.ok}
-					<div class="success-banner" role="status">{passkeyResult.message}</div>
+					<div class="success-banner" role="status">{tLabel(passkeyResult.message)}</div>
 				{:else if passkeyResult}
-					<div class="error-banner" role="alert">{passkeyResult.message}</div>
+					<div class="error-banner" role="alert">{tLabel(passkeyResult.message)}</div>
 				{/if}
 			</div>
 			<NativeButton
@@ -122,7 +122,7 @@
 		<div class="glass-card mt-6 p-6">
 			<p class="font-semibold">{t('Connected sign-in accounts')}</p>
 			{#if vm.connectedAccountsError !== ''}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.connectedAccountsError}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.connectedAccountsError)}</p>
 			{/if}
 			<div
 				class="mt-4 divide-y"
@@ -131,7 +131,7 @@
 				{#each vm.connectedAccounts as account (account.provider)}
 					<div class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
 						<div>
-							<p class="font-medium">{account.label}</p>
+							<p class="font-medium">{tLabel(account.label)}</p>
 							{#if account.connected}
 								{#if account.email !== ''}
 									<p class="mt-1 text-sm text-muted-foreground">{account.email}</p>

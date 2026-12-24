@@ -7,7 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { goto, preloadData } from '$app/navigation';
 	import type { Component } from 'svelte';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { allocationPie } from '#lib/charts/index.js';
 	import {
@@ -186,7 +186,7 @@
 						name: 'Household partner'
 					})}
 			>
-				Household partner
+				{t('Household partner')}
 				{#if !isPro}<span class="ms-auto text-footnote text-muted-foreground">Pro</span>{/if}
 			</DropdownMenu.Item>
 		</DropdownMenu.Content>
@@ -221,7 +221,7 @@
 
 {#snippet pillarMetric(label: string, value: string, tone: string)}
 	<div class="pillar-metric">
-		<span class="command-metric-label">{label}</span>
+		<span class="command-metric-label">{tLabel(label)}</span>
 		<span class={['command-metric-value', tone]}>{value}</span>
 	</div>
 {/snippet}
@@ -231,10 +231,10 @@
 	{#if vm.hasLoadError}
 		<div class="glass-card p-6" role="alert">
 			<p class="font-semibold">{t('Could not load budget data')}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{/if}
-	<FormErrorBanner message={actionMessage} />
+	<FormErrorBanner message={tLabel(actionMessage)} />
 	<vigil.Hero label={t('Spent this month')} value={vm.spentTotal} delta={usedDelta}>
 		<p class="text-subhead text-muted-foreground">
 			{t('%@ of %@ planned', vm.spentTotal, vm.plannedTotal)}
@@ -283,7 +283,7 @@
 				{#if drift.hasTargets}
 					<span
 						class={'budget-status-' + drift.level + ' rounded-full px-3 py-1 text-xs font-semibold'}
-						>{drift.levelLabel}</span
+						>{tLabel(drift.levelLabel)}</span
 					>
 				{/if}
 			</div>
@@ -344,7 +344,7 @@
 									<tr
 										><td class="font-semibold">{row.title}</td><td
 											><span class={'budget-status-inline budget-status-' + row.level}
-												>{row.levelLabel}</span
+												>{tLabel(row.levelLabel)}</span
 											></td
 										><td class="tabular-nums">{row.actual}</td><td class="tabular-nums"
 											>{row.target}</td
@@ -425,15 +425,16 @@
 												min="0"
 												max={formatFloat(row.suggestedCut, 2)}
 												step="1"
-												aria-label={'Reduce ' + row.title + ' next month'}
+												aria-label={t('Reduce %@ next month', row.title)}
 											/>
 										</label>
 									{/if}
 								{/each}
 								<div class="flex flex-wrap items-center justify-between gap-3">
 									<p class="text-sm">
-										<strong>{money(monthly, drift.currencyCode)}</strong> monthly ·
-										<strong>{money(annual, drift.currencyCode)}</strong> annual runway
+										<strong>{money(monthly, drift.currencyCode)}</strong>
+										{t('monthly')} · <strong>{money(annual, drift.currencyCode)}</strong>
+										{t('annual runway')}
 									</p>
 									<SubmitButton>{t('Commit for next month')}</SubmitButton>
 								</div>
@@ -461,8 +462,8 @@
 						<Icon name={pillar.icon || 'layers'} class="h-5 w-5" />
 					</span>
 					<span class="pillar-card-heading">
-						<span class="pillar-card-title">{pillar.label}</span>
-						<span class="pillar-card-subtitle">{pillar.hint}</span>
+						<span class="pillar-card-title">{tLabel(pillar.label)}</span>
+						<span class="pillar-card-subtitle">{tLabel(pillar.hint)}</span>
 					</span>
 				</div>
 				<div class="pillar-card-metrics">
@@ -476,7 +477,7 @@
 					{/if}
 				</div>
 				{#if pillar.hasTarget}
-					<p class="pillar-card-progress-label">{pillar.progressLabel}</p>
+					<p class="pillar-card-progress-label">{tLabel(pillar.progressLabel)}</p>
 					<div class="pillar-progress">
 						<div
 							class={['pillar-progress-fill', 'is-' + pillar.progressState]}
@@ -495,7 +496,7 @@
 			<CardHeader title={t('Recent activity')} />
 			{#if vm.activity.length === 0}
 				<EmptyState
-					title={'Nothing logged in ' + vm.monthLabel}
+					title={t('Nothing logged in %@', vm.monthLabel)}
 					description={t('Record a purchase, or use the month arrows to see other months.')}
 					actionLabel={t('Record spend')}
 					actionHref="#"
@@ -607,7 +608,9 @@
 			id="expenses-dca-panel"
 			class="glass-card dash-panel expenses-deck-panel expenses-dca-panel"
 		>
-			<p class="deck-panel-title">This month in {vm.capacity?.symbol || 'your ticker'}</p>
+			<p class="deck-panel-title">
+				{t('This month in %@', vm.capacity?.symbol || t('your ticker'))}
+			</p>
 			{#if vm.capacity}
 				<p class="expenses-dca-hero">{vm.capacity.hero}</p>
 				<p class="text-center text-xs text-muted-foreground">{vm.capacity.priceLine}</p>
@@ -638,7 +641,9 @@
 					</div>
 					<SubmitButton class="btn-secondary !w-auto shrink-0 px-3">{t('Set ticker')}</SubmitButton>
 				</form>
-				<p class="mt-2 text-center text-caption text-muted-foreground">{vm.capacity.disclaimer}</p>
+				<p class="mt-2 text-center text-caption text-muted-foreground">
+					{tLabel(vm.capacity.disclaimer)}
+				</p>
 				{#if vm.drift && vm.drift.hasSuggestions && isPro}
 					<a
 						href="#budget-drift-panel"
@@ -901,7 +906,7 @@
 								name: 'Recurring templates'
 							})}
 					>
-						Add recurring
+						{t('Add recurring')}
 						{#if !isPro}
 							<span class="stock-pro-badge">Pro</span>
 						{/if}
@@ -949,7 +954,7 @@
 		<section>
 			<CardHeader title={t('Suggestions')} />
 			{#if vm.suggestionsError}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.suggestionsError}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.suggestionsError)}</p>
 			{:else if vm.suggestions.length === 0}
 				<p class="text-sm text-muted-foreground">
 					{t('Suggestions appear once you record expenses.')}
@@ -961,7 +966,7 @@
 							<div class="flex items-start justify-between gap-3">
 								<div class="min-w-0 flex-1">
 									<p class="font-semibold">{item.title}</p>
-									<p class="mt-1 text-sm text-muted-foreground">{item.message}</p>
+									<p class="mt-1 text-sm text-muted-foreground">{tLabel(item.message)}</p>
 									{#if item.savings !== '' && item.savings !== '$0.00'}
 										<p class="mt-2 text-xs font-semibold text-muted-foreground">
 											{t('Potential savings: %@', item.savings)}
@@ -1004,7 +1009,7 @@
 				<div id="expense-action-panel"><ProGateOverlay featureName={panel.name} /></div>
 			{:else if panel.kind === 'error'}
 				<div id="expense-action-panel">
-					<p class="text-sm text-danger" role="alert">{panel.message}</p>
+					<p class="text-sm text-danger" role="alert">{tLabel(panel.message)}</p>
 				</div>
 			{:else if panel.kind === 'receipts'}
 				<ReceiptImportPanel data={panel.data as never} />

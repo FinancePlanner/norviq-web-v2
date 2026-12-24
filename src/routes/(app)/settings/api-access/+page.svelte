@@ -18,7 +18,7 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import ConnectPanel from '#lib/features/settings-admin/api-access/ConnectPanel.svelte';
 	import { ASSISTANT_EXAMPLES } from '#lib/features/settings-admin/api-access/connect.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -79,23 +79,23 @@
 			<div class="mt-4 text-sm text-muted-foreground" role="note">
 				<p class="font-medium text-foreground">{t('Who pays for AI usage')}</p>
 				<p class="mt-1">
-					A token opens your Norviq data only. It is <strong>{t('not')}</strong> an OpenAI or Anthropic
-					API key. Your assistant bills you for its own usage.
+					{t(
+						'A token opens your Norviq data only. It is not an OpenAI or Anthropic API key. Your assistant bills you for its own usage.'
+					)}
 				</p>
 				<p class="mt-2">
-					Data accessed with a token goes to the AI client you connect and is handled under that
-					client’s own privacy terms, not Norviq’s. <a
-						href="/privacy#mcp"
-						class="underline"
-						target="_blank"
-						rel="noopener">{t('Privacy policy')}</a
+					{t(
+						'Data accessed with a token goes to the AI client you connect and is handled under that client’s own privacy terms, not Norviq’s.'
+					)}
+					<a href="/privacy#mcp" class="underline" target="_blank" rel="noopener"
+						>{t('Privacy policy')}</a
 					>
 				</p>
 			</div>
 		</section>
 		<div id="api-access-feedback">
-			<ToastBanner message={successMessage} />
-			<FormErrorBanner message={errorMessage} />
+			<ToastBanner message={tLabel(successMessage)} />
+			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
 		{#if !data.isPro}
 			<div class="glass-card mt-6 p-6">
@@ -152,7 +152,7 @@
 									checked={scope.checked}
 									aria-label={scope.value}
 								/>
-								<span>{scope.label}</span>
+								<span>{tLabel(scope.label)}</span>
 							</label>
 						{/each}
 					</div>
@@ -200,8 +200,9 @@
 							</p>
 						</div>
 						<p class="text-xs text-muted-foreground">
-							Give a token only the permissions it needs, and revoke tokens you no longer use.
-							<a href="/mcp" class="underline">{t('Read the connection guide')}</a>.
+							{t(
+								'Give a token only the permissions it needs, and revoke tokens you no longer use.'
+							)} <a href="/mcp" class="underline">{t('Read the connection guide')}</a>.
 						</p>
 					</div>
 				</CollapsibleSection>
@@ -238,9 +239,9 @@
 								<tr>
 									<td class="mcp-token-name font-medium">{row.name}</td>
 									<td class="text-xs text-muted-foreground">{row.scopes.join(', ')}</td>
-									<td class="text-xs tabular-nums">{row.created}</td>
-									<td class="text-xs tabular-nums">{row.expires}</td>
-									<td class="text-xs tabular-nums">{row.lastUsed}</td>
+									<td class="text-xs tabular-nums">{tLabel(row.created)}</td>
+									<td class="text-xs tabular-nums">{tLabel(row.expires)}</td>
+									<td class="text-xs tabular-nums">{tLabel(row.lastUsed)}</td>
 									<td class="text-right">
 										<form method="POST" action="?/revoke" use:enhance={confirmRevoke}>
 											<input type="hidden" name="id" value={row.id} />

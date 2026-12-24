@@ -3,7 +3,7 @@
 	// tools rail. Clicking a conversation swaps the workspace in place, without
 	// a navigation, like Go's hx-get into #assistant-workspace. Like Go, the
 	// rail's .active marker stays where the page load put it.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onDestroy } from 'svelte';
 	import AIConsentCard from '#lib/components/norviq/AIConsentCard.svelte';
 	import ConnectAgentPill from '#lib/components/norviq/ConnectAgentPill.svelte';
@@ -133,8 +133,8 @@
 		{/if}
 		<aside class="assistant-context assistant-tools-rail">
 			<div class="assistant-card">
-				<h3>{vm.usage.label}</h3>
-				<p class="mt-2 text-sm text-muted-foreground">{vm.usage.remaining}</p>
+				<h3>{tLabel(vm.usage.label)}</h3>
+				<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.usage.remaining)}</p>
 			</div>
 			<div class="assistant-card">
 				<h3>{t('Proactive tips')}</h3>
@@ -150,6 +150,6 @@
 		</aside>
 	</div>
 	{#if vm.errorMessage !== ''}
-		<p class="assistant-error">{vm.errorMessage}</p>
+		<p class="assistant-error">{tLabel(vm.errorMessage)}</p>
 	{/if}
 </div>

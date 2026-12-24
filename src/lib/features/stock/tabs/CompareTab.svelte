@@ -4,7 +4,7 @@
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { CompareTabVM } from '../detail.js';
 
@@ -61,7 +61,7 @@
 					<tbody>
 						{#each vm.rows as row (row.label)}
 							<tr>
-								<td>{row.label}</td>
+								<td>{tLabel(row.label)}</td>
 								<td class="spring-pop" data-motion="spring">{row.primary}</td>
 								<td class="spring-pop" data-motion="spring">{row.peer}</td>
 							</tr>

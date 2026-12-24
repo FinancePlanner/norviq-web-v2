@@ -9,7 +9,7 @@
 		spendPillarBar,
 		type ChartSpec
 	} from '#lib/charts/index.js';
-	import { locale } from '#lib/i18n/context.svelte.js';
+	import { locale, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { CommandCenterViewModel } from './types.js';
 
 	let { vm }: { vm: CommandCenterViewModel } = $props();
@@ -38,13 +38,13 @@
 	<vigil.Panel class="cc-pulse-tile">
 		<div class="cc-panel-head">
 			<div class="cc-panel-head-copy">
-				<h3 class="cc-pulse-title">{title}</h3>
+				<h3 class="cc-pulse-title">{tLabel(title)}</h3>
 			</div>
 		</div>
 		{#if spec}
 			<EChart {...spec} />
 		{:else}
-			<p class="cc-panel-note">{emptyNote}</p>
+			<p class="cc-panel-note">{tLabel(emptyNote)}</p>
 		{/if}
 	</vigil.Panel>
 {/snippet}

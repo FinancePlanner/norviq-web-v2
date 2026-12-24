@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Port of settings.BanksPage (banks.templ).
-	import { t as tr } from '#lib/i18n/context.svelte.js';
+	import { t as tr, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		CollapsibleSection,
@@ -41,11 +41,13 @@
 		subtitle={tr('Norviq reads transactions only — it can never move money or make payments.')}
 	>
 		{#if vm.successMessage !== ''}
-			<p class="rounded-lg bg-success/10 px-4 py-3 text-sm text-success">{vm.successMessage}</p>
+			<p class="rounded-lg bg-success/10 px-4 py-3 text-sm text-success">
+				{tLabel(vm.successMessage)}
+			</p>
 		{/if}
 		{#if vm.errorMessage !== ''}
 			<p class="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
-				{vm.errorMessage}
+				{tLabel(vm.errorMessage)}
 			</p>
 		{/if}
 		{#if !vm.isPro}
@@ -70,7 +72,7 @@
 					</NativeButton>
 				</div>
 				{#if bankLink.error}
-					<p class="text-sm text-danger">{bankLink.error}</p>
+					<p class="text-sm text-danger">{tLabel(bankLink.error)}</p>
 				{/if}
 				<EuropeanBankPicker />
 				{#if vm.connections.length === 0}
@@ -88,11 +90,11 @@
 									<span class="font-medium">{c.institution}</span>
 									<span
 										class="rounded-full bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] px-2 py-0.5 text-xs"
-										>{c.statusLabel}</span
+										>{tLabel(c.statusLabel)}</span
 									>
 								</div>
 								{#if c.accountsLine !== ''}
-									<p class="mt-1 text-sm text-muted-foreground">{c.accountsLine}</p>
+									<p class="mt-1 text-sm text-muted-foreground">{tLabel(c.accountsLine)}</p>
 								{/if}
 								{#if c.lastSynced !== ''}
 									<p class="mt-1 text-xs text-muted-foreground">

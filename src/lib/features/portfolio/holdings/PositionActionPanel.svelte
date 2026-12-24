@@ -3,7 +3,7 @@
 	// and PriceAlertPanel — whichever the last position action answered. The
 	// form posts go through `onsubmit(form, method, url)`, the hx-delete
 	// buttons through `onrequest(method, url)` after the same confirm prompt.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -47,7 +47,7 @@
 
 {#snippet header(title: string)}
 	<div class="portfolio-form-header">
-		<h2 id="position-action-title" class="text-xl font-semibold">{title}</h2>
+		<h2 id="position-action-title" class="text-xl font-semibold">{tLabel(title)}</h2>
 		<NativeButton class="portfolio-form-close" aria-label={t('Close')} onclick={close}>
 			<span aria-hidden="true">×</span>
 		</NativeButton>
@@ -63,7 +63,7 @@
 			onsubmit={submitWith('PUT', '/portfolio/positions/' + form.id)}
 		>
 			{#if form.error !== ''}
-				<FormErrorBanner message={form.error} />
+				<FormErrorBanner message={tLabel(form.error)} />
 			{/if}
 			<input type="hidden" name="range" value={form.range} />
 			<input type="hidden" name="symbol" value={form.symbol} />
@@ -142,7 +142,7 @@
 			onsubmit={submitWith('POST', '/portfolio/positions/' + form.id + '/sell')}
 		>
 			{#if form.error !== ''}
-				<FormErrorBanner message={form.error} />
+				<FormErrorBanner message={tLabel(form.error)} />
 			{/if}
 			<input type="hidden" name="range" value={form.range} />
 			<input type="hidden" name="symbol" value={form.symbol} />
@@ -194,7 +194,7 @@
 				onsubmit={submitWith('POST', '/portfolio/positions/' + form.stockID + '/alert')}
 			>
 				{#if form.error !== ''}
-					<FormErrorBanner message={form.error} />
+					<FormErrorBanner message={tLabel(form.error)} />
 				{/if}
 				<input type="hidden" name="range" value={form.range} />
 				<input type="hidden" name="target_id" value={form.targetID} />

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// expenses.RecordExpensePanel (modals.templ). Posts to /expenses/record.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -30,7 +30,7 @@
 <div id="expense-action-panel" class="vigil-modal-body">
 	<PanelHeader title={t('Record spend')} />
 	{#if vm.error || gateError}
-		<p class="mt-4 text-sm text-danger" role="alert">{vm.error || gateError}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(gateError)}</p>
 	{/if}
 	<div class="mt-4">
 		<SecondaryButton fullWidth onclick={() => scan.start()}>{t('Scan receipt QR')}</SecondaryButton>
@@ -49,7 +49,7 @@
 			<div class="mt-3">
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video bind:this={scan.video} class="w-full rounded-lg bg-black" playsinline muted></video>
-				{#if scan.error}<p class="mt-2 text-sm text-danger">{scan.error}</p>{/if}
+				{#if scan.error}<p class="mt-2 text-sm text-danger">{tLabel(scan.error)}</p>{/if}
 				<SecondaryButton class="mt-2" fullWidth onclick={() => scan.stop()}
 					>{t('Cancel scan')}</SecondaryButton
 				>

@@ -2,7 +2,7 @@
 	// dashboard.LedgerPanel / LedgerBody: the LEDGER rail. Domain chips fetch
 	// /dashboard/ledger (JSON) and swap only this panel, as the hx-get did; the
 	// href stays the Go fragment URL.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EmptyStateInline from '#lib/components/norviq/EmptyStateInline.svelte';
 	import { Path } from '#lib/nav.js';
@@ -22,23 +22,23 @@
 
 {#snippet ledgerDay(day: LedgerDayVM)}
 	<section class="cc-ledger-day">
-		<h3 class="cc-ledger-day-label">{day.label}</h3>
+		<h3 class="cc-ledger-day-label">{tLabel(day.label)}</h3>
 		<ul class="cc-ledger-list">
 			{#each day.items as item, i (i)}
 				<li class="cc-ledger-row" data-tone={item.iconTone} data-domain={item.domain}>
-					<span class="cc-ledger-badge">{item.badgeLabel}</span>
+					<span class="cc-ledger-badge">{tLabel(item.badgeLabel)}</span>
 					{#if item.href}
 						<a class="cc-ledger-copy" href={item.href}>
 							<span class="cc-ledger-title">{item.title}</span>
 							{#if item.subtitle}
-								<span class="cc-ledger-subtitle">{item.subtitle}</span>
+								<span class="cc-ledger-subtitle">{tLabel(item.subtitle)}</span>
 							{/if}
 						</a>
 					{:else}
 						<span class="cc-ledger-copy">
 							<span class="cc-ledger-title">{item.title}</span>
 							{#if item.subtitle}
-								<span class="cc-ledger-subtitle">{item.subtitle}</span>
+								<span class="cc-ledger-subtitle">{tLabel(item.subtitle)}</span>
 							{/if}
 						</span>
 					{/if}
@@ -59,7 +59,7 @@
 		<div class="cc-panel-head">
 			<div class="cc-panel-head-copy">
 				<h2 id="cc-ledger-title" class="cc-panel-title">{t('Ledger')}</h2>
-				<p class="text-xs text-muted-foreground">{vm.rangeLabel}</p>
+				<p class="text-xs text-muted-foreground">{tLabel(vm.rangeLabel)}</p>
 			</div>
 			<a class="cc-panel-link" href="/dashboard/activity">{t('Open full activity')}</a>
 		</div>
@@ -74,7 +74,7 @@
 						data-sveltekit-preload-data="off"
 						onclick={(e) => pick(e, f)}
 					>
-						{f.label}
+						{tLabel(f.label)}
 					</a>
 				{/each}
 			</nav>

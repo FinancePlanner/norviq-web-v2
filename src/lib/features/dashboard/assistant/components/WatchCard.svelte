@@ -3,7 +3,7 @@
 	// create_watch pending action, so its buttons go through the same
 	// confirm/cancel routes as any other action; kind=watch (plus the proposal,
 	// Go's hx-vals) makes the handler answer with a WatchResult.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SecondaryButton from '#lib/components/norviq/SecondaryButton.svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -38,7 +38,7 @@
 		<p class="muse-watch-spec">{watch.spec}</p>
 	{/if}
 	{#if errorMessage !== ''}
-		<p class="muse-watch-error" role="alert">{errorMessage}</p>
+		<p class="muse-watch-error" role="alert">{tLabel(errorMessage)}</p>
 	{/if}
 	<div class="muse-watch-controls">
 		<PrimaryButton

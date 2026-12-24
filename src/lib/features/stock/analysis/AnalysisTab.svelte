@@ -4,7 +4,7 @@
 	literals in Go too (no i18n.T).
 -->
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GrowthSparkline from '#lib/charts/GrowthSparkline.svelte';
@@ -70,7 +70,7 @@
 					<div class="fin-analysis-kpi-grid mt-3">
 						{#each vm.kpis as kpi, i (i)}
 							<div class="fin-analysis-kpi">
-								<p class="fin-analysis-kpi-label">{kpi.label}</p>
+								<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
 								<p
 									class={cls('fin-analysis-kpi-value spring-pop', metricToneClass(kpi.tone))}
 									data-motion="spring"
@@ -89,10 +89,12 @@
 						<div>
 							<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
 							<p class="fin-analysis-dcf-current spring-pop mt-1" data-motion="spring">
-								{band.currentLabel}
+								{tLabel(band.currentLabel)}
 							</p>
 							<p class="fin-analysis-dcf-sub mt-1">
-								{#if band.upsideLabel !== ''}{band.upsideLabel}{:else if band.downsideLabel !== ''}{band.downsideLabel}{/if}
+								{#if band.upsideLabel !== ''}{tLabel(
+										band.upsideLabel
+									)}{:else if band.downsideLabel !== ''}{tLabel(band.downsideLabel)}{/if}
 							</p>
 						</div>
 						<div class="fin-analysis-dcf-legend text-right text-xs text-muted-foreground">
@@ -138,7 +140,7 @@
 									<div
 										class={'fin-consensus-seg fin-consensus-' + consensusBucketClass(bucket.label)}
 										style="flex-grow: {bucket.count}"
-										title="{bucket.label}: {bucket.count}"
+										title="{tLabel(bucket.label)}: {bucket.count}"
 									></div>
 								{/each}
 							</div>
@@ -149,7 +151,7 @@
 											class={'fin-consensus-dot fin-consensus-' +
 												consensusBucketClass(bucket.label)}
 										></span>
-										{bucket.label}
+										{tLabel(bucket.label)}
 										{bucket.count}
 									</span>
 								{/each}
@@ -171,7 +173,7 @@
 						class={cls('fin-analysis-nav-link', isActive(section.id) ? 'is-active' : '')}
 						aria-current={isActive(section.id) ? 'location' : undefined}
 					>
-						{section.title}
+						{tLabel(section.title)}
 						{#if section.id !== 'estimates' && section.metrics.length > 0}
 							<span class="fin-analysis-nav-count">{section.metrics.length}</span>
 						{/if}
@@ -218,7 +220,7 @@
 							{#each section.growthSparklines as item (item.label)}
 								<div class="fin-growth-sparkline-card">
 									<div class="fin-growth-sparkline-head">
-										<p class="fin-growth-sparkline-label">{item.label}</p>
+										<p class="fin-growth-sparkline-label">{tLabel(item.label)}</p>
 										<p class={cls('fin-growth-sparkline-latest', metricToneClass(item.tone))}>
 											{item.latest}
 										</p>
@@ -235,12 +237,12 @@
 					<div class="fin-analysis-metric-grid mt-4">
 						{#each section.metrics as metric, i (i)}
 							<div class="fin-analysis-metric">
-								<p class="command-metric-label">{metric.label}</p>
+								<p class="command-metric-label">{tLabel(metric.label)}</p>
 								<p class={cls('command-metric-value', metricSentimentClass(metric.tone))}>
 									{metric.value}
 								</p>
 								{#if metric.hint !== ''}
-									<p class="fin-analysis-metric-hint">{metric.hint}</p>
+									<p class="fin-analysis-metric-hint">{tLabel(metric.hint)}</p>
 								{/if}
 							</div>
 						{/each}
@@ -267,9 +269,9 @@
 
 {#snippet sectionHead(id: string, title: string, subtitle: string)}
 	<header class="fin-analysis-section-head">
-		<h2 id="fin-{id}" class="fin-analysis-section-title">{title}</h2>
+		<h2 id="fin-{id}" class="fin-analysis-section-title">{tLabel(title)}</h2>
 		{#if subtitle !== ''}
-			<p class="fin-analysis-section-sub">{subtitle}</p>
+			<p class="fin-analysis-section-sub">{tLabel(subtitle)}</p>
 		{/if}
 	</header>
 {/snippet}
@@ -277,7 +279,7 @@
 <!-- analysisMetric(label, value): the consensus row's label/value pair. -->
 {#snippet analysisMetric(label: string, value: string)}
 	<div class="command-metric">
-		<span class="command-metric-label">{label}</span>
+		<span class="command-metric-label">{tLabel(label)}</span>
 		<span class="command-metric-value">{value}</span>
 	</div>
 {/snippet}

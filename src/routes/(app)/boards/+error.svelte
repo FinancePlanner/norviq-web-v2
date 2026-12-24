@@ -21,7 +21,7 @@
 </script>
 
 <svelte:head>
-	<title>{notFoundWhat ? 'Not found - Norviq' : banned ? 'Boards - Norviq' : 'Norviq'}</title>
+	<title>{notFoundWhat ? t('Not found - Norviq') : banned ? t('Boards - Norviq') : 'Norviq'}</title>
 	{#if notFoundWhat || banned}
 		<meta name="robots" content="noindex" />
 	{/if}
@@ -31,7 +31,7 @@
 	<div class="app-page-content vigil-document-page boards-page">
 		<vigil.ModernPageHeader title={t('Not found')} />
 		<p class="glass-card dash-panel max-w-xl p-6 text-sm">
-			That {notFoundWhat} doesn't exist or was removed.
+			{t("This page doesn't exist or was removed.")}
 			<a class="underline" href="/boards">{t('All boards')}</a>
 		</p>
 	</div>

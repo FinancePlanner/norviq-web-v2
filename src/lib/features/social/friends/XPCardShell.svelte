@@ -7,7 +7,7 @@
 	import Flame from '@lucide/svelte/icons/flame';
 	import { SkeletonBlock } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import CheckInControl from './CheckInControl.svelte';
 	import { FETCH_HEADER, rememberTimezone } from './client.js';
 	import { checkedInToday, count, progressPercent, progressValue, type XPCardVM } from './types.js';
@@ -53,7 +53,7 @@
 			</vigil.PanelHeader>
 			{#if vm.errorMessage || !vm.xp}
 				<p class="mt-2 text-subhead text-muted-foreground">
-					{vm.errorMessage || t('Could not load your XP right now.')}
+					{tLabel(vm.errorMessage) || t('Could not load your XP right now.')}
 				</p>
 			{:else}
 				<div class="mt-2 flex items-baseline justify-between gap-3">
@@ -85,7 +85,7 @@
 							<span class="command-metric-label">{t('Check-in streak')}</span>
 							<span class="command-metric-value">
 								<Flame class="mr-1 inline h-4 w-4 align-[-2px]" />
-								{count(vm.streaks.checkInCurrent, 'day', 'days')}
+								{tLabel(count(vm.streaks.checkInCurrent, 'day', 'days'))}
 							</span>
 						</div>
 					{/if}

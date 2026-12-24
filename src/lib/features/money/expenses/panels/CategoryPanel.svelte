@@ -1,6 +1,6 @@
 <script lang="ts">
 	// expenses.CategoryPanel (modals.templ). Posts to /expenses/category.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -18,7 +18,7 @@
 <div id="expense-action-panel" class="vigil-modal-body">
 	<PanelHeader title={t('Add category')} />
 	{#if vm.error}
-		<p class="mt-4 text-sm text-danger" role="alert">{vm.error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error)}</p>
 	{/if}
 	{#key vm}
 		<form

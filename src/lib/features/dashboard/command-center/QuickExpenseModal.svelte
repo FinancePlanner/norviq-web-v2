@@ -3,7 +3,7 @@
 	// /dashboard/quick-expense: 204 closes the modal (Go also refreshed
 	// #activity-feed / #recent-spend-panel, which live on /dashboard/pulse, not
 	// on this page); an error renders the banner into #quick-expense-feedback.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import PinesModalShell from '#lib/components/norviq/PinesModalShell.svelte';
 	import VaultTextField from '#lib/components/norviq/VaultTextField.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -58,7 +58,7 @@
 		action="/dashboard/quick-expense"
 		onsubmit={submit}
 	>
-		<div id="quick-expense-feedback"><FormErrorBanner message={error} /></div>
+		<div id="quick-expense-feedback"><FormErrorBanner message={tLabel(error)} /></div>
 		<VaultTextField label={t('Title')} name="title" placeholder={t('Groceries')} required />
 		<VaultTextField label={t('Amount')} name="amount" placeholder="42.50" required />
 		<SelectField

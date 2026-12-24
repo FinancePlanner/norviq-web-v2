@@ -5,7 +5,7 @@
 	// the form posts and POST /friends/requests redirects back to /friends.
 	// Accepting an incoming request goes through the same "add" call.
 	import { SubmitButton } from '#lib/components/norviq/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { postForm } from './client.js';
 	import { Friendship, userStatus, type SocialUserSummary } from './types.js';
 
@@ -38,7 +38,7 @@
 
 {#if override?.error}
 	<div id={'friend-action-' + user.id} class="text-subhead text-danger" role="alert">
-		{override.error}
+		{tLabel(override.error)}
 	</div>
 {:else}
 	<div id={'friend-action-' + user.id} class="flex items-center">

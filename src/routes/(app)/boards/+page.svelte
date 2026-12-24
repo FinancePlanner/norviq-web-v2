@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ DirectoryPage. The
 	// strings are English literals in Go too (no i18n.T on boards pages).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton, TextareaField, withSpinner } from '#lib/components/norviq/index.js';
@@ -59,7 +59,7 @@
 						/>
 					</div>
 					{#if board.description}
-						<p class="mt-1 text-sm text-muted-foreground">{board.description}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(board.description)}</p>
 					{/if}
 				</a>
 			{/each}
@@ -116,7 +116,7 @@
 				class="btn-secondary block px-4 text-center"
 				data-boards-activity-link
 			>
-				Activity
+				{t('Activity')}
 				{#if data.unread > 0}
 					<span class="ml-1 rounded-full bg-[var(--color-accent)] px-2 py-0.5 text-xs text-white"
 						>{data.unread}</span

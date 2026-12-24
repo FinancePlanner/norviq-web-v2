@@ -2,7 +2,7 @@
 	// pages/portfolio/rebalancing.templ RebalancingPage. The Go simulate/plan/model
 	// forms were hx-post swaps of #rebalancing-page; here they are form actions
 	// with use:enhance (simulate keeps the page, the others redirect back).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -63,7 +63,7 @@
 
 {#snippet simMetric(label: string, value: string)}
 	<div class="rounded-xl bg-current/5 p-3">
-		<p class="text-xs text-muted-foreground">{label}</p>
+		<p class="text-xs text-muted-foreground">{tLabel(label)}</p>
 		<p class="mt-1 font-semibold tabular-nums">{value}</p>
 	</div>
 {/snippet}
@@ -79,7 +79,7 @@
 {#snippet driftTableRow(row: RebalancingAllocationRow, currency: string, child: boolean)}
 	<tr class={['border-b border-current/5', child && 'opacity-75']}>
 		<td class={['py-3 font-medium', child && 'pl-5 text-xs']}
-			>{row.label}
+			>{tLabel(row.label)}
 			{#if row.symbol}
 				<span class="ml-2 text-xs text-muted-foreground tabular-nums">{row.symbol}</span>
 			{/if}
@@ -102,7 +102,7 @@
 			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 			role="status"
 		>
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	{#if vm.error}
@@ -110,7 +110,7 @@
 			class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	<nav class="mt-5 flex flex-wrap gap-2" aria-label={t('Portfolio scope')}>
@@ -165,7 +165,7 @@
 							<div class="mt-6 flex flex-wrap items-center gap-3 text-sm">
 								<span
 									class={['rounded-lg px-2.5 py-1 font-medium', driftBadge(vm.overview.severity)]}
-									>{severityLabel(vm.overview.severity)}</span
+									>{tLabel(severityLabel(vm.overview.severity))}</span
 								>
 								<span class="opacity-55">{t('Prices: %@', vm.overview.priceQuality)}</span>
 								{#if vm.overview.pricedAt}
@@ -184,7 +184,7 @@
 									{#each vm.overview.rows ?? [] as row, i (i)}
 										<div>
 											<div class="flex justify-between gap-3 text-sm">
-												<span>{row.label}</span><span class="tabular-nums opacity-65"
+												<span>{tLabel(row.label)}</span><span class="tabular-nums opacity-65"
 													>{basisPoints(row.currentBasisPoints)} / {basisPoints(
 														row.targetBasisPoints
 													)}</span
@@ -195,12 +195,12 @@
 													class="h-2 w-full accent-[var(--color-accent)]"
 													max="10000"
 													value={row.currentBasisPoints}
-													aria-label={row.label + ' current allocation'}
+													aria-label={t('%@ current allocation', row.label)}
 												></progress><progress
 													class="h-2 w-full opacity-45"
 													max="10000"
 													value={row.targetBasisPoints}
-													aria-label={row.label + ' target allocation'}
+													aria-label={t('%@ target allocation', row.label)}
 												></progress>
 											</div>
 										</div>
@@ -212,7 +212,7 @@
 					{#if (vm.overview.warnings ?? []).length > 0}
 						<div class="border-t border-current/10 px-6 py-4">
 							{#each vm.overview.warnings ?? [] as warning, i (i)}
-								<p class="text-sm text-warning">{warning.message}</p>
+								<p class="text-sm text-warning">{tLabel(warning.message)}</p>
 							{/each}
 						</div>
 					{/if}
@@ -481,10 +481,11 @@
 					<article class="rounded-lg bg-current/5 p-4">
 						<div class="flex items-start justify-between gap-3">
 							<div>
-								<h3 class="font-semibold">{defaultPlanName(plan.name)}</h3>
+								<h3 class="font-semibold">{tLabel(defaultPlanName(plan.name))}</h3>
 								<p class="mt-1 text-xs text-muted-foreground">{plan.createdAt}</p>
 							</div>
-							<span class="rounded-lg bg-current/5 px-2 py-1 text-xs capitalize">{plan.status}</span
+							<span class="rounded-lg bg-current/5 px-2 py-1 text-xs capitalize"
+								>{tLabel(plan.status)}</span
 							>
 						</div>
 						<div class="mt-4 grid grid-cols-3 gap-3 text-sm">

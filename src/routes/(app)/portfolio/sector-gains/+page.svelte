@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/sector_gains.templ SectorGainsPage
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { sectorGainsBar } from '#lib/charts/index.js';
 	import { EmptyState, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
@@ -30,7 +30,7 @@
 
 <ProGateWrap isPro={data.isPro} featureName="Sector gains">
 	<div class="app-page-content vigil-deck-page portfolio-sector-gains-page portfolio-modern-page">
-		<vigil.ModernPageHeader title={t('Sector Gains')} subtitle={vm.subtitle} />
+		<vigil.ModernPageHeader title={t('Sector Gains')} subtitle={tLabel(vm.subtitle)} />
 		{#if vm.totalUnrealizedPnl !== ''}
 			<p
 				class={[

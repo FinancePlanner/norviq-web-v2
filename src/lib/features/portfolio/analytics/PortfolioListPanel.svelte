@@ -4,7 +4,7 @@
 	// this panel again with the error; here the allocation page's ?/createList /
 	// ?/updateList actions redirect on success and the failure is shown in place.
 	// Delete (Go hx-delete swapping #portfolio-lists-panel) is ?/deleteList.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -46,7 +46,7 @@
 		</NativeButton>
 	</div>
 	{#if error !== ''}
-		<p class="mt-4 text-sm text-danger" role="alert">{error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(error)}</p>
 	{/if}
 	<form
 		class="portfolio-form mt-6 space-y-6"

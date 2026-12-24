@@ -1,6 +1,6 @@
 <script lang="ts">
 	// stock.SentimentTab, SentimentDailyPanel, SentimentAggregateHeader, SentimentPostCard
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, SentimentBadge } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -24,7 +24,7 @@
 			{#if post.handle !== ''}<span class="text-xs text-muted-foreground">{'@' + post.handle}</span
 				>{/if}
 		</div>
-		<SentimentLabelBadge label={post.sentimentLabel} />
+		<SentimentLabelBadge label={tLabel(post.sentimentLabel)} />
 	</div>
 	<p class="mt-2 text-sm leading-snug">{post.text}</p>
 {/snippet}
@@ -54,7 +54,7 @@
 									theme.stanceCSS}
 								title={theme.evidence}
 							>
-								{theme.label}
+								{tLabel(theme.label)}
 							</span>
 						{/each}
 					</div>
@@ -66,10 +66,12 @@
 		{/if}
 		{#if vm.posts.length > 0}
 			<vigil.Panel class="flex items-center gap-3 p-5">
-				<SentimentLabelBadge label={vm.aggregateLabel} />
+				<SentimentLabelBadge label={tLabel(vm.aggregateLabel)} />
 				<div>
 					<div class="text-base font-semibold">{vm.symbol}</div>
-					<div class="text-xs text-muted-foreground">{notablePostCountLabel(vm.postCount)}</div>
+					<div class="text-xs text-muted-foreground">
+						{tLabel(notablePostCountLabel(vm.postCount))}
+					</div>
 				</div>
 			</vigil.Panel>
 			{#each vm.posts as post, i (i)}

@@ -8,7 +8,7 @@
 		withSpinner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -35,8 +35,8 @@
 								update({ reset: false, invalidateAll: false })
 					)}
 				>
-					<ToastBanner message={vm.successMessage} />
-					<FormErrorBanner message={vm.errorMessage} />
+					<ToastBanner message={tLabel(vm.successMessage)} />
+					<FormErrorBanner message={tLabel(vm.errorMessage)} />
 					<div class="flex flex-wrap items-start justify-between gap-4">
 						<div class="max-w-xl">
 							<p class="font-semibold">{t('Earnings reminders')}</p>
@@ -58,11 +58,11 @@
 						<div class="grid gap-3 sm:grid-cols-2">
 							<div>
 								<p class="field-label">{t('Coverage')}</p>
-								<p class="mt-1 text-sm text-muted-foreground">{vm.scopeLabel}</p>
+								<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.scopeLabel)}</p>
 							</div>
 							<div>
 								<p class="field-label">{t('Reminder timing')}</p>
-								<p class="mt-1 text-sm text-muted-foreground">{vm.leadDays}</p>
+								<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.leadDays)}</p>
 							</div>
 						</div>
 					{/if}

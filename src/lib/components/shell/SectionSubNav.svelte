@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import { isActivePath } from '#lib/nav.js';
 	import type { NavItemVM } from '#lib/nav/visible.js';
@@ -19,7 +19,7 @@
 				? 'section-subnav-link section-subnav-link-active'
 				: 'section-subnav-link'}
 		>
-			{item.label}
+			{tLabel(item.label)}
 			{#if item.showProBadge}<span class="pro-badge pro-badge-sm">Pro</span>{/if}
 		</a>
 	{/each}

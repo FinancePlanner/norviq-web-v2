@@ -13,15 +13,38 @@ export const LANGUAGE_PTPT = 'pt-PT';
 export type Locale = typeof LANGUAGE_ENGLISH | typeof LANGUAGE_PTPT;
 
 const dictionaries: Partial<Record<Locale, Record<string, string>>> = {};
+const patterns: Partial<Record<Locale, [match: RegExp, translation: string][]>> = {};
 
-export function registerDictionary(locale: Locale, entries: Record<string, string>): void {
+/**
+ * `sentences` holds the text that view models build around a value ("3 months
+ * behind"), keyed by the English with `%@` for each value. Order matters: the
+ * first match wins, so the file runs from most to least literal text.
+ */
+export function registerDictionary(
+	locale: Locale,
+	entries: Record<string, string>,
+	sentences: Record<string, string> = {}
+): void {
 	dictionaries[locale] = entries;
+	patterns[locale] = Object.entries(sentences).map(([id, translation]) => [
+		new RegExp(
+			`^${id
+				.split('%@')
+				.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+				.join('(.+?)')}$`
+		),
+		translation
+	]);
 }
 
 /** Makes `locale` usable by translate(). English needs no dictionary. */
 export async function loadDictionary(locale: Locale): Promise<void> {
 	if (locale !== LANGUAGE_PTPT || dictionaries[locale]) return;
-	registerDictionary(locale, (await import('./pt-PT.json')).default);
+	const [entries, sentences] = await Promise.all([
+		import('./pt-PT.json'),
+		import('./pt-PT-patterns.json')
+	]);
+	registerDictionary(locale, entries.default, sentences.default);
 }
 
 export function normalizeLanguage(raw: string | null | undefined): Locale | null {
@@ -53,6 +76,22 @@ export function resolveRequestLanguage(
 
 export function translate(locale: Locale, id: string): string {
 	return dictionaries[locale]?.[id] || id;
+}
+
+/**
+ * Translate a fixed label or message that a view model produced in English.
+ * Text it does not know, such as a name someone typed, comes back unchanged.
+ */
+export function translateLabel(locale: Locale, text: string | null | undefined): string {
+	if (!text) return '';
+	const known = dictionaries[locale]?.[text];
+	if (known) return known;
+	for (const [match, translation] of patterns[locale] ?? []) {
+		const values = match.exec(text)?.slice(1);
+		if (values)
+			return values.reduce((s, v) => s.replace('%@', () => translate(locale, v)), translation);
+	}
+	return text;
 }
 
 /** Format a go-i18n/iOS style template: `%@`, `%s`, `%d`, `%.2f` placeholders in order. */

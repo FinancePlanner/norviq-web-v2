@@ -7,7 +7,7 @@
 	// Dismissal is client-side only.
 	import { afterNavigate } from '$app/navigation';
 	import { GhostButton, IconButton } from '#lib/components/norviq/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { tierLabelID, type ToastViewModel } from './viewmodel.js';
 
 	let toast = $state<ToastViewModel | null>(null);
@@ -46,7 +46,7 @@
 	>
 		<span>
 			{#if toast.count === 1}
-				{t('Achievement unlocked')}: {toast.title}{#if toast.tier}{' (' +
+				{t('Achievement unlocked')}: {tLabel(toast.title)}{#if toast.tier}{' (' +
 						t(tierLabelID(toast.tier)) +
 						')'}{/if}
 			{:else}

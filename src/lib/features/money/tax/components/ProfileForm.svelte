@@ -201,9 +201,11 @@
 					/>
 					{#if vm.jurisdiction === 'DE'}
 						<label class="field-label"
-							>Lot matching<input type="hidden" name={'lot_' + account.id} value="fifo" /><span
-								class="field-input mt-1 block">{t('FIFO per depot')}</span
-							></label
+							>{t('Lot matching')}<input
+								type="hidden"
+								name={'lot_' + account.id}
+								value="fifo"
+							/><span class="field-input mt-1 block">{t('FIFO per depot')}</span></label
 						>
 					{:else}
 						<SelectField

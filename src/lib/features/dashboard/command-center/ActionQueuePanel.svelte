@@ -2,7 +2,7 @@
 	// dashboard.ActionQueuePanel / ActionQueueBody: the NOW rail. "Done" posts
 	// to /dashboard/action/{id}/read, which answers with the refreshed queue
 	// (Go: hx-post → swap #cc-action-queue).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EmptyStateInline from '#lib/components/norviq/EmptyStateInline.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
@@ -31,10 +31,10 @@
 {#snippet actionRow(item: ActionItemVM)}
 	<li class="cc-action-row" data-tone={item.tone} data-kind={item.kind}>
 		<a class="cc-action-main" href={item.href}>
-			<span class="cc-action-kind">{item.kindLabel}</span>
-			<span class="cc-action-title">{item.title}</span>
+			<span class="cc-action-kind">{tLabel(item.kindLabel)}</span>
+			<span class="cc-action-title">{tLabel(item.title)}</span>
 			{#if item.body}
-				<span class="cc-action-body">{item.body}</span>
+				<span class="cc-action-body">{tLabel(item.body)}</span>
 			{/if}
 			{#if item.relativeTime}
 				<span class="cc-action-time">{item.relativeTime}</span>
@@ -42,7 +42,7 @@
 		</a>
 		<GhostButton
 			class="cc-action-dismiss"
-			aria-label={'Dismiss ' + item.title}
+			aria-label={t('Dismiss %@', item.title)}
 			title={t('Mark as read')}
 			loading={pending === item.id}
 			onclick={() => markRead(item)}
@@ -87,8 +87,8 @@
 						<li class="cc-action-row cc-action-group" data-tone={group.tone} data-kind={group.kind}>
 							<details class="cc-action-group-details">
 								<summary class="cc-action-group-summary">
-									<span class="cc-action-kind">{group.kindLabel}</span>
-									<span class="cc-action-title">{groupSummaryTitle(group)}</span>
+									<span class="cc-action-kind">{tLabel(group.kindLabel)}</span>
+									<span class="cc-action-title">{tLabel(groupSummaryTitle(group))}</span>
 								</summary>
 								<ul class="cc-action-sublist">
 									{#each group.items as item (item.id)}

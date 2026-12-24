@@ -5,7 +5,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { formatFloat } from '#lib/format.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { mapTerminalCard, terminalCardBase } from '../lazy-cards.js';
 	import type { TerminalCardVM } from '../detail.js';
 
@@ -42,7 +42,7 @@
 			<h2 id="stock-terminal-title" class="text-lg font-semibold">{t('Terminal scenario')}</h2>
 			{#if vm.hasScenario}
 				{#if vm.scenarioError !== ''}
-					<p class="mt-3 text-footnote text-destructive">{vm.scenarioError}</p>
+					<p class="mt-3 text-footnote text-destructive">{tLabel(vm.scenarioError)}</p>
 				{:else}
 					<dl class="mt-4 grid grid-cols-2 gap-3">
 						<div>
@@ -61,7 +61,7 @@
 								style={`width:${formatFloat(vm.progressPct, 1)}%`}
 							></div>
 						</div>
-						<span class="text-footnote tabular-nums">{vm.progressLabel}</span>
+						<span class="text-footnote tabular-nums">{tLabel(vm.progressLabel)}</span>
 					</div>
 				{/if}
 				<a href="/terminal" class="link-tint mt-3 inline-block text-subhead font-semibold"
@@ -75,7 +75,7 @@
 					>{t('Add terminal scenario')}</a
 				>
 			{/if}
-			<p class="mt-3 text-footnote text-muted-foreground">{disclaimer}</p>
+			<p class="mt-3 text-footnote text-muted-foreground">{tLabel(disclaimer)}</p>
 		</vigil.Panel>
 	{/if}
 </div>

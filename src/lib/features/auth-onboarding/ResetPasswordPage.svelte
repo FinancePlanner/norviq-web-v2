@@ -5,7 +5,7 @@
 	// Either result re-renders the form in place (htmx outerHTML swap).
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import AuthShell from '#lib/components/norviq/vigil/AuthShell.svelte';
 	import AuthBrandColumn from '#lib/components/norviq/vigil/AuthBrandColumn.svelte';
@@ -68,8 +68,8 @@
 							use:enhance={submit}
 							{@attach staggerOnMount(':scope > div, :scope > button', 50)}
 						>
-							<ToastBanner message={result.success} />
-							<FormErrorBanner message={result.error} />
+							<ToastBanner message={tLabel(result.success)} />
+							<FormErrorBanner message={tLabel(result.error)} />
 							<Field
 								id="reset-email"
 								name="email"

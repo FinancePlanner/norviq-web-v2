@@ -2,7 +2,7 @@
 	// Port of norviq-web internal/pages/achievements/page.templ Page.
 	import { EmptyState, FormErrorBanner, ToastBanner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AchievementCard from '#lib/features/achievements/AchievementCard.svelte';
 	import type { PageProps } from './$types';
 
@@ -49,7 +49,7 @@
 		{/if}
 		{#each vm.sections as section (section.key)}
 			<section class="achievements-section mt-6" aria-labelledby={'achievements-' + section.key}>
-				<h2 id={'achievements-' + section.key} class="nq-panel-title">{section.title}</h2>
+				<h2 id={'achievements-' + section.key} class="nq-panel-title">{tLabel(section.title)}</h2>
 				<div class="achievements-grid mt-3">
 					{#each section.cards as card (card.key)}
 						<AchievementCard {card} />

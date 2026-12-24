@@ -1,6 +1,6 @@
 <script lang="ts">
 	// dashboard.FinancialHealthCard(health): score gauge + status summary.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { formatFloat } from '#lib/format.js';
 	import Panel from '#lib/components/norviq/vigil/Panel.svelte';
 	import PanelHeader from '#lib/components/norviq/vigil/PanelHeader.svelte';
@@ -22,17 +22,17 @@
 		<div
 			class={'health-gauge health-ring-' + health.tone}
 			style={gaugeStyle}
-			aria-label={health.scoreText + ' out of 100'}
+			aria-label={t('%@ out of 100', health.scoreText)}
 		>
 			<div class="health-gauge-arc" aria-hidden="true"></div>
 			<div class="health-ring-inner">
-				<span class="health-ring-score">{health.scoreText}</span>
+				<span class="health-ring-score">{tLabel(health.scoreText)}</span>
 			</div>
 		</div>
 		<div class="financial-health-copy">
 			<p class={'financial-health-summary financial-health-summary-' + health.tone}>
 				{#if health.summaryText}
-					<span>{health.summaryText}</span>
+					<span>{tLabel(health.summaryText)}</span>
 				{/if}
 			</p>
 			<p class="financial-health-label">{t('Score out of 100')}</p>

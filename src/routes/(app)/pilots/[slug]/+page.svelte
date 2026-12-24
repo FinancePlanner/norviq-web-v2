@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/pilots/detail.templ DetailPage.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SymbolLink from '#lib/features/settings-admin/pilots/SymbolLink.svelte';
 	import { DISCLAIMER, NO_TRADES_YET } from '#lib/features/settings-admin/pilots/vm.js';
@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.title} - Norviq</title>
+	<title>{tLabel(data.title)} - Norviq</title>
 </svelte:head>
 
 {#snippet detailActions()}
@@ -33,28 +33,30 @@
 <vigil.CanvasPage
 	pageClass="pilot-detail-page"
 	title={vm.pilot.name}
-	subtitle={vm.pilot.kindLabel}
+	subtitle={tLabel(vm.pilot.kindLabel)}
 	actions={detailActions}
 >
 	{#if vm.pilot.updatedLabel}
-		<p class="text-sm text-muted-foreground">{vm.pilot.updatedLabel}</p>
+		<p class="text-sm text-muted-foreground">{tLabel(vm.pilot.updatedLabel)}</p>
 	{/if}
 	{#if !vm.pilot.hasTrades}
 		<p class="mt-4 text-sm" role="status">
-			{NO_TRADES_YET +
-				'. Norviq lists this pilot but has not seen a disclosed trade, so there is nothing to follow yet.'}
+			{t(
+				'%@. Norviq lists this pilot but has not seen a disclosed trade, so there is nothing to follow yet.',
+				NO_TRADES_YET
+			)}
 		</p>
 	{/if}
 	<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-notes-title">
 		<vigil.PanelHeader id="pilot-notes-title" title={t('Before you follow')} />
 		<ul class="mt-3 space-y-2 text-sm text-muted-foreground" role="list">
 			{#if vm.lagNote}
-				<li>{vm.lagNote}</li>
+				<li>{tLabel(vm.lagNote)}</li>
 			{/if}
 			{#if vm.skippedPutsNote}
-				<li>{vm.skippedPutsNote}</li>
+				<li>{tLabel(vm.skippedPutsNote)}</li>
 			{/if}
-			<li>{DISCLAIMER}</li>
+			<li>{tLabel(DISCLAIMER)}</li>
 		</ul>
 	</vigil.Panel>
 	{#if vm.weights.length > 0}
@@ -108,8 +110,8 @@
 							<td class="vigil-mono font-semibold"
 								><SymbolLink symbol={row.symbol} href={row.symbolHref} /></td
 							>
-							<td>{row.side}</td>
-							<td class="text-muted-foreground">{row.instrument}</td>
+							<td>{tLabel(row.side)}</td>
+							<td class="text-muted-foreground">{tLabel(row.instrument)}</td>
 							<td class="vigil-mono tabular-nums">{row.amount}</td>
 							<td class="whitespace-nowrap tabular-nums">{row.traded}</td>
 							<td class="whitespace-nowrap text-muted-foreground tabular-nums">{row.disclosed}</td>

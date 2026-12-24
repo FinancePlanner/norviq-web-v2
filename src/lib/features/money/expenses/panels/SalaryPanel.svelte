@@ -1,6 +1,6 @@
 <script lang="ts">
 	// expenses.SalaryPanel (modals.templ). Posts to /expenses/salary.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -17,7 +17,7 @@
 <div id="expense-action-panel" class="vigil-modal-body">
 	<PanelHeader title={t('Salary & pillar targets')} />
 	{#if vm.error}
-		<p class="mt-4 text-sm text-danger" role="alert">{vm.error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error)}</p>
 	{/if}
 	{#key vm}
 		<form
@@ -50,8 +50,8 @@
 					<div
 						class="budget-pillar-field rounded-lg border border-black/5 p-4 dark:border-white/10"
 					>
-						<p class="font-semibold">{share.label}</p>
-						<p class="text-xs text-muted-foreground">{share.hint}</p>
+						<p class="font-semibold">{tLabel(share.label)}</p>
+						<p class="text-xs text-muted-foreground">{tLabel(share.hint)}</p>
 						<Field
 							name={'share_' + share.key}
 							type="number"
@@ -60,7 +60,7 @@
 							min="0"
 							max="100"
 							step="1"
-							aria-label={share.label + ' share percent'}
+							aria-label={t('%@ share percent', share.label)}
 						/>
 					</div>
 				{/each}

@@ -173,7 +173,7 @@
 							</a>
 							<NativeButton
 								class="btn-secondary shrink-0 px-2 py-1 text-xs"
-								aria-label={'Import CSV into theme ' + list.name}
+								aria-label={t('Import CSV into theme %@', list.name)}
 								data-tui-dialog-trigger=""
 								data-tui-dialog-target="list-action-dialog"
 								onclick={() => openListAction({ kind: 'csv', listID: list.id })}
@@ -181,7 +181,7 @@
 							>
 							<NativeButton
 								class="btn-secondary shrink-0 px-2 py-1 text-xs"
-								aria-label={'Edit theme ' + list.name}
+								aria-label={t('Edit theme %@', list.name)}
 								data-tui-dialog-trigger=""
 								data-tui-dialog-target="list-action-dialog"
 								onclick={() => openListAction({ kind: 'list', listID: list.id })}

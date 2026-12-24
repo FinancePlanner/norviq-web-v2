@@ -16,7 +16,7 @@
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { formatFloat } from '#lib/format.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		cashFlowSourceLabel,
 		forecastAction,
@@ -65,7 +65,7 @@
 		subtitle={t('Projected from your portfolio, income, spending, cash, and crypto.')}
 	/>
 	{#if vm.error !== ''}
-		<div class="rounded-xl border border-danger p-4" role="alert">{vm.error}</div>
+		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
 	<section class="glass-card p-5 md:p-6">
 		<div class="flex items-start justify-between gap-4">
@@ -201,7 +201,7 @@
 				checked={vm.editing != null && vm.editing.includeCrypto}
 				wrapperClass="flex items-center gap-2 text-sm"
 			/>
-			<div><SubmitButton class="btn-primary">{forecastSubmitLabel(vm)}</SubmitButton></div>
+			<div><SubmitButton class="btn-primary">{tLabel(forecastSubmitLabel(vm))}</SubmitButton></div>
 		</form>
 	</section>
 	<section class="grid gap-4 md:grid-cols-2">

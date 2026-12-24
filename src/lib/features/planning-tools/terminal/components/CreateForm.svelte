@@ -1,7 +1,7 @@
 <script lang="ts">
 	// CreateForm: the "Add scenario" form. Values echo what was typed when a
 	// submit is rejected (the workspace answer carries them back).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -103,7 +103,7 @@
 		<SubmitButton>{t('Add')}</SubmitButton>
 		{#if vm.error}
 			<p role="alert" class="text-footnote text-destructive sm:col-span-2 lg:col-span-6">
-				{vm.error}
+				{tLabel(vm.error)}
 			</p>
 		{/if}
 	</form>

@@ -8,7 +8,7 @@
 		withSpinner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AIConsentSettingsCard from '#lib/features/settings-admin/ai-providers/AIConsentSettingsCard.svelte';
 	import type { PageProps } from './$types';
 
@@ -39,7 +39,7 @@
 	>
 		<AIConsentSettingsCard vm={data.consent} />
 		<div id="ai-providers-feedback">
-			<FormErrorBanner message={errorMessage} />
+			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
 		<div
 			class="rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm text-muted-foreground"
@@ -56,8 +56,8 @@
 			<section class="glass-card ai-provider-card mt-6 p-6">
 				<div class="ai-provider-head">
 					<div>
-						<h2 class="text-lg leading-none font-semibold tracking-tight">{row.title}</h2>
-						<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{row.label}</p>
+						<h2 class="text-lg leading-none font-semibold tracking-tight">{tLabel(row.title)}</h2>
+						<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{tLabel(row.label)}</p>
 					</div>
 					<span class="ai-provider-status ai-provider-status-{row.statusTone}">
 						{#if row.connected}

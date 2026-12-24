@@ -2,7 +2,7 @@
 	// expenses.PlanItemPanel (modals.templ). Create posts to /expenses/plan-item,
 	// edit to /expenses/plan-item/{id} (Go: hx-put), delete to its ?/delete
 	// action (Go: hx-delete + hx-confirm).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -29,7 +29,7 @@
 <div id="expense-action-panel" class="vigil-modal-body">
 	<PanelHeader title={vm.isEdit ? t('Edit plan item') : t('Add plan item')} />
 	{#if vm.error || failure}
-		<p class="mt-4 text-sm text-danger" role="alert">{vm.error || failure}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(failure)}</p>
 	{/if}
 	{#key vm}
 		<form

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { BrandLogo, Icon, SecondarySubmitButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -132,7 +132,7 @@
 						{/if}
 						<p class="settings-profile-email">{vm.email}</p>
 						<p class="settings-profile-plan">
-							<span class="settings-plan-label">{vm.planLabel}</span>
+							<span class="settings-plan-label">{tLabel(vm.planLabel)}</span>
 							{#if vm.isPro}
 								<span class="pro-badge ml-2">Pro</span>
 							{/if}
@@ -145,7 +145,7 @@
 			</div>
 		{:else if vm.profileError !== ''}
 			<div class="glass-card mt-6 p-6" role="alert">
-				<p class="text-sm text-muted-foreground">{vm.profileError}</p>
+				<p class="text-sm text-muted-foreground">{tLabel(vm.profileError)}</p>
 			</div>
 		{/if}
 		<nav class="settings-card-grid" aria-label={t('Settings sections')}>
@@ -158,8 +158,8 @@
 						<Icon name={link.icon} class="h-5 w-5" />
 					</span>
 					<span class="settings-link-copy">
-						<strong>{link.title}</strong>
-						<small>{link.description}</small>
+						<strong>{tLabel(link.title)}</strong>
+						<small>{tLabel(link.description)}</small>
 					</span>
 				</a>
 			{/each}

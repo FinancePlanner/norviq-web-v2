@@ -1,7 +1,7 @@
 <script lang="ts">
 	// automation.InboxPage(vm) — norviq-web internal/pages/automation/page.templ.
 	// Both forms are plain posts in Go (no hx-*), so they stay native here.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, SecondaryButton, SubmitButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import type { PageProps } from './$types';
@@ -29,7 +29,7 @@
 		{/snippet}
 	</vigil.ModernPageHeader>
 	{#if vm.error}
-		<div class="rounded-xl border border-danger p-4" role="alert">{vm.error}</div>
+		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
 	<div class="space-y-3">
 		{#each vm.items as row (row.item.id)}

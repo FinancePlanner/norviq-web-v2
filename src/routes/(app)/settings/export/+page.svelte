@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		EmptyState,
@@ -39,8 +39,8 @@
 <div class="app-page-content vigil-document-page settings-export settings-modern-page">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Data export')}>
 		<div id="export-feedback">
-			<ToastBanner message={successMessage} />
-			<FormErrorBanner message={errorMessage} />
+			<ToastBanner message={tLabel(successMessage)} />
+			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
 		<form class="glass-card mt-6 space-y-4 p-6" method="POST" use:enhance={withSpinner()}>
 			<h2 class="font-semibold">{t('New export')}</h2>
@@ -72,7 +72,7 @@
 						{/if}
 					</div>
 					<div class="flex items-center gap-3">
-						<span class="settings-status-pill capitalize">{row.status}</span>
+						<span class="settings-status-pill capitalize">{tLabel(row.status)}</span>
 						{#if row.canDownload}
 							<a
 								href="/settings/export/{row.id}/download"

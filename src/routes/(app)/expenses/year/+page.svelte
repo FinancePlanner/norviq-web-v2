@@ -4,7 +4,7 @@
 	import { CardHeader, ChartPlaceholder } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { spendingLine } from '#lib/charts/index.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { formatFloat } from '#lib/format.js';
 
 	let { data } = $props();
@@ -52,7 +52,7 @@
 				<div class="month-heatmap-grid">
 					{#each data.months as month (month.monthQuery)}
 						<a href={'/expenses?month=' + month.monthQuery} class="month-heatmap-cell">
-							<p class="month-heatmap-label">{month.label}</p>
+							<p class="month-heatmap-label">{tLabel(month.label)}</p>
 							<p class="month-heatmap-spent tabular-nums">{month.spent}</p>
 							<p class="month-heatmap-plan">{t('Plan %@', month.planned)}</p>
 							<div

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// simulator.Result(vm) — internal/pages/simulator/page.templ. Swapped on its
 	// own after a preview.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
 		deltaBasisPoints,
@@ -42,7 +42,7 @@
 			</p>
 		{/if}
 		{#each result.warnings as warning, i (i)}
-			<p class="mt-3 text-footnote text-destructive">{warning}</p>
+			<p class="mt-3 text-footnote text-destructive">{tLabel(warning)}</p>
 		{/each}
 		{#if result.trades.length > 0}
 			<h3 class="mt-6 mb-2 text-footnote font-semibold">{t('Trades')}</h3>

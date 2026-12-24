@@ -1,6 +1,6 @@
 <script lang="ts">
 	// goals.goalCard(item, selected)
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { CheckboxField } from '#lib/components/norviq/index.js';
 	import type { PlanningGoalOverviewItem } from './types.js';
 	import { driftClass, driftLabel, fundedWidth, money, percent } from './view.js';
@@ -10,7 +10,7 @@
 
 <label class={['glass-card block p-5 transition', selected && 'ring-2 ring-success/50']}>
 	<div class="flex items-start gap-4">
-		<CheckboxField name="goalId" value={item.id} aria-label={'Select ' + item.goal.name} />
+		<CheckboxField name="goalId" value={item.id} aria-label={t('Select %@', item.goal.name)} />
 		<a href={'/goals?goal=' + item.id} class="min-w-0 flex-1">
 			<div class="flex items-start justify-between gap-4">
 				<div>
@@ -24,7 +24,7 @@
 					</p>
 				</div>
 				<span class={'text-sm font-semibold ' + driftClass(item.progress.driftState)}
-					>{driftLabel(item.progress.driftState, item.progress.driftMonths)}</span
+					>{tLabel(driftLabel(item.progress.driftState, item.progress.driftMonths))}</span
 				>
 			</div>
 			<div class="mt-4 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">

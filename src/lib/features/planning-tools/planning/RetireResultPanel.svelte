@@ -1,6 +1,6 @@
 <script lang="ts">
 	// planning.RetireResultPanel(vm) — internal/pages/planning/retire.templ.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import PlanningChart from './PlanningChart.svelte';
@@ -19,7 +19,7 @@
 	<vigil.Panel titleID="retire-result-title">
 		<vigil.PanelHeader id="retire-result-title" title={t('You will need')} desc={result.verdict} />
 		<p class="command-metric-value text-[length:var(--font-size-40,2.5rem)] tabular-nums">
-			{result.needHeadline}
+			{tLabel(result.needHeadline)}
 		</p>
 		<vigil.MetricStrip>
 			<vigil.Metric label={t('You will have')} value={result.willHave} />
@@ -42,8 +42,8 @@
 				<ul class="flex flex-col gap-2">
 					{#each result.levers as lever, i (i)}
 						<li>
-							<span class="command-metric-value">{lever.label}</span>
-							<span class="text-footnote text-muted-foreground">{lever.detail}</span>
+							<span class="command-metric-value">{tLabel(lever.label)}</span>
+							<span class="text-footnote text-muted-foreground">{tLabel(lever.detail)}</span>
 						</li>
 					{/each}
 				</ul>
@@ -98,7 +98,7 @@
 				<h3 class="command-metric-label mb-2">{t('What this assumes')}</h3>
 				<ul class="flex flex-col gap-1 text-footnote text-muted-foreground">
 					{#each result.notes as note, i (i)}
-						<li>{note}</li>
+						<li>{tLabel(note)}</li>
 					{/each}
 				</ul>
 			</div>

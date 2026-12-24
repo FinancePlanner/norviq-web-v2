@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Broker picker: choose a broker and portfolio, read a short guide, then go
 	// to the import flow (screenshots, Ask Q or CSV) that already exists.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import { SelectField } from '#lib/components/norviq/index.js';
 	import CSVImportFormatHint from '#lib/components/norviq/CSVImportFormatHint.svelte';
@@ -52,7 +52,7 @@
 					type="button"
 					aria-pressed={brokerId === b.id}
 					class={chipClass(brokerId === b.id)}
-					onclick={() => pickBroker(b.id)}>{b.name}</button
+					onclick={() => pickBroker(b.id)}>{tLabel(b.name)}</button
 				>
 			{/each}
 		</div>
@@ -77,7 +77,7 @@
 						type="button"
 						aria-pressed={active === m}
 						class={chipClass(active === m)}
-						onclick={() => (method = m)}>{METHOD_LABELS[m]}</button
+						onclick={() => (method = m)}>{tLabel(METHOD_LABELS[m])}</button
 					>
 				{/each}
 			</div>
@@ -85,14 +85,14 @@
 				{#if active === 'csv'}
 					<CSVImportFormatHint />
 				{:else if active === 'ask-q'}
-					<p class="text-sm">{ASK_Q_GUIDE}</p>
+					<p class="text-sm">{tLabel(ASK_Q_GUIDE)}</p>
 				{:else}
 					<p class="text-sm">{screenshotGuide(broker)}</p>
 				{/if}
 			</div>
 			<div class="mt-5 flex flex-wrap gap-2">
 				{#each broker.methods as m (m)}
-					<a class="btn-secondary" href={methodHref(m, listId)}>{METHOD_LABELS[m]}</a>
+					<a class="btn-secondary" href={methodHref(m, listId)}>{tLabel(METHOD_LABELS[m])}</a>
 				{/each}
 			</div>
 		</vigil.Panel>

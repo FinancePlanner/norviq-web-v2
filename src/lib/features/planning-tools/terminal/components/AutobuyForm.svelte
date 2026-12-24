@@ -3,7 +3,7 @@
 	// state only mirrors the fields so the example chips can fill them and the
 	// percent field can show for percent cadence (assets/terminal.js
 	// terminalAutobuyForm); the server validates everything.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -81,7 +81,7 @@
 	{#if chips.length > 0}
 		<div class="flex flex-wrap gap-2">
 			{#each chips as chip (chip.label)}
-				<SecondaryButton onclick={() => prefill(chip)}>{chip.label}</SecondaryButton>
+				<SecondaryButton onclick={() => prefill(chip)}>{tLabel(chip.label)}</SecondaryButton>
 			{/each}
 		</div>
 	{/if}
@@ -134,7 +134,7 @@
 		autocomplete="off"
 	/>
 	{#if initial.error}
-		<p role="alert" class="text-footnote text-destructive">{initial.error}</p>
+		<p role="alert" class="text-footnote text-destructive">{tLabel(initial.error)}</p>
 	{/if}
 	<div class="flex gap-2">
 		{#if initial.id === ''}

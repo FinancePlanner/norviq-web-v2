@@ -8,7 +8,7 @@
 		ToastBanner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { rememberTimezone } from '#lib/features/social/friends/client.js';
 	import { formatDate, xpEventLabel, xpHistoryPath } from '#lib/features/social/friends/types.js';
 	import type { PageProps } from './$types';
@@ -30,8 +30,8 @@
 	title={t('XP history')}
 	subtitle={data.events.length > 0 ? t('Check in daily and stay on budget to earn XP.') : ''}
 >
-	<ToastBanner message={data.notice} />
-	<FormErrorBanner message={data.errorMessage} />
+	<ToastBanner message={tLabel(data.notice)} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	{#if data.xp}
 		<vigil.MetricStrip>
 			<vigil.Metric label={t('Level')} value={String(data.xp.level)} />

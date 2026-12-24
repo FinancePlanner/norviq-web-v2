@@ -12,9 +12,9 @@
 	data-pilot-following="true"
 >
 	<p>
-		<span class="font-medium">{'Following ' + vm.pilotName}</span>
+		<span class="font-medium">{t('Following %@', vm.pilotName)}</span>
 		{#if vm.paused}
-			<span class="text-muted-foreground">{' (paused)'}</span>
+			<span class="text-muted-foreground">({t('paused')})</span>
 		{/if}
 	</p>
 	<p class="mt-1 text-muted-foreground">

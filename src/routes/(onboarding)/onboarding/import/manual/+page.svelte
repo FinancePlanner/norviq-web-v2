@@ -1,6 +1,6 @@
 <script lang="ts">
 	// onboarding.ManualPage + ManualForm
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
@@ -43,7 +43,7 @@
 		{#key generation}
 			<form method="POST" action="/onboarding/import/manual" id="manual-form" use:enhance={submit}>
 				<input type="hidden" name="row_count" value={String(vm.rows.length)} />
-				<FormErrorBanner message={vm.error} />
+				<FormErrorBanner message={tLabel(vm.error)} />
 				<div class="mb-6 grid gap-4 md:grid-cols-2">
 					<SelectField
 						id="category"

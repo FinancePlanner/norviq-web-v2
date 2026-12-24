@@ -3,7 +3,7 @@
 	// (hx-get /portfolio/{SYMBOL}/quote, "load, every 20s [visible],
 	// visibilitychange [visible]", out-of-band swaps of the quote row and the
 	// "Updated" line).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import HeroMetric from './HeroMetric.svelte';
 	import type { DetailViewModel, QuoteVM } from '../detail.js';
@@ -59,7 +59,7 @@
 			<p class="stock-hero-symbol">{vm.symbol}</p>
 			<p class="stock-hero-company">{vm.companyName}</p>
 			{#if vm.companyMeta !== ''}<p class="stock-hero-meta">{vm.companyMeta}</p>{/if}
-			{#if vm.positionLine !== ''}<p class="stock-hero-position">{vm.positionLine}</p>{/if}
+			{#if vm.positionLine !== ''}<p class="stock-hero-position">{tLabel(vm.positionLine)}</p>{/if}
 		</div>
 	</div>
 	<div id={'stock-hero-quote-' + vm.symbol} class="portfolio-metric-row mt-6">

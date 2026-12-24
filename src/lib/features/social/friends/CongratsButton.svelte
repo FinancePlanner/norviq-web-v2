@@ -3,7 +3,7 @@
 	// viewer already had) it is a pressed, inert button with no form, so the
 	// count cannot climb twice. Without JS the form posts and redirects back.
 	import { SecondaryButton, SecondarySubmitButton } from '#lib/components/norviq/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { postForm } from './client.js';
 	import type { CongratsVM } from './types.js';
 
@@ -59,7 +59,7 @@
 			</SecondarySubmitButton>
 		</form>
 		{#if vm.errorMessage}
-			<span class="text-subhead text-danger" role="alert">{vm.errorMessage}</span>
+			<span class="text-subhead text-danger" role="alert">{tLabel(vm.errorMessage)}</span>
 		{/if}
 	{/if}
 </div>

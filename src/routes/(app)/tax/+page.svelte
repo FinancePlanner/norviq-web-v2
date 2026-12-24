@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/tax/page.templ (tax.Page).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import { applyAction, enhance } from '$app/forms';
@@ -89,7 +89,7 @@
 		<SecondarySubmitButton class="px-4">{t('Update rules')}</SecondarySubmitButton>
 	</form>
 	{#if vm.errorMessage !== ''}
-		<div class="mt-6"><FormErrorBanner message={vm.errorMessage} /></div>
+		<div class="mt-6"><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
 	{/if}
 	{#if actionError !== ''}
 		<div class="mt-6"><FormErrorBanner message={actionError} /></div>
@@ -167,11 +167,11 @@
 			<vigil.CommandDeck class="is-3col mt-5">
 				{#each vm.dashboard.taxDrag.components as component (component.id)}
 					<div class="rounded-lg border border-current/10 p-4">
-						<p class="command-metric-label">{component.label}</p>
+						<p class="command-metric-label">{tLabel(component.label)}</p>
 						<p class="mt-1 text-lg font-semibold tabular-nums">
 							{money(component.projectedYearEnd)}
 						</p>
-						<p class="mt-1 text-xs text-muted-foreground">{component.dataQuality}</p>
+						<p class="mt-1 text-xs text-muted-foreground">{tLabel(component.dataQuality)}</p>
 					</div>
 				{/each}
 			</vigil.CommandDeck>
@@ -182,7 +182,7 @@
 			<p class="command-metric-label">{t('Assumptions')}</p>
 			<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 				{#each vm.dashboard.assumptions as line, i (i)}
-					<li>{line}</li>
+					<li>{tLabel(line)}</li>
 				{/each}
 			</ul>
 		</vigil.Panel>
@@ -233,7 +233,7 @@
 									</p>
 								</div>
 								<span class="rounded-full border border-current/10 px-3 py-1 text-xs"
-									>{item.supportLevel}</span
+									>{tLabel(item.supportLevel)}</span
 								>
 							</div>
 							<div class="mt-5 grid grid-cols-2 gap-3">
@@ -350,7 +350,7 @@
 			</form>
 			<div id="tax-workspace" class="mt-5">
 				{#if workspaceError !== ''}
-					<FormErrorBanner message={workspaceError} />
+					<FormErrorBanner message={tLabel(workspaceError)} />
 				{:else if workspace?.kind === 'scenario'}
 					<ScenarioPanel s={workspace.scenario} submit={workspaceSubmit} />
 				{:else if workspace?.kind === 'location'}
@@ -375,9 +375,11 @@
 						<tbody>
 							{#each vm.actionPlans as plan (plan.id)}
 								<tr class="border-t border-current/10"
-									><td class="p-4">{isoDate(plan.createdAt)}</td><td>{actionPlanKind(plan)}</td><td
-										>{plan.status}</td
-									><td>{actionPlanLegCount(plan)}</td><td>{rebalancingPlanCount(plan)}</td></tr
+									><td class="p-4">{isoDate(plan.createdAt)}</td><td
+										>{tLabel(actionPlanKind(plan))}</td
+									><td>{tLabel(plan.status)}</td><td>{actionPlanLegCount(plan)}</td><td
+										>{rebalancingPlanCount(plan)}</td
+									></tr
 								>
 							{/each}
 						</tbody>
@@ -409,10 +411,10 @@
 											<div class="flex items-center gap-2">
 												<p class="font-medium">{balance.sourceTaxYear}</p>
 												<span class="rounded-full bg-black/5 px-2 py-0.5 text-xs"
-													>{lossCategory(balance)}</span
+													>{tLabel(lossCategory(balance))}</span
 												>
 											</div>
-											<p class="text-sm text-muted-foreground">{lossExpiry(balance)}</p>
+											<p class="text-sm text-muted-foreground">{tLabel(lossExpiry(balance))}</p>
 										</div>
 										<p class="font-semibold">{money(balance.remainingAmount)}</p>
 									</div></summary
@@ -444,5 +446,5 @@
 		{/if}
 	{/if}
 	<ReportsPanel {vm} />
-	<p class="mt-10 text-sm text-muted-foreground">{vm.dashboard.disclaimer}</p>
+	<p class="mt-10 text-sm text-muted-foreground">{tLabel(vm.dashboard.disclaimer)}</p>
 </vigil.DeckPage>

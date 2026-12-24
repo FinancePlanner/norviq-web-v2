@@ -4,7 +4,7 @@
 	// links are gone (⌘K reaches them). The h1 is TodayHeader's greeting.
 	import EmptyStateInline from '#lib/components/norviq/EmptyStateInline.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import GuidedStartCard from '#lib/features/auth-onboarding/guided-start/GuidedStartCard.svelte';
 	import MarketBriefShell from '#lib/features/dashboard/market-brief/MarketBriefShell.svelte';
 	import QuickExpenseModal from '#lib/features/dashboard/command-center/QuickExpenseModal.svelte';
@@ -53,13 +53,13 @@
 					<EmptyStateInline title={t('No activity yet')} />
 				{:else}
 					{#each vm.activity.groups as group (group.day)}
-						<h3 class="today-activity-day">{group.label}</h3>
+						<h3 class="today-activity-day">{tLabel(group.label)}</h3>
 						<ul class="today-activity-list">
 							{#each group.rows as item, i (i)}
 								<li class="today-activity-row">
 									<span class="today-activity-title">{item.title}</span>
 									<span class="today-activity-amount">{item.hasAmount ? item.amount : ''}</span>
-									<span class="today-activity-domain">{item.domainLabel}</span>
+									<span class="today-activity-domain">{tLabel(item.domainLabel)}</span>
 								</li>
 							{/each}
 						</ul>

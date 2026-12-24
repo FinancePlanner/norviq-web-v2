@@ -1,6 +1,6 @@
 <script lang="ts">
 	// markets.EarningsCalendarPage
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { earningsEmptyMessage, scopeIsMine } from '#lib/features/insights/markets/types.js';
 	import type { PageProps } from './$types';
@@ -61,7 +61,7 @@
 			{t('The calendar is unavailable right now. Try again shortly.')}
 		</p>
 	{:else if vm.rowCount === 0}
-		<p class="mt-4 text-sm text-muted-foreground">{earningsEmptyMessage(vm)}</p>
+		<p class="mt-4 text-sm text-muted-foreground">{tLabel(earningsEmptyMessage(vm))}</p>
 	{/if}
 	<div class="markets-earnings-week mt-6 grid gap-4 md:grid-cols-5">
 		{#each vm.days as day (day.isoDate)}
@@ -70,8 +70,10 @@
 				aria-label={day.label + ' ' + day.dateLabel}
 			>
 				<header class="flex items-baseline justify-between gap-2">
-					<h2 class="text-sm font-semibold">{day.label}</h2>
-					<time class="text-xs text-muted-foreground" datetime={day.isoDate}>{day.dateLabel}</time>
+					<h2 class="text-sm font-semibold">{tLabel(day.label)}</h2>
+					<time class="text-xs text-muted-foreground" datetime={day.isoDate}
+						>{tLabel(day.dateLabel)}</time
+					>
 				</header>
 				{#if day.rows.length === 0}
 					<p class="mt-3 text-xs text-muted-foreground">{t('No reports')}</p>

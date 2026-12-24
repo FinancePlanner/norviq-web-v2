@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// stock.stockHeroMetric
 	let {
 		label,
@@ -11,6 +12,6 @@
 </script>
 
 <div class="command-metric" aria-label={aria}>
-	<span class="command-metric-label">{label}</span>
+	<span class="command-metric-label">{tLabel(label)}</span>
 	<span class={['command-metric-value', sentiment]}>{value}</span>
 </div>

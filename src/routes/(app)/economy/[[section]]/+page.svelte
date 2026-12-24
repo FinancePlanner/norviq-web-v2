@@ -1,7 +1,7 @@
 <script lang="ts">
 	// economy.Page(vm) — internal/pages/economy/page.templ. Strings are English
 	// literals because the Go templ has no i18n.T calls (pt-PT shows English there too).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SegmentedControl from '#lib/components/norviq/SegmentedControl.svelte';
@@ -26,12 +26,15 @@
 </script>
 
 <svelte:head>
-	<title>{data.title}</title>
+	<title>{tLabel(data.title)}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="app-page-content vigil-deck-page economy-page economy-modern-page">
-	<vigil.ModernPageHeader title={pageTitle(vm.section)} subtitle={pageSubtitle(vm.section)} />
+	<vigil.ModernPageHeader
+		title={tLabel(pageTitle(vm.section))}
+		subtitle={tLabel(pageSubtitle(vm.section))}
+	/>
 	<div>
 		<SegmentedControl
 			items={sectionTabs(vm.countryQuery)}
@@ -45,14 +48,14 @@
 				class={countryChipClass(vm.country, opt.code)}
 			>
 				{opt.code}
-				<span class="opacity-60"> {opt.label}</span>
+				<span class="opacity-60"> {tLabel(opt.label)}</span>
 			</a>
 		{/each}
 	</div>
 	{#if vm.errorMessage}
 		<div class="glass-card mt-6 p-6" role="alert">
 			<p class="font-semibold">{t('Could not load economy data')}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{:else}
 		{#if vm.coverage.length > 0 || vm.missing.length > 0}
@@ -96,8 +99,10 @@
 	<vigil.CommandDeck class="is-3col mt-6">
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-headline">
 			<p class="command-metric-label">{t('Headline inflation')}</p>
-			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">{vm.headline.nowValue}</p>
-			<p class="mt-1 text-sm text-muted-foreground">{vm.headline.name}</p>
+			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
+				{tLabel(vm.headline.nowValue)}
+			</p>
+			<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.headline.name)}</p>
 			{#if vm.headline.hasOfficial && vm.headline.gap}
 				<MetaLine
 					class="mt-2 text-sm text-muted-foreground"
@@ -108,7 +113,7 @@
 				<div class="mt-4 border-t border-border pt-3 text-sm">
 					<p class="font-semibold">{t('Next print')}</p>
 					{#if vm.nextPrint.daysRemaining}
-						<p class="mt-1 text-muted-foreground">{vm.nextPrint.daysRemaining}</p>
+						<p class="mt-1 text-muted-foreground">{tLabel(vm.nextPrint.daysRemaining)}</p>
 					{/if}
 					{#if vm.nextPrint.date}
 						<p class="text-muted-foreground">{vm.nextPrint.date}</p>
@@ -131,8 +136,8 @@
 				>
 					{#each vm.gauges as g, i (i)}
 						<div class="flex items-center justify-between gap-3 py-3">
-							<span class="text-sm">{g.name}</span>
-							<span class="font-semibold tabular-nums">{g.nowValue}</span>
+							<span class="text-sm">{tLabel(g.name)}</span>
+							<span class="font-semibold tabular-nums">{tLabel(g.nowValue)}</span>
 						</div>
 					{/each}
 				</div>
@@ -144,7 +149,7 @@
 				<div class="mt-4 space-y-3">
 					{#each vm.movers as m, i (i)}
 						<div class="flex items-center justify-between gap-3 text-sm">
-							<span>{m.category}</span>
+							<span>{tLabel(m.category)}</span>
 							<span class={moverClass(m.direction)}>{t('%@ YoY', m.changeYoY)}</span>
 						</div>
 					{/each}
@@ -157,7 +162,7 @@
 			<CardHeader title={t('Official inflation trend')} />
 			<div class="mt-5 overflow-hidden rounded-lg border border-current/10 p-3">
 				<div class="mb-2 flex justify-between text-xs text-muted-foreground">
-					<span>{vm.trend.maxLabel}</span><span>{t('YoY')}</span>
+					<span>{tLabel(vm.trend.maxLabel)}</span><span>{t('YoY')}</span>
 				</div>
 				<svg
 					viewBox="0 0 1000 250"
@@ -176,9 +181,8 @@
 					></polyline>
 				</svg>
 				<div class="mt-2 flex justify-between text-xs text-muted-foreground">
-					<span>{vm.trend.startLabel}</span><span>{t('Low %@', vm.trend.minLabel)}</span><span
-						>{vm.trend.endLabel}</span
-					>
+					<span>{tLabel(vm.trend.startLabel)}</span><span>{t('Low %@', vm.trend.minLabel)}</span
+					><span>{tLabel(vm.trend.endLabel)}</span>
 				</div>
 			</div>
 		</vigil.Panel>
@@ -190,12 +194,12 @@
 				{#each vm.components as component, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
 						<div class="flex items-start justify-between gap-3">
-							<span class="text-sm font-medium">{component.category}</span><span
+							<span class="text-sm font-medium">{tLabel(component.category)}</span><span
 								class="font-semibold tabular-nums">{component.rate}</span
 							>
 						</div>
 						{#if component.weight}
-							<p class="mt-2 text-xs text-muted-foreground">{component.weight}</p>
+							<p class="mt-2 text-xs text-muted-foreground">{tLabel(component.weight)}</p>
 						{/if}
 					</div>
 				{/each}
@@ -209,7 +213,7 @@
 				{#each vm.items as item, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
 						<p class="text-sm"><span class="mr-1">{item.emoji}</span>{item.name}</p>
-						<p class="mt-2 text-lg font-semibold tabular-nums">{item.value}</p>
+						<p class="mt-2 text-lg font-semibold tabular-nums">{tLabel(item.value)}</p>
 						{#if item.change}
 							<p class="mt-1 text-xs text-muted-foreground">{item.change}</p>
 						{/if}
@@ -238,7 +242,7 @@
 				{vm.personal.rate}
 			</p>
 			{#if vm.personal.comparison}
-				<p class="mt-2 font-medium">{vm.personal.comparison}</p>
+				<p class="mt-2 font-medium">{tLabel(vm.personal.comparison)}</p>
 			{/if}
 		{:else}
 			<p class="mt-3 text-2xl font-bold">{t('Not enough mapped spending yet')}</p>
@@ -268,7 +272,7 @@
 	<section class="glass-card mt-6 p-6">
 		<div class="flex items-center justify-between">
 			<h2 class="font-semibold">{t('Expense coverage')}</h2>
-			<span class="font-semibold tabular-nums">{vm.personal.coverage}</span>
+			<span class="font-semibold tabular-nums">{tLabel(vm.personal.coverage)}</span>
 		</div>
 		<progress
 			class="mt-3 h-2 w-full overflow-hidden rounded-full"
@@ -296,7 +300,7 @@
 				{#each vm.personal.components as component, i (i)}
 					<div class="flex items-center justify-between gap-4 py-4">
 						<div>
-							<p class="font-medium">{component.category}</p>
+							<p class="font-medium">{tLabel(component.category)}</p>
 							<MetaLine
 								class="mt-1 text-xs text-muted-foreground"
 								items={[component.macroCategory, component.weight]}
@@ -304,7 +308,7 @@
 						</div>
 						<div class="text-right">
 							<p class="font-semibold tabular-nums">{component.rate}</p>
-							<p class="mt-1 text-xs text-muted-foreground">{component.spend}</p>
+							<p class="mt-1 text-xs text-muted-foreground">{tLabel(component.spend)}</p>
 						</div>
 					</div>
 				{/each}
@@ -326,7 +330,7 @@
 				{#if vm.riskLabel}
 					<div class="rounded-lg border border-current/10 p-4">
 						<p class="text-xs text-muted-foreground">{t('Risk label')}</p>
-						<p class="mt-1 text-lg font-semibold capitalize">{vm.riskLabel}</p>
+						<p class="mt-1 text-lg font-semibold capitalize">{tLabel(vm.riskLabel)}</p>
 					</div>
 				{/if}
 				{#if vm.officialRecession !== null}
@@ -338,7 +342,7 @@
 				{#if vm.yieldCurveSpread}
 					<div class="rounded-lg border border-current/10 p-4">
 						<p class="text-xs text-muted-foreground">{t('10Y–2Y spread')}</p>
-						<p class="mt-1 text-lg font-semibold">{vm.yieldCurveSpread}</p>
+						<p class="mt-1 text-lg font-semibold">{tLabel(vm.yieldCurveSpread)}</p>
 					</div>
 				{/if}
 			</div>
@@ -360,15 +364,15 @@
 			{#if vm.stance}
 				<span
 					class="rounded-full bg-[var(--color-tint)]/15 px-3 py-1 text-xs font-semibold capitalize"
-					>{vm.stance}</span
+					>{tLabel(vm.stance)}</span
 				>
 			{/if}
 		</div>
 		{#if vm.hasMeeting}
 			<div class="mt-5 rounded-lg border border-current/10 px-4 py-3">
-				<p class="font-semibold">{vm.meeting.label}</p>
+				<p class="font-semibold">{tLabel(vm.meeting.label)}</p>
 				{#if vm.meeting.daysRemaining}
-					<p class="mt-1 text-sm text-muted-foreground">{vm.meeting.daysRemaining}</p>
+					<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.meeting.daysRemaining)}</p>
 				{/if}
 				{#if vm.meeting.hasOdds}
 					<div class="mt-3 space-y-2">
@@ -391,11 +395,11 @@
 		{#each vm.indicators as ind, i (i)}
 			<!-- Go passes the label as the panel's titleID (aria-labelledby); kept as-is. -->
 			<vigil.Panel class="rounded-lg p-5" titleID={ind.label}>
-				<p class="command-metric-label">{ind.label}</p>
+				<p class="command-metric-label">{tLabel(ind.label)}</p>
 				{#if ind.covered}
-					<p class="mt-2 text-2xl font-bold tabular-nums">{ind.value}</p>
+					<p class="mt-2 text-2xl font-bold tabular-nums">{tLabel(ind.value)}</p>
 					{#if ind.detail}
-						<p class="mt-1 text-sm text-muted-foreground">{ind.detail}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(ind.detail)}</p>
 					{/if}
 					{#if ind.asOf}
 						<p class="mt-2 text-xs opacity-45">{ind.asOf}</p>

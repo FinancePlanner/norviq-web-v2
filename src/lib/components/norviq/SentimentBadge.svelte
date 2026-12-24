@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// components.SentimentBadge(vm). Build vm with buildSentimentBadge().
 	import { sentimentBadgeClass, sentimentNoDataClass, type SentimentBadgeVM } from './sentiment.js';
 
@@ -11,10 +12,10 @@
 			'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums',
 			sentimentBadgeClass(vm.label)
 		]}
-		title={vm.tooltip}
+		title={tLabel(vm.tooltip)}
 	>
-		<span>{vm.label}</span>
-		<span class="font-normal">{vm.scoreLabel}</span>
+		<span>{tLabel(vm.label)}</span>
+		<span class="font-normal">{tLabel(vm.scoreLabel)}</span>
 		{#if vm.hasDelta}
 			<span
 				class={[
@@ -22,15 +23,15 @@
 					vm.deltaUp ? 'text-[var(--color-gain)]' : 'text-[var(--color-loss)]'
 				]}
 			>
-				{vm.deltaLabel}
+				{tLabel(vm.deltaLabel)}
 			</span>
 		{/if}
 	</span>
 {:else}
 	<span
 		class={['inline-flex items-center rounded-full px-2 py-0.5 text-xs', sentimentNoDataClass()]}
-		title={vm.tooltip}
+		title={tLabel(vm.tooltip)}
 	>
-		{vm.label}
+		{tLabel(vm.label)}
 	</span>
 {/if}

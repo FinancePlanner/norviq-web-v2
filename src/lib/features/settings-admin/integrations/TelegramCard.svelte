@@ -2,7 +2,7 @@
 	// Port of settings.TelegramCard (telegram.templ): a three-way switch between
 	// a freshly minted code, an established connection, or the invitation to
 	// start one. A deployment with no bot configured renders nothing at all.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		CardHeader,
@@ -85,7 +85,7 @@
 					</div>
 					<MCPStateBadge state="live">{t('Live')}</MCPStateBadge>
 				</div>
-				<p class="text-xs text-muted-foreground">{TELEGRAM_PRIVACY_WARNING}</p>
+				<p class="text-xs text-muted-foreground">{tLabel(TELEGRAM_PRIVACY_WARNING)}</p>
 				{#if vm.alerts.length > 0}
 					<!-- Everything defaults to off: a new alert kind must never start messaging someone who did not ask for it. -->
 					<div class="mt-2">
@@ -93,7 +93,7 @@
 						<ul class="mcp-status-list mt-2">
 							{#each vm.alerts as alert (alert.kind)}
 								<li>
-									<span class="mcp-scope">{alert.label}</span>
+									<span class="mcp-scope">{tLabel(alert.label)}</span>
 									<span class="flex items-center gap-3">
 										{#if alert.quietHours !== ''}
 											<span class="text-xs text-muted-foreground"
@@ -130,7 +130,7 @@
 				>
 					<p class="font-medium">{t('Before you connect')}</p>
 					<p class="mt-1 text-muted-foreground">
-						{TELEGRAM_PRIVACY_WARNING}
+						{tLabel(TELEGRAM_PRIVACY_WARNING)}
 						<a href="/privacy#telegram" class="underline" target="_blank" rel="noopener"
 							>{t('Privacy policy')}</a
 						>

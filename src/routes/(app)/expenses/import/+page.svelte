@@ -2,7 +2,7 @@
 	// Port of pages/expenses/import.templ ImportPage. Go rendered this GET as a
 	// bare fragment (no shell, no <title>); v2 renders it inside the app shell
 	// with a title, which is what a link from the planner needs.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -89,7 +89,7 @@
 		{#if gate}
 			<ProGateOverlay featureName={gate} />
 		{:else if panel?.kind === 'error'}
-			<FormErrorBanner message={panel.message} />
+			<FormErrorBanner message={tLabel(panel.message)} />
 		{:else if panel?.kind === 'consent'}
 			<AIConsentCard next={panel.next} dismissible={true} notNowHref="" />
 		{:else if panel?.kind === 'review'}

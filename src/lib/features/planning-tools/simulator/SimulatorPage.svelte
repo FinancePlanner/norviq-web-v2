@@ -7,7 +7,7 @@
 	// #simulator-result). "Add position" and "Save" answer the whole page in Go
 	// (renderSimulator), which htmx then swapped into #simulator-result,
 	// nesting a full page inside the panel; here they re-render the page.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		Field,
@@ -69,7 +69,7 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
-			{pageVM.error}
+			{tLabel(pageVM.error)}
 		</div>
 	{/if}
 	{#if pageVM.notice}
@@ -77,7 +77,7 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="status"
 		>
-			{pageVM.notice}
+			{tLabel(pageVM.notice)}
 		</div>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -138,7 +138,7 @@
 											type="text"
 											value={leg.symbol}
 											placeholder="AAPL"
-											aria-label={'Ticker ' + (index + 1)}
+											aria-label={t('Ticker %@', index + 1)}
 											autocapitalize="characters"
 										/>
 									</td>
@@ -147,7 +147,7 @@
 											name="weight"
 											type="number"
 											value={weightValue(leg.targetBasisPoints)}
-											aria-label={'Weight ' + (index + 1)}
+											aria-label={t('Weight %@', index + 1)}
 											min="0"
 											max="100"
 											step="0.01"
@@ -166,14 +166,16 @@
 							]}
 						>
 							{#if overAllocated}
-								{'Weights total ' +
-									percent(claimedBasisPoints(pageVM.draft)) +
-									' — that is more than the whole portfolio.'}
+								{t(
+									'Weights total %@ — that is more than the whole portfolio.',
+									percent(claimedBasisPoints(pageVM.draft))
+								)}
 							{:else}
-								{percent(claimedBasisPoints(pageVM.draft)) +
-									' allocated, ' +
-									percent(cashBasisPoints(pageVM.draft)) +
-									' held as cash.'}
+								{t(
+									'%@ allocated, %@ held as cash.',
+									percent(claimedBasisPoints(pageVM.draft)),
+									percent(cashBasisPoints(pageVM.draft))
+								)}
 							{/if}
 						</p>
 						<SecondarySubmitButton name="action" value="add-row" formnovalidate

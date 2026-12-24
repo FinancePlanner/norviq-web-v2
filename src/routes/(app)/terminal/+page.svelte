@@ -1,7 +1,7 @@
 <script lang="ts">
 	// /terminal (internal/pages/terminal/page.templ). The round-down flag lives
 	// above every re-rendered region, so a re-render never resets it.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SwitchField from '#lib/components/norviq/SwitchField.svelte';
 	import Workspace from '#lib/features/planning-tools/terminal/components/Workspace.svelte';
@@ -30,11 +30,14 @@
 </script>
 
 <svelte:head>
-	<title>{data.vm.copy.title} - Norviq</title>
+	<title>{tLabel(data.vm.copy.title)} - Norviq</title>
 </svelte:head>
 
 <div class="app-page-content vigil-canvas-page terminal-page">
-	<vigil.ModernPageHeader title={data.vm.copy.title} subtitle={data.vm.copy.subtitle} />
+	<vigil.ModernPageHeader
+		title={tLabel(data.vm.copy.title)}
+		subtitle={tLabel(data.vm.copy.subtitle)}
+	/>
 	{#if data.vm.loadError}
 		<section id="terminal-workspace" aria-label={t('Terminal scenarios')}>
 			<vigil.Panel class="p-5">
@@ -63,5 +66,5 @@
 			</aside>
 		</div>
 	{/if}
-	<p class="mt-4 text-footnote text-muted-foreground">{data.vm.copy.disclaimer}</p>
+	<p class="mt-4 text-footnote text-muted-foreground">{tLabel(data.vm.copy.disclaimer)}</p>
 </div>

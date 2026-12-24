@@ -16,7 +16,7 @@
 	import { cryptoBubbles, marketHeatmapWithOptions } from '#lib/charts/index.js';
 	import { EmptyState, SkeletonBlock } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { buildCryptoMarketsVM, cryptoMarketsPath, unavailableMarketsVM } from './markets.js';
 	import type {
 		AthRowVM,
@@ -78,7 +78,7 @@
 </script>
 
 {#snippet toggleGroup(label: string, options: ToggleOption[])}
-	<nav class="segmented-control" aria-label={label}>
+	<nav class="segmented-control" aria-label={tLabel(label)}>
 		{#each options as option (option.label)}
 			<button
 				type="button"
@@ -87,7 +87,7 @@
 				disabled={option.disabled}
 				onclick={() => push(option)}
 			>
-				{option.label}
+				{tLabel(option.label)}
 			</button>
 		{/each}
 	</nav>
@@ -117,7 +117,7 @@
 					<tr
 						><th>{t('Coin')}</th><th class="hidden sm:table-cell">7d</th><th class="text-right"
 							>{t('Price')}</th
-						><th class="text-right">{periodLabel}</th></tr
+						><th class="text-right">{tLabel(periodLabel)}</th></tr
 					>
 				</thead>
 				<tbody>
@@ -157,7 +157,7 @@
 						<div class="vigil-mono text-right tabular-nums">
 							<p class="text-sm font-semibold">{row.fromATH}</p>
 							<p class="text-xs text-muted-foreground">
-								{row.athDate}{row.sinceATL !== '' ? `, ${row.sinceATL} from low` : ''}
+								{row.athDate}{row.sinceATL !== '' ? `, ${t('%@ from low', row.sinceATL)}` : ''}
 							</p>
 						</div>
 					</li>

@@ -7,7 +7,7 @@
 	order, both growth values, the hidden limit).
 -->
 <script lang="ts">
-	import { t as tr } from '#lib/i18n/context.svelte.js';
+	import { t as tr, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		CheckboxField,
 		Field,
@@ -144,7 +144,7 @@
 				current === value
 					? 'bg-[var(--color-surface)] text-[var(--foreground)] shadow-sm'
 					: 'text-[var(--muted-foreground)]'
-			]}>{label}</span
+			]}>{tLabel(label)}</span
 		>
 	</label>
 {/snippet}
@@ -166,7 +166,7 @@
 	{#if vm.error !== ''}
 		<section class="glass-card p-6" role="alert">
 			<p class="font-semibold">{tr('Metric catalog unavailable')}</p>
-			<p class="mt-2 text-sm text-[var(--color-danger)]">{vm.error}</p>
+			<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.error)}</p>
 		</section>
 	{:else if vm.groups.length === 0}
 		<section class="glass-card p-6">
@@ -209,7 +209,7 @@
 								open={index < 2}
 							>
 								<summary class="cursor-pointer px-3 py-3 text-sm font-semibold"
-									>{group.label}</summary
+									>{tLabel(group.label)}</summary
 								>
 								<div class="space-y-1 border-t border-[var(--border)] p-2">
 									{#each group.metrics as metric, m (metric.key + ':' + m)}
@@ -231,9 +231,9 @@
 												{disabled}
 											/>
 											<span class="min-w-0 flex-1">
-												<span class="block leading-5">{metric.label}</span>
+												<span class="block leading-5">{tLabel(metric.label)}</span>
 												<span class="mt-0.5 block text-footnote text-[var(--muted-foreground)]">
-													{chartBuilderFormatLabel(metric.format)}
+													{tLabel(chartBuilderFormatLabel(metric.format))}
 													{#if !metric.supportsTTM}
 														<span> {tr('(no TTM)')}</span>
 													{/if}

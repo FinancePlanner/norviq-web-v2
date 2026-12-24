@@ -3,7 +3,7 @@
 	// article. Go hx-post/hx-put'd and answered HX-Redirect (success) or this
 	// panel again with the error and the submitted values; here the news page's
 	// ?/createArticle / ?/updateArticle actions do the same.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -53,7 +53,7 @@
 		</NativeButton>
 	</div>
 	{#if error !== ''}
-		<p class="mt-4 text-sm text-danger" role="alert">{error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(error)}</p>
 	{/if}
 	<form
 		class="portfolio-form mt-6 space-y-6"

@@ -5,7 +5,11 @@
 </script>
 
 <svelte:head>
-	<title>{page.error?.proGate ? `${page.error.proGate} - Pro required - Norviq` : 'Norviq'}</title>
+	<title
+		>{page.error?.proGate
+			? `${page.error.proGate} - ${t('Pro required')} - Norviq`
+			: 'Norviq'}</title
+	>
 </svelte:head>
 
 {#if page.status === 402 && page.error?.proGate}

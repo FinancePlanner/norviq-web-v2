@@ -3,7 +3,7 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import CadenceZonesList from '#lib/features/cadence/zones/CadenceZonesList.svelte';
 	import { cadenceCopy } from '#lib/features/stock/cadence/model.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -32,7 +32,7 @@
 				aria-current={data.scope === s.key ? 'page' : undefined}
 				data-sveltekit-noscroll
 			>
-				{s.label}
+				{tLabel(s.label)}
 			</a>
 		{/each}
 	</nav>
@@ -45,5 +45,5 @@
 	{:then vm}
 		<CadenceZonesList {vm} scope={data.scope} locale={locale()} />
 	{/await}
-	<p class="mt-6 text-xs text-muted-foreground">{cadenceCopy.disclaimer}</p>
+	<p class="mt-6 text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
 </div>

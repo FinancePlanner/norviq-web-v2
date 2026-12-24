@@ -31,7 +31,7 @@
 			</SectionCard>
 		{/if}
 		{#each vm.scenarios as scenario, i (i)}
-			<SectionCard title={scenario.kind + ' scenario'}>
+			<SectionCard title={t('%@ scenario', scenario.kind)}>
 				{#if scenario.years.length === 0}
 					<p class="text-sm text-muted-foreground">{t('No projected years on file.')}</p>
 				{:else}

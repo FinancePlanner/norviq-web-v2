@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// friends.templ userRow: ListRow with the title linked to the profile and an
 	// initials disc in the icon column.
 	import type { Snippet } from 'svelte';
@@ -13,7 +14,7 @@
 	<div class="nq-row-body">
 		<a class="nq-row-title block truncate" href={'/friends/u/' + user.id}>{userTitle(user)}</a>
 		{#if subtitle}
-			<p class="nq-row-subtitle">{subtitle}</p>
+			<p class="nq-row-subtitle">{tLabel(subtitle)}</p>
 		{/if}
 	</div>
 	{#if trailing}

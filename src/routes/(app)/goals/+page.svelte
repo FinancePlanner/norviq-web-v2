@@ -1,6 +1,6 @@
 <script lang="ts">
 	// goals.Page(vm) — norviq-web internal/pages/goals/page.templ.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		EmptyState,
@@ -42,7 +42,7 @@
 {#snippet goalMetricPanel(label: string, value: string)}
 	<vigil.Panel>
 		<div class="command-metric">
-			<span class="command-metric-label">{label}</span>
+			<span class="command-metric-label">{tLabel(label)}</span>
 			<span class="command-metric-value">{value}</span>
 		</div>
 	</vigil.Panel>
@@ -61,11 +61,11 @@
 	</vigil.ModernPageHeader>
 	{#if vm.notice}
 		<div class="mt-5 rounded-lg border border-success/30 bg-success/10 p-4 text-sm">
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	{#if vm.errorMessage}
-		<div class="mt-5"><FormErrorBanner message={vm.errorMessage} /></div>
+		<div class="mt-5"><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
 	{/if}
 	<vigil.CommandDeck class="is-3col mt-8">
 		{@render goalMetricPanel(

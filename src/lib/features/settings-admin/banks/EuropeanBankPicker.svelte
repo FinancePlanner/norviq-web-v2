@@ -5,7 +5,7 @@
 	// component renders the list. Each bank posts to the page's connectEU
 	// action, which redirects to the bank's hosted consent page (a full
 	// navigation, so no use:enhance).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onMount } from 'svelte';
 	import { NativeButton } from '#lib/components/norviq/index.js';
 	import { bankCountries, type BankInstitutionRow } from './types.js';
@@ -43,7 +43,7 @@
 			onchange={() => loadInstitutions(country)}
 		>
 			{#each bankCountries as [code, label] (code)}
-				<option value={code}>{label}</option>
+				<option value={code}>{tLabel(label)}</option>
 			{/each}
 		</select>
 		<div id="eu-institutions" class="space-y-2">

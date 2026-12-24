@@ -2,7 +2,7 @@
 	// pages/portfolio/onepage.templ SharePanel. Go swapped this section in place
 	// on hx-post / hx-delete /portfolio/one-page/share-link; the endpoints now
 	// answer the ShareLinkVM and the panel re-renders from it.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import type { ShareLinkVM } from './types.js';
 
@@ -42,7 +42,7 @@
 		{t('People with the link see weights and returns only — never amounts.')}
 	</p>
 	{#if vm.error !== ''}
-		<p class="mt-2 text-sm text-danger" role="alert">{vm.error}</p>
+		<p class="mt-2 text-sm text-danger" role="alert">{tLabel(vm.error)}</p>
 	{/if}
 	{#if vm.url === ''}
 		<div class="mt-3">
@@ -76,7 +76,7 @@
 			<p class="text-sm text-muted-foreground">{t('Also shared')}</p>
 			{#each vm.others as other (other.scope)}
 				<div class="mt-2 flex items-center justify-between gap-3">
-					<span class="min-w-0 text-sm break-all">{other.label}: {other.url}</span>
+					<span class="min-w-0 text-sm break-all">{tLabel(other.label)}: {other.url}</span>
 					<SecondaryButton
 						onclick={() =>
 							request(

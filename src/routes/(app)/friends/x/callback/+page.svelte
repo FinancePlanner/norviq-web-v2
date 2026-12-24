@@ -2,7 +2,7 @@
 	// Port of friends.templ XImportPage.
 	import { EmptyStateInline, FormErrorBanner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import FriendButton from '#lib/features/social/friends/FriendButton.svelte';
 	import UserRow from '#lib/features/social/friends/UserRow.svelte';
 	import { count } from '#lib/features/social/friends/types.js';
@@ -23,7 +23,7 @@
 	title={t('Find people you follow on X')}
 	subtitle={t('Only people who chose to be findable from X appear here.')}
 >
-	<FormErrorBanner message={data.errorMessage} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	{#if data.matches}
 		<vigil.Panel titleID="x-matches-title">
 			<vigil.PanelHeader

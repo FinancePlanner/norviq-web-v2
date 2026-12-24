@@ -8,7 +8,7 @@
 	import { Search } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { navContextFrom } from '#lib/nav/context.js';
 	import type { SearchResultVM } from '#lib/features/dashboard/panels/types.js';
 	import { closePalette, palette } from '../palette-state.svelte.js';
@@ -221,7 +221,7 @@
 						id="command-palette-group-{group.kind}"
 						class="px-4 pt-2 pb-1 text-caption font-semibold text-muted-foreground"
 					>
-						{group.title}
+						{tLabel(group.title)}
 					</div>
 					{#each group.items as item, i (item.href)}
 						{@const index = group.start + i}
@@ -239,11 +239,11 @@
 							onmousedown={(e) => e.preventDefault()}
 							onpointermove={() => (active = index)}
 						>
-							<span class="min-w-0 truncate">{item.label}</span>
+							<span class="min-w-0 truncate">{tLabel(item.label)}</span>
 							{#if item.pro}<span class="pro-badge pro-badge-sm">Pro</span>{/if}
 							<span class="flex-1"></span>
 							{#if item.hint}
-								<span class="shrink-0 text-caption text-muted-foreground">{item.hint}</span>
+								<span class="shrink-0 text-caption text-muted-foreground">{tLabel(item.hint)}</span>
 							{/if}
 						</div>
 					{/each}
@@ -251,7 +251,7 @@
 			{/each}
 		</div>
 		<p role="status" class={['px-4 text-footnote text-muted-foreground', status && 'py-3']}>
-			{status}
+			{tLabel(status)}
 		</p>
 	</div>
 </dialog>

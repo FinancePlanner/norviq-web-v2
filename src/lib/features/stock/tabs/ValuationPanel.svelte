@@ -1,7 +1,7 @@
 <script lang="ts">
 	// stock.ValuationEditForm / ValuationFormError — whatever the last
 	// valuation request answered (hx-target #valuation-edit-panel).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		NativeButton,
@@ -33,7 +33,7 @@
 	highVal: string
 )}
 	<fieldset class="space-y-2">
-		<legend class="field-label">{label}</legend>
+		<legend class="field-label">{tLabel(label)}</legend>
 		<div class="grid grid-cols-2 gap-3">
 			<Field
 				name={lowName}
@@ -43,7 +43,7 @@
 				required
 				step="0.01"
 				min="0"
-				aria-label={label + ' low'}
+				aria-label={t('%@ low', label)}
 			/>
 			<Field
 				name={highName}
@@ -53,7 +53,7 @@
 				required
 				step="0.01"
 				min="0"
-				aria-label={label + ' high'}
+				aria-label={t('%@ high', label)}
 			/>
 		</div>
 	</fieldset>
@@ -103,7 +103,7 @@
 	</div>
 {:else if result && 'panel' in result && result.panel === 'error'}
 	<div id="valuation-edit-panel" class="portfolio-modal-panel glass-card p-6 md:p-8">
-		<div class="error-banner" role="alert">{result.message}</div>
+		<div class="error-banner" role="alert">{tLabel(result.message)}</div>
 		<SecondaryButton class="mt-4 px-5" onclick={close}>{t('Close')}</SecondaryButton>
 	</div>
 {:else}

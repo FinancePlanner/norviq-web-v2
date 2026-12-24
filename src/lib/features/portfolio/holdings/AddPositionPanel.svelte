@@ -2,7 +2,7 @@
 	// pages/portfolio/add_position.templ AddPositionPanel. hx-post
 	// /portfolio/positions swapped the panel (with an error) or HX-Redirected;
 	// `onsubmit` posts the form and the page applies the answer.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -54,7 +54,7 @@
 	</div>
 	<form id="add-position-form" class="portfolio-form mt-6 space-y-6" onsubmit={submit}>
 		{#if form.error !== ''}
-			<FormErrorBanner message={form.error} />
+			<FormErrorBanner message={tLabel(form.error)} />
 		{/if}
 		<input type="hidden" name="range" value={form.range} />
 		<input type="hidden" name="portfolio" value={form.portfolioID} />

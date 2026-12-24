@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import DestinationRows from '#lib/components/shell/DestinationRows.svelte';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,7 +14,7 @@
 <vigil.DocumentPage pageClass="more-page" title={t('More')}>
 	<div class="flex flex-col gap-8">
 		{#each data.sections as section (section.title)}
-			<vigil.Section title={section.title}>
+			<vigil.Section title={tLabel(section.title)}>
 				{#snippet action()}
 					{#if section.indexPath}
 						<a href={section.indexPath} class="link-tint text-subhead font-semibold"

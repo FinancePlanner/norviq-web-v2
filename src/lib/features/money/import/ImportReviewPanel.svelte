@@ -7,7 +7,7 @@
 	// Oddity kept from Go: the "Include" column's checkbox *excludes* a row
 	// when checked (name exclude_N), and is pre-checked + disabled for rows
 	// that are not importable.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import { onDestroy } from 'svelte';
@@ -48,7 +48,7 @@
 	}
 </script>
 
-<FormErrorBanner message={vm.error} />
+<FormErrorBanner message={tLabel(vm.error)} />
 <form id="review-form" method="POST" action="?/preview" bind:this={formEl} use:enhance={submit}>
 	<input type="hidden" name="session_id" value={vm.sessionID} />
 	<input type="hidden" name="file_name" value={vm.fileName} />
@@ -87,7 +87,7 @@
 			<h3>{t('Worth checking')}</h3>
 			<ul>
 				{#each vm.warnings as warning, i (i)}
-					<li>{warning}</li>
+					<li>{tLabel(warning)}</li>
 				{/each}
 			</ul>
 		</section>
@@ -115,7 +115,7 @@
 								>
 									<option value="" selected={category.pillar === ''}>{t('Choose…')}</option>
 									{#each pillarOptions(category.pillar) as opt (opt.value)}
-										<option value={opt.value} selected={opt.selected}>{opt.label}</option>
+										<option value={opt.value} selected={opt.selected}>{tLabel(opt.label)}</option>
 									{/each}
 								</select>
 							</td>
@@ -220,9 +220,9 @@
 							<td>{row.category}</td>
 							<td>{row.amount}</td>
 							<td>
-								{row.statusLabel}
+								{tLabel(row.statusLabel)}
 								{#if row.message}
-									<span class="field-hint">{row.message}</span>
+									<span class="field-hint">{tLabel(row.message)}</span>
 								{/if}
 							</td>
 						</tr>

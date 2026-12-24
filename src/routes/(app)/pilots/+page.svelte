@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/pilots/browse.templ BrowsePage.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { DISCLAIMER } from '#lib/features/settings-admin/pilots/vm.js';
 	import type { PilotCardVM } from '#lib/features/settings-admin/pilots/types.js';
@@ -19,7 +19,7 @@
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				<a class="font-semibold hover:text-[var(--color-tint)]" href={card.href}>{card.name}</a>
-				<p class="mt-1 text-xs text-muted-foreground">{card.kindLabel}</p>
+				<p class="mt-1 text-xs text-muted-foreground">{tLabel(card.kindLabel)}</p>
 			</div>
 			{#if card.followingHref}
 				<a
@@ -28,9 +28,9 @@
 				>
 			{/if}
 		</div>
-		<p class="mt-3 text-sm tabular-nums">{card.holdingsLabel}</p>
+		<p class="mt-3 text-sm tabular-nums">{tLabel(card.holdingsLabel)}</p>
 		{#if card.updatedLabel}
-			<p class="mt-1 text-xs text-muted-foreground">{card.updatedLabel}</p>
+			<p class="mt-1 text-xs text-muted-foreground">{tLabel(card.updatedLabel)}</p>
 		{/if}
 		{#if card.followHref}
 			<a class="btn-secondary mt-4 inline-block" href={card.followHref}>{t('Follow')}</a>
@@ -63,10 +63,10 @@
 			class="mt-2 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 			role="status"
 		>
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
-	<p class="mt-4 max-w-2xl text-sm text-muted-foreground">{DISCLAIMER}</p>
+	<p class="mt-4 max-w-2xl text-sm text-muted-foreground">{tLabel(DISCLAIMER)}</p>
 	{#if vm.loadError}
 		<p class="mt-4 text-sm text-muted-foreground">
 			{t('Pilots are unavailable right now. Try again shortly.')}
@@ -82,9 +82,9 @@
 								<a class="font-medium hover:text-[var(--color-tint)]" href={row.href}
 									>{row.pilotName}</a
 								>
-								<p class="text-xs text-muted-foreground">{row.targetLabel}</p>
+								<p class="text-xs text-muted-foreground">{tLabel(row.targetLabel)}</p>
 							</div>
-							<span class="text-xs text-muted-foreground">{row.statusLabel}</span>
+							<span class="text-xs text-muted-foreground">{tLabel(row.statusLabel)}</span>
 						</li>
 					{/each}
 				</ul>

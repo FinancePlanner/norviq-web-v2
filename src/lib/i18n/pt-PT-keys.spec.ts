@@ -1,21 +1,62 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { translateLabel } from './index';
 import catalogue from './pt-PT.json';
+import sentences from './pt-PT-patterns.json';
 
-// Strings the DS 2.0 ErrorRetry call sites pass through t(): each needs a real pt-PT entry.
-const keys = [
-	'Financial health',
-	'Financial health is unavailable right now.',
-	'Recent expenses are unavailable right now.',
-	'Economy pulse',
-	'Market news is unavailable right now.',
-	'Could not load your portfolio history.',
-	'No history yet. Your first snapshot is taken tonight.'
-];
+const entries: Record<string, string> = catalogue;
+const PLACEHOLDER = /%(\.\d+)?[@sdf]/g;
+const ID = /\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g;
+
+/** Every id the app passes to t() as a literal, with one file that uses it. */
+function usedIDs(): Map<string, string> {
+	const used = new Map<string, string>();
+	for (const name of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
+		if (!/\.(svelte|ts)$/.test(name) || /\.spec\.ts$|\.d\.ts$/.test(name)) continue;
+		const file = join('src', name);
+		// Skips the generated API schema.
+		if (statSync(file).size > 400_000) continue;
+		for (const [, single, double] of readFileSync(file, 'utf8').matchAll(ID))
+			used.set((single ?? double).replace(/\\(.)/g, '$1'), file);
+	}
+	return used;
+}
 
 describe('pt-PT catalogue', () => {
-	it.each(keys)('translates %s', (key) => {
-		const value = (catalogue as Record<string, string>)[key];
-		expect(value).toBeTruthy();
-		expect(value).not.toBe(key);
+	it('translates every string the app passes to t()', () => {
+		const used = usedIDs();
+		expect(used.size).toBeGreaterThan(2000);
+		expect([...used].filter(([id]) => !entries[id])).toEqual([]);
+	});
+
+	// Dotted ids and positional placeholders come from the iOS catalogue.
+	it('keeps the placeholders of every sentence', () => {
+		const count = (s: string) => (s.match(PLACEHOLDER) ?? []).length;
+		const wrong = Object.entries({ ...entries, ...sentences }).filter(
+			([id, text]) =>
+				!/%\d\$|^[a-z.]+$/.test(id) && !/%\d\$/.test(text) && count(id) !== count(text)
+		);
+		expect(wrong).toEqual([]);
+	});
+});
+
+describe('translateLabel', () => {
+	it.each([
+		['On track', 'No bom caminho'],
+		['3 months behind', '3 meses de atraso'],
+		['12 of 40 positions (30%)', '12 de 40 posições (30%)'],
+		[
+			'Price data for BTC isn’t available right now',
+			'Os dados de preço de BTC não estão disponíveis de momento'
+		]
+	])('translates %s', (text, expected) => {
+		expect(translateLabel('pt-PT', text)).toBe(expected);
+	});
+
+	it('leaves English readers and unknown text alone', () => {
+		expect(translateLabel('en', '3 months behind')).toBe('3 months behind');
+		expect(translateLabel('pt-PT', 'Dinner with Ana')).toBe('Dinner with Ana');
+		expect(translateLabel('pt-PT', undefined)).toBe('');
 	});
 });

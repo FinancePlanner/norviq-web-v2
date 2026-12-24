@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton, SwitchField, withSpinner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -27,7 +27,7 @@
 	>
 		<div id="news-ticker-feedback">
 			{#if errorMessage}
-				<p class="form-error" role="alert">{errorMessage}</p>
+				<p class="form-error" role="alert">{tLabel(errorMessage)}</p>
 			{/if}
 		</div>
 		{#if !data.configured}

@@ -11,7 +11,7 @@
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import TextareaField from '#lib/components/norviq/TextareaField.svelte';
 	import VigIcon from '#lib/components/norviq/VigIcon.svelte';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { ImageAttachments, type Attachment } from '../attachments.svelte.js';
 	import { appendChatFiles, MAX_CHAT_IMAGES } from '../images.js';
 	import { MuseChat } from '../muse.svelte.js';
@@ -307,7 +307,7 @@
 		{/if}
 
 		<p class="muse-composer-error" role="alert" hidden={errorText === '' && images.error === ''}>
-			{errorText || images.error}
+			{tLabel(errorText) || tLabel(images.error)}
 		</p>
 
 		{#if images.items.length > 0 || images.preparing > 0}

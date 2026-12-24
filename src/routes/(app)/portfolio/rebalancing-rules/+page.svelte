@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/automation/page.templ RebalancingPage (rebalancing rules).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -39,7 +39,7 @@
 		subtitle={t('Draft trades are review-only and never execute automatically.')}
 	/>
 	{#if vm.error}
-		<div class="rounded-xl border border-danger p-4" role="alert">{vm.error}</div>
+		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
 	<section class="glass-card p-5 md:p-6">
 		<form class="flex flex-wrap items-end gap-4" method="get" action="/portfolio/rebalancing-rules">
@@ -122,7 +122,9 @@
 				)}
 			</p>
 			{#each vm.preview.warnings ?? [] as warning, i (i)}
-				<p class="mt-2 rounded-lg border border-warning p-2 text-sm" role="status">{warning}</p>
+				<p class="mt-2 rounded-lg border border-warning p-2 text-sm" role="status">
+					{tLabel(warning)}
+				</p>
 			{/each}
 			<div class="mt-4 overflow-x-auto">
 				<table class="w-full text-sm">
@@ -142,9 +144,10 @@
 									{:else}
 										{t('Cash')}
 									{/if}
-								</td><td>{trade.action}</td><td>{fixed(trade.currentWeight * 100, 1)}%</td><td
-									>{fixed(trade.targetWeight * 100, 1)}%</td
-								><td>{money(trade.amount, vm.preview.currency)}</td></tr
+								</td><td>{tLabel(trade.action)}</td><td>{fixed(trade.currentWeight * 100, 1)}%</td
+								><td>{fixed(trade.targetWeight * 100, 1)}%</td><td
+									>{money(trade.amount, vm.preview.currency)}</td
+								></tr
 							>
 						{/each}
 					</tbody>
@@ -160,7 +163,7 @@
 					<article class="glass-card rounded-xl border border-black/5 p-4 dark:border-white/10">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div>
-								<p class="font-medium">{event.status}</p>
+								<p class="font-medium">{tLabel(event.status)}</p>
 								<p class="text-sm text-muted-foreground">
 									{t(
 										'%@, %@, maximum drift %@%%',

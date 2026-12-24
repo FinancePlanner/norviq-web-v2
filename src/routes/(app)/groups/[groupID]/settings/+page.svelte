@@ -1,7 +1,7 @@
 <script lang="ts">
 	// groups/settings.templ SettingsPage. Every form posts to its Go URL and
 	// comes back here with ?notice= or ?error=.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import {
 		EmptyStateInline,
@@ -35,14 +35,14 @@
 	}
 </script>
 
-<GroupsMeta title={data.group.name + ' - Norviq'} />
+<GroupsMeta title={t('%@ - Norviq', data.group.name)} />
 <div class="app-page-content vigil-document-page groups-settings-page">
-	<vigil.ModernPageHeader title={data.group.name} subtitle={settingsSubtitle(data.group)}>
+	<vigil.ModernPageHeader title={data.group.name} subtitle={tLabel(settingsSubtitle(data.group))}>
 		{#snippet actions()}
 			<a href={data.chatHref} class="btn-secondary px-4">{t('Back to chat')}</a>
 		{/snippet}
 	</vigil.ModernPageHeader>
-	<Notices notice={data.notice} error={data.error} />
+	<Notices notice={data.notice} error={tLabel(data.error)} />
 	<div class="space-y-6">
 		<section class="glass-card dash-panel p-5" aria-labelledby="notifications-heading">
 			<h2 id="notifications-heading" class="text-base font-semibold">{t('Notifications')}</h2>
@@ -198,7 +198,7 @@
 						</span>
 						{#if member.role !== 'member'}
 							<span class="rounded-full border border-[var(--color-border)] px-2 py-0.5 text-xs"
-								>{roleLabel(member.role)}</span
+								>{tLabel(roleLabel(member.role))}</span
 							>
 						{/if}
 						{#if member.canManage}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// boards.templ commentView: one comment, indented by depth, with reply,
 	// report, delete and (for admins) the moderation link.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { commentSubmit } from './comment-submit.js';
 	import {
@@ -33,7 +33,7 @@
 		{:else}
 			<span class="font-medium text-[var(--color-accent)]">{comment.author}</span>
 		{/if}
-		<span>{comment.age}</span>
+		<span>{tLabel(comment.age)}</span>
 	</p>
 	{#if !comment.deleted}
 		<p class="mt-1 text-sm whitespace-pre-line">{comment.body}</p>

@@ -3,7 +3,7 @@
 	// ordered by a TanStack Table sorted row model (the Alpine applySort DOM
 	// reorder); `quotes` overlays the 20s poll's price cells by row id, as the
 	// out-of-band swaps did. Like Go, the sort keys stay those of the page load.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		createSortedRowModel,
 		createTable,
@@ -102,7 +102,7 @@
 					{#if row.isHeld}
 						<span
 							class="overview-watchlist-weight text-sm text-muted-foreground tabular-nums"
-							title={t('Portfolio weight')}>{row.weightLabel}</span
+							title={t('Portfolio weight')}>{tLabel(row.weightLabel)}</span
 						>
 					{:else}
 						<span
@@ -119,7 +119,7 @@
 					>
 					<NativeButton
 						class="watchlist-remove-btn"
-						aria-label={'Remove ' + row.symbol}
+						aria-label={t('Remove %@', row.symbol)}
 						onclick={() => onremove(row)}>{t('Remove')}</NativeButton
 					>
 				</div>

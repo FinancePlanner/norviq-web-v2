@@ -1,7 +1,7 @@
 <script lang="ts">
 	// groups.templ Rail: the column of the viewer's groups. GroupChat reloads
 	// it from /groups/rail when another group changes.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import { badgeText, initial, railLabel } from './view.js';
 	import type { RailItem } from './types.js';
@@ -17,7 +17,7 @@
 >
 	<Icon name="message-circle" class="h-5 w-5" />
 	{#if invitations > 0}
-		<span class="groups-rail-badge" aria-label={invitations + ' invitations'}
+		<span class="groups-rail-badge" aria-label={t('%@ invitations', invitations)}
 			>{badgeText(invitations)}</span
 		>
 	{/if}
@@ -32,7 +32,7 @@
 			item.unread > 0 && !item.active && 'has-unread'
 		]}
 		title={item.name}
-		aria-label={railLabel(item)}
+		aria-label={tLabel(railLabel(item))}
 		aria-current={item.active ? 'page' : undefined}
 		data-rail-group={item.id}
 	>

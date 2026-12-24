@@ -1,7 +1,7 @@
 <script lang="ts">
 	// AutobuysPanel: the side panel. Every write answers with the whole panel,
 	// so the list, the per-row monthly amounts and the total always agree.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -48,7 +48,7 @@
 			<p class="text-footnote text-muted-foreground">{t('Autobuys are unavailable right now.')}</p>
 		{:else}
 			{#if vm.notice}
-				<p role="alert" class="text-footnote text-destructive">{vm.notice}</p>
+				<p role="alert" class="text-footnote text-destructive">{tLabel(vm.notice)}</p>
 			{/if}
 			{#if vm.items.length > 0}
 				<ul class="space-y-2">
@@ -60,7 +60,7 @@
 							>
 								<div class="min-w-0">
 									<p class="font-semibold">
-										{item.label}
+										{tLabel(item.label)}
 										{#if item.ticker}
 											<span class="ml-1 text-muted-foreground">{item.ticker}</span>
 										{/if}
@@ -96,14 +96,14 @@
 									/>
 									<NativeButton
 										class={iconButtonClass}
-										aria-label={'Edit ' + item.label}
+										aria-label={t('Edit %@', item.label)}
 										onclick={() => (editing[item.id] = true)}
 									>
 										<Icon name="pencil" class="h-4 w-4" />
 									</NativeButton>
 									<NativeButton
 										class={iconButtonClass}
-										aria-label={'Delete ' + item.label}
+										aria-label={t('Delete %@', item.label)}
 										onclick={() => remove(item)}
 									>
 										<Icon name="trash-2" class="h-4 w-4" />

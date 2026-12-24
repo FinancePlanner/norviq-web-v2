@@ -4,7 +4,7 @@
 	// are saved: the confirm body is built from the rows as they stand here, so
 	// what the user sees is what gets saved. All text from the model renders as
 	// plain text.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { untrack } from 'svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -122,7 +122,7 @@
 			</select>
 		</label>
 	{:else}
-		<p class="mt-3 text-sm">Saving to <strong>{destination}</strong></p>
+		<p class="mt-3 text-sm">{t('Saving to')} <strong>{destination}</strong></p>
 	{/if}
 
 	<fieldset disabled={busy} class="mt-3 min-w-0 border-0 p-0">
@@ -145,7 +145,11 @@
 						{@const pHint = cellHint(row.avgPrice, holdings.rows[i]?.avgPrice)}
 						<tr class={rowErrors.length > 0 ? 'bg-[var(--color-warning)]/5' : undefined}>
 							<td>
-								<input type="checkbox" bind:checked={row.keep} aria-label={'Save ' + row.symbol} />
+								<input
+									type="checkbox"
+									bind:checked={row.keep}
+									aria-label={t('Save %@', row.symbol)}
+								/>
 							</td>
 							<td>
 								<input
@@ -171,7 +175,7 @@
 											sHint.warn ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
 										]}
 									>
-										{sHint.text}
+										{tLabel(sHint.text)}
 									</p>
 								{/if}
 							</td>
@@ -191,7 +195,7 @@
 											pHint.warn ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
 										]}
 									>
-										{pHint.text}
+										{tLabel(pHint.text)}
 									</p>
 								{/if}
 							</td>
@@ -205,7 +209,7 @@
 							</td>
 							<td class="text-xs text-muted-foreground">
 								{#if onStoredList}
-									<p>{rowBadge(row)}</p>
+									<p>{tLabel(rowBadge(row))}</p>
 								{/if}
 								{#if problems[i]}
 									<p class="text-[var(--color-danger)]">{problems[i]}</p>
@@ -225,12 +229,12 @@
 		class="mt-3 flex items-start gap-2 rounded border border-[var(--color-warning)]/40 bg-[var(--color-warning)]/5 p-3 text-sm"
 	>
 		<input type="checkbox" class="mt-0.5" bind:checked={replaceExisting} disabled={busy} />
-		<span>{replaceLabel(symbols)}</span>
+		<span>{tLabel(replaceLabel(symbols))}</span>
 	</label>
 
 	{#if error}
 		<div class="mt-3 text-sm text-[var(--color-danger)]" role="alert">
-			<p>{error.message}</p>
+			<p>{tLabel(error.message)}</p>
 			{#each placed.unplaced as message, k (k)}
 				<p>{message}</p>
 			{/each}

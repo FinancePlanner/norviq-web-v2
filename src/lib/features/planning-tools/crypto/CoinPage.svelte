@@ -3,7 +3,7 @@
 	import EChart from '#lib/charts/EChart.svelte';
 	import { priceLine } from '#lib/charts/index.js';
 	import { page } from '$app/state';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import type { CoinPageVM } from './types.js';
@@ -37,7 +37,7 @@
 	</div>
 	{#if vm.errorMessage !== ''}
 		<div class="mt-6">
-			<EmptyState title={vm.errorMessage} description={t('Try again in a minute.')} />
+			<EmptyState title={tLabel(vm.errorMessage)} description={t('Try again in a minute.')} />
 		</div>
 	{:else}
 		<vigil.Panel class="mt-6 p-4 md:p-5">
@@ -60,7 +60,7 @@
 				<dl class="grid grid-cols-2 gap-4 md:grid-cols-3">
 					{#each vm.stats as stat (stat.label)}
 						<div>
-							<dt class="text-xs text-muted-foreground">{stat.label}</dt>
+							<dt class="text-xs text-muted-foreground">{tLabel(stat.label)}</dt>
 							<dd class="vigil-mono mt-1 font-semibold tabular-nums">{stat.value}</dd>
 						</div>
 					{/each}

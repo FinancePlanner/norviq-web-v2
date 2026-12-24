@@ -1,6 +1,6 @@
 <script lang="ts">
 	// financing.Result(vm, isPro) — the projection panel swapped into #financing-result.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { PrimaryButton, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
@@ -32,17 +32,16 @@
 		</div>
 	</div>
 	<div class="rounded-lg border border-black/5 p-4">
-		<p class="font-semibold">{vm.cashFlowStatus}</p>
-		<p class="mt-2 text-sm text-muted-foreground">{vm.cashFlowMessage}</p>
+		<p class="font-semibold">{tLabel(vm.cashFlowStatus)}</p>
+		<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.cashFlowMessage)}</p>
 	</div>
 	<div class="space-y-2 rounded-lg border border-black/5 p-4">
 		<p class="command-metric-label">{t('Debt-service guidance')}</p>
-		<p class="font-semibold">{benchmarkTitle(vm)}</p>
+		<p class="font-semibold">{tLabel(benchmarkTitle(vm))}</p>
 		{#if vm.benchmarkRatio !== null}
 			<p class="text-sm">
-				Calculated ratio: <span class="font-semibold tabular-nums"
-					>{formatFloat(vm.benchmarkRatio, 1)}%</span
-				>
+				{t('Calculated ratio:')}
+				<span class="font-semibold tabular-nums">{formatFloat(vm.benchmarkRatio, 1)}%</span>
 				{#if vm.incomeBasis !== null}
 					<span class="opacity-55"> {t('of %@ income', vm.incomeBasis)}</span>
 				{/if}
@@ -50,7 +49,7 @@
 		{/if}
 		{#if showGuidanceBand(vm)}
 			<p class="text-sm text-muted-foreground">
-				Published band:
+				{t('Published band:')}
 				{#if vm.guidanceMinimum !== null && vm.guidanceMaximum !== null}
 					{formatFloat(vm.guidanceMinimum, 0)}–{formatFloat(vm.guidanceMaximum, 0)}%
 				{:else if vm.guidanceMaximum !== null}
@@ -64,7 +63,7 @@
 				{t('There is no standard limit for this country, so the ratio is for information only.')}
 			</p>
 		{/if}
-		<p class="text-xs text-muted-foreground">{vm.benchmarkMessage}</p>
+		<p class="text-xs text-muted-foreground">{tLabel(vm.benchmarkMessage)}</p>
 	</div>
 	{#if isPro}
 		<form method="POST" action="?/save" use:enhance={withSpinner(onsave)}>

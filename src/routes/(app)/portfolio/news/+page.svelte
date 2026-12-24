@@ -1,7 +1,7 @@
 <script lang="ts">
 	// pages/portfolio/subpages.templ NewsPage (newsBody and helpers) plus
 	// news_modals.templ NewsArticleModalShell.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		EmptyState,
@@ -85,13 +85,15 @@
 {#snippet articleInner(article: NewsArticleVM)}
 	<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 		{#if article.relationship !== ''}
-			<span class="rounded-full bg-black/5 px-2 py-1 dark:bg-white/10">{article.relationship}</span>
+			<span class="rounded-full bg-black/5 px-2 py-1 dark:bg-white/10"
+				>{tLabel(article.relationship)}</span
+			>
 		{/if}
 		{#if article.eventType !== ''}
-			<span>{article.eventType}</span>
+			<span>{tLabel(article.eventType)}</span>
 		{/if}
 		{#if article.severity !== ''}
-			<span class={severityClass(article.severity)}>{article.severity}</span>
+			<span class={severityClass(article.severity)}>{tLabel(article.severity)}</span>
 		{/if}
 		{#if article.symbol !== ''}
 			<span>{article.symbol}</span>
@@ -118,10 +120,10 @@
 	{#if article.exposure !== '' || (article.thesisImpact !== '' && article.thesisImpact !== 'Not assessed')}
 		<div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
 			{#if article.exposure !== ''}
-				<span>{article.exposure}</span>
+				<span>{tLabel(article.exposure)}</span>
 			{/if}
 			{#if article.thesisImpact !== '' && article.thesisImpact !== 'Not assessed'}
-				<span class="text-[var(--color-accent)]">{article.thesisImpact}</span>
+				<span class="text-[var(--color-accent)]">{tLabel(article.thesisImpact)}</span>
 			{/if}
 		</div>
 	{/if}

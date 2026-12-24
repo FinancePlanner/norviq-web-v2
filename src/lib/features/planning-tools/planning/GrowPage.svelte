@@ -1,7 +1,7 @@
 <script lang="ts">
 	// planning.GrowPage(vm) — internal/pages/planning/grow.templ. Rendered by
 	// GET /planning/grow and, after a no-JS post, by POST /planning/grow/preview.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { Field, SubmitButton, SwitchField } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -27,7 +27,7 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	{#if vm.notice}
@@ -35,7 +35,7 @@
 			class="mb-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="status"
 		>
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -55,7 +55,7 @@
 					label={t('Starting amount')}
 					type="number"
 					value={vm.draft.initialAmount}
-					description={growPrefillHint(vm)}
+					description={tLabel(growPrefillHint(vm))}
 					min="0"
 					step="100"
 				/>

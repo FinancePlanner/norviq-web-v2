@@ -14,7 +14,7 @@
 		withSpinner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import TelegramCard from '#lib/features/settings-admin/integrations/TelegramCard.svelte';
 	import { settingsMCPAgentState } from '#lib/features/settings-admin/integrations/types.js';
 	import type { PageProps } from './$types';
@@ -50,12 +50,12 @@
 	>
 		{#if vm.successMessage !== ''}
 			<div class="mt-4">
-				<ToastBanner message={vm.successMessage} />
+				<ToastBanner message={tLabel(vm.successMessage)} />
 			</div>
 		{/if}
 		{#if vm.errorMessage !== ''}
 			<div class="mt-4">
-				<FormErrorBanner message={vm.errorMessage} />
+				<FormErrorBanner message={tLabel(vm.errorMessage)} />
 			</div>
 		{/if}
 		<section class="glass-card mcp-engine-room mt-6 p-6">
@@ -80,7 +80,7 @@
 							<ul class="mcp-status-list mt-2">
 								{#each vm.mcp.scopes as scope (scope.label)}
 									<li>
-										<span class="mcp-scope">{scope.label}</span>
+										<span class="mcp-scope">{tLabel(scope.label)}</span>
 										<MCPStateBadge state={scope.state}>
 											{#if scope.state === 'live'}{t('Active')}{:else if scope.state === 'ready'}{t(
 													'On'
@@ -124,10 +124,10 @@
 									<tr>
 										<td class="text-xs tabular-nums">{agent.name}</td>
 										<td class="text-xs text-muted-foreground">{agent.scopes}</td>
-										<td class="text-xs tabular-nums">{agent.lastUsed}</td>
+										<td class="text-xs tabular-nums">{tLabel(agent.lastUsed)}</td>
 										<td>
 											<MCPStateBadge state={settingsMCPAgentState(agent)}
-												>{agent.status}</MCPStateBadge
+												>{tLabel(agent.status)}</MCPStateBadge
 											>
 										</td>
 									</tr>
@@ -162,10 +162,10 @@
 							class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-4 py-3"
 						>
 							<div>
-								<p class="font-medium">{broker.label}</p>
+								<p class="font-medium">{tLabel(broker.label)}</p>
 								<p class="text-xs text-muted-foreground">{broker.provider}</p>
 							</div>
-							<span class="settings-status-pill">{broker.status}</span>
+							<span class="settings-status-pill">{tLabel(broker.status)}</span>
 						</li>
 					{/each}
 				</ul>
@@ -194,13 +194,13 @@
 			</div>
 			{#if vm.ibkr.status === 'connected' || vm.ibkr.status === 'error'}
 				<div class="mt-4 flex flex-wrap items-center gap-3">
-					<span class="settings-status-pill">{vm.ibkr.statusLabel}</span>
+					<span class="settings-status-pill">{tLabel(vm.ibkr.statusLabel)}</span>
 					{#if vm.ibkr.displayName !== ''}
 						<span class="text-sm text-muted-foreground">{vm.ibkr.displayName}</span>
 					{/if}
 				</div>
 				{#if vm.ibkr.statusDetail !== ''}
-					<p class="mt-2 text-sm text-muted-foreground">{vm.ibkr.statusDetail}</p>
+					<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.ibkr.statusDetail)}</p>
 				{/if}
 				<form method="POST" action="?/ibkrDisconnect" class="mt-6" use:enhance={withSpinner()}>
 					<NativeButton

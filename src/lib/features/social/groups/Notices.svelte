@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// groups.templ notices(notice, errorText).
 	import { FormErrorBanner } from '#lib/components/norviq/index.js';
 
@@ -11,11 +12,11 @@
 		role="status"
 		data-groups-notice
 	>
-		{notice}
+		{tLabel(notice)}
 	</p>
 {/if}
 {#if error}
 	<div class="mb-4">
-		<FormErrorBanner message={error} />
+		<FormErrorBanner message={tLabel(error)} />
 	</div>
 {/if}

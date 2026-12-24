@@ -4,7 +4,7 @@
 	the VM's labels/series with the same Go builder (MultiSeriesLine / Bar).
 -->
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { multiSeriesBar, multiSeriesLine } from '#lib/charts/index.js';
@@ -25,7 +25,7 @@
 {#if result.error !== ''}
 	<section class="glass-card p-6" role="alert">
 		<p class="font-semibold">{t('Chart not built')}</p>
-		<p class="mt-2 text-sm text-[var(--color-danger)]">{result.error}</p>
+		<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(result.error)}</p>
 	</section>
 {:else if !result.hasData}
 	<section class="glass-card p-6">
@@ -97,7 +97,7 @@
 							{#each result.growth.rows as row, r (r)}
 								<tr>
 									<td class="sticky left-0 z-10 bg-[var(--color-surface)] font-semibold"
-										>{row.label}</td
+										>{tLabel(row.label)}</td
 									>
 									{#each row.yoy as value, i (i)}
 										<td>{value}</td>

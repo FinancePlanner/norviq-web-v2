@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SampleRow: the empty-state example — static text, never stored. "Use this
 	// row" posts its values to the create route; "Dismiss" sets a cookie.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
 	import ShareCount from './ShareCount.svelte';
@@ -36,7 +36,7 @@
 		</td>
 		<td class="tabular-nums">{row.sharesOwned}</td>
 		<td class="terminal-calc">
-			<Progress pct={row.progressPct} label={row.progressLabel} valid={row.valid} />
+			<Progress pct={row.progressPct} label={tLabel(row.progressLabel)} valid={row.valid} />
 		</td>
 		<td class="terminal-calc tabular-nums">
 			<ShareCount full={row.stillNeeded} whole={row.stillNeededWhole} />

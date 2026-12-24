@@ -1,7 +1,7 @@
 <script lang="ts">
 	// planning.GrowResultPanel(vm) — internal/pages/planning/grow.templ. Swapped
 	// on its own after a preview, so changing a field does not re-render the form.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import PlanningChart from './PlanningChart.svelte';
@@ -100,7 +100,7 @@
 				<h3 class="command-metric-label mb-2">{t('What this assumes')}</h3>
 				<ul class="flex flex-col gap-1 text-footnote text-muted-foreground">
 					{#each result.notes as note, i (i)}
-						<li>{note}</li>
+						<li>{tLabel(note)}</li>
 					{/each}
 				</ul>
 			</div>

@@ -2,7 +2,7 @@
 	// assistant.MuseHeader: a bar with the conversation-list toggle and "New
 	// chat", and Vig's avatar centred over the top of the transcript with the
 	// name/status pill under it. `muse` drives data-state and the status line.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import IconButton from '#lib/components/norviq/IconButton.svelte';
 	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import VigIcon from '#lib/components/norviq/VigIcon.svelte';
@@ -49,7 +49,7 @@
 		<div class="muse-pill">
 			<p class="muse-name">{t('Vig')}</p>
 			<p id="muse-status" class="muse-status" data-muse-status role="status" aria-live="polite">
-				{muse.status}
+				{tLabel(muse.status)}
 			</p>
 		</div>
 	</div>

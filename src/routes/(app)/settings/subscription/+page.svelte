@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { capture } from '#lib/analytics/index.js';
@@ -61,19 +61,19 @@
 		{#each options as option (option.productID)}
 			<div class={['pro-plan-card rounded-lg p-4', option.isCurrent && 'pro-plan-card-selected']}>
 				<div class="flex items-start justify-between gap-3">
-					<p class="text-sm font-semibold">{option.title}</p>
+					<p class="text-sm font-semibold">{tLabel(option.title)}</p>
 					{#if option.badge !== ''}
 						<span
 							class="rounded-full border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
-							>{option.badge}</span
+							>{tLabel(option.badge)}</span
 						>
 					{/if}
 				</div>
-				<p class="text-sm text-muted-foreground">{option.subtitle}</p>
+				<p class="text-sm text-muted-foreground">{tLabel(option.subtitle)}</p>
 				<p class="text-sm">
 					<span class="font-semibold tabular-nums" data-rc-price={option.productID}></span>
 					{#if option.intervalLabel !== ''}
-						<span class="text-muted-foreground">{option.intervalLabel}</span>
+						<span class="text-muted-foreground">{tLabel(option.intervalLabel)}</span>
 					{/if}
 				</p>
 				<NativeButton
@@ -82,7 +82,7 @@
 					data-action="purchase"
 					data-product-id={option.productID}
 				>
-					{option.buttonText}
+					{tLabel(option.buttonText)}
 				</NativeButton>
 			</div>
 		{/each}
@@ -111,9 +111,9 @@
 	</form>
 	<div id="coupon-result" class="mt-3">
 		{#if form?.couponError}
-			<FormErrorBanner message={form.couponError} />
+			<FormErrorBanner message={tLabel(form.couponError)} />
 		{:else if vm.couponMessage !== ''}
-			<ToastBanner message={vm.couponMessage} />
+			<ToastBanner message={tLabel(vm.couponMessage)} />
 		{/if}
 	</div>
 {/snippet}
@@ -137,11 +137,12 @@
 					<FormErrorBanner message={statusError} />
 					{#if vm.isPro}
 						<span class="pro-badge">Pro</span>
-						<p class="subscription-status-label mt-3">{vm.statusLabel}</p>
-						<p class="mt-1 text-sm text-muted-foreground">{vm.planLabel}</p>
+						<p class="subscription-status-label mt-3">{tLabel(vm.statusLabel)}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.planLabel)}</p>
 						{#if vm.hasPendingPlanChange}
 							<p class="mt-2 text-sm text-muted-foreground">
-								Scheduled change: {vm.pendingPlanLabel}
+								{t('Scheduled change:')}
+								{tLabel(vm.pendingPlanLabel)}
 								{#if vm.pendingPlanDate !== ''}
 									<span> {t('on %@', vm.pendingPlanDate)}</span>
 								{/if}
@@ -169,7 +170,7 @@
 							</p>
 						{/if}
 					{:else}
-						<p class="subscription-status-label">{vm.statusLabel}</p>
+						<p class="subscription-status-label">{tLabel(vm.statusLabel)}</p>
 					{/if}
 				</div>
 			</div>
@@ -208,11 +209,11 @@
 				<tbody>
 					{#each vm.featureGroups as group (group.title)}
 						<tr class="feature-comparison-group-row">
-							<th scope="colgroup" colspan="3">{group.title}</th>
+							<th scope="colgroup" colspan="3">{tLabel(group.title)}</th>
 						</tr>
 						{#each group.rows as row (row.title)}
 							<tr>
-								<th scope="row">{row.title}</th>
+								<th scope="row">{tLabel(row.title)}</th>
 								<td>{row.includedFree ? t('Yes') : '—'}</td>
 								<td>{row.includedPro ? t('Yes') : '—'}</td>
 							</tr>

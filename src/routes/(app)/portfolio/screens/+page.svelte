@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/automation/page.templ ScreensPage + ScreenEditor + ScreenConditionRow.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -128,14 +128,14 @@
 		subtitle={t('Alerts fire only when a stock newly qualifies.')}
 	/>
 	{#if vm.error}
-		<div class="rounded-xl border border-danger p-4" role="alert">{vm.error}</div>
+		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
 	<!-- ScreenEditor; keyed so a new ?edit= reseeds the uncontrolled fields -->
 	{#key editing}
 		<section class="rounded-lg border p-5">
 			<div class="flex items-center justify-between gap-4">
 				<div>
-					<h2 class="font-semibold">{screenEditorTitle(editing)}</h2>
+					<h2 class="font-semibold">{tLabel(screenEditorTitle(editing))}</h2>
 					<p class="mt-1 text-sm text-muted-foreground">
 						{t('Conditions inside a group use its operator; groups use the screen operator.')}
 					</p>
@@ -210,7 +210,7 @@
 						{@render conditionRow(vm.catalog, 1, '', 'annual', 'improving', '')}
 					{/each}
 				</div>
-				<SubmitButton class="btn-primary">{screenSubmitLabel(editing)}</SubmitButton>
+				<SubmitButton class="btn-primary">{tLabel(screenSubmitLabel(editing))}</SubmitButton>
 			</form>
 		</section>
 	{/key}

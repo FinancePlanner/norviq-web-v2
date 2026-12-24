@@ -8,7 +8,7 @@
 	// endpoints, so rows have one builder (view.ts buildRows on the server).
 	// There is no replay: on `ready` (every connect and reconnect) the page
 	// catches up from the last seq it shows, exact because seqs have no gaps.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { SkeletonBlock, SubmitButton, TextareaField } from '#lib/components/norviq/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
@@ -426,7 +426,9 @@
 				<span class="truncate">{initial.channelName}</span>
 			</h1>
 			{#if initial.channelTopic}
-				<p class="hidden truncate text-sm text-muted-foreground xl:block">{initial.channelTopic}</p>
+				<p class="hidden truncate text-sm text-muted-foreground xl:block">
+					{tLabel(initial.channelTopic)}
+				</p>
 			{/if}
 			<div class="ml-auto flex items-center gap-1">
 				{#if initial.canInvite}
@@ -449,7 +451,7 @@
 				</a>
 			</div>
 		</header>
-		<Notices notice={initial.notice} error={initial.error} />
+		<Notices notice={initial.notice} error={tLabel(initial.error)} />
 		<div class="groups-messages" data-groups-scroller bind:this={scroller}>
 			<ol class="groups-message-list" data-groups-list aria-live="polite" bind:this={list}>
 				{#if olderSeq > 0}
@@ -463,7 +465,7 @@
 						<p class="text-lg font-semibold">{t('Welcome to #%@', initial.channelName)}</p>
 						<p class="text-sm text-muted-foreground">
 							{#if initial.channelTopic}
-								{initial.channelTopic}
+								{tLabel(initial.channelTopic)}
 							{:else}
 								{t('This is the start of the channel.')}
 							{/if}
@@ -482,7 +484,7 @@
 						<div class="groups-message-body">
 							<p class="groups-message-text" data-pending-text>{row.body}</p>
 							<p class="groups-message-status text-xs text-muted-foreground" data-pending-status>
-								{row.status}{#if row.failed}<a
+								{tLabel(row.status)}{#if row.failed}<a
 										href="#retry"
 										class="font-medium underline"
 										onclick={(e) => {
@@ -508,13 +510,13 @@
 			>
 				<TextareaField
 					name="body"
-					placeholder={'Message #' + initial.channelName}
+					placeholder={t('Message #%@', initial.channelName)}
 					rows={1}
 					autoResize
 					required
 					wrapperClass="flex-1"
 					class="groups-composer-input"
-					aria-label={'Message #' + initial.channelName}
+					aria-label={t('Message #%@', initial.channelName)}
 					maxlength={2000}
 					onkeydown={enterToSend}
 					data-groups-input="true"
@@ -528,7 +530,7 @@
 		{:else}
 			<p class="groups-composer-blocked" data-groups-blocked>
 				{#if initial.postBlocked}
-					{initial.postBlocked}
+					{tLabel(initial.postBlocked)}
 				{:else}
 					{t("You can't post here right now.")}
 				{/if}

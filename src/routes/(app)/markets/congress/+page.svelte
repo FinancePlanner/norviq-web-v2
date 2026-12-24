@@ -1,7 +1,7 @@
 <script lang="ts">
 	// markets.CongressFeedPage. Neither empty branch claims Congress traded
 	// nothing: a failed fetch and an empty 200 both just say what the page has.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import type { PageProps } from './$types';
 
@@ -55,7 +55,7 @@
 					{#each vm.trades as trade, i (i)}
 						<tr>
 							<td>{trade.politician}</td>
-							<td class="text-muted-foreground">{trade.chamber}</td>
+							<td class="text-muted-foreground">{tLabel(trade.chamber)}</td>
 							<td class="vigil-mono font-semibold">
 								{#if trade.symbolHref}
 									<a class="hover:text-[var(--color-tint)]" href={trade.symbolHref}
@@ -65,7 +65,7 @@
 									{trade.symbol}
 								{/if}
 							</td>
-							<td>{trade.type}</td>
+							<td>{tLabel(trade.type)}</td>
 							<td class="vigil-mono tabular-nums">{trade.amountRange}</td>
 							<td class="whitespace-nowrap tabular-nums">{trade.transactionDate}</td>
 							<td class="whitespace-nowrap text-muted-foreground tabular-nums"

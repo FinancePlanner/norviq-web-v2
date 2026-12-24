@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ ActivityPage.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { CheckboxField, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -21,7 +21,7 @@
 	/>
 	{#if data.notice}
 		<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
-			{data.notice}
+			{tLabel(data.notice)}
 		</p>
 	{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">

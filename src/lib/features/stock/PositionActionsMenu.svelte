@@ -60,7 +60,7 @@
 		class="stock-detail-actions-btn"
 		bind:ref={btn}
 		onclick={toggle}
-		aria-label={'Actions for ' + symbol}
+		aria-label={t('Actions for %@', symbol)}
 		aria-haspopup="menu"
 		aria-expanded={open}
 	>
@@ -79,7 +79,7 @@
 			>{t('Sell')}</NativeButton
 		>
 		<NativeButton class="portfolio-row-menu-item" role="menuitem" onclick={() => action('alert')}>
-			Price alert
+			{t('Price alert')}
 			{#if !isPro}<span class="stock-pro-badge">Pro</span>{/if}
 		</NativeButton>
 	</div>

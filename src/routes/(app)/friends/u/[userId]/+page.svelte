@@ -14,7 +14,7 @@
 		type Option
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AchievementIcon from '#lib/features/social/friends/AchievementIcon.svelte';
 	import FriendButton from '#lib/features/social/friends/FriendButton.svelte';
 	import { boostedForm } from '#lib/features/social/friends/client.js';
@@ -59,7 +59,7 @@
 
 {#snippet metric(label: string, value: string)}
 	<div class="command-metric">
-		<span class="command-metric-label">{label}</span>
+		<span class="command-metric-label">{tLabel(label)}</span>
 		<span class="command-metric-value">{value}</span>
 	</div>
 {/snippet}
@@ -71,8 +71,8 @@
 	title={userTitle(user)}
 	subtitle={'@' + user.username}
 >
-	<ToastBanner message={data.notice} />
-	<FormErrorBanner message={data.errorMessage} />
+	<ToastBanner message={tLabel(data.notice)} />
+	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	<vigil.Panel titleID="profile-progress-title">
 		<vigil.PanelHeader id="profile-progress-title" title={t('Progress')} desc={mutualFriends(user)}>
 			{#snippet trailing()}<FriendButton {user} />{/snippet}
@@ -105,7 +105,7 @@
 						<span aria-hidden="true"
 							><AchievementIcon iconKey={entry.iconKey} class="h-4 w-4" /></span
 						>
-						<span>{entry.title}</span>
+						<span>{tLabel(entry.title)}</span>
 						{#if entry.tier}
 							<span class="text-muted-foreground">{t(tierLabelID(entry.tier))}</span>
 						{/if}

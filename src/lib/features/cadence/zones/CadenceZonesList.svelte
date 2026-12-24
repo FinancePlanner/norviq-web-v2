@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Cadence zones list for one scope: a section per zone, deepest first,
 	// then the symbols Cadence hasn't read yet. Mirrors iOS's CadenceZonesList.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CadenceZoneBadge from '#lib/features/stock/cadence/CadenceZoneBadge.svelte';
 	import { cadenceCopy, cadencePrice } from '#lib/features/stock/cadence/model.js';
@@ -24,7 +24,7 @@
 	</section>
 {:else if vm.state === 'error' || !vm.model}
 	<section class="glass-card p-4 md:p-5" role="alert" data-testid="cadence-zones-error">
-		<p class="font-semibold">{cadenceCopy.errorTitle}</p>
+		<p class="font-semibold">{tLabel(cadenceCopy.errorTitle)}</p>
 		<p class="mt-2 text-sm text-muted-foreground">{t('Try again in a moment.')}</p>
 		<a
 			class="mt-4 inline-block text-sm font-medium underline"
@@ -78,7 +78,7 @@
 								<div class="min-w-0">
 									<p class="font-semibold">{row.symbol}</p>
 									<p class="text-xs text-muted-foreground">
-										{row.note ? `${row.basisLabel} · ${row.note}` : row.basisLabel}
+										{row.note ? `${row.basisLabel} · ${row.note}` : tLabel(row.basisLabel)}
 									</p>
 								</div>
 								<div class="flex shrink-0 items-center gap-2">

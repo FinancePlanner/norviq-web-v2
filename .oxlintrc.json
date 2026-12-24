@@ -100,8 +100,8 @@
 		// Arrow functions are exempt: handlers are defined inside the effect that
 		// registers them, next to their one use.
 		"unicorn/consistent-function-scoping": ["error", { "checkArrowFunctions": false }],
-		// Stylesheets are imported for their side effect.
-		"import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+		// Stylesheets and the Portuguese dictionary are imported for their side effect.
+		"import/no-unassigned-import": ["error", { "allow": ["**/*.css", "**/register-pt-PT.ts"] }],
 		// The golden-file specs assert through these helpers.
 		"vitest/expect-expect": [
 			"error",

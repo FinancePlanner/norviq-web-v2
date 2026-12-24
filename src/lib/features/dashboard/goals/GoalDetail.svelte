@@ -1,7 +1,7 @@
 <script lang="ts">
 	// goals.goalDetail(item, suggestions) with whatIf, WhatIfResult,
 	// suggestionList and projectionTable.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import {
 		Field,
@@ -31,7 +31,7 @@
 
 {#snippet detailMetric(label: string, value: string)}
 	<div>
-		<p class="text-footnote text-muted-foreground">{label}</p>
+		<p class="text-footnote text-muted-foreground">{tLabel(label)}</p>
 		<p class="mt-1 text-lg font-semibold tabular-nums">{value}</p>
 	</div>
 {/snippet}
@@ -161,8 +161,8 @@
 				{/if}
 				{#each suggestions as suggestion (suggestion.id)}
 					<div class="rounded-lg border p-4">
-						<p class="font-semibold">{suggestion.title}</p>
-						<p class="mt-1 text-sm text-muted-foreground">{suggestion.explanation}</p>
+						<p class="font-semibold">{tLabel(suggestion.title)}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(suggestion.explanation)}</p>
 						<form class="mt-3" method="POST" action="?/accept" use:enhance={withSpinner()}>
 							<input type="hidden" name="goalId" value={item.id} />
 							<input type="hidden" name="suggestionId" value={suggestion.id} />

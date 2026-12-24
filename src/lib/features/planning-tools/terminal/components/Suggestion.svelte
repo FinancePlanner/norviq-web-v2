@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Suggestion: an AI answer in a row's details. It never writes: Accept
 	// sends the row PATCH with the suggested values, the same as typing them.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
 	import { SuggestionState, type SuggestionVM } from '../types.js';
@@ -20,15 +20,15 @@
 
 <div data-terminal-suggestion class="space-y-2 rounded-xl border border-border p-3">
 	{#if vm.state === SuggestionState.Ready}
-		<p class="text-footnote font-semibold">{vm.heading}</p>
+		<p class="text-footnote font-semibold">{tLabel(vm.heading)}</p>
 		<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-subhead">
 			{#each vm.lines as line, i (i)}
-				<dt class="text-muted-foreground">{line.label}</dt>
+				<dt class="text-muted-foreground">{tLabel(line.label)}</dt>
 				<dd class="tabular-nums">{line.value}</dd>
 			{/each}
 		</dl>
 		{#each vm.notes as note, i (i)}
-			<p class="text-footnote">{note}</p>
+			<p class="text-footnote">{tLabel(note)}</p>
 		{/each}
 		{#if vm.rationale}
 			<p class="text-footnote">{vm.rationale}</p>
@@ -41,7 +41,7 @@
 				{#each vm.sources as source, i (i)}
 					<li>
 						<a href={source} target="_blank" rel="noopener noreferrer" class="link-tint break-all"
-							>{source}</a
+							>{tLabel(source)}</a
 						>
 					</li>
 				{/each}
@@ -62,7 +62,7 @@
 		<p class="text-footnote text-muted-foreground">{t('The table and autobuys stay free.')}</p>
 		<PrimaryButton href="/settings/subscription">{t('See plans')}</PrimaryButton>
 	{:else}
-		<p role="alert" class="text-footnote">{vm.message}</p>
+		<p role="alert" class="text-footnote">{tLabel(vm.message)}</p>
 		{@render dismissSuggestion()}
 	{/if}
 </div>

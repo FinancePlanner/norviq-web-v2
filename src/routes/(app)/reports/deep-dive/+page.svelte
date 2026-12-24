@@ -1,6 +1,6 @@
 <script lang="ts">
 	// reports.DeepDiveIndexPage
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { Icon, SegmentedControl } from '#lib/components/norviq/index.js';
 	import { reportTabs } from '#lib/features/insights/reports/cards.js';
@@ -78,8 +78,8 @@
 					<div class="mb-4 rounded-xl bg-card p-3 text-[var(--color-primary)]">
 						<Icon name={c.icon} class="h-6 w-6" />
 					</div>
-					<h3 class="text-lg font-bold">{c.title}</h3>
-					<p class="mt-2 text-sm text-muted-foreground">{c.desc}</p>
+					<h3 class="text-lg font-bold">{tLabel(c.title)}</h3>
+					<p class="mt-2 text-sm text-muted-foreground">{tLabel(c.desc)}</p>
 				</a>
 			{/each}
 		</vigil.CommandDeck>

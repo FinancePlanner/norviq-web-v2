@@ -1,6 +1,6 @@
 <script lang="ts">
 	// components.ThemeToggle — System / Light / Dark radiogroup (Alpine themePicker).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onMount } from 'svelte';
 	import { applyTheme, initTheme, theme, type ThemeMode } from '#lib/theme.svelte.js';
 	import NativeButton from './NativeButton.svelte';
@@ -24,7 +24,7 @@
 			aria-checked={theme.mode === m.mode}
 			onclick={() => applyTheme(m.mode)}
 		>
-			{m.label}
+			{tLabel(m.label)}
 		</NativeButton>
 	{/each}
 </div>

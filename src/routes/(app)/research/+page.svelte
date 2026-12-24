@@ -1,6 +1,6 @@
 <script lang="ts">
 	// /research (internal/pages/research/page.templ + memo.templ savedMemos).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -31,8 +31,8 @@
 <div class="app-page-content vigil-canvas-page research-page research-modern-page">
 	<vigil.ModernPageHeader title={t('Research notes')} />
 	<div id="research-feedback">
-		<ToastBanner message={success} />
-		<FormErrorBanner message={error} />
+		<ToastBanner message={tLabel(success)} />
+		<FormErrorBanner message={tLabel(error)} />
 	</div>
 	<form method="get" action="/research" class="mt-4 flex flex-wrap gap-3">
 		<Field
@@ -70,7 +70,7 @@
 						<h3 class="mt-1 font-semibold">
 							<a href={'/research/memos/' + memo.id}>{memo.title}</a>
 						</h3>
-						<p class="mt-2 text-sm text-muted-foreground">{memo.verdict}</p>
+						<p class="mt-2 text-sm text-muted-foreground">{tLabel(memo.verdict)}</p>
 					</article>
 				{/each}
 			</section>

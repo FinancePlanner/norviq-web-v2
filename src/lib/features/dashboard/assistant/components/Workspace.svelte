@@ -3,7 +3,7 @@
 	// composer streams the turn (window.streamAssistantTurn); on the `turn`
 	// frame the page reloads this conversation and re-keys the workspace,
 	// which is Go's htmx outerHTML swap of #assistant-workspace.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { onDestroy } from 'svelte';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import FileText from '@lucide/svelte/icons/file-text';
@@ -237,7 +237,7 @@
 		onfocusout={(e) => isComposer(e.target) && muse.unlisten()}
 	>
 		<p class="muse-composer-error" data-muse-error role="alert" hidden={errorText === ''}>
-			{errorText}
+			{tLabel(errorText)}
 		</p>
 		{#if attachments.length > 0 || preparing > 0}
 			<ul

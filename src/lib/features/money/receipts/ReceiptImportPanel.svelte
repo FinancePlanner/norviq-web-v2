@@ -13,7 +13,7 @@
 	// DOM). Svelte refuses nested forms, so #receipt-import-review is the
 	// upload form's next sibling, with mt-6 standing in for the form's
 	// space-y-6 gap.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -127,18 +127,18 @@
 			{:else if current.kind === 'consent'}
 				<AIConsentCard next={current.next} dismissible={true} notNowHref="" />
 			{:else}
-				<FormErrorBanner message={vm.error} />
+				<FormErrorBanner message={tLabel(vm.error)} />
 				{#if vm.errors.length > 0}
 					<ul class="space-y-1 text-sm text-[var(--color-warning)]">
 						{#each vm.errors as msg, i (i)}
-							<li>{msg}</li>
+							<li>{tLabel(msg)}</li>
 						{/each}
 					</ul>
 				{/if}
 				{#if vm.committed}
 					<div class="rounded-lg border border-[var(--color-success)]/30 p-4">
 						<p class="font-semibold text-[var(--color-success)]">{t('Expenses added')}</p>
-						<p class="mt-1 text-sm text-muted-foreground">{commitSummary(vm)}</p>
+						<p class="mt-1 text-sm text-muted-foreground">{tLabel(commitSummary(vm))}</p>
 					</div>
 				{:else if vm.receipts.length > 0}
 					<form method="POST" action="{ACTION}?/commit" class="space-y-6" use:enhance={handle()}>
@@ -149,12 +149,12 @@
 								<div class="flex flex-wrap items-baseline justify-between gap-2">
 									<span class="font-semibold">{entry.merchant}</span>
 									<span class="text-sm text-muted-foreground">
-										{entry.date}, {lineCountLabel(entry)}
+										{entry.date}, {tLabel(lineCountLabel(entry))}
 									</span>
 								</div>
 								{#if entry.warning}
 									<p class="rounded border border-[var(--color-warning)]/30 p-2 text-sm">
-										{entry.warning}
+										{tLabel(entry.warning)}
 									</p>
 								{/if}
 								<input type="hidden" name="{prefix}_line_count" value={entry.lines.length} />
@@ -174,7 +174,7 @@
 												name="{lp}_keep"
 												value="1"
 												checked
-												aria-label={'Include ' + line.title}
+												aria-label={t('Include %@', line.title)}
 											/>
 											<input
 												class="min-w-0 flex-1 rounded border bg-transparent px-2 py-1"
@@ -198,7 +198,7 @@
 											>
 												{#each vm.pillarOptions as option (option.key)}
 													<option value={option.key} selected={option.key === line.pillar}
-														>{option.label}</option
+														>{tLabel(option.label)}</option
 													>
 												{/each}
 											</select>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// tax.ScenarioPanel — swapped into #tax-workspace after POST /tax/scenarios.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -89,7 +89,7 @@
 		</div>
 	{/if}
 	{#each s.warnings as warning, i (i)}
-		<p class="mt-2 text-sm text-warning">{warning}</p>
+		<p class="mt-2 text-sm text-warning">{tLabel(warning)}</p>
 	{/each}
 	<form class="mt-5" method="POST" action="/tax?/actionPlans" use:enhance={submit}>
 		<input type="hidden" name="scenarioId" value={s.id} /><SubmitButton

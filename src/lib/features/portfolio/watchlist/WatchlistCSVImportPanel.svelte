@@ -3,7 +3,7 @@
 	// WatchlistCSVImportPreviewPanel. The form posts the file to ?/csvPreview;
 	// the "Import N symbols" button re-posts it to ?/csvCommit (formaction), and
 	// the result replaces the #watchlist-csv-preview block, as the htmx swap did.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
@@ -67,12 +67,12 @@
 		/>
 		<div id="watchlist-csv-preview">
 			{#if vm.error !== ''}
-				<FormErrorBanner message={vm.error} />
+				<FormErrorBanner message={tLabel(vm.error)} />
 			{/if}
 			{#if vm.errors.length > 0}
 				<ul class="space-y-1 text-sm text-[var(--color-warning)]">
 					{#each vm.errors as msg, i (i)}
-						<li>{msg}</li>
+						<li>{tLabel(msg)}</li>
 					{/each}
 				</ul>
 			{/if}
@@ -80,7 +80,7 @@
 				<div class="rounded-lg border border-[var(--color-success)]/30 p-4">
 					<p class="font-semibold text-[var(--color-success)]">{t('Import complete')}</p>
 					<p class="mt-1 text-sm text-muted-foreground">
-						{watchlistImportSummary(vm.inserted, vm.updated, vm.listName)}
+						{tLabel(watchlistImportSummary(vm.inserted, vm.updated, vm.listName))}
 					</p>
 				</div>
 			{:else if vm.rows.length > 0}
@@ -99,8 +99,8 @@
 								<tr>
 									<td class="opacity-50">{row.line}</td>
 									<td class="font-semibold">{row.symbol}</td>
-									<td>{row.note}</td>
-									<td>{row.action}</td>
+									<td>{tLabel(row.note)}</td>
+									<td>{tLabel(row.action)}</td>
 								</tr>
 							{/each}
 						</tbody>

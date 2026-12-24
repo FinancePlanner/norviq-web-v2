@@ -5,7 +5,7 @@
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import SymbolLink from '#lib/features/settings-admin/pilots/SymbolLink.svelte';
 	import { DISCLAIMER } from '#lib/features/settings-admin/pilots/vm.js';
 	import type { PageProps } from './$types';
@@ -33,23 +33,23 @@
 </script>
 
 <svelte:head>
-	<title>{data.title} - Norviq</title>
+	<title>{tLabel(data.title)} - Norviq</title>
 </svelte:head>
 
 {#snippet followDetailActions()}
 	{#if vm.targetHref}
 		<a href={vm.targetHref} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
-			>{vm.targetLinkLabel}</a
+			>{tLabel(vm.targetLinkLabel)}</a
 		>
 	{/if}
 	<a href={vm.pilot.href} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
-		>{'About ' + vm.pilot.name}</a
+		>{t('About %@', vm.pilot.name)}</a
 	>
 {/snippet}
 
 <vigil.CanvasPage
 	pageClass="pilot-follow-detail-page"
-	title={'Following ' + vm.pilot.name}
+	title={t('Following %@', vm.pilot.name)}
 	subtitle={vm.targetLabel + ', ' + vm.statusLabel}
 	actions={followDetailActions}
 >
@@ -58,7 +58,7 @@
 			class="mt-2 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 			role="status"
 		>
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	{#if vm.error}
@@ -66,12 +66,12 @@
 			class="mt-2 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	<div class="mt-4 rounded-lg bg-current/5 px-4 py-3 text-sm" role="note">
 		<p class="font-medium">{t('Simulated trades')}</p>
-		<p class="mt-1 text-muted-foreground">{DISCLAIMER}</p>
+		<p class="mt-1 text-muted-foreground">{tLabel(DISCLAIMER)}</p>
 	</div>
 	{#if vm.paused}
 		<p class="mt-4 text-sm" role="status">
@@ -102,7 +102,7 @@
 			{#if chart}
 				<EChart {...chart} />
 			{:else}
-				<p class="mt-4 text-sm text-muted-foreground">{chartNote}</p>
+				<p class="mt-4 text-sm text-muted-foreground">{tLabel(chartNote)}</p>
 			{/if}
 		</vigil.Panel>
 	{/if}
@@ -139,7 +139,7 @@
 									class={{
 										'text-success': row.tone === 'positive',
 										'text-danger': row.tone === 'negative'
-									}}>{row.label}</span
+									}}>{tLabel(row.label)}</span
 								>
 							</td>
 							<td class="vigil-mono font-semibold"
@@ -147,7 +147,7 @@
 							>
 							<td class="vigil-mono tabular-nums">{row.quantity}</td>
 							<td class="vigil-mono tabular-nums">{row.price}</td>
-							<td class="text-muted-foreground">{row.note}</td>
+							<td class="text-muted-foreground">{tLabel(row.note)}</td>
 						</tr>
 					{/each}
 				</tbody>

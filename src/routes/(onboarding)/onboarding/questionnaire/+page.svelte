@@ -1,6 +1,6 @@
 <script lang="ts">
 	// onboarding.QuestionnairePage (native form post, as in Go)
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import NativeInput from '#lib/components/norviq/NativeInput.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 
@@ -31,14 +31,14 @@
 {#snippet radioOption(name: string, value: string, label: string)}
 	<label class="onboarding-option">
 		<NativeInput type="radio" {name} {value} class="mr-2" required={value === 'build_wealth'} />
-		{label}
+		{tLabel(label)}
 	</label>
 {/snippet}
 
 {#snippet checkboxOption(name: string, value: string, label: string)}
 	<label class="onboarding-option block">
 		<NativeInput type="checkbox" {name} {value} class="mr-2" />
-		{label}
+		{tLabel(label)}
 	</label>
 {/snippet}
 

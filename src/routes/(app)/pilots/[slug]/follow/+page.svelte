@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/pilots/follow.templ FollowPage.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -53,7 +53,7 @@
 			const value = TARGET_WATCHLIST_PREFIX + list.id;
 			options.push({
 				value,
-				label: 'Watchlist: ' + list.name + ' (must be empty)',
+				label: t('Watchlist: %@ (must be empty)', list.name),
 				selected: vm.target === value
 			});
 		}
@@ -62,7 +62,7 @@
 </script>
 
 <svelte:head>
-	<title>Follow {vm.pilot.name} - Norviq</title>
+	<title>{t('Follow %@', vm.pilot.name)} - Norviq</title>
 </svelte:head>
 
 <svelte:window onpageshow={() => (submitting = false)} />
@@ -71,12 +71,12 @@
 	pageClass="pilot-follow-page"
 	backHref={vm.pilot.href}
 	backLabel={vm.pilot.name}
-	title={'Follow ' + vm.pilot.name}
+	title={t('Follow %@', vm.pilot.name)}
 	subtitle={t('Norviq copies the trades this pilot discloses into a simulation you choose.')}
 >
 	{#if !vm.pilot.hasTrades}
 		<p class="text-sm" role="status">
-			{NO_TRADES_YET + '. There is nothing to follow until Norviq sees a disclosed trade.'}
+			{t('%@. There is nothing to follow until Norviq sees a disclosed trade.', NO_TRADES_YET)}
 		</p>
 	{:else}
 		<vigil.Panel class="p-5 md:p-6" titleID="pilot-follow-form-title">
@@ -101,7 +101,7 @@
 				})}
 			>
 				<input type="hidden" name="idempotency_key" value={vm.idempotencyKey} />
-				<FormErrorBanner message={vm.error} />
+				<FormErrorBanner message={tLabel(vm.error)} />
 				{#if vm.showUpgrade}
 					<SecondaryButton href="/settings/subscription">{t('See Pro')}</SecondaryButton>
 				{/if}
@@ -139,9 +139,9 @@
 				{/if}
 				<div class="rounded-lg bg-current/5 px-4 py-3 text-sm" role="note">
 					<p class="font-medium">{t('This is a simulation')}</p>
-					<p class="mt-1 text-muted-foreground">{DISCLAIMER}</p>
+					<p class="mt-1 text-muted-foreground">{tLabel(DISCLAIMER)}</p>
 					{#if vm.lagNote}
-						<p class="mt-1 text-muted-foreground">{vm.lagNote}</p>
+						<p class="mt-1 text-muted-foreground">{tLabel(vm.lagNote)}</p>
 					{/if}
 				</div>
 				<SubmitButton class="w-full" disabled={submitting}>{t('Start following')}</SubmitButton>

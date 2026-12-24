@@ -2,7 +2,7 @@
 	// groups.templ MessageRowView + messageMenu. The delete and report forms
 	// were hx-post swaps; here they post with fetch and the chat updates its
 	// rows. Without JS they still post and redirect, as in Go.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { NativeButton, NativeInput, NativeSelect } from '#lib/components/norviq/index.js';
 	import Icon from '#lib/components/norviq/tui/Icon.svelte';
 	import { reportReasons } from './view.js';
@@ -59,7 +59,7 @@
 
 {#if row.dayLabel && showDay}
 	<li class="groups-day" data-groups-day={row.stamp.slice(0, 10)} role="separator">
-		<span>{row.dayLabel}</span>
+		<span>{tLabel(row.dayLabel)}</span>
 	</li>
 {/if}
 {#if row.newDivider}
@@ -150,7 +150,7 @@
 						<NativeInput name="return_to" type="hidden" value={chat} />
 						<NativeButton type="submit" class="groups-menu-item">
 							<Icon name="ban" class="h-4 w-4" />
-							{'Block @' + row.author}
+							{t('Block @%@', row.author)}
 						</NativeButton>
 					</form>
 				{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// reports.AdvancedPage
-	import { t as tr } from '#lib/i18n/context.svelte.js';
+	import { t as tr, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -45,7 +45,7 @@
 			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 			role="status"
 		>
-			{vm.notice}
+			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	{#if vm.error}
@@ -53,7 +53,7 @@
 			class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 			role="alert"
 		>
-			{vm.error}
+			{tLabel(vm.error)}
 		</div>
 	{/if}
 	<!-- Unreachable while the route is gated (see Go's comment); kept as the product promise. -->
@@ -91,7 +91,9 @@
 								<div class="flex items-start justify-between gap-3">
 									<div>
 										<h3 class="font-semibold">{item.input.name}</h3>
-										<p class="mt-1 text-sm text-muted-foreground">{item.input.description ?? ''}</p>
+										<p class="mt-1 text-sm text-muted-foreground">
+											{tLabel(item.input.description) ?? ''}
+										</p>
 									</div>
 									<span class="text-xs text-muted-foreground">r{item.revision}</span>
 								</div>
@@ -179,7 +181,8 @@
 											checked={item.mode === 'actual'}
 											aria-label={item.name}
 										/><span>{item.name}</span><span
-											class="ml-auto text-xs text-muted-foreground capitalize">{item.mode}</span
+											class="ml-auto text-xs text-muted-foreground capitalize"
+											>{tLabel(item.mode)}</span
 										></label
 									>
 								{/each}
@@ -191,7 +194,7 @@
 								{#each blockChoices as choice (choice.value)}
 									<CheckboxField
 										name="block"
-										label={choice.label}
+										label={tLabel(choice.label)}
 										value={choice.value}
 										checked={choice.checked}
 										wrapperClass="rounded-xl bg-current/5 px-3 py-2 text-sm"
@@ -244,7 +247,7 @@
 									]}
 								/>
 							</div>
-							<span class="text-xs text-muted-foreground">{scheduleState(item)}</span>
+							<span class="text-xs text-muted-foreground">{tLabel(scheduleState(item))}</span>
 						</div>
 					</div>
 				{/each}
@@ -329,7 +332,7 @@
 							</div>
 						</div>
 						{#if run.failureReason}
-							<p class="mt-2 text-xs text-danger">{run.failureReason}</p>
+							<p class="mt-2 text-xs text-danger">{tLabel(run.failureReason)}</p>
 						{/if}
 					</div>
 				{/each}

@@ -2,7 +2,7 @@
 	// expenses.RecurringTemplatePanel (modals.templ). Create posts to
 	// /expenses/recurring, edit to /expenses/recurring/{id} (Go: hx-put), delete
 	// to its ?/delete action (Go: hx-delete + hx-confirm).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -35,7 +35,7 @@
 <div id="expense-action-panel" class="vigil-modal-body">
 	<PanelHeader title={vm.isEdit ? t('Edit recurring expense') : t('Add recurring expense')} />
 	{#if vm.error || failure}
-		<p class="mt-4 text-sm text-danger" role="alert">{vm.error || failure}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(failure)}</p>
 	{/if}
 	{#key vm}
 		<form

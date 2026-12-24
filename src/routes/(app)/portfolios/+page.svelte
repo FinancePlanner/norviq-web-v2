@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/workspace.templ WorkspacePage
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -28,7 +28,15 @@
 </svelte:head>
 
 {#snippet workspaceField(label: string, name: string, placeholder: string, type: 'text' | 'email')}
-	<Field {name} {label} {type} {placeholder} required class="w-full" wrapperClass="block text-sm" />
+	<Field
+		{name}
+		label={tLabel(label)}
+		{type}
+		{placeholder}
+		required
+		class="w-full"
+		wrapperClass="block text-sm"
+	/>
 {/snippet}
 
 {#snippet pilotsLink()}
@@ -45,7 +53,7 @@
 			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 			role="status"
 		>
-			{data.notice}
+			{tLabel(data.notice)}
 		</div>
 	{/if}
 	{#if data.error}
@@ -53,7 +61,7 @@
 			class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
 			role="alert"
 		>
-			{data.error}
+			{tLabel(data.error)}
 		</div>
 	{/if}
 	<div class="vigil-command-split mt-6">
@@ -91,7 +99,7 @@
 									/>
 								</div>
 								<span class="rounded-full bg-current/5 px-2 py-1 text-xs capitalize"
-									>{item.mode}</span
+									>{tLabel(item.mode)}</span
 								>
 							</div>
 							<MetaLine
@@ -100,7 +108,7 @@
 							/>
 							{#if following}
 								<p class="mt-2 text-xs font-medium text-[var(--color-tint)]">
-									{'Following ' + following.pilotName}
+									{t('Following %@', following.pilotName)}
 								</p>
 							{/if}
 						</a>

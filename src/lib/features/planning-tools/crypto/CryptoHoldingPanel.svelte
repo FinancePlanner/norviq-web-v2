@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tLabel } from '#lib/i18n/context.svelte.js';
 	// crypto.CryptoHoldingPanel(vm) — internal/pages/crypto/modals.templ. Go loaded
 	// it into #crypto-action-panel with hx-get and posted it with hx-post /
 	// hx-put (target the panel, outerHTML); success sent HX-Redirect to
@@ -60,7 +61,7 @@
 		</NativeButton>
 	</div>
 	{#if panel.error}
-		<p class="mt-4 text-sm text-danger" role="alert">{panel.error}</p>
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(panel.error)}</p>
 	{/if}
 	<form
 		class="portfolio-form mt-6 space-y-6"

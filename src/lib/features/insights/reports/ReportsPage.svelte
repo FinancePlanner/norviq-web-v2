@@ -15,7 +15,7 @@
 	} from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { allocationPie, spendingLine, wealthLine } from '#lib/charts/index.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { ChartSpec } from '#lib/charts/index.js';
 	import { animateValue, staggerOnMount } from '#lib/motion.js';
 	import FinancialHealthCard from '#lib/features/dashboard/insights/FinancialHealthCard.svelte';
@@ -139,8 +139,12 @@
 				>
 					{c.totalValue}
 				</p>
-				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>{c.changeLabel}</p>{/if}
-				{#if c.asOfCaption}<p class="text-caption text-muted-foreground">{c.asOfCaption}</p>{/if}
+				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
+						{tLabel(c.changeLabel)}
+					</p>{/if}
+				{#if c.asOfCaption}<p class="text-caption text-muted-foreground">
+						{tLabel(c.asOfCaption)}
+					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(netWorthChart)}
 				</div>
@@ -153,13 +157,13 @@
 		<article class="report-card glass-card card-hover p-5 md:p-6">
 			<CardHeader title={t('Quick stats')} />
 			{#if c.error}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{c.error}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
 			{:else if c.available}
 				<dl class="report-stat-grid mt-4">
 					{#each c.stats as stat, i (i)}
 						<div class="report-stat">
-							<dt class="report-stat-label">{stat.label}</dt>
-							<dd class="report-stat-value">{stat.value}</dd>
+							<dt class="report-stat-label">{tLabel(stat.label)}</dt>
+							<dd class="report-stat-value">{tLabel(stat.value)}</dd>
 						</div>
 					{/each}
 				</dl>
@@ -187,13 +191,13 @@
 		<article class="report-card glass-card card-hover p-5 md:p-6">
 			<CardHeader title={t('Performance')} />
 			{#if c.error}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{c.error}</p>
+				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
 			{:else if c.available}
 				{#if c.changeLabel}<p class={'mt-4 ' + reportChangeClass(c.changePositive)}>
-						{c.changeLabel}
+						{tLabel(c.changeLabel)}
 					</p>{/if}
 				{#if c.asOfCaption}<p class="mt-4 text-caption text-muted-foreground">
-						{c.asOfCaption}
+						{tLabel(c.asOfCaption)}
 					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(performanceChart)}
@@ -220,8 +224,8 @@
 							{#each c.rows as row, i (i)}
 								<li class="allocation-legend-row">
 									<span class="allocation-legend-dot" style={'background:' + row.color}></span>
-									<span class="allocation-legend-label">{row.label}</span>
-									<span class="allocation-legend-value">{row.value}</span>
+									<span class="allocation-legend-label">{tLabel(row.label)}</span>
+									<span class="allocation-legend-value">{tLabel(row.value)}</span>
 									<span class="allocation-legend-percent">{row.percent}</span>
 								</li>
 							{/each}
@@ -244,7 +248,7 @@
 					<p class="text-sm text-muted-foreground">{t('Latest month')}</p>
 				{/if}
 				{#if c.changeLabel}<p class={'mt-2 ' + reportChangeClass(c.changePositive)}>
-						{c.changeLabel}
+						{tLabel(c.changeLabel)}
 					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(spendingChart)}
@@ -266,7 +270,7 @@
 									<span class="report-pillar-glyph" aria-hidden="true"
 										><Icon name={pillarIconName(row)} class="h-4 w-4" /></span
 									>
-									<span class="font-medium">{row.label}</span>
+									<span class="font-medium">{tLabel(row.label)}</span>
 								</span>
 								<span class="text-sm text-muted-foreground">{row.actual} / {row.target}</span>
 							</div>
@@ -293,7 +297,9 @@
 			<CardHeader title={t('Savings rate')} />
 			{#if c.available}
 				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestRate}</p>
-				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>{c.changeLabel}</p>{/if}
+				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
+						{tLabel(c.changeLabel)}
+					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(savingsChart)}
 				</div>
@@ -355,7 +361,7 @@
 					</div>
 				</dl>
 				{#if c.changeLabel}<p class={'mt-2 ' + reportChangeClass(c.changePositive)}>
-						{c.changeLabel}
+						{tLabel(c.changeLabel)}
 					</p>{/if}
 				<div class="report-card-chart mt-4 min-h-[180px]">
 					{@render chartOrPlaceholder(cashFlowChart)}
@@ -391,7 +397,7 @@
 	{#if vm.hasLoadError}
 		<div class="glass-card mt-6 p-6" role="alert">
 			<p class="font-semibold">{t('Could not load reports')}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{vm.errorMessage}</p>
+			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{/if}
 	<div
@@ -462,7 +468,7 @@
 					{#each store.prefs.order as cardId, index (cardId)}
 						<li class="reports-customize-row glass-card row-hover card-hover px-4 py-3 transition">
 							<div class="reports-customize-row-main">
-								<span class="reports-customize-label">{store.cardLabel(cardId)}</span>
+								<span class="reports-customize-label">{tLabel(store.cardLabel(cardId))}</span>
 								{#if store.isHidden(cardId)}
 									<span class="reports-customize-hidden-badge">{t('Hidden')}</span>
 								{/if}
