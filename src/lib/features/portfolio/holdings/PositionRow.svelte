@@ -2,6 +2,7 @@
 	// pages/portfolio/row.templ PositionRow. The ⋯ menu items did hx-get into
 	// #position-action-panel and opened position-action-dialog; `onaction`
 	// gets the same URL and does both.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { Icon, NativeButton, SentimentBadge } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { sparkline } from '#lib/charts/index.js';
@@ -69,7 +70,7 @@
 					<SentimentBadge vm={row.sentiment} />
 				</p>
 				<p class="portfolio-row-subtitle">{row.subtitle}</p>
-				<p class="portfolio-row-shares">{row.sharesLabel} · Cost {row.costBasis}</p>
+				<MetaLine class="portfolio-row-shares" items={[row.sharesLabel, `Cost ${row.costBasis}`]} />
 				{#if row.targetAlertPrice !== ''}
 					<p class="portfolio-row-alert">
 						<Icon name="bell" class="h-3 w-3" />

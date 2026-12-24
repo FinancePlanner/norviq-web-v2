@@ -220,7 +220,8 @@
 					<div>
 						<h2 class="font-semibold">{screen.name}</h2>
 						<p class="text-sm text-muted-foreground">
-							{(screen.groups ?? []).length} group(s) · {screen.logicalOperator}
+							{(screen.groups ?? []).length}
+							{(screen.groups ?? []).length === 1 ? 'group' : 'groups'}, {screen.logicalOperator}
 						</p>
 					</div>
 					<div class="flex flex-wrap gap-2">

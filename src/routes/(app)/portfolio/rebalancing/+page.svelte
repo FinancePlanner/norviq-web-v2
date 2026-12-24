@@ -397,7 +397,7 @@
 										<div>
 											<p class="font-medium">{alert.scopeName}</p>
 											<p class="mt-1 text-xs text-muted-foreground">
-												{signedBasisPoints(alert.driftBasisPoints)} · threshold {basisPoints(
+												{signedBasisPoints(alert.driftBasisPoints)}, threshold {basisPoints(
 													alert.thresholdBasisPoints
 												)}
 											</p>

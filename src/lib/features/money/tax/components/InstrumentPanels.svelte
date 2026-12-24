@@ -25,8 +25,7 @@
 
 {#if kind === 'fund-classification'}
 	<section class="glass-card mt-8 p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">Germany · InvStG §20</p>
-		<h2 class="mt-2 text-xl font-semibold">Fund partial exemptions</h2>
+		<h2 class="text-xl font-semibold">Fund partial exemptions (Germany, InvStG §20)</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 			Classify only funds and ETFs using their legal fund documentation. Unknown classifications
 			remain excluded from automated estimates.
@@ -57,11 +56,11 @@
 							options={staticOptions(
 								fundClassification(instrument),
 								['unknown', 'Unknown'],
-								['equity', 'Equity fund · 30%'],
-								['mixed', 'Mixed fund · 15%'],
-								['real_estate', 'Real-estate fund · 60%'],
-								['foreign_real_estate', 'Foreign real-estate fund · 80%'],
-								['other', 'Other fund · 0%']
+								['equity', 'Equity fund (30%)'],
+								['mixed', 'Mixed fund (15%)'],
+								['real_estate', 'Real-estate fund (60%)'],
+								['foreign_real_estate', 'Foreign real-estate fund (80%)'],
+								['other', 'Other fund (0%)']
 							)}
 						/><SecondarySubmitButton>Save</SecondarySubmitButton>
 					</div>
@@ -71,8 +70,7 @@
 	</section>
 {:else}
 	<section class="glass-card mt-8 p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">Spain · homogeneous securities</p>
-		<h2 class="mt-2 text-xl font-semibold">Market admission</h2>
+		<h2 class="text-xl font-semibold">Market admission (Spain)</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 			Listed securities use the two-month reacquisition window. Unlisted securities use one year.
 			Verify the status against a broker statement, regulator registry, or official issuer listing;

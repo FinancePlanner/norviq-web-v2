@@ -57,7 +57,8 @@
 	<vigil.Panel class="cc-ledger-panel" titleID="cc-ledger-title">
 		<div class="cc-panel-head">
 			<div class="cc-panel-head-copy">
-				<h2 id="cc-ledger-title" class="cc-panel-title">Ledger · {vm.rangeLabel}</h2>
+				<h2 id="cc-ledger-title" class="cc-panel-title">Ledger</h2>
+				<p class="text-xs text-muted-foreground">{vm.rangeLabel}</p>
 			</div>
 			<a class="cc-panel-link" href="/dashboard/activity">Open full activity</a>
 		</div>

@@ -19,7 +19,7 @@ export function mcpRow(vm: MCPStatusVM): ToolRow {
 		vm.liveCount > 0
 			? `${vm.liveCount} live`
 			: `${vm.tokenCount} ${vm.tokenCount === 1 ? 'token' : 'tokens'} ready`;
-	return { ...row, status: vm.lastActivity ? `${count} · last used ${vm.lastActivity}` : count };
+	return { ...row, status: vm.lastActivity ? `${count}, last used ${vm.lastActivity}` : count };
 }
 
 /** Null when the summary failed: the row is left out rather than shown broken. */
@@ -29,7 +29,7 @@ export function terminalRow(vm: TerminalSummaryVM): ToolRow | null {
 	if (vm.empty) return { ...row, status: 'No positions planned', action: 'Plan a position' };
 	const parts = [`${vm.totalValueWanted} target value`];
 	if (vm.monthlyAutobuyTotal) parts.push(`${vm.monthlyAutobuyTotal} a month`);
-	return { ...row, status: parts.join(' · ') };
+	return { ...row, status: parts.join(', ') };
 }
 
 export function taxRow(vm: TaxPanelVM): ToolRow {
@@ -40,6 +40,6 @@ export function taxRow(vm: TaxPanelVM): ToolRow {
 	if (vm.opportunities.length === 0) return { ...row, status: 'No open opportunities' };
 	return {
 		...row,
-		status: `${vm.harvestableLosses} harvestable · ${vm.estimatedBenefit} est. benefit`
+		status: `${vm.harvestableLosses} harvestable, ${vm.estimatedBenefit} est. benefit`
 	};
 }

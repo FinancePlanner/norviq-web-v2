@@ -18,10 +18,10 @@
 	<h3 class="text-xl font-semibold">Harvest now vs hold</h3>
 	<div class="mt-4 grid gap-4 sm:grid-cols-3">
 		<vigil.Metric
-			label="Hold · current year"
+			label="Hold, current year"
 			value={money(s.baseline.currentYearTax)}
 		/><vigil.Metric
-			label="Harvest · current year"
+			label="Harvest, current year"
 			value={money(s.harvestNow.currentYearTax)}
 		/><vigil.Metric label="Estimated net benefit" value={money(s.estimatedNetBenefit)} />
 	</div>

@@ -211,7 +211,7 @@ function formatSentimentSource(src: S['WhyMovedSentimentSource']): string {
 	const line = `${src.postsAnalyzed} X posts across ${src.symbolsCovered} holdings`;
 	const posted = src.lastPostAt ? parseTime(src.lastPostAt) : null;
 	if (!posted) return line;
-	return line + ' · newest ' + humanizeSince(Date.now() - posted.getTime());
+	return line + ', newest ' + humanizeSince(Date.now() - posted.getTime());
 }
 
 /** null = render nothing (Go wrote an empty 200 so the shell collapsed). */

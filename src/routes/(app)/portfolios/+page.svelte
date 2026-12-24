@@ -1,5 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/workspace.templ WorkspacePage
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
@@ -83,17 +84,19 @@
 							<div class="flex items-start justify-between gap-3">
 								<div>
 									<p class="font-semibold">{item.name}</p>
-									<p class="mt-1 text-xs text-muted-foreground capitalize">
-										{item.purpose} · {item.ownership}
-									</p>
+									<MetaLine
+										class="mt-1 text-xs text-muted-foreground capitalize"
+										items={[item.purpose, item.ownership]}
+									/>
 								</div>
 								<span class="rounded-full bg-current/5 px-2 py-1 text-xs capitalize"
 									>{item.mode}</span
 								>
 							</div>
-							<p class="mt-4 text-xs text-muted-foreground">
-								{item.baseCurrency} · {item.currentUserRole}
-							</p>
+							<MetaLine
+								class="mt-4 text-xs text-muted-foreground"
+								items={[item.baseCurrency, item.currentUserRole]}
+							/>
 							{#if following}
 								<p class="mt-2 text-xs font-medium text-[var(--color-tint)]">
 									{'Following ' + following.pilotName}
@@ -181,9 +184,10 @@
 				<div>
 					<p class="text-footnote font-semibold text-muted-foreground">Selected portfolio</p>
 					<h2 class="mt-2 text-2xl font-semibold">{selected.name}</h2>
-					<p class="mt-1 text-sm text-muted-foreground capitalize">
-						{selected.purpose} · {selected.ownership} · {selected.mode}
-					</p>
+					<MetaLine
+						class="mt-1 text-sm text-muted-foreground capitalize"
+						items={[selected.purpose, selected.ownership, selected.mode]}
+					/>
 				</div>
 				<div class="flex flex-wrap gap-2">
 					<a class="btn-secondary" href={'/portfolio?portfolio=' + selected.id}>Open holdings</a>
@@ -262,7 +266,7 @@
 						{#each data.members as member (member.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<p class="font-medium">{member.displayName}</p>
-								<p class="text-xs text-muted-foreground">{member.email} · {member.role}</p>
+								<MetaLine items={[member.email, member.role]} />
 							</div>
 						{/each}
 					</div>

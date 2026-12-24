@@ -4,6 +4,7 @@
 	the VM's labels/series with the same Go builder (MultiSeriesLine / Bar).
 -->
 <script lang="ts">
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { multiSeriesBar, multiSeriesLine } from '#lib/charts/index.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -35,9 +36,10 @@
 	<section class="glass-card p-5 md:p-6">
 		<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
 			<div class="min-w-0">
-				<p class="text-footnote font-semibold text-[var(--muted-foreground)]">
-					{chartBuilderPeriodLabel(result.period)} · {result.seriesCount} series
-				</p>
+				<MetaLine
+					class="text-footnote font-semibold text-[var(--muted-foreground)]"
+					items={[chartBuilderPeriodLabel(result.period), `${result.seriesCount} series`]}
+				/>
 				<h3 class="mt-1 text-xl font-semibold tracking-tight">{result.title}</h3>
 			</div>
 			<a

@@ -37,7 +37,7 @@
 		</span>
 		<div class="mcp-connect-verify-copy">
 			<strong>Connected</strong>
-			<small>First tool call received · {state.lastUsed}</small>
+			<small>First request received {state.lastUsed}</small>
 		</div>
 	{:else if state.state === 'timeout'}
 		<span class="mcp-connect-verify-icon" aria-hidden="true">

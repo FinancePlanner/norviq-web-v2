@@ -1,5 +1,6 @@
 <script lang="ts">
 	// financing.Page (internal/pages/financing/page.templ).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -173,9 +174,10 @@
 						<div class="flex items-start justify-between gap-4">
 							<div>
 								<h2 class="font-semibold">{plan.title}</h2>
-								<p class="mt-1 text-xs text-muted-foreground">
-									{plan.market} · {plan.termMonths} months
-								</p>
+								<MetaLine
+									class="mt-1 text-xs text-muted-foreground"
+									items={[plan.market, `${plan.termMonths} months`]}
+								/>
 							</div>
 							<p class="font-semibold tabular-nums">
 								{money(plan.monthlyPayment, plan.currency)} / month

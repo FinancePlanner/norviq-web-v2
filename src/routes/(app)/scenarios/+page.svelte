@@ -167,7 +167,7 @@
 										{#each workspace.cryptoHoldings as holding (holding.id)}
 											<label class="flex items-center gap-2 text-sm">
 												<CheckboxField name="cryptoHoldingId" value={uid(holding.id)} />
-												<span>{holding.symbol} · {goG(holding.quantity, 8)}</span>
+												<span>{holding.symbol} ({goG(holding.quantity, 8)})</span>
 											</label>
 										{/each}
 									</div>

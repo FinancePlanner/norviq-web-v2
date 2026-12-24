@@ -182,7 +182,7 @@ export async function loadAssistantPage(event: RequestEvent): Promise<PageViewMo
 		vm.usage.isPro = usage.isPro;
 		if (usage.isPro) {
 			vm.usage.label = 'Pro assistant';
-			vm.usage.remaining = `${usage.used} requests this month · unlimited`;
+			vm.usage.remaining = `${usage.used} requests this month, unlimited`;
 		} else {
 			vm.usage.label = 'Free preview';
 			vm.usage.remaining = `${usage.remaining ?? 0} requests remaining`;
@@ -745,7 +745,7 @@ function watchConfirmOutcome(
 	const vm: WatchResultViewModel = { id, state: 'confirmed', title: watch.title, message: '' };
 	if (confirmed) {
 		vm.message = 'Set up';
-		if (watch.scheduleHuman) vm.message += ' · ' + watch.scheduleHuman;
+		if (watch.scheduleHuman) vm.message += ', ' + watch.scheduleHuman;
 		const replyID = 'watch-' + (confirmed.resultId ?? id);
 		const text = (confirmed.message ?? '').trim();
 		if (text)

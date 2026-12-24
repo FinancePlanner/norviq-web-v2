@@ -69,7 +69,7 @@
 			{#each data.exports as row (row.id)}
 				<article class="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
 					<div>
-						<p class="font-medium capitalize">{row.type} · {row.format}</p>
+						<p class="font-medium capitalize">{row.type} ({row.format})</p>
 						<p class="text-xs text-muted-foreground">Created {row.createdAt}</p>
 						{#if row.expiresAt !== ''}
 							<p class="text-xs text-muted-foreground">Expires {row.expiresAt}</p>

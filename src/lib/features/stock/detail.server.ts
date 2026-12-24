@@ -614,7 +614,7 @@ function describeSentimentSources(counts: S['SentimentSourceCounts']): string {
 	return entries
 		.filter((e) => e.count !== 0)
 		.map((e) => `${e.count} from ${e.label}`)
-		.join(' · ');
+		.join(', ');
 }
 
 async function loadStockChartTab(event: RequestEvent, vm: DetailViewModel) {
@@ -644,8 +644,8 @@ function formatStatementPeriod(
 	fiscalYear?: string | null
 ): string {
 	let label = goDate(date);
-	if ((period ?? '').trim() !== '') label = period!.trim() + ' · ' + label;
-	else if ((fiscalYear ?? '').trim() !== '') label = fiscalYear!.trim() + ' · ' + label;
+	if ((period ?? '').trim() !== '') label = period!.trim() + ', ' + label;
+	else if ((fiscalYear ?? '').trim() !== '') label = fiscalYear!.trim() + ', ' + label;
 	return label;
 }
 

@@ -100,7 +100,7 @@
 			<div class="flex items-end justify-between gap-3 px-1">
 				<h2 id="markets-heatmap-title" class="text-lg font-semibold">Heat-map</h2>
 				<span class="text-footnote text-muted-foreground"
-					>Top 150 by market cap · tile size = cap · color = today</span
+					>Top 150 companies. Size shows market cap, color shows today’s change.</span
 				>
 			</div>
 			<div class="markets-heatmap mt-3">

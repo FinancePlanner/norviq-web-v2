@@ -81,6 +81,6 @@
 				>{t('Join us on Discord')}</a
 			>
 		</nav>
-		<p class="mt-8 text-center text-xs opacity-40">Version {version} · Web PWA</p>
+		<p class="mt-8 text-center text-xs opacity-40">Version {version}</p>
 	</vigil.SettingsShell>
 </div>

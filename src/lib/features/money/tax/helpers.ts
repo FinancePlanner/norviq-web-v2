@@ -169,7 +169,7 @@ export function instrumentOptions(vm: TaxPageViewModel, blankLabel: string): Opt
 export function replacementOptions(item: TaxOpportunityResponse, withScore: boolean): Option[] {
 	return (item.replacementCandidates ?? []).map((c) => ({
 		value: c.instrumentId,
-		label: withScore ? `${c.symbol} · ${sprintfFixed(c.score * 100, 0)}% fit` : c.symbol
+		label: withScore ? `${c.symbol} (${sprintfFixed(c.score * 100, 0)}% fit)` : c.symbol
 	}));
 }
 

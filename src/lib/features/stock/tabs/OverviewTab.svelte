@@ -91,13 +91,13 @@
 					<div class="mt-4 flex flex-wrap items-center gap-3">
 						<SentimentLabelBadge label={vm.sentiment.aggregateLabel} />
 						<p class="text-sm text-muted-foreground">
-							{notablePostCountLabel(vm.sentiment.postCount)} · Hermes watch
+							{notablePostCountLabel(vm.sentiment.postCount)}
 						</p>
 					</div>
 					{#if vm.consensus.hasData}
 						<p class="mt-3 text-sm">
 							Analyst consensus <span class="font-semibold">{vm.consensus.consensus}</span>
-							<span class="opacity-60"> · {vm.consensus.totalRatings} ratings</span>
+							<span class="opacity-60"> ({vm.consensus.totalRatings} ratings)</span>
 						</p>
 					{/if}
 					<a href={'/portfolio/' + vm.symbol + '/sentiment'} class="mcp-status-cta mt-4"

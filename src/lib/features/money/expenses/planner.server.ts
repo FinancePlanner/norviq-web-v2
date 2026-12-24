@@ -257,7 +257,7 @@ export function mapSpendToUnits(value: SpendToUnitsCapacity | null): VM.SpendToU
 	if (value.price != null) {
 		const pc = value.priceCurrency ? value.priceCurrency : ccy;
 		priceLine = `at last ${pc} ${formatBudgetCurrency(value.price, pc)}`;
-		if (value.quoteStale) priceLine += ' · quote may be stale';
+		if (value.quoteStale) priceLine += ', quote may be stale';
 	}
 	return {
 		symbol: value.symbol,

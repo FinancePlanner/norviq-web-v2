@@ -18,10 +18,12 @@
 </script>
 
 {#snippet howTo()}
-	<ol class="settings-telegram-steps mt-2 space-y-1 text-xs text-muted-foreground">
-		<li>1 · Open the bot in Telegram.</li>
-		<li>2 · Send it the 8-character code.</li>
-		<li>3 · Ask it anything you would ask Norviq here.</li>
+	<ol
+		class="settings-telegram-steps mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground"
+	>
+		<li>Open the bot in Telegram.</li>
+		<li>Send it the 8-character code.</li>
+		<li>Ask it anything you would ask Norviq here.</li>
 	</ol>
 {/snippet}
 
@@ -69,10 +71,10 @@
 					<div>
 						<p class="font-medium">Connected to @{vm.botUsername}</p>
 						{#if vm.lastSeenAt !== ''}
-							<p class="text-xs text-muted-foreground">Last message · {vm.lastSeenAt}</p>
+							<p class="text-xs text-muted-foreground">Last message {vm.lastSeenAt}</p>
 						{:else}
 							<p class="text-xs text-muted-foreground">
-								Connected {vm.connectedAt} · no messages yet
+								Connected {vm.connectedAt}. No messages yet.
 							</p>
 						{/if}
 					</div>

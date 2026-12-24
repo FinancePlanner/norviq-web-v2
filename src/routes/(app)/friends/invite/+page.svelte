@@ -58,7 +58,7 @@
 			<p class="mt-3 text-subhead text-muted-foreground">
 				{t('Invite code')}: <span class="font-semibold tabular-nums">{data.link.code}</span>
 				{#if data.link.expiresAt}
-					{' · ' + t('Expires') + ' ' + formatDate(data.link.expiresAt)}
+					<span class="ml-3">{t('Expires') + ' ' + formatDate(data.link.expiresAt)}</span>
 				{/if}
 			</p>
 		</vigil.Panel>

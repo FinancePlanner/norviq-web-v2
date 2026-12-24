@@ -3,6 +3,7 @@
 	// command_deck.templ). The htmx modal (#expense-action-dialog, panels loaded
 	// by hx-get into #expense-action-panel) is a native dialog whose panel is the
 	// fragment route's component, fed by preloadData().
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, preloadData } from '$app/navigation';
 	import type { Component } from 'svelte';
@@ -298,7 +299,7 @@
 					</div>
 					<div>
 						<p class="field-label">Drift</p>
-						<p class="font-semibold tabular-nums">{drift.driftAmount} · {drift.driftPercent}</p>
+						<p class="font-semibold tabular-nums">{drift.driftAmount} ({drift.driftPercent})</p>
 					</div>
 					<div>
 						<p class="field-label">Investment target</p>
@@ -338,7 +339,7 @@
 											></td
 										><td class="tabular-nums">{row.actual}</td><td class="tabular-nums"
 											>{row.target}</td
-										><td class="tabular-nums">{row.drift} · {row.driftPercent}</td></tr
+										><td class="tabular-nums">{row.drift} ({row.driftPercent})</td></tr
 									>
 								{/each}
 							</tbody>
@@ -522,7 +523,7 @@
 								<span class="expenses-activity-icon" aria-hidden="true">{item.icon}</span>
 								<div class="min-w-0 flex-1">
 									<p class="truncate font-semibold">{item.title}</p>
-									<p class="text-xs text-muted-foreground">{item.date} · {item.pillar}</p>
+									<MetaLine items={[item.date, item.pillar]} />
 								</div>
 								<p class="spring-pop font-semibold tabular-nums" data-motion="spring">
 									{item.amount}
@@ -603,7 +604,7 @@
 				{#if vm.capacity.overspend.length > 0}
 					<ul class="mt-3 space-y-1 text-xs text-muted-foreground">
 						{#each vm.capacity.overspend as row, i (i)}
-							<li><span class="font-medium">{row.title}</span> · {row.line}</li>
+							<li><span class="font-medium">{row.title}</span>: {row.line}</li>
 						{/each}
 					</ul>
 				{/if}
@@ -640,7 +641,7 @@
 					<div class="expenses-dca-gauge-fill"></div>
 				</div>
 				<p class="text-center text-xs text-muted-foreground">
-					Deployment target · {vm.drift.investmentTarget}
+					Investment target {vm.drift.investmentTarget}
 				</p>
 			{:else}
 				<p class="text-sm text-muted-foreground">
@@ -678,9 +679,7 @@
 					</p>
 					<a href="/tax" class="link-tint mt-auto text-subhead font-semibold">Set up tax profile</a>
 				{:else}
-					<p class="text-xs text-muted-foreground">
-						Jurisdiction · {tax.jurisdiction} · {tax.taxYear}
-					</p>
+					<MetaLine items={[tax.jurisdiction, tax.taxYear]} />
 					<div class="expenses-tax-teaser-chart mt-2 space-y-2">
 						{#if tax.estimatedDrag}
 							<p>
@@ -843,9 +842,7 @@
 							<li class="expenses-plan-row">
 								<div class="min-w-0 flex-1">
 									<p class="truncate font-semibold">{item.name}</p>
-									<p class="text-xs text-muted-foreground">
-										{#if item.isDefault}Default · {item.pillarLabel}{:else}{item.pillarLabel}{/if}
-									</p>
+									<MetaLine items={[item.isDefault && 'Default', item.pillarLabel]} />
 								</div>
 								{#if item.canDelete}
 									<form
@@ -907,7 +904,7 @@
 							<li class="expenses-plan-row">
 								<div class="min-w-0 flex-1">
 									<p class="truncate font-semibold">{item.title}</p>
-									<p class="text-xs text-muted-foreground">{item.frequency} · {item.pillar}</p>
+									<MetaLine items={[item.frequency, item.pillar]} />
 								</div>
 								<p class="spring-pop font-semibold tabular-nums" data-motion="spring">
 									{item.amount}

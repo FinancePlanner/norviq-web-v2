@@ -24,8 +24,7 @@
 </script>
 
 <section class="glass-card mt-6 p-6">
-	<p class="text-footnote font-semibold text-muted-foreground">Germany · InvStG §18</p>
-	<h2 class="mt-2 text-xl font-semibold">Annual fund values</h2>
+	<h2 class="text-xl font-semibold">Annual fund values (Germany, InvStG §18)</h2>
 	<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 		Provide complete year values from the fund or broker statement. Allocated amounts reduce each
 		corresponding lot's disposal basis as those units are sold.

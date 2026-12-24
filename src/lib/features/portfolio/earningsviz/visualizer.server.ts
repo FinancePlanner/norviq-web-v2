@@ -183,7 +183,7 @@ export function incomeStatementFilingLabel(row: IncomeStatement): string {
 	if (row.period?.trim()) parts.push(row.period.trim());
 	if (row.fiscalYear?.trim()) parts.push('FY ' + row.fiscalYear.trim());
 	if (parts.length === 0) return dateLabel(row.date);
-	return parts.join(' ') + ' · ' + dateLabel(row.date);
+	return parts.join(' ') + ', ' + dateLabel(row.date);
 }
 
 function marginText(value: Num, revenue: number): string {

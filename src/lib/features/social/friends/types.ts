@@ -364,7 +364,7 @@ export function rowSubtitle(u: SocialUserSummary): string {
 	if (u.displayName) parts.push('@' + u.username);
 	const mutual = mutualFriends(u);
 	if (mutual) parts.push(mutual);
-	return parts.join(' · ');
+	return parts.join(', ');
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

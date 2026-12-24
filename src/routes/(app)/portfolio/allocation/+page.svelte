@@ -185,7 +185,7 @@
 				<div class="allocation-other-footer">
 					<strong>Donut grouping</strong>
 					<span
-						>{`${vm.costOtherCount} smaller positions grouped as Other · ${vm.costOtherWeight} combined · ${vm.costOtherValue}`}</span
+						>{`Other: ${vm.costOtherCount} smaller positions, ${vm.costOtherValue} (${vm.costOtherWeight})`}</span
 					>
 				</div>
 			{/if}

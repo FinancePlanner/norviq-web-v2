@@ -1,6 +1,7 @@
 <script lang="ts">
 	// pages/portfolio/onepage.templ OnePage: every position that matters on one
 	// screen (and one printed A4 page), plus the public-link controls.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { SecondaryButton } from '#lib/components/norviq/index.js';
 	import SharePanel from '#lib/features/portfolio/holdings/SharePanel.svelte';
 	import type { PageProps } from './$types';
@@ -20,7 +21,7 @@
 		<div>
 			<p class="text-sm text-muted-foreground">Portfolio</p>
 			<h1 class="text-3xl font-semibold tabular-nums">{vm.totalValue}</h1>
-			<p class="text-sm text-muted-foreground">{vm.heroSubtitle} · {vm.trendLabel}</p>
+			<MetaLine class="text-sm text-muted-foreground" items={[vm.heroSubtitle, vm.trendLabel]} />
 		</div>
 		<div class="portfolio-onepage-actions flex gap-2">
 			<SecondaryButton href={'/portfolio?portfolio=' + vm.portfolioID}>Full view</SecondaryButton>

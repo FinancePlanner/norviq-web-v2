@@ -91,7 +91,7 @@
 	<!-- jurisdictionSupportBanner -->
 	<section class="glass-card mt-6 border border-warning/20 bg-warning/5 p-5">
 		<p class="text-footnote font-semibold text-muted-foreground">
-			Support level · {vm.jurisdiction}
+			Support for {vm.jurisdiction}
 		</p>
 		{#if vm.jurisdiction === 'US'}
 			<p class="mt-2 text-sm font-semibold">

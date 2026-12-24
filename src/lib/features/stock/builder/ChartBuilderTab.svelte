@@ -238,7 +238,7 @@
 												<span class="mt-0.5 block text-footnote text-[var(--muted-foreground)]">
 													{chartBuilderFormatLabel(metric.format)}
 													{#if !metric.supportsTTM}
-														<span> · no TTM</span>
+														<span> (no TTM)</span>
 													{/if}
 												</span>
 											</span>

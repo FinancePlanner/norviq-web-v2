@@ -234,7 +234,7 @@ function memoMarkRows(mark: PositionMemoMark | null): MemoMarkRow[] {
 	const costCurrency = s(mark.costCurrency);
 	if (mark.cost != null) {
 		const source = mark.costSource === 'stated' ? 'as you stated it' : 'from your saved lots';
-		rows.push({ label: 'Your cost', value: memoMoney(mark.cost, costCurrency) + ' · ' + source });
+		rows.push({ label: 'Your cost', value: memoMoney(mark.cost, costCurrency) + ', ' + source });
 	}
 	if (mark.shares != null) rows.push({ label: 'Shares', value: String(mark.shares) });
 	if (mark.livePrice != null)
@@ -251,7 +251,7 @@ function memoMarkRows(mark: PositionMemoMark | null): MemoMarkRow[] {
 	if (mark.fxRate != null) {
 		let value = `${s(mark.fxPair)} ${formatFloat(mark.fxRate, 4)}`;
 		const date = s(mark.fxDate);
-		if (date) value += ' · ' + date;
+		if (date) value += ', ' + date;
 		rows.push({ label: 'FX rate', value: value.trim() });
 		if (mark.priceInCostCurrency != null)
 			rows.push({
@@ -264,7 +264,7 @@ function memoMarkRows(mark: PositionMemoMark | null): MemoMarkRow[] {
 	if (mark.statedPercent != null) {
 		let value = memoPercent(mark.statedPercent) + ' as you stated it';
 		if (mark.priceImpliedByStatedPercent != null)
-			value += ' · implies ' + memoMoney(mark.priceImpliedByStatedPercent, costCurrency);
+			value += ', implies ' + memoMoney(mark.priceImpliedByStatedPercent, costCurrency);
 		rows.push({ label: 'Stated move', value });
 	}
 	if (mark.breakevenPercent != null)
@@ -320,7 +320,7 @@ export async function loadMemoPage(event: RequestEvent, id: string): Promise<Mem
 			source.url && (source.url.startsWith('https://') || source.url.startsWith('http://'))
 				? source.url
 				: '';
-		vm.sources.push({ label: source.label, meta: meta.join(' · '), url });
+		vm.sources.push({ label: source.label, meta: meta.join(', '), url });
 	}
 	return vm;
 }

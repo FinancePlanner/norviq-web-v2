@@ -41,7 +41,7 @@
 		{#if result.alreadyCheckedIn}
 			{t('Already checked in today')}
 		{:else}
-			{'+' + result.xpAwarded + ' XP · ' + count(result.streak, 'day', 'days')}
+			{'+' + result.xpAwarded + ' XP, ' + count(result.streak, 'day', 'days')}
 		{/if}
 	</p>
 {:else if alreadyToday}

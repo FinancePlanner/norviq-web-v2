@@ -36,7 +36,7 @@
 								{unlock.title}
 								{#if unlock.tier}
 									<span class="font-normal text-muted-foreground"
-										>{' · ' + t(tierLabelID(unlock.tier))}</span
+										>{' (' + t(tierLabelID(unlock.tier)) + ')'}</span
 									>
 								{/if}
 							</p>

@@ -86,7 +86,7 @@
 	{#if vm}
 		<div class="portfolio-form-header">
 			<h2 id="earnings-transcript-title" class="text-xl font-semibold">
-				{#if vm.quarter !== ''}{vm.symbol} · {vm.quarter}{:else}{vm.symbol} transcript{/if}
+				{vm.symbol} transcript{vm.quarter !== '' ? ', ' + vm.quarter : ''}
 			</h2>
 			<NativeButton
 				class="portfolio-form-close"

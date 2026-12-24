@@ -3,6 +3,7 @@
 	// internal/pages/automation/page.templ. Plain form posts, as in Go:
 	// POST /forecast is this page's default action; /forecast/{id},
 	// /forecast/{id}/run and /forecast/{id}/delete are +server.ts handlers.
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import {
 		CheckboxField,
 		EmptyState,
@@ -207,9 +208,14 @@
 		{#each vm.forecasts as forecast (forecast.id)}
 			<article class="glass-card p-5 md:p-6">
 				<h2 class="font-semibold">{forecast.name}</h2>
-				<p class="text-sm text-muted-foreground">
-					{`${forecast.horizonMonths} months · ${forecast.pathCount} simulation paths · ${forecast.baseCurrency}`}
-				</p>
+				<MetaLine
+					class="text-sm text-muted-foreground"
+					items={[
+						`${forecast.horizonMonths} months`,
+						`${forecast.pathCount} simulated outcomes`,
+						forecast.baseCurrency
+					]}
+				/>
 				<div class="mt-3 flex flex-wrap gap-2">
 					<form method="post" action={'/forecast/' + forecast.id + '/run'}>
 						<SubmitButton class="btn-primary">Run now</SubmitButton>

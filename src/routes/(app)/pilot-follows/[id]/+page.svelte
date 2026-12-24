@@ -50,7 +50,7 @@
 <vigil.CanvasPage
 	pageClass="pilot-follow-detail-page"
 	title={'Following ' + vm.pilot.name}
-	subtitle={vm.targetLabel + ' · ' + vm.statusLabel}
+	subtitle={vm.targetLabel + ', ' + vm.statusLabel}
 	actions={followDetailActions}
 >
 	{#if vm.notice}

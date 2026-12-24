@@ -43,7 +43,7 @@
 	const subtitle = $derived(
 		vm.tradingDate +
 			(vm.generatedAt
-				? ' · ' + t('Updated at') + ' ' + vm.generatedAt + ' ' + t('(Lisbon time)')
+				? ', ' + t('Updated at').toLowerCase() + ' ' + vm.generatedAt + ' ' + t('(Lisbon time)')
 				: '')
 	);
 
@@ -111,9 +111,8 @@
 		trailing={vm.latestURL || vm.previousURL || vm.shareURL ? toggles : undefined}
 	/>
 	{#if summary.length > 0}
-		<p class="market-brief-summary" hidden={open}>
+		<p class="market-brief-summary flex flex-wrap gap-x-4" hidden={open}>
 			{#each summary as row, i (i)}
-				{#if i > 0}<span class="text-muted-foreground" aria-hidden="true"> · </span>{/if}
 				<span class="whitespace-nowrap"
 					>{row.name || row.symbol}
 					<span class={directionToneClass(row.direction)}

@@ -113,7 +113,7 @@
 							<span
 								class={['pressure-bar', pressureBarClass(bar.relative)]}
 								style={`height:${bar.heightPct}%`}
-								title={`${bar.date} · ${formatFloat(bar.relative, 2)}× average`}
+								title={`${bar.date}: ${formatFloat(bar.relative, 2)}× average`}
 							></span>
 						{/each}
 					</div>
@@ -126,7 +126,7 @@
 				<div class="mt-5 border-t border-current/10 pt-4">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<p class="text-footnote font-semibold text-muted-foreground">
-							Insider activity · last {insider.windowDays} days
+							Insider activity, last {insider.windowDays} days
 						</p>
 						<span
 							class={[
@@ -139,7 +139,7 @@
 						</span>
 					</div>
 					<p class="mt-1 text-sm text-muted-foreground">
-						{insider.buys} buys · {insider.sells} sells
+						{insider.buys} buys, {insider.sells} sells
 					</p>
 					{#if insider.notable.length > 0}
 						<ul class="mt-3 space-y-2" role="list">

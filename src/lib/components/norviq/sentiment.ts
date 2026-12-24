@@ -64,7 +64,7 @@ export function buildSentimentBadge(
 		scoreLabel: formatSentimentScore(score),
 		postLabel: sentimentPostCountLabel(postCount)
 	};
-	vm.tooltip = `${vm.label} · ${vm.postLabel}`;
+	vm.tooltip = `${vm.label}, ${vm.postLabel}`;
 	if (delta !== null && delta !== undefined && Math.abs(delta) >= 0.01) {
 		vm.hasDelta = true;
 		vm.deltaUp = delta > 0;

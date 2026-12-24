@@ -19,9 +19,9 @@
 		{ value: 'custom', label: 'Custom' }
 	];
 	const riskProfiles: Option[] = [
-		{ value: 'conservative', label: 'Conservative · 4%' },
-		{ value: 'moderate', label: 'Moderate · 6%', selected: true },
-		{ value: 'aggressive', label: 'Aggressive · 8%' }
+		{ value: 'conservative', label: 'Conservative (4%)' },
+		{ value: 'moderate', label: 'Moderate (6%)', selected: true },
+		{ value: 'aggressive', label: 'Aggressive (8%)' }
 	];
 	// goalPortfolioOptions: no blank entry, the field is required.
 	const portfolioOptions = $derived(

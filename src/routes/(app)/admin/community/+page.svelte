@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/boards/boards.templ AdminPage. The
 	// strings are English literals in Go too (no i18n.T on this page).
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import {
 		Field,
@@ -79,7 +80,7 @@
 					{#each data.reports as report (report.id)}
 						<li class="space-y-2 p-4 text-sm" data-report>
 							<p>
-								<span class="font-medium">{report.reason}</span> · by {report.reporter} · {report.created}
+								<span class="font-medium">{report.reason}</span>, by {report.reporter}, {report.created}
 							</p>
 							<p class="text-muted-foreground">{report.author}: “{report.excerpt}”</p>
 							{#if report.note}
@@ -130,8 +131,8 @@
 					{#each data.sanctions as s (s.id)}
 						<li class="flex items-center justify-between gap-3 p-4 text-sm" data-sanction>
 							<div class="min-w-0">
-								<p><span class="font-medium">{s.username}</span> · {s.kind} · {s.expires}</p>
-								<p class="truncate text-xs text-muted-foreground">{s.reason} · {s.created}</p>
+								<p><span class="font-medium">{s.username}</span>: {s.kind}, {s.expires}</p>
+								<MetaLine items={[s.reason, s.created]} />
 							</div>
 							{#if s.active}
 								<form method="post" action="?/revoke" use:enhance={withSpinner()}>

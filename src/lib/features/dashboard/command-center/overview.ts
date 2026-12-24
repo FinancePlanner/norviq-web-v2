@@ -139,5 +139,5 @@ export function groupSummaryTitle(g: ActionGroupVM): string {
 	const shared = g.items[0].title;
 	if (g.items.slice(1).some((i) => i.title !== shared))
 		return `${g.items.length} ${g.kindLabel.toLowerCase()} alerts`;
-	return `${shared} · ${g.items.length}`;
+	return `${shared} (${g.items.length})`;
 }

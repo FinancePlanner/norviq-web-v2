@@ -385,7 +385,7 @@
 			>
 		</form>
 		<p class="muse-privacy">
-			{t('AI-generated · not verified financial data · Encrypted · retained 30 days')}
+			{t('AI-generated, not verified financial data. Encrypted and kept for 30 days.')}
 		</p>
 	</div>
 </dialog>

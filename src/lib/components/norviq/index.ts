@@ -31,6 +31,7 @@ export { default as InsiderActivity } from './InsiderActivity.svelte';
 export { default as InstitutionalOwnership } from './InstitutionalOwnership.svelte';
 export { default as ListSkeleton } from './ListSkeleton.svelte';
 export { default as MCPStateBadge } from './MCPStateBadge.svelte';
+export { default as MetaLine } from './MetaLine.svelte';
 export { default as NativeButton } from './NativeButton.svelte';
 export { default as NativeInput } from './NativeInput.svelte';
 export { default as NativeSelect } from './NativeSelect.svelte';

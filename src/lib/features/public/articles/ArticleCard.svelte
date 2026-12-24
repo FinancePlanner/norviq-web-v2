@@ -1,5 +1,6 @@
 <script lang="ts">
 	// articles.templ card(c)
+	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import type { Card } from './types.js';
 
 	let { card: c }: { card: Card } = $props();
@@ -17,7 +18,8 @@
 	{#if c.firstBullet !== ''}
 		<p class="mt-2 text-muted-foreground">{c.firstBullet}</p>
 	{/if}
-	<p class="mt-3 text-sm text-muted-foreground">
-		{c.byline} · ▲ {c.upvotes} · {c.views} views
-	</p>
+	<MetaLine
+		class="mt-3 text-sm text-muted-foreground"
+		items={[c.byline, `▲ ${c.upvotes}`, `${c.views} views`]}
+	/>
 </li>

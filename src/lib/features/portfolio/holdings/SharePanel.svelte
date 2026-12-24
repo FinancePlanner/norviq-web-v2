@@ -75,7 +75,7 @@
 			<p class="text-sm text-muted-foreground">Also shared</p>
 			{#each vm.others as other (other.scope)}
 				<div class="mt-2 flex items-center justify-between gap-3">
-					<span class="min-w-0 text-sm break-all">{other.label} · {other.url}</span>
+					<span class="min-w-0 text-sm break-all">{other.label}: {other.url}</span>
 					<SecondaryButton
 						onclick={() =>
 							request(

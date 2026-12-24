@@ -20,7 +20,7 @@ describe('tools rows', () => {
 	it('summarises MCP state in one line', () => {
 		expect(mcpRow(mcp({})).status).toBe('2 tokens ready');
 		expect(mcpRow(mcp({ liveCount: 1, lastActivity: '2h ago' })).status).toBe(
-			'1 live · last used 2h ago'
+			'1 live, last used 2h ago'
 		);
 		expect(mcpRow(mcp({ needsPro: true })).href).toBe('/settings/subscription');
 		expect(mcpRow(mcp({ empty: true })).status).toBe('No tokens yet');
@@ -37,7 +37,7 @@ describe('tools rows', () => {
 		};
 		expect(terminalRow(base)).toBeNull();
 		expect(terminalRow({ ...base, loadError: false })?.status).toBe(
-			'$10,000 target value · $200 a month'
+			'$10,000 target value, $200 a month'
 		);
 	});
 
@@ -54,7 +54,7 @@ describe('tools rows', () => {
 		};
 		expect(taxRow(base)).toMatchObject({
 			title: 'Tax-loss harvesting 2026',
-			status: '$500 harvestable · $120 est. benefit'
+			status: '$500 harvestable, $120 est. benefit'
 		});
 		expect(taxRow({ ...base, opportunities: [] }).status).toBe('No open opportunities');
 		expect(taxRow({ ...base, needsProfile: true }).action).toBe('Set up');

@@ -56,11 +56,11 @@
 		vm.overview.spendingChartNote ?? 'Spending trend needs a few months of expenses.'
 	)}
 	{@render tile(
-		'Spend by pillar · ' + vm.rangeLabel,
+		`Spend by pillar (${vm.rangeLabel})`,
 		pillars,
 		'No expenses recorded in this window.'
 	)}
 	{#if heatmap}
-		{@render tile('Events per day · ' + vm.rangeLabel, heatmap, '')}
+		{@render tile(`Events per day (${vm.rangeLabel})`, heatmap, '')}
 	{/if}
 </div>

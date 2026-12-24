@@ -221,7 +221,7 @@
 						<div class="flex items-end justify-between gap-3 px-1">
 							<h2 id="crypto-heatmap-title" class="text-lg font-semibold">Heat-map</h2>
 							<span class="text-footnote text-muted-foreground"
-								>tile size = market cap · color = {vm.timeframeLabel}</span
+								>Size shows market cap, color shows the {vm.timeframeLabel} change.</span
 							>
 						</div>
 						<div class="markets-heatmap mt-3">
