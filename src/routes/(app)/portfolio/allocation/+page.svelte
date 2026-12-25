@@ -191,12 +191,7 @@
 		{/if}
 	{:else if view === 'sectors'}
 		{#if vm.sectors.length > 0}
-			<div>
-				<p class="mb-3 text-subhead text-muted-foreground">
-					{t('Norviq reads sectors from your research notes. The rest show as Unknown.')}
-				</p>
-				<WeightTable rows={vm.sectors} nameLabel={t('Sector')} overLabel={t('Over %@', '35%')} />
-			</div>
+			<WeightTable rows={vm.sectors} nameLabel={t('Sector')} overLabel={t('Over %@', '35%')} />
 		{:else if !data.isPro}
 			<EmptyState
 				title={t('See your split by sector with Pro')}
