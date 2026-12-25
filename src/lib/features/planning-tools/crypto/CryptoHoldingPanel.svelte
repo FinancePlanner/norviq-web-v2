@@ -106,7 +106,7 @@
 			value={panel.quantity}
 			required
 			wrapperClass="space-y-2"
-			min="0.00000001"
+			min="0"
 			step="any"
 		/>
 		<Field
@@ -117,7 +117,7 @@
 			value={panel.avgCost}
 			required
 			wrapperClass="space-y-2"
-			min="0.01"
+			min="0"
 			step="any"
 		/>
 		<div class="portfolio-form-actions">
