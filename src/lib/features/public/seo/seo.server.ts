@@ -2,7 +2,12 @@
 // the machine files at the site root. Byte-for-byte the same bodies and
 // headers as Go.
 import type { RequestEvent } from '@sveltejs/kit';
-import { config, publicPagesEnabled, DEFAULT_IOS_APP_STORE_URL } from '#lib/server/env.js';
+import {
+	config,
+	publicPagesEnabled,
+	DEFAULT_IOS_APP_STORE_URL,
+	type Config
+} from '#lib/server/env.js';
 import { all as publicSymbols } from '#lib/publicsymbols.js';
 import { OperatorEmail, WebsiteURL } from '../legal/operator.js';
 import { DiscordURL } from '../landing/landing.js';
@@ -155,6 +160,36 @@ const appleAppSiteAssociation = `{
 
 export function appleAppSiteAssociationResponse(): Response {
 	return new Response(appleAppSiteAssociation, {
+		headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' }
+	});
+}
+
+export { parseFingerprints } from '#lib/server/env.js';
+
+/**
+ * /.well-known/assetlinks.json: lets the Norviq Android apps open the same
+ * invite links (the paths are claimed in the Android manifest, not here). Both
+ * hosts must serve this with a 200, as JSON, and without a redirect.
+ */
+export function assetLinks(certs: Config['androidCertSHA256']) {
+	return [
+		{ packageName: 'org.norviq.app', fingerprints: certs.release },
+		{ packageName: 'org.norviq.app.beta', fingerprints: certs.beta },
+		{ packageName: 'org.norviq.app.debug', fingerprints: certs.debug }
+	]
+		.filter(({ fingerprints }) => fingerprints.length > 0)
+		.map(({ packageName, fingerprints }) => ({
+			relation: ['delegate_permission/common.handle_all_urls'],
+			target: {
+				namespace: 'android_app',
+				package_name: packageName,
+				sha256_cert_fingerprints: fingerprints
+			}
+		}));
+}
+
+export function assetLinksResponse(certs: Config['androidCertSHA256']): Response {
+	return new Response(JSON.stringify(assetLinks(certs)), {
 		headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' }
 	});
 }

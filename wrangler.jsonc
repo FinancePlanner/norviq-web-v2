@@ -27,6 +27,12 @@
 		"SENTRY_ENVIRONMENT": "production",
 		"POSTHOG_PROJECT_TOKEN": "phc_qHfAXXGQairNucPjrppE2i9i3bf2Hqvyi3UcG9z7jCNN",
 		"POSTHOG_HOST": "https://eu.i.posthog.com",
+		// Android App Links (/.well-known/assetlinks.json). Play Console → Test and release →
+		// App integrity → App signing: SHA-256 of the app signing key and of the upload key,
+		// comma-separated. Public values; empty omits the package.
+		"ANDROID_RELEASE_CERT_SHA256": "",
+		"ANDROID_BETA_CERT_SHA256": "",
+		"ANDROID_DEBUG_CERT_SHA256": "",
 		// BRD-001 3D Vig: production stays empty (off). Never set it here.
 		"VIG_3D_MODEL_URL": ""
 	},
@@ -48,6 +54,12 @@
 				"SENTRY_ENVIRONMENT": "staging",
 				"POSTHOG_PROJECT_TOKEN": "",
 				"POSTHOG_HOST": "",
+				// Android App Links (/.well-known/assetlinks.json). Play Console → Test and release →
+				// App integrity → App signing: SHA-256 of the app signing key and of the upload key,
+				// comma-separated. Public values; empty omits the package.
+				"ANDROID_RELEASE_CERT_SHA256": "",
+				"ANDROID_BETA_CERT_SHA256": "",
+				"ANDROID_DEBUG_CERT_SHA256": "",
 				// BRD-001 3D Vig on sign-in. Set to https://cdn.norviq.org/vig/v<N>/vig.glb once the
 				// CDN is live and the model passed Gate 1 (docs/vig-3d.md). Empty means the flat panel.
 				"VIG_3D_MODEL_URL": ""
