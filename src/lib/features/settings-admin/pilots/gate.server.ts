@@ -77,9 +77,9 @@ export async function requirePilots(event: RequestEvent): Promise<void> {
 export async function pilotLoadFailure(event: RequestEvent, status: number): Promise<never> {
 	if (status === 404) error(404, 'Not Found');
 	if (status === 401) {
-		// session.ClearAuth: drop the tokens, keep the other session flags.
-		delete event.locals.session.data.auth;
-		await event.locals.session.save();
+		const { session } = event.locals;
+		if (session.mayBeSuperseded) session.signOutForRequest();
+		else await session.clearAuth();
 		redirect(303, '/login?next=' + encodeURIComponent(event.url.pathname + event.url.search));
 	}
 	error(502, 'Pilots are unavailable right now. Try again shortly.');

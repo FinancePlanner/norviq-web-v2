@@ -4,9 +4,9 @@ import { LANG_COOKIE, resolveRequestLanguage, translate, translator } from '#lib
 import { Session } from '#lib/server/session.js';
 import { config } from '#lib/server/env.js';
 import { usesDisplayFace, withDisplayFacePreload } from '#lib/design/display-face.js';
-import { apiJSON } from '#lib/server/api.js';
+import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { resume, postAuthRedirect } from '#lib/server/onboarding.js';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 
 type AuthResponse = {
 	token: string;
@@ -19,16 +19,22 @@ type AuthResponse = {
 };
 
 // Port of middleware.refreshTokenIfNeeded: refresh when the access token is
-// within 60s of expiry. A failed refresh drops the auth so route guards send
-// the reader to /login, as RequireAuth did.
-async function refreshIfNeeded(event: Parameters<Handle>[0]['event']) {
+// within 60s of expiry.
+//
+// Refresh tokens are single-use, so of two overlapping requests one gets a 401
+// while the other stores new tokens. A failed refresh therefore never writes the
+// session cookie: this response may land last and undo the winner's.
+//
+// False when the access token has expired and the backend gave no verdict on the
+// refresh token (unreachable, timed out, 5xx, 429): still signed in, but no token to use.
+async function refreshIfNeeded(event: Parameters<Handle>[0]['event']): Promise<boolean> {
 	const auth = event.locals.session.auth;
-	if (!auth) return;
+	if (!auth) return true;
 	const now = Math.floor(Date.now() / 1000);
-	if (!auth.tokenExpiresAt || now < auth.tokenExpiresAt - 60) return;
+	if (!auth.tokenExpiresAt || now < auth.tokenExpiresAt - 60) return true;
 	if (!auth.refreshToken) {
 		event.locals.session.destroy();
-		return;
+		return true;
 	}
 	try {
 		const resp = await apiJSON<AuthResponse>(
@@ -38,13 +44,22 @@ async function refreshIfNeeded(event: Parameters<Handle>[0]['event']) {
 			{
 				refreshToken: auth.refreshToken
 			},
-			{ auth: 'none' }
+			{ auth: 'none', signal: AbortSignal.timeout(10_000) }
 		);
 		await event.locals.session.saveAuth(resp);
 	} catch (err) {
 		console.error('refresh session token', err);
-		event.locals.session.destroy();
+		// Read the clock again: the refresh may have outlived the token.
+		const expired = Date.now() / 1000 >= auth.tokenExpiresAt;
+		if (expired && isAPIError(err) && err.unauthorized) {
+			// Route guards send the reader to /login, as RequireAuth did.
+			event.locals.session.signOutForRequest();
+			return true;
+		}
+		event.locals.session.keepWithoutSaving();
+		return !expired;
 	}
+	return true;
 }
 
 // Staging preview wall: the preview Worker is on a public workers.dev URL, so
@@ -78,7 +93,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		secure: cfg.cookieSecure,
 		idleMinutes: cfg.sessionIdleMinutes
 	});
-	await refreshIfNeeded(event);
+	const usable = await refreshIfNeeded(event);
+	await event.locals.session.touch();
 
 	// Route-group guards, mirroring the chi groups in norviq-web server.go:
 	//   (guest)      RedirectIfAuthenticated
@@ -87,6 +103,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Done here rather than in layout loads so form actions and +server
 	// endpoints inside a group are guarded too.
 	const group = event.route.id ?? '';
+	if (!usable) {
+		// Pages that need the token cannot work: say so rather than ask to sign in.
+		if (/^\/(\(app\)|\(onboarding\)|api\/)/.test(group))
+			error(503, 'Norviq is unavailable right now. Try again shortly.');
+		// The rest renders as signed out: public pages, sign-in (the token may be dead
+		// after all) and /logout, which clears the cookie either way.
+		event.locals.session.signOutForRequest();
+	}
 	const authed = event.locals.session.isAuthenticated;
 	if (group.startsWith('/(app)') || group.startsWith('/(onboarding)')) {
 		if (!authed)
