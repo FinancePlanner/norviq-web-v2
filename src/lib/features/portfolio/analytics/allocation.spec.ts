@@ -128,7 +128,7 @@ describe('sectors', () => {
 		]);
 	});
 
-	it('names funds, and never calls a large share of them one sector', () => {
+	it('names funds, and warns about a large share of them like any sector', () => {
 		const funds = mapAllocation(
 			summary([item('VT', 600), item('XOM', 400)]),
 			{ sectors: [sector('Funds', 600, 'VT'), sector('Energy', 400, 'XOM')] },
@@ -136,7 +136,7 @@ describe('sectors', () => {
 		);
 		expect(funds.positions.map((r) => r.sector)).toEqual(['Funds', 'Energy']);
 		expect(funds.sectors.map((r) => [r.label, r.over])).toEqual([
-			['Funds', false],
+			['Funds', true],
 			['Energy', true]
 		]);
 	});
