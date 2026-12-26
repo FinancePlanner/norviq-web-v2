@@ -105,7 +105,6 @@ export function mapAllocation(
 		};
 	});
 	// Sectors weigh against the same total as positions, so cash is a row here too.
-	// "Funds" holds the funds that span sectors, so a large one is not one sector's risk.
 	const sectors = (exposure?.sectors ?? []).map(({ sector, value }): WeightRowVM => {
 		const weight = weightOf(value);
 		return {
@@ -115,7 +114,7 @@ export function mapAllocation(
 			value: money(value, currency, locale),
 			percent: percentPoints(weight, locale),
 			weight,
-			over: weight >= ONE_SECTOR_LIMIT && isKnown(sector) && sector !== 'Funds'
+			over: weight >= ONE_SECTOR_LIMIT && isKnown(sector)
 		};
 	});
 	if (sectors.length > 0) {
