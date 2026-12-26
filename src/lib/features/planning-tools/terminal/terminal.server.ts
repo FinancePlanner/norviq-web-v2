@@ -155,7 +155,9 @@ export function sampleDismissed(event: RequestEvent): boolean {
 
 /** terminalSessionExpired: the backend rejected the token — clear it and send to login. */
 export function terminalSessionExpired(event: RequestEvent): never {
-	event.locals.session.destroy();
+	const { session } = event.locals;
+	if (session.mayBeSuperseded) session.signOutForRequest();
+	else session.destroy();
 	redirect(303, '/login?next=' + encodeURIComponent(event.url.pathname + event.url.search));
 }
 
