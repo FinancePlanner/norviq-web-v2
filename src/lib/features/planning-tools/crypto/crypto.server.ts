@@ -3,15 +3,15 @@
 // is behind RequireFeature(FeatureCrypto, "Crypto") in Go; callers gate with
 // requireCrypto() in each load and action.
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { apiJSON } from '#lib/server/api.js';
+import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { Feature } from '#lib/billing.js';
 import {
 	changeClass,
 	formatCompactCurrency,
 	formatCurrency,
-	formatFloat,
-	formatSignedPercent
+	formatSignedPercent,
+	inputNumber
 } from '#lib/format.js';
 import { parseUUID } from '#lib/features/dashboard/goals/form.server.js';
 import { parseRange, type RangeKey } from '#lib/ranges.js';
@@ -402,8 +402,8 @@ export async function loadCryptoHoldingFormVM(
 	}
 	vm.symbol = item.symbol.toUpperCase();
 	vm.name = item.name;
-	vm.quantity = formatShares(item.quantity);
-	vm.avgCost = formatFloat(item.averageBuyPrice, 2);
+	vm.quantity = inputNumber(item.quantity);
+	vm.avgCost = inputNumber(item.averageBuyPrice);
 	return vm;
 }
 
@@ -458,7 +458,7 @@ export async function submitCryptoHolding(event: RequestEvent, itemID: string) {
 	await requireCrypto(event);
 	const form = await event.request.formData();
 	const built = await buildCryptoPortfolioRequest(event, form);
-	if (built.error) return holdingError(event, form, itemID, built.error);
+	if (!built.body) return holdingError(event, form, itemID, built.error);
 	if (itemID === '') {
 		try {
 			await apiJSON<CryptoPortfolioItemResponse>(event, 'POST', '/v1/crypto/portfolio', built.body);
@@ -469,12 +469,21 @@ export async function submitCryptoHolding(event: RequestEvent, itemID: string) {
 		const parsed = parseUUID(itemID);
 		if (!parsed) return holdingError(event, form, itemID, 'Invalid holding.');
 		try {
-			await apiJSON<CryptoPortfolioItemResponse>(
+			// The backend refuses a JSON edit on purpose, for now; a form body it takes.
+			const { symbol, name, quantity, averageBuyPrice } = built.body;
+			const res = await apiFetch(
 				event,
 				'PUT',
 				`/v1/crypto/portfolio/${parsed}`,
-				built.body
+				new URLSearchParams({
+					symbol,
+					name,
+					quantity: inputNumber(quantity),
+					average_buy_price: inputNumber(averageBuyPrice)
+				}).toString(),
+				{ headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
 			);
+			if (!res.ok) return await holdingError(event, form, itemID, 'Could not update holding.');
 		} catch {
 			return holdingError(event, form, itemID, 'Could not update holding.');
 		}
