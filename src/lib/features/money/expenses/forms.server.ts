@@ -19,11 +19,13 @@ import {
 } from './month.js';
 import {
 	formatSharePercent,
+	getBudgetCurrency,
 	getPartner,
 	getSnapshot,
 	listCategories,
 	listRecurring,
 	mapCategoryOptions,
+	parseFloatStrict,
 	parsePositiveFloat
 } from './planner.server.js';
 import type { BudgetPlanItem, BudgetSnapshot } from './types.js';
@@ -70,7 +72,11 @@ export async function loadRecordExpenseFormVM(
 	monthQuery: string,
 	recurringID: string
 ): Promise<VM.RecordExpenseFormVM> {
-	const [categories, partner] = await Promise.all([listCategories(event), partnerDefaults(event)]);
+	const [categories, partner, budgetCurrency] = await Promise.all([
+		listCategories(event),
+		partnerDefaults(event),
+		getBudgetCurrency(event, parseExpensesMonth(monthQuery))
+	]);
 	const vm: VM.RecordExpenseFormVM = {
 		monthQuery: monthQuery.trim(),
 		title: '',
@@ -78,9 +84,11 @@ export async function loadRecordExpenseFormVM(
 		pillar: BUDGET_PILLARS[0].key,
 		categories: mapCategoryOptions(categories),
 		selectedCategory: '',
+		notes: '',
 		splitMode: 'personal',
 		userSharePercent: partner.share ?? '100',
 		hasPartner: partner.hasPartner,
+		budgetCurrency,
 		error: ''
 	};
 	const rid = recurringID.trim();
@@ -97,7 +105,8 @@ export async function loadRecordExpenseFormVM(
 	return vm;
 }
 
-function receiptMetadataFromForm(fd: FormData) {
+/** The scan's provenance from the receipt_* fields; undefined when the expense was not scanned. */
+export function receiptMetadataFromForm(fd: FormData) {
 	const source = field(fd, 'receipt_source');
 	if (source !== 'qr' && source !== 'ocr') return undefined;
 	const meta: Record<string, unknown> = { source };
@@ -107,15 +116,18 @@ function receiptMetadataFromForm(fd: FormData) {
 	if (taxId) meta.taxIdentifier = taxId;
 	const currency = field(fd, 'receipt_currency');
 	if (currency) meta.currency = currency;
-	// optionalFloat: any parseable number, including 0.
-	const totalRaw = field(fd, 'receipt_total');
-	if (totalRaw && /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(totalRaw.replaceAll(',', '.'))) {
-		meta.total = Number(totalRaw.replaceAll(',', '.'));
-	}
+	// Any parseable number, including 0.
+	const total = parseFloatStrict(field(fd, 'receipt_total').replaceAll(',', '.'));
+	if (total !== null) meta.total = total;
+	const vatTotal = parseFloatStrict(field(fd, 'receipt_vat_total').replaceAll(',', '.'));
+	if (vatTotal !== null) meta.vatTotal = vatTotal;
 	const issued = field(fd, 'receipt_issued_on');
 	if (issued && isISODate(issued)) meta.issuedOn = issued;
 	return meta;
 }
+
+/** The notes field. A browser posts its line breaks as CRLF; every client stores LF. */
+export const notesFromForm = (fd: FormData) => field(fd, 'notes').replaceAll('\r\n', '\n');
 
 export async function submitRecordExpense(event: RequestEvent) {
 	const fd = await event.request.formData();
@@ -126,6 +138,7 @@ export async function submitRecordExpense(event: RequestEvent) {
 		vm.amount = field(fd, 'amount');
 		if (field(fd, 'pillar')) vm.pillar = field(fd, 'pillar');
 		vm.selectedCategory = field(fd, 'category_id');
+		vm.notes = notesFromForm(fd);
 		if (field(fd, 'split_mode')) vm.splitMode = field(fd, 'split_mode');
 		if (field(fd, 'user_share_percent')) vm.userSharePercent = field(fd, 'user_share_percent');
 		vm.error = msg;
@@ -157,6 +170,8 @@ export async function submitRecordExpense(event: RequestEvent) {
 	if (categoryID && isUUID(categoryID)) body.categoryId = categoryID;
 	const receipt = receiptMetadataFromForm(fd);
 	if (receipt) body.receiptMetadata = receipt;
+	const notes = notesFromForm(fd);
+	if (notes) body.notes = notes;
 
 	try {
 		await apiJSON(event, 'POST', '/v1/expenses', body);

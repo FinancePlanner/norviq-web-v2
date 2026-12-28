@@ -4972,5 +4972,10 @@
 	"Find out how much of your portfolio moves with one part of the market.": "Descubra quanto do seu portefólio depende de uma só parte do mercado.",
 	"Financials": "Financeiro",
 	"Consumer": "Consumo",
-	"Materials": "Materiais"
+	"Materials": "Materiais",
+	"Remove category": "Remover categoria",
+	"Reading photos is a Pro feature. QR codes are free.": "Ler fotografias é uma funcionalidade Pro. Os códigos QR são gratuitos.",
+	"This receipt is in %@. Enter the amount in %@.": "Este recibo está em %@. Introduza o montante em %@.",
+	"This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.": "Este recibo está em %@. Não foi possível verificar a moeda do seu orçamento, por isso introduza o montante manualmente.",
+	"This browser can’t open that photo, and it is over 8 MB. Choose a JPEG or PNG.": "Este navegador não consegue abrir essa fotografia, que tem mais de 8 MB. Escolha um JPEG ou PNG."
 }

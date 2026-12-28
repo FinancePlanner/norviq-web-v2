@@ -194,16 +194,7 @@ describe('Recent activity', () => {
 describe('the Record spend palette action', () => {
 	const record = paletteActions((s) => s).find((a) => a.label === 'Record spend')!;
 
-	it('opens the quick-expense modal on Today instead of navigating', async () => {
-		mount();
-		await expect.element(page.getByRole('heading', { name: 'Good morning' })).toBeVisible();
-		const go = vi.fn<(href: string) => void>();
-		runPaletteItem(record, go);
-		await expect.element(page.getByRole('dialog')).toBeVisible();
-		expect(go).not.toHaveBeenCalled();
-	});
-
-	it('still navigates where no page handles it', () => {
+	it('still navigates where nothing handles it', () => {
 		const go = vi.fn<(href: string) => void>();
 		runPaletteItem(record, go);
 		expect(go).toHaveBeenCalledWith('/expenses/record');

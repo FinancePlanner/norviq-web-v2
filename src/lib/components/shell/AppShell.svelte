@@ -7,6 +7,7 @@
 		Ellipsis,
 		LogOut,
 		PanelLeft,
+		Plus,
 		Search,
 		Settings
 	} from '@lucide/svelte';
@@ -25,6 +26,7 @@
 		type SidebarDomainVM
 	} from '#lib/nav/visible.js';
 	import DesktopTopBar from './DesktopTopBar.svelte';
+	import QuickExpenseHost from './QuickExpenseHost.svelte';
 	import SectionSubNav from './SectionSubNav.svelte';
 	import NavBadge from './NavBadge.svelte';
 	import { domainIcon, sidebarIcon } from './nav-icons.js';
@@ -110,6 +112,9 @@
 	const groupLabelClass =
 		'app-sidebar-group-label flex h-9 w-full items-center gap-1 rounded-md px-2 text-footnote font-semibold text-sidebar-foreground/70 transition-[margin,opacity] duration-200 ease-linear hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sidebar-collapsed:pointer-events-none sidebar-collapsed:-mt-9 sidebar-collapsed:opacity-0';
 
+	// QuickExpenseHost opens the form over any page.
+	const recordSpend = () => window.dispatchEvent(new CustomEvent('openQuickExpense'));
+
 	function onKeydown(e: KeyboardEvent) {
 		if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
 		const key = e.key.toLowerCase();
@@ -145,6 +150,14 @@
 						{#if email}<p class="text-muted-foreground">{email}</p>{/if}
 					</div>
 				{/if}
+				<button
+					type="button"
+					class="app-icon-btn lg:hidden"
+					aria-label={t('Record spend')}
+					onclick={recordSpend}
+				>
+					<Plus class="h-5 w-5" />
+				</button>
 				<button
 					type="button"
 					class="app-icon-btn lg:hidden"
@@ -194,6 +207,20 @@
 							aria-keyshortcuts="Meta+B Control+B"
 						>
 							<PanelLeft class="h-4 w-4" />
+						</button>
+					</div>
+					<!-- aria-label: the collapsed rail hides the text, leaving only the icon. -->
+					<div class="shrink-0 px-2 pt-2">
+						<button
+							type="button"
+							class="{linkIdle} w-full"
+							aria-label={t('Record spend')}
+							onclick={recordSpend}
+						>
+							<span class="app-sidebar-link-icon shrink-0" aria-hidden="true"
+								><Plus class="h-4 w-4" /></span
+							>
+							<span class="truncate sidebar-collapsed:hidden">{t('Record spend')}</span>
 						</button>
 					</div>
 					<nav
@@ -369,6 +396,8 @@
 				{#if CommandPalette}<CommandPalette />{/if}
 			{/await}
 		{/if}
+
+		<QuickExpenseHost />
 
 		<nav class="app-bottom-tabs" aria-label={t('Primary navigation')}>
 			{#each bottomBar(t) as tab (tab.key)}

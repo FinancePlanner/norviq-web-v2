@@ -1,71 +1,105 @@
 import { tick } from 'svelte';
-import type { ReceiptDraft, ReceiptDraftResponse } from './expenses/types.js';
+import { page } from '$app/state';
+import { Feature } from '#lib/billing.js';
+import type { ReceiptDraft, ReceiptDraftResponse, ReceiptSuggestion } from './expenses/types.js';
+import { PhotoUnreadable, preparePhoto, qrDetector, readPhotoQR } from './receipt-photo.js';
 
-// Port of norviq-web internal/server/assets/receipt-scan.js (Alpine
-// `receiptScan`), used by the Record spend panel.
+// Reads a receipt for Record spend and Quick Add (ReceiptScanControls).
 //
-// Opens the camera via getUserMedia, decodes a fiscal receipt QR with the
-// native BarcodeDetector API, sends the decoded string to the BFF parser
-// (POST /expenses/receipt/parse-qr) and prefills the expense form. The image is
-// never uploaded for QR — only the decoded string leaves the browser. The photo
-// path uploads the image (multipart field "image") to POST /expenses/receipt/ocr.
-//
-// Same DOM contract as Go: the draft is written into #expense-title,
-// #expense-amount, #expense-date and the hidden #receipt-* provenance fields.
+// A QR code is read in the browser, from the camera or from a photo, and only
+// its text goes to the BFF parser (POST /expenses/receipt/parse-qr): free for
+// everyone. A photo without a readable code is made smaller and uploaded to be
+// read with AI (multipart field "image" to POST /expenses/receipt/ocr), which is
+// Pro; a member known not to have it uploads nothing.
 
-interface BarcodeDetectorLike {
-	detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
+export interface ReceiptScanOptions {
+	/** Receives what was read. The scan stays busy until it settles. */
+	onDraft: (draft: ReceiptDraft, suggestion?: ReceiptSuggestion) => void | Promise<void>;
 }
-type BarcodeDetectorCtor = new (opts: { formats: string[] }) => BarcodeDetectorLike;
+
+interface ShellData {
+	features?: Record<string, boolean>;
+	billingUnknown?: boolean;
+}
+
+/** Entitlement known, and without photo reading. While it is unknown the server decides. */
+function photoLocked(): boolean {
+	const { features, billingUnknown }: ShellData = page.data;
+	return !!features && !billingUnknown && !features[Feature.ReceiptScan];
+}
 
 export class ReceiptScan {
 	open = $state(false);
+	/** A photo is being read. */
+	busy = $state(false);
 	error = $state('');
-	scanning = false;
+	/** The photo needs Pro: the form says so and links to the plans. */
+	needsPro = $state(false);
 	video: HTMLVideoElement | null = $state(null);
 	photoInput: HTMLInputElement | null = $state(null);
+	#onDraft: ReceiptScanOptions['onDraft'];
+	#scanning = false;
 	#stream: MediaStream | null = null;
 	#rafId: number | null = null;
-	#detector: BarcodeDetectorLike | null = null;
+	#detector: ReturnType<typeof qrDetector> = null;
+	// A code that is not a receipt's stays in view: it is sent once, not on every frame.
+	#rejected = '';
+	// Moves on with every start and stop, so an answer that arrives late is dropped.
+	#run = 0;
 
-	get supported(): boolean {
-		return 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+	constructor({ onDraft }: ReceiptScanOptions) {
+		this.#onDraft = onDraft;
+	}
+
+	#begin(): number {
+		this.stop();
+		this.error = '';
+		this.needsPro = false;
+		this.#rejected = '';
+		return this.#run;
 	}
 
 	async start() {
-		this.error = '';
-		if (!this.supported) {
+		const run = this.#begin();
+		if (!('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia)) {
 			this.error = 'This browser can’t scan QR codes. Enter the expense manually.';
-			this.open = true;
 			return;
 		}
 		this.open = true;
 		try {
-			const Detector = (window as unknown as { BarcodeDetector: BarcodeDetectorCtor })
-				.BarcodeDetector;
-			this.#detector = new Detector({ formats: ['qr_code'] });
-			this.#stream = await navigator.mediaDevices.getUserMedia({
+			this.#detector = qrDetector();
+			const stream = await navigator.mediaDevices.getUserMedia({
 				video: { facingMode: 'environment' }
 			});
+			if (run !== this.#run) {
+				// Cancelled while the browser asked for permission.
+				stream.getTracks().forEach((track) => track.stop());
+				return;
+			}
+			this.#stream = stream;
 			await tick();
 			const video = this.video;
 			if (!video) throw new Error('no video element');
-			video.srcObject = this.#stream;
+			video.srcObject = stream;
 			await video.play();
-			this.scanning = true;
+			if (run !== this.#run) return;
+			this.#scanning = true;
 			void this.#tick();
 		} catch {
-			this.error = 'Couldn’t access the camera. Check permissions or enter manually.';
+			if (run !== this.#run) return;
 			this.stop();
+			this.error = 'Couldn’t access the camera. Check permissions or enter manually.';
 		}
 	}
 
 	async #tick() {
-		if (!this.scanning || !this.#detector || !this.video) return;
+		if (!this.#scanning || !this.#detector || !this.video) return;
+		const run = this.#run;
 		try {
 			const codes = await this.#detector.detect(this.video);
+			if (run !== this.#run) return;
 			const value = codes && codes.length ? codes[0].rawValue : '';
-			if (value) {
+			if (value && value !== this.#rejected) {
 				await this.#submitPayload(value);
 				return;
 			}
@@ -76,97 +110,104 @@ export class ReceiptScan {
 	}
 
 	async #submitPayload(payload: string) {
-		this.scanning = false;
+		const run = this.#run;
+		this.#scanning = false;
 		try {
-			const resp = await fetch('/expenses/receipt/parse-qr', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ payload })
-			});
-			if (!resp.ok) throw new Error(`status ${resp.status}`);
-			const data = await resp.json<ReceiptDraftResponse>();
-			if (!data.recognized || !data.draft) {
-				this.error = 'That QR code isn’t a recognized receipt. Try another or enter manually.';
-				this.scanning = true;
-				void this.#tick();
+			const data = await this.#parseQR(payload);
+			if (run !== this.#run) return;
+			if (data.recognized && data.draft) {
+				this.stop();
+				await this.#onDraft(data.draft, data.suggestion);
 				return;
 			}
-			this.applyDraft(data.draft);
-			this.stop();
+			this.#rejected = payload;
+			this.error = 'That QR code isn’t a recognized receipt. Try another or enter manually.';
 		} catch {
+			if (run !== this.#run) return;
 			this.error = 'Couldn’t read that receipt. Try again or enter manually.';
-			this.scanning = true;
-			void this.#tick();
 		}
+		this.#scanning = true;
+		void this.#tick();
 	}
 
-	/** Photo OCR: upload the image and prefill from the extracted draft. */
+	async #parseQR(payload: string): Promise<ReceiptDraftResponse> {
+		const resp = await fetch('/expenses/receipt/parse-qr', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ payload })
+		});
+		if (!resp.ok) throw new Error(`status ${resp.status}`);
+		return resp.json<ReceiptDraftResponse>();
+	}
+
+	/** Reads the picked photo: its QR code when it has one, else the photo itself with AI. */
 	async submitPhoto(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files && input.files[0];
+		const file = input.files?.[0];
 		if (!file) return;
-		this.error = '';
-		const form = new FormData();
-		form.append('image', file, file.name || 'receipt.jpg');
+		// Picking the same photo again must fire another change.
+		input.value = '';
+		const run = this.#begin();
+		this.busy = true;
 		try {
-			const resp = await fetch('/expenses/receipt/ocr', { method: 'POST', body: form });
-			if (resp.status === 403) {
-				// No AI consent yet: hand the user the consent page.
-				const refusal = (await resp.json().catch(() => null)) as {
-					reason?: string;
-					consentUrl?: string;
-				} | null;
-				if (refusal?.reason === 'AI_CONSENT_REQUIRED' && refusal.consentUrl) {
-					window.location.assign(refusal.consentUrl);
-					return;
-				}
-			}
-			if (!resp.ok) throw new Error(`status ${resp.status}`);
-			const data = await resp.json<ReceiptDraftResponse>();
-			if (!data.recognized || !data.draft) {
-				this.error = 'Couldn’t read that receipt photo. Try another or enter manually.';
-				return;
-			}
-			this.applyDraft(data.draft);
-			this.stop();
-		} catch {
-			this.error = 'Couldn’t scan that photo. Try again or enter manually.';
+			const data = await this.#readPhoto(file);
+			if (run !== this.#run || !data) return;
+			if (data.recognized && data.draft) await this.#onDraft(data.draft, data.suggestion);
+			else this.error = 'Couldn’t read that receipt photo. Try another or enter manually.';
+		} catch (err) {
+			if (run !== this.#run) return;
+			this.error =
+				err instanceof PhotoUnreadable
+					? err.message
+					: 'Couldn’t scan that photo. Try again or enter manually.';
 		} finally {
-			input.value = '';
+			if (run === this.#run) this.busy = false;
 		}
 	}
 
-	applyDraft(draft: ReceiptDraft) {
-		const title = document.getElementById('expense-title') as HTMLInputElement | null;
-		const amount = document.getElementById('expense-amount') as HTMLInputElement | null;
-		const date = document.getElementById('expense-date') as HTMLInputElement | null;
-		if (amount && typeof draft.total === 'number') amount.value = draft.total.toFixed(2);
-		if (title) {
-			if (draft.merchant) title.value = draft.merchant;
-			else if (!title.value) title.value = draft.taxId ? `Receipt · ${draft.taxId}` : 'Receipt';
+	/** null when there is nothing to show: Pro is needed, or the page is leaving for AI consent. */
+	async #readPhoto(file: File): Promise<ReceiptDraftResponse | null> {
+		const run = this.#run;
+		const payload = await readPhotoQR(file);
+		if (run !== this.#run) return null;
+		if (payload) {
+			const data = await this.#parseQR(payload);
+			// Another code can be on the receipt, such as a shop's own link: then read the photo.
+			if (data.recognized || run !== this.#run) return data;
 		}
-		if (date && draft.date) date.value = draft.date;
-		this.applyReceiptProvenance(draft);
-	}
-
-	// Merchant tax id, currency and the scan source have no visible input; the
-	// hidden fields carry them so the server keeps the VAT trail.
-	applyReceiptProvenance(draft: ReceiptDraft) {
-		const set = (id: string, value: string | number) => {
-			const el = document.getElementById(id) as HTMLInputElement | null;
-			if (el) el.value = String(value);
-		};
-		set('receipt-source', draft.source || '');
-		set('receipt-merchant', draft.merchant || '');
-		set('receipt-tax-id', draft.taxId || '');
-		set('receipt-currency', draft.currency || '');
-		set('receipt-total', typeof draft.total === 'number' ? draft.total : '');
-		set('receipt-vat-total', typeof draft.taxTotal === 'number' ? draft.taxTotal : '');
-		set('receipt-issued-on', draft.date || '');
+		if (photoLocked()) {
+			this.needsPro = true;
+			return null;
+		}
+		const image = await preparePhoto(file);
+		if (run !== this.#run) return null;
+		const form = new FormData();
+		form.append('image', image, image.name);
+		const resp = await fetch('/expenses/receipt/ocr', { method: 'POST', body: form });
+		if (run !== this.#run) return null;
+		if (resp.status === 402) {
+			this.needsPro = true;
+			return null;
+		}
+		if (resp.status === 403) {
+			// No AI consent yet: hand the user the consent page.
+			const refusal = (await resp.json().catch(() => null)) as {
+				reason?: string;
+				consentUrl?: string;
+			} | null;
+			if (refusal?.reason === 'AI_CONSENT_REQUIRED' && refusal.consentUrl) {
+				window.location.assign(refusal.consentUrl);
+				return null;
+			}
+		}
+		if (!resp.ok) throw new Error(`status ${resp.status}`);
+		return resp.json<ReceiptDraftResponse>();
 	}
 
 	stop() {
-		this.scanning = false;
+		this.#run += 1;
+		this.#scanning = false;
+		this.busy = false;
 		if (this.#rafId) {
 			cancelAnimationFrame(this.#rafId);
 			this.#rafId = null;

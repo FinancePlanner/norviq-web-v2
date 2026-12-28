@@ -291,6 +291,19 @@ export function getSnapshot(event: RequestEvent, m: Month): Promise<BudgetSnapsh
 	}).then((rows) => (rows && rows.length > 0 ? rows[0] : null));
 }
 
+/** The currency a month is budgeted in: null without a budget, undefined when the lookup failed. */
+export async function getBudgetCurrency(
+	event: RequestEvent,
+	m: Month
+): Promise<string | null | undefined> {
+	try {
+		return (await getSnapshot(event, m))?.currencyCode?.trim().toUpperCase() || null;
+	} catch (err) {
+		console.warn('budget currency fetch failed', err);
+		return undefined;
+	}
+}
+
 export const listCategories = (event: RequestEvent) =>
 	soft(
 		'expense categories fetch failed',

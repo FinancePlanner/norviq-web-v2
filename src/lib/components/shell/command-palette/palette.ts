@@ -19,9 +19,8 @@ export interface PaletteItem {
 	hint?: string;
 	href: string;
 	/**
-	 * A window event that does the action in place where a page listens for it
-	 * (the Today page's quick-expense modal). Nothing handling it means the href
-	 * is followed, so the action works from every page.
+	 * A window event that does the action in place (QuickExpenseHost opens the
+	 * quick-expense form). Nothing handling it means the href is followed.
 	 */
 	event?: string;
 	/** Pro-locked for this member: the row shows the sidebar's Pro badge. */

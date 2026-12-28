@@ -25,12 +25,9 @@ export function closePalette() {
 	if (el?.isConnected) el.focus();
 }
 
-/**
- * The palette's own chunk. Its only importer is this dynamic import, so the shell
- * chunk does not carry it; tests swap `load` to make the first load fail.
- */
+/** Loads the palette's own chunk; tests swap `load` to make the first load fail. */
 export const paletteChunk = {
-	load: () => import('./command-palette/CommandPalette.svelte')
+	load: async () => (await import('./overlay-chunks.js')).loadCommandPalette()
 };
 
 /**

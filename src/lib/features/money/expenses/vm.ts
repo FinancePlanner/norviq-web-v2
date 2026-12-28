@@ -180,9 +180,12 @@ export interface RecordExpenseFormVM {
 	pillar: string;
 	categories: CategoryOptionVM[];
 	selectedCategory: string;
+	notes: string;
 	splitMode: string;
 	userSharePercent: string;
 	hasPartner: boolean;
+	/** null without a budget this month, undefined when it could not be looked up. */
+	budgetCurrency: string | null | undefined;
 	error: string;
 }
 

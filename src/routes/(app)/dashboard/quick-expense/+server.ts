@@ -1,7 +1,23 @@
-import type { RequestHandler } from '@sveltejs/kit';
+import { error, type RequestHandler } from '@sveltejs/kit';
 import { fetchJSON } from '#lib/features/dashboard/fetch.server.js';
 import { isoDate } from '#lib/features/dashboard/shared.js';
 import { formValue } from '#lib/form-value.js';
+import {
+	isUUID,
+	notesFromForm,
+	receiptMetadataFromForm
+} from '#lib/features/money/expenses/forms.server.js';
+import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
+import { getBudgetCurrency } from '#lib/features/money/expenses/planner.server.js';
+
+// GET /dashboard/quick-expense: the currency this month is budgeted in, null
+// without a budget. Quick Add opens on any page and no layout data carries it,
+// so it asks here when a receipt has been scanned.
+export const GET: RequestHandler = async (event) => {
+	const currency = await getBudgetCurrency(event, parseExpensesMonth(null));
+	if (currency === undefined) error(502, 'budget currency unavailable');
+	return Response.json({ currency });
+};
 
 // POST /dashboard/quick-expense — AppHandler.DashboardQuickExpense. 204 on
 // success (the modal closes); errors answer 200 with { error }, the message
@@ -47,14 +63,22 @@ export const POST: RequestHandler = async (event) => {
 		if (v !== null && v <= 100) userSharePercent = v;
 	}
 
-	const res = await fetchJSON(event, 'POST', '/v1/expenses', {
+	const body: Record<string, unknown> = {
 		title,
 		amount,
 		pillar,
 		occurredOn,
 		splitMode: shared ? 'shared' : 'personal',
 		userSharePercent
-	});
+	};
+	const categoryID = field('category_id');
+	if (isUUID(categoryID)) body.categoryId = categoryID;
+	const receipt = receiptMetadataFromForm(form);
+	if (receipt) body.receiptMetadata = receipt;
+	const notes = notesFromForm(form);
+	if (notes) body.notes = notes;
+
+	const res = await fetchJSON(event, 'POST', '/v1/expenses', body);
 	if (res.failed || res.status !== 201) return fail('Could not save expense. Try again.');
 	return new Response(null, { status: 204 });
 };
