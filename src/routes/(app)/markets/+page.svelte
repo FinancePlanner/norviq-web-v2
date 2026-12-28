@@ -6,6 +6,7 @@
 	import EChart from '#lib/charts/EChart.svelte';
 	import { marketHeatmap } from '#lib/charts/index.js';
 	import EconomyNewsSection from '#lib/features/insights/economy/EconomyNewsSection.svelte';
+	import MarketMoodPanel from '#lib/features/insights/markets/mood/MarketMoodPanel.svelte';
 	import type { MoverVM, OverviewVM } from '#lib/features/insights/markets/types.js';
 	import type { PageProps } from './$types';
 
@@ -128,6 +129,10 @@
 
 <div class="app-page-content vigil-deck-page markets-page markets-modern-page">
 	<vigil.ModernPageHeader title={t('Markets')} {actions} />
+	<!-- No skeleton: with the feature off there is nothing to wait for. -->
+	{#await data.mood then mood}
+		{#if mood}<div class="mt-6"><MarketMoodPanel {mood} /></div>{/if}
+	{/await}
 	<div id="markets-overview">
 		{#await data.overview}
 			<div aria-hidden="true">
