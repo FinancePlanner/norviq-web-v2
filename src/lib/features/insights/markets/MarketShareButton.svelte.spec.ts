@@ -51,11 +51,44 @@ it('says so when there is no image, and lets the person try again', async () => 
 	const screen = await render(MarketShareButton, { card: 'movers', title: 'Movers' });
 	const button = screen.getByRole('button');
 	await button.click();
-	await expect
-		.element(screen.getByRole('status'))
-		.toHaveTextContent("Couldn't make the share card");
+	await expect.element(screen.getByRole('status')).toHaveTextContent("Couldn't get the image");
 	expect(shared).not.toHaveBeenCalled();
 	await button.click();
 	await vi.waitFor(() => expect(shared).toHaveBeenCalledOnce());
 	await expect.element(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+it('keeps an image that came too late and shares it on the next tap', async () => {
+	shared.mockRejectedValueOnce(new DOMException('no activation', 'NotAllowedError'));
+	const screen = await render(MarketShareButton, { card: 'heatmap', title: 'Heat-map' });
+	const button = screen.getByRole('button');
+	await button.click();
+	await expect.element(screen.getByRole('status')).toHaveTextContent('Tap Share again');
+	await button.click();
+	await vi.waitFor(() => expect(shared).toHaveBeenCalledTimes(2));
+	expect(fetched).toHaveBeenCalledOnce();
+	await expect.element(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+it('keeps the focus on the button', async () => {
+	const screen = await render(MarketShareButton, { card: 'heatmap', title: 'Heat-map' });
+	const button = screen.getByRole('button');
+	await button.click();
+	await vi.waitFor(() => expect(shared).toHaveBeenCalledOnce());
+	await expect.element(button).toHaveFocus();
+});
+
+it('downloads the image where files cannot be shared', async () => {
+	Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
+	const saved: string[] = [];
+	const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+		this: HTMLAnchorElement
+	) {
+		saved.push(this.download);
+	});
+	const screen = await render(MarketShareButton, { card: 'heatmap', title: 'Heat-map' });
+	await screen.getByRole('button').click();
+	await vi.waitFor(() => expect(saved).toEqual(['norviq-heatmap.png']));
+	expect(shared).not.toHaveBeenCalled();
+	click.mockRestore();
 });

@@ -46,6 +46,8 @@ test('passes the image on in the language of the URL', async () => {
 	expect(asked).toHaveLength(1);
 	expect(asked[0].path).toBe('/v1/market/share/heatmap');
 	expect(asked[0].opts.query).toEqual({ lang: 'pt-PT' });
+	// No auth option means the caller's own session.
+	expect(asked[0].opts).not.toHaveProperty('auth');
 	expect(res.headers.get('content-type')).toBe('image/png');
 	expect(res.headers.get('cache-control')).toBe('private, max-age=300');
 	expect(res.headers.get('etag')).toBe('"a"');

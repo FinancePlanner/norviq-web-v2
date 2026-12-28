@@ -4,39 +4,60 @@
 
 export type ShareImageResult = 'shared' | 'dismissed' | 'downloaded' | 'failed';
 
+/** The PNG at url as a file, or null when there is none. */
+export async function fetchImage(url: string, fileName: string): Promise<File | null> {
+	try {
+		const response = await fetch(url);
+		// A signed-out request is redirected to the login page, which is a 200:
+		// only a PNG counts.
+		const type = response.headers.get('content-type') ?? '';
+		if (!response.ok || !type.startsWith('image/png')) return null;
+		return new File([await response.blob()], fileName, { type: 'image/png' });
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Shares file, or downloads it where files cannot be shared. Browsers open the
+ * share sheet only for a few seconds after a tap: with `hold`, a file that came
+ * later than that is 'late', for the caller to share on the next tap.
+ */
+export async function shareFile(
+	file: File,
+	text?: string,
+	hold = false
+): Promise<ShareImageResult | 'late'> {
+	const data = { files: [file], text };
+	if (navigator.canShare?.({ files: data.files })) {
+		try {
+			await navigator.share(data);
+			return 'shared';
+		} catch (error) {
+			const name = error instanceof Error ? error.name : '';
+			if (name === 'AbortError') return 'dismissed';
+			if (hold && name === 'NotAllowedError') return 'late';
+		}
+	}
+	const objectURL = URL.createObjectURL(file);
+	const link = document.createElement('a');
+	link.href = objectURL;
+	link.download = file.name;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	// Safari may ask first, and reads the URL only after the answer.
+	setTimeout(() => URL.revokeObjectURL(objectURL), 40_000);
+	return 'downloaded';
+}
+
 export async function shareImage(opts: {
 	url: string;
 	fileName: string;
 	/** The text shared beside the file. */
 	text?: string;
 }): Promise<ShareImageResult> {
-	let blob: Blob;
-	try {
-		const response = await fetch(opts.url);
-		// A signed-out request is redirected to the login page, which is a 200:
-		// only a PNG counts.
-		const type = response.headers.get('content-type') ?? '';
-		if (!response.ok || !type.startsWith('image/png')) return 'failed';
-		blob = await response.blob();
-	} catch {
-		return 'failed';
-	}
-	const file = new File([blob], opts.fileName, { type: 'image/png' });
-	if (navigator.canShare && navigator.canShare({ files: [file] })) {
-		try {
-			await navigator.share({ files: [file], text: opts.text });
-			return 'shared';
-		} catch (error) {
-			if (error instanceof Error && error.name === 'AbortError') return 'dismissed';
-		}
-	}
-	const objectURL = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-	link.href = objectURL;
-	link.download = opts.fileName;
-	document.body.appendChild(link);
-	link.click();
-	link.remove();
-	setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
-	return 'downloaded';
+	const file = await fetchImage(opts.url, opts.fileName);
+	if (!file) return 'failed';
+	return (await shareFile(file, opts.text)) as ShareImageResult;
 }
