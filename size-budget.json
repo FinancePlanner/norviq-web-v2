@@ -145,7 +145,7 @@
 		"/(guest)/reset-password": 121925,
 		"/(guest)/reset-password/resend": 121925,
 		"/(guest)/signup": 129636,
-		"/(onboarding)/oauth/consent": 194608,
+		"/(onboarding)/oauth/consent": 194887,
 		"/(onboarding)/onboarding": 88601,
 		"/(onboarding)/onboarding/budget": 95587,
 		"/(onboarding)/onboarding/done": 106754,
