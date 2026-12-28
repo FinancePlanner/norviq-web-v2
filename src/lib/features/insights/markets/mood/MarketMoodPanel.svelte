@@ -4,6 +4,7 @@
 	// is always written out.
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import MarketShareButton from '../MarketShareButton.svelte';
 	import { BAND_EDGES, bandIndex, moodCopy, type MarketMoodModel } from './view.js';
 
 	let { mood }: { mood: MarketMoodModel } = $props();
@@ -13,11 +14,14 @@
 </script>
 
 <vigil.Panel class="p-5 md:p-6" titleID="market-mood-title" data-market-mood>
-	<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-		<h2 id="market-mood-title" class="text-lg font-semibold">{tLabel(moodCopy.title)}</h2>
-		{#if mood.asOf}
-			<span class="text-footnote text-muted-foreground">{t('Close of %@', tLabel(mood.asOf))}</span>
-		{/if}
+	<div class="flex items-start justify-between gap-3">
+		<div>
+			<h2 id="market-mood-title" class="text-lg font-semibold">{tLabel(moodCopy.title)}</h2>
+			{#if mood.asOf}
+				<p class="text-footnote text-muted-foreground">{t('Close of %@', tLabel(mood.asOf))}</p>
+			{/if}
+		</div>
+		<MarketShareButton card="mood" title={tLabel(moodCopy.title)} />
 	</div>
 	<p class="mt-2 flex items-baseline gap-3">
 		<span class="command-metric-value">{mood.score}</span>

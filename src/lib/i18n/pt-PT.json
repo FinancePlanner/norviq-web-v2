@@ -5002,5 +5002,7 @@
 	"Stocks ahead of Treasuries": "Ações à frente das obrigações do Tesouro dos EUA",
 	"Risky bonds ahead of Treasuries": "Obrigações de risco à frente das do Tesouro dos EUA",
 	"Each input runs from 0, fear, to 100, greed, against its own last three years.": "Cada componente vai de 0, medo, a 100, ganância, face aos seus últimos três anos.",
-	"Describes the market today. It does not predict it. Not financial advice.": "Descreve o mercado de hoje. Não o prevê. Não é aconselhamento financeiro."
+	"Describes the market today. It does not predict it. Not financial advice.": "Descreve o mercado de hoje. Não o prevê. Não é aconselhamento financeiro.",
+	"Top gainers and losers": "Maiores subidas e descidas",
+	"The shared image shows the biggest moves among the 150 largest US companies.": "A imagem partilhada mostra as maiores variações entre as 150 maiores empresas dos EUA."
 }
