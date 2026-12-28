@@ -162,7 +162,7 @@ const category = (sign: string) => [
 	`Planned ${sign}800.00`,
 	`Spent ${sign}950.50`,
 	`Remaining ${sign}0.00`,
-	`${sign}950.50 Delete`
+	`${sign}950.50 Edit Delete`
 ];
 
 describe('amounts are in the currency of the month’s budget', () => {
@@ -231,4 +231,16 @@ describe('amounts are in the currency of the month’s budget', () => {
 		expect(shown).toContain('Spent this month €1,950.50');
 		expect(shown).not.toContain('$');
 	});
+});
+
+it('links each expense of a pillar to its edit form, with its day and the way back', async () => {
+	const data = await loadCategory(
+		event('/expenses/categories/fun?month=2026-11', { pillar: 'fun' }) as never
+	);
+	const { body } = render(CategoryPage as never, { props: { data, form: null } } as never) as {
+		body: string;
+	};
+	expect(body.replaceAll('&amp;', '&')).toContain(
+		'href="/expenses/e1/edit?on=2026-11-07&month=2026-11&pillar=fun"'
+	);
 });

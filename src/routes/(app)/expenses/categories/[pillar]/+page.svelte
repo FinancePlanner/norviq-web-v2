@@ -10,10 +10,10 @@
 
 	// hx-delete + hx-confirm → DELETE /expenses/{id} (owned by the planner
 	// port), which answers 204 with x-redirect (Go's HX-Redirect).
+	const back = $derived(`month=${data.monthQuery}&pillar=${data.pillarKey.toLowerCase()}`);
 	async function deleteExpense(id: string) {
 		if (!confirm(t('Delete this expense?'))) return;
-		const url = `/expenses/${id}?month=${data.monthQuery}&pillar=${data.pillarKey.toLowerCase()}`;
-		const res = await fetch(url, { method: 'DELETE' });
+		const res = await fetch(`/expenses/${id}?${back}`, { method: 'DELETE' });
 		if (res.ok) await goto(res.headers.get('x-redirect') ?? location.href, { invalidateAll: true });
 	}
 </script>
@@ -47,6 +47,11 @@
 									</div>
 									<div class="flex items-center gap-3">
 										<p class="font-semibold tabular-nums">{row.amount}</p>
+										<a
+											href={`/expenses/${row.id}/edit?on=${row.day}&${back}`}
+											class="expenses-delete-btn text-xs font-semibold text-muted-foreground hover:opacity-100"
+											aria-label={t('Edit %@', row.title)}>{t('Edit')}</a
+										>
 										<NativeButton
 											class="expenses-delete-btn text-xs font-semibold text-muted-foreground hover:opacity-100"
 											onclick={() => deleteExpense(row.id)}

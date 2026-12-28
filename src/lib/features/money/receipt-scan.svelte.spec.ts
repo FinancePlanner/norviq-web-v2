@@ -450,6 +450,27 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect.element(failed).not.toBeInTheDocument();
 	});
 
+	// The answer may have been lost after the budget was changed.
+	it('names no budget currency when No follows a Yes that got no answer', async () => {
+		save = () => Promise.reject(new Error('timed out'));
+		const { fields } = await asked();
+		await answer('Yes');
+		await expect
+			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
+			.toBeVisible();
+		// Another scan asks again, and still does not know.
+		const asked1 = fields.budgetQuestion;
+		pickPhoto(await photo());
+		await expect.poll(() => fields.budgetQuestion !== asked1 && !!fields.budgetQuestion).toBe(true);
+		await expect.element(page.getByRole('button', { name: 'No', exact: true })).toBeEnabled();
+		await answer('No');
+		await expect.element(question).not.toBeInTheDocument();
+		expect([fields.amount, fields.amountNote]).toEqual([
+			'',
+			'This receipt is in EUR. We couldn’t check your budget’s currency, so enter the amount yourself.'
+		]);
+	});
+
 	// An expired session redirects to the login page, which answers 200.
 	it('does not take a login page for a saved answer', async () => {
 		save = () => new Response('<!doctype html><title>Log in</title>', { status: 200 });

@@ -51,6 +51,7 @@
 		} finally {
 			saving = false;
 		}
+		fields.budgetUnsure = failed;
 		if (failed) return false;
 		onbudget?.(currency);
 		// The page behind the form still shows the old currency.

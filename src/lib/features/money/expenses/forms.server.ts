@@ -43,7 +43,7 @@ const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{1
 export const isUUID = (v: string) => UUID_RE.test(v.trim());
 
 /** Pre-fill from the household default; the split mode stays the user's choice. */
-async function partnerDefaults(event: RequestEvent) {
+export async function partnerDefaults(event: RequestEvent) {
 	const partner = await getPartner(event);
 	return {
 		hasPartner: !!partner?.displayName?.trim(),
@@ -54,15 +54,14 @@ async function partnerDefaults(event: RequestEvent) {
 	};
 }
 
-function parseSplit(fd: FormData): { mode: 'personal' | 'shared'; share: number } {
+/** `share` is the one to keep when the form has none that can be read. 0 is one: the partner pays. */
+export function parseSplit(
+	fd: FormData,
+	share = 100
+): { mode: 'personal' | 'shared'; share: number } {
 	const mode = field(fd, 'split_mode').toLowerCase() === 'shared' ? 'shared' : 'personal';
-	let share = 100;
-	const raw = field(fd, 'user_share_percent');
-	if (raw) {
-		const v = parsePositiveFloat(raw);
-		if (v !== null && v <= 100) share = v;
-	}
-	return { mode, share };
+	const v = parseFloatStrict(field(fd, 'user_share_percent').replaceAll(',', '.'));
+	return { mode, share: v !== null && v >= 0 && v <= 100 ? v : share };
 }
 
 // ---------- record expense ----------

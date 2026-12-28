@@ -177,6 +177,7 @@ export function mapExpenseActivity(rows: ExpenseRow[], money: Money): VM.Activit
 	}
 	return sorted.slice(0, 12).map((row) => ({
 		id: row.id,
+		day: row.occurredOn,
 		title: row.title,
 		amount: '-' + money(row.amount),
 		date: formatDateShort(row.occurredOn, 'Jan 2'),
