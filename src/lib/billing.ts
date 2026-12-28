@@ -66,3 +66,18 @@ export function featureLockedPredicate(ctx: BillingContext | null | undefined): 
 export function availableFeatures(ctx: BillingContext | null | undefined): Record<string, boolean> {
 	return Object.fromEntries(Object.values(Feature).map((k) => [k, isFeatureAvailable(ctx, k)]));
 }
+
+/**
+ * The rule for what a member cannot use, from the shell's layout data
+ * ((app)/+layout.server.ts). null while entitlement is unknown: nothing is
+ * locked then, and the server decides.
+ */
+export function lockedFeatures({
+	features,
+	billingUnknown
+}: {
+	features?: Record<string, boolean>;
+	billingUnknown?: boolean;
+}): ((feature: string) => boolean) | null {
+	return features && billingUnknown !== true ? (f) => !features[f] : null;
+}

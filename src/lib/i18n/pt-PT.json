@@ -4977,5 +4977,11 @@
 	"Reading photos is a Pro feature. QR codes are free.": "Ler fotografias é uma funcionalidade Pro. Os códigos QR são gratuitos.",
 	"This receipt is in %@. Enter the amount in %@.": "Este recibo está em %@. Introduza o montante em %@.",
 	"This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.": "Este recibo está em %@. Não foi possível verificar a moeda do seu orçamento, por isso introduza o montante manualmente.",
+	"This receipt is in %@.": "Este recibo está em %@.",
+	"Is your budget in %@?": "O seu orçamento está em %@?",
+	"Your budget amounts stay the same.": "Os valores do seu orçamento mantêm-se iguais.",
+	"Couldn’t change your budget’s currency. Try again.": "Não foi possível alterar a moeda do seu orçamento. Tente novamente.",
+	"Reading photos is a Pro feature.": "Ler fotografias é uma funcionalidade Pro.",
+	"Couldn’t load receipt scanning. Enter the expense manually.": "Não foi possível carregar a digitalização de recibos. Introduza a despesa manualmente.",
 	"This browser can’t open that photo, and it is over 8 MB. Choose a JPEG or PNG.": "Este navegador não consegue abrir essa fotografia, que tem mais de 8 MB. Escolha um JPEG ou PNG."
 }

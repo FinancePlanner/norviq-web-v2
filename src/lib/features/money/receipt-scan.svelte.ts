@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
 import { page } from '$app/state';
-import { Feature } from '#lib/billing.js';
+import { Feature, lockedFeatures } from '#lib/billing.js';
 import type { ReceiptDraft, ReceiptDraftResponse, ReceiptSuggestion } from './expenses/types.js';
 import { PhotoUnreadable, preparePhoto, qrDetector, readPhotoQR } from './receipt-photo.js';
 
@@ -13,24 +13,26 @@ import { PhotoUnreadable, preparePhoto, qrDetector, readPhotoQR } from './receip
 // Pro; a member known not to have it uploads nothing.
 
 export interface ReceiptScanOptions {
-	/** Receives what was read. The scan stays busy until it settles. */
-	onDraft: (draft: ReceiptDraft, suggestion?: ReceiptSuggestion) => void | Promise<void>;
-}
-
-interface ShellData {
-	features?: Record<string, boolean>;
-	billingUnknown?: boolean;
+	/**
+	 * Receives what was read. The scan stays busy until it settles. After waiting for
+	 * something, ask `isCurrent`: false when the scan was stopped or replaced meanwhile.
+	 */
+	onDraft: (
+		draft: ReceiptDraft,
+		suggestion: ReceiptSuggestion | undefined,
+		isCurrent: () => boolean
+	) => void | Promise<void>;
 }
 
 /** Entitlement known, and without photo reading. While it is unknown the server decides. */
-function photoLocked(): boolean {
-	const { features, billingUnknown }: ShellData = page.data;
-	return !!features && !billingUnknown && !features[Feature.ReceiptScan];
-}
+const photoLocked = () => lockedFeatures(page.data)?.(Feature.ReceiptScan) === true;
+
+/** How long the camera waits before it sends a code again whose reading failed. */
+const RETRY_MS = 2000;
 
 export class ReceiptScan {
 	open = $state(false);
-	/** A photo is being read. */
+	/** A photo is being read, or the form is being filled in. */
 	busy = $state(false);
 	error = $state('');
 	/** The photo needs Pro: the form says so and links to the plans. */
@@ -42,8 +44,8 @@ export class ReceiptScan {
 	#stream: MediaStream | null = null;
 	#rafId: number | null = null;
 	#detector: ReturnType<typeof qrDetector> = null;
-	// A code that is not a receipt's stays in view: it is sent once, not on every frame.
-	#rejected = '';
+	// A code stays in view after its answer: it is not sent again before `until`.
+	#held = { code: '', until: 0 };
 	// Moves on with every start and stop, so an answer that arrives late is dropped.
 	#run = 0;
 
@@ -55,7 +57,7 @@ export class ReceiptScan {
 		this.stop();
 		this.error = '';
 		this.needsPro = false;
-		this.#rejected = '';
+		this.#held = { code: '', until: 0 };
 		return this.#run;
 	}
 
@@ -99,7 +101,7 @@ export class ReceiptScan {
 			const codes = await this.#detector.detect(this.video);
 			if (run !== this.#run) return;
 			const value = codes && codes.length ? codes[0].rawValue : '';
-			if (value && value !== this.#rejected) {
+			if (value && (value !== this.#held.code || Date.now() >= this.#held.until)) {
 				await this.#submitPayload(value);
 				return;
 			}
@@ -116,18 +118,29 @@ export class ReceiptScan {
 			const data = await this.#parseQR(payload);
 			if (run !== this.#run) return;
 			if (data.recognized && data.draft) {
-				this.stop();
-				await this.#onDraft(data.draft, data.suggestion);
+				this.#closeCamera();
+				this.error = '';
+				this.busy = true;
+				await this.#deliver(data, run);
 				return;
 			}
-			this.#rejected = payload;
+			this.#held = { code: payload, until: Infinity };
 			this.error = 'That QR code isn’t a recognized receipt. Try another or enter manually.';
 		} catch {
 			if (run !== this.#run) return;
 			this.error = 'Couldn’t read that receipt. Try again or enter manually.';
+			this.#held = { code: payload, until: Date.now() + RETRY_MS };
+		} finally {
+			if (run === this.#run) this.busy = false;
 		}
+		// The camera closed when the code was read, also if filling in failed.
+		if (!this.open) return;
 		this.#scanning = true;
 		void this.#tick();
+	}
+
+	async #deliver({ draft, suggestion }: ReceiptDraftResponse, run: number) {
+		if (draft) await this.#onDraft(draft, suggestion, () => run === this.#run);
 	}
 
 	async #parseQR(payload: string): Promise<ReceiptDraftResponse> {
@@ -152,7 +165,7 @@ export class ReceiptScan {
 		try {
 			const data = await this.#readPhoto(file);
 			if (run !== this.#run || !data) return;
-			if (data.recognized && data.draft) await this.#onDraft(data.draft, data.suggestion);
+			if (data.recognized && data.draft) await this.#deliver(data, run);
 			else this.error = 'Couldn’t read that receipt photo. Try another or enter manually.';
 		} catch (err) {
 			if (run !== this.#run) return;
@@ -206,8 +219,12 @@ export class ReceiptScan {
 
 	stop() {
 		this.#run += 1;
-		this.#scanning = false;
 		this.busy = false;
+		this.#closeCamera();
+	}
+
+	#closeCamera() {
+		this.#scanning = false;
 		if (this.#rafId) {
 			cancelAnimationFrame(this.#rafId);
 			this.#rafId = null;

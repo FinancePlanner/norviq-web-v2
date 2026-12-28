@@ -1,0 +1,80 @@
+<script lang="ts">
+	// Asks a member whose receipt is not in USD, but whose budget is, which currency
+	// they budget in: budgets made without one are stored in USD. Yes changes the
+	// budget (POST /expenses/budget-currency) and fills in the receipt's total.
+	import { tick } from 'svelte';
+	import { refreshAll } from '$app/navigation';
+	import { t } from '#lib/i18n/context.svelte.js';
+	import SecondaryButton from '#lib/components/norviq/SecondaryButton.svelte';
+	import type { BudgetQuestion, ExpenseFields } from './expenses/expense-fields.svelte.js';
+	import { answerBudgetQuestion } from './receipt-fill.js';
+
+	interface Props {
+		fields: ExpenseFields;
+		question: BudgetQuestion;
+		/** A scan is running, so the question may be about to change. */
+		disabled: boolean;
+		/** The answer is being saved. */
+		saving: boolean;
+		/** Told the budget's new currency. */
+		onbudget?: (currency: string) => void;
+		/** The amount field, which gets the focus after an answer. */
+		amountID: string;
+	}
+
+	let { fields, question, disabled, saving = $bindable(), onbudget, amountID }: Props = $props();
+	let failed = $state(false);
+
+	async function answer(yes: boolean) {
+		if (saving) return;
+		if (yes && !(await save())) return;
+		answerBudgetQuestion(fields, yes);
+		await tick();
+		document.getElementById(amountID)?.focus();
+	}
+
+	async function save(): Promise<boolean> {
+		const { month, currency } = question;
+		saving = true;
+		failed = false;
+		try {
+			const res = await fetch('/expenses/budget-currency', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ month, currency })
+			});
+			failed = !res.ok;
+		} catch {
+			failed = true;
+		} finally {
+			saving = false;
+		}
+		if (failed) return false;
+		onbudget?.(currency);
+		// The page behind the form still shows the old currency.
+		void refreshAll();
+		return true;
+	}
+</script>
+
+<div class="mt-3 text-sm" role="group" aria-labelledby="{amountID}-question">
+	<div role="alert">
+		<p id="{amountID}-question" class="font-semibold">
+			{t('Is your budget in %@?', question.currency)}
+		</p>
+		<p class="text-muted-foreground">{t('Your budget amounts stay the same.')}</p>
+	</div>
+	<div class="mt-2 flex gap-3">
+		<SecondaryButton {disabled} aria-disabled={saving} onclick={() => answer(true)}
+			>{t('Yes')}</SecondaryButton
+		>
+		<SecondaryButton {disabled} aria-disabled={saving} onclick={() => answer(false)}
+			>{t('No')}</SecondaryButton
+		>
+	</div>
+	{#if failed}
+		<p class="mt-2 text-danger" role="alert">
+			{t('Couldn’t change your budget’s currency. Try again.')}
+		</p>
+	{/if}
+</div>

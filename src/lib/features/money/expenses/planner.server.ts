@@ -1,5 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
+import { lookUpBudgetCurrency } from '#lib/features/dashboard/budget-currency.server.js';
 import { formatCurrency, formatFloat, formatWithCommas } from '#lib/format.js';
 import {
 	mergePillarKeys,
@@ -34,6 +35,7 @@ import type {
 	ExpenseRow,
 	FinancialGoal,
 	HouseholdPartner,
+	MonthBudget,
 	PortfolioList,
 	RecurringTemplate,
 	ReportSuggestion,
@@ -291,17 +293,10 @@ export function getSnapshot(event: RequestEvent, m: Month): Promise<BudgetSnapsh
 	}).then((rows) => (rows && rows.length > 0 ? rows[0] : null));
 }
 
-/** The currency a month is budgeted in: null without a budget, undefined when the lookup failed. */
-export async function getBudgetCurrency(
-	event: RequestEvent,
-	m: Month
-): Promise<string | null | undefined> {
-	try {
-		return (await getSnapshot(event, m))?.currencyCode?.trim().toUpperCase() || null;
-	} catch (err) {
-		console.warn('budget currency fetch failed', err);
-		return undefined;
-	}
+/** The month's budget, for a scanned receipt to compare its currency with; null when the lookup failed. */
+export async function getMonthBudget(event: RequestEvent, m: Month): Promise<MonthBudget | null> {
+	const currency = await lookUpBudgetCurrency(event, m);
+	return currency === undefined ? null : { month: monthQueryString(m), currency };
 }
 
 export const listCategories = (event: RequestEvent) =>

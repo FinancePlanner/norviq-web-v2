@@ -19,7 +19,7 @@ import {
 } from './month.js';
 import {
 	formatSharePercent,
-	getBudgetCurrency,
+	getMonthBudget,
 	getPartner,
 	getSnapshot,
 	listCategories,
@@ -72,10 +72,10 @@ export async function loadRecordExpenseFormVM(
 	monthQuery: string,
 	recurringID: string
 ): Promise<VM.RecordExpenseFormVM> {
-	const [categories, partner, budgetCurrency] = await Promise.all([
+	const [categories, partner, budget] = await Promise.all([
 		listCategories(event),
 		partnerDefaults(event),
-		getBudgetCurrency(event, parseExpensesMonth(monthQuery))
+		getMonthBudget(event, parseExpensesMonth(monthQuery))
 	]);
 	const vm: VM.RecordExpenseFormVM = {
 		monthQuery: monthQuery.trim(),
@@ -88,7 +88,7 @@ export async function loadRecordExpenseFormVM(
 		splitMode: 'personal',
 		userSharePercent: partner.share ?? '100',
 		hasPartner: partner.hasPartner,
-		budgetCurrency,
+		budget,
 		error: ''
 	};
 	const rid = recurringID.trim();

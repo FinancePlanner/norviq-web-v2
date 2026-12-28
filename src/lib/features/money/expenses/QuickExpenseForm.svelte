@@ -14,8 +14,9 @@
 	import { resolvePillars } from '../pillars.js';
 	import ReceiptScanControls from '../ReceiptScanControls.svelte';
 	import { localToday } from '../local-today.js';
-	import { ExpenseFields } from './expense-fields.svelte.js';
+	import { amountNoteClass, ExpenseFields } from './expense-fields.svelte.js';
 	import ReceiptHiddenFields from './ReceiptHiddenFields.svelte';
+	import type { MonthBudget } from './types.js';
 
 	let { onclose }: { onclose: () => void } = $props();
 
@@ -27,15 +28,16 @@
 
 	$effect(() => titleInput?.focus());
 
-	/** null without a budget this month, undefined when the answer did not come. */
-	async function budgetCurrency(): Promise<string | null | undefined> {
+	/** This month's budget; null when the lookup failed or took over 5 seconds. */
+	async function monthBudget(): Promise<MonthBudget | null> {
 		try {
 			const res = await fetch('/dashboard/quick-expense', {
-				headers: { accept: 'application/json' }
+				headers: { accept: 'application/json' },
+				signal: AbortSignal.timeout(5000)
 			});
-			return res.ok ? (await res.json<{ currency: string | null }>()).currency : undefined;
+			return res.ok ? await res.json<MonthBudget | null>() : null;
 		} catch {
-			return undefined;
+			return null;
 		}
 	}
 
@@ -67,7 +69,11 @@
 	}
 </script>
 
-<ReceiptScanControls {fields} context={async () => ({ currency: await budgetCurrency() })} />
+<ReceiptScanControls
+	{fields}
+	context={async () => ({ budget: await monthBudget() })}
+	amountID="quick-expense-amount"
+/>
 <form
 	id="quick-expense-form"
 	class={['quick-expense-form mt-4 space-y-4', busy && 'htmx-request']}
@@ -98,7 +104,7 @@
 		bind:value={fields.amount}
 	/>
 	{#if fields.amountNote}
-		<p id="quick-expense-amount-note" class="text-sm text-danger" role="alert">
+		<p id="quick-expense-amount-note" class={amountNoteClass(fields)} role="alert">
 			{fields.amountNote}
 		</p>
 	{/if}
@@ -115,7 +121,7 @@
 		<input type="hidden" name="category_id" value={fields.category} />
 		<div class="flex items-center justify-between gap-3 text-sm">
 			<span>{t('Category')}: {tLabel(fields.categoryName)}</span>
-			<GhostButton aria-label={t('Remove category')} onclick={() => fields.suggestCategory()}
+			<GhostButton aria-label={t('Remove category')} onclick={() => (fields.category = '')}
 				>{t('Remove')}</GhostButton
 			>
 		</div>

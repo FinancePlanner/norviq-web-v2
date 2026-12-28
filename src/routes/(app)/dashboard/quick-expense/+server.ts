@@ -1,4 +1,4 @@
-import { error, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { fetchJSON } from '#lib/features/dashboard/fetch.server.js';
 import { isoDate } from '#lib/features/dashboard/shared.js';
 import { formValue } from '#lib/form-value.js';
@@ -8,16 +8,13 @@ import {
 	receiptMetadataFromForm
 } from '#lib/features/money/expenses/forms.server.js';
 import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
-import { getBudgetCurrency } from '#lib/features/money/expenses/planner.server.js';
+import { getMonthBudget } from '#lib/features/money/expenses/planner.server.js';
 
-// GET /dashboard/quick-expense: the currency this month is budgeted in, null
-// without a budget. Quick Add opens on any page and no layout data carries it,
+// GET /dashboard/quick-expense: this month's budget currency (MonthBudget), null
+// when it could not be looked up. Quick Add opens on any page and no layout data carries it,
 // so it asks here when a receipt has been scanned.
-export const GET: RequestHandler = async (event) => {
-	const currency = await getBudgetCurrency(event, parseExpensesMonth(null));
-	if (currency === undefined) error(502, 'budget currency unavailable');
-	return Response.json({ currency });
-};
+export const GET: RequestHandler = async (event) =>
+	Response.json(await getMonthBudget(event, parseExpensesMonth(null)));
 
 // POST /dashboard/quick-expense — AppHandler.DashboardQuickExpense. 204 on
 // success (the modal closes); errors answer 200 with { error }, the message

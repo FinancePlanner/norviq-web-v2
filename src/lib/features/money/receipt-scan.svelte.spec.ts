@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { photo, pickPhoto } from './__fixtures__/photo.js';
+import { heic, photo, pickPhoto } from './__fixtures__/photo.js';
+import type { ReceiptContext } from './receipt-fill.js';
 import ReceiptScanControls from './ReceiptScanControls.svelte';
-import { preparePhoto, readPhotoQR } from './receipt-photo.js';
-import { ReceiptScan, type ReceiptScanOptions } from './receipt-scan.svelte.js';
+import { ReceiptScan } from './receipt-scan.svelte.js';
 import { ExpenseFields } from './expenses/expense-fields.svelte.js';
+import type { ReceiptDraft, ReceiptSuggestion } from './expenses/types.js';
 
 const app = vi.hoisted(() => {
 	const data: Record<string, unknown> = {};
 	return { page: { url: new URL('http://localhost/markets'), data } };
 });
 vi.mock('$app/state', () => app);
+const nav = vi.hoisted(() => ({ refreshAll: vi.fn<() => Promise<void>>(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => nav);
 
 const draft = { source: 'qr', total: 12.3, currency: 'EUR' };
 const suggestion = { pillar: 'fun', basis: 'history' };
@@ -35,14 +38,12 @@ function stubFetch(answers: Record<string, () => Response | Promise<Response>>) 
 	return f;
 }
 
-/** Bytes no browser can decode, as HEIC is to Chrome. */
-const heic = (size: number) =>
-	new File([new Uint8Array(size)], 'IMG_0001.HEIC', { type: 'image/heic' });
-
 /** A scan on its own, with the file input it listens to. */
 function scanner() {
-	const onDraft = vi.fn<ReceiptScanOptions['onDraft']>();
-	const scan = new ReceiptScan({ onDraft });
+	const onDraft = vi.fn<(draft: ReceiptDraft, suggestion?: ReceiptSuggestion) => void>();
+	const scan = new ReceiptScan({
+		onDraft: (receipt, suggested) => onDraft(receipt, suggested)
+	});
 	const input = document.createElement('input');
 	input.type = 'file';
 	input.addEventListener('change', (e) => void scan.submitPhoto(e));
@@ -50,11 +51,37 @@ function scanner() {
 }
 
 /** The buttons and messages of the two forms. */
-function mountControls() {
+function mountControls(
+	context: () => ReceiptContext | Promise<ReceiptContext> = () => budgetIn('EUR')
+) {
 	const fields = new ExpenseFields({ pillar: 'fundamentals' });
-	render(ReceiptScanControls, { props: { fields, context: () => ({ currency: 'EUR' }) } });
-	return fields;
+	const onbudget = vi.fn<(currency: string) => void>();
+	const { unmount } = render(ReceiptScanControls, {
+		props: { fields, context, onbudget, amountID: 'amount' }
+	});
+	return { fields, onbudget, unmount };
 }
+
+const budgetIn = (currency: string | null): ReceiptContext => ({
+	budget: { month: '2026-12', currency }
+});
+
+/** A currency lookup for each scan, answered by the test. */
+function lookups() {
+	const pending: PromiseWithResolvers<ReceiptContext>[] = [];
+	const context = () => {
+		const lookup = Promise.withResolvers<ReceiptContext>();
+		pending.push(lookup);
+		return lookup.promise;
+	};
+	return { pending, context };
+}
+
+const wait = (ms: number) =>
+	new Promise((resolve) => {
+		setTimeout(resolve, ms);
+	});
+const openCamera = () => page.getByRole('button', { name: 'Scan receipt QR' }).click();
 
 /** A camera whose stream plays at once; the stubbed reader decides what it sees. */
 function film() {
@@ -131,7 +158,7 @@ describe('a receipt photo', () => {
 	it('is not uploaded for a member without Pro', async () => {
 		app.page.data.features = {};
 		const f = stubFetch({});
-		const fields = mountControls();
+		const { fields } = mountControls();
 		pickPhoto(await photo());
 		await expect
 			.element(page.getByRole('alert'))
@@ -141,6 +168,15 @@ describe('a receipt photo', () => {
 			.toHaveAttribute('href', '/settings/subscription');
 		expect(f).not.toHaveBeenCalled();
 		expect(fields.receipt).toBeNull();
+	});
+
+	it('does not offer QR codes for free in a browser that cannot read them', async () => {
+		app.page.data.features = {};
+		qrCodes(null);
+		mountControls();
+		pickPhoto(await photo());
+		const alert = page.getByRole('alert');
+		await expect.element(alert).toHaveTextContent('Reading photos is a Pro feature. See plans');
 	});
 
 	it('leaves the answer to the server while billing is unknown', async () => {
@@ -184,19 +220,12 @@ describe('a receipt photo', () => {
 		await expect.poll(() => f.mock.calls.length).toBe(1);
 		scan.stop();
 		answer(read());
-		await new Promise((resolve) => {
-			setTimeout(resolve, 20);
-		});
+		await wait(20);
 		expect(onDraft).not.toHaveBeenCalled();
 	});
 });
 
 describe('a photo this browser cannot open', () => {
-	it('goes as it is, with its own name and type, up to 8 MB', async () => {
-		const file = heic(8 << 20);
-		expect(await preparePhoto(file)).toBe(file);
-	});
-
 	it('is refused over 8 MB, with a reason', async () => {
 		const f = stubFetch({});
 		mountControls();
@@ -208,20 +237,13 @@ describe('a photo this browser cannot open', () => {
 	});
 });
 
-describe('readPhotoQR', () => {
-	it('is null without BarcodeDetector', async () => {
-		qrCodes(null);
-		expect(await readPhotoQR(await photo())).toBeNull();
-	});
-});
-
 describe('the camera', () => {
 	it('fills in the form from a QR code, and closes', async () => {
 		film();
 		qrCodes(['A:123456789*O:12.30']);
 		stubFetch({ '/expenses/receipt/parse-qr': read });
-		const fields = mountControls();
-		await page.getByRole('button', { name: 'Scan receipt QR' }).click();
+		const { fields } = mountControls();
+		await openCamera();
 		await expect.poll(() => fields.amount).toBe('12.30');
 		expect(document.querySelector('video')).toBeNull();
 	});
@@ -231,15 +253,35 @@ describe('the camera', () => {
 		qrCodes(['https://example.com']);
 		const f = stubFetch({ '/expenses/receipt/parse-qr': () => read({ recognized: false }) });
 		mountControls();
-		await page.getByRole('button', { name: 'Scan receipt QR' }).click();
+		await openCamera();
 		await expect
 			.element(page.getByRole('alert'))
 			.toHaveTextContent('That QR code isn’t a recognized receipt.');
-		await new Promise((resolve) => {
-			setTimeout(resolve, 100);
-		});
+		await wait(100);
 		expect(f).toHaveBeenCalledOnce();
 		expect(document.querySelector('video')).not.toBeNull();
+	});
+
+	it('waits 2 seconds before it sends a code again whose reading failed', async () => {
+		film();
+		qrCodes(['A:123456789*O:12.30']);
+		const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+		let answer = () => new Response('busy', { status: 429 });
+		const f = stubFetch({ '/expenses/receipt/parse-qr': () => answer() });
+		const { fields } = mountControls();
+		await openCamera();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Couldn’t read that receipt. Try again or enter manually.');
+		now.mockReturnValue(1_001_900);
+		await wait(100);
+		expect(f).toHaveBeenCalledOnce();
+
+		answer = read;
+		now.mockReturnValue(1_002_000);
+		await expect.poll(() => fields.amount).toBe('12.30');
+		expect(f).toHaveBeenCalledTimes(2);
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('is released when the scan is cancelled while permission is asked', async () => {
@@ -252,7 +294,7 @@ describe('the camera', () => {
 				})
 		);
 		mountControls();
-		await page.getByRole('button', { name: 'Scan receipt QR' }).click();
+		await openCamera();
 		await page.getByRole('button', { name: 'Cancel scan' }).click();
 		allow();
 		await expect.poll(() => stop.mock.calls.length).toBe(1);
@@ -261,7 +303,180 @@ describe('the camera', () => {
 	it('says when it cannot be used', async () => {
 		vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockRejectedValue(new Error('denied'));
 		mountControls();
-		await page.getByRole('button', { name: 'Scan receipt QR' }).click();
+		await openCamera();
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Couldn’t access the camera.');
+	});
+});
+
+describe('while the budget’s currency is looked up', () => {
+	beforeEach(() => {
+		film();
+		qrCodes(['A:123456789*O:12.30']);
+		stubFetch({
+			'/expenses/receipt/parse-qr': () =>
+				read({ recognized: true, draft: { ...draft, merchant: 'Example Market' } })
+		});
+	});
+
+	it('a camera scan stays busy, and keeps what is typed meanwhile', async () => {
+		const { pending, context } = lookups();
+		const { fields } = mountControls(context);
+		await openCamera();
+		await expect.poll(() => pending.length).toBe(1);
+		await expect.element(page.getByRole('status')).toHaveTextContent('Reading…');
+		await expect.element(page.getByRole('button', { name: 'Scan receipt photo' })).toBeDisabled();
+		expect(document.querySelector('video')).toBeNull();
+
+		fields.title = 'Lunch';
+		pending[0].resolve(budgetIn('EUR'));
+		await expect.poll(() => fields.amount).toBe('12.30');
+		expect(fields.title).toBe('Lunch');
+		await expect.element(page.getByRole('button', { name: 'Scan receipt photo' })).toBeEnabled();
+	});
+
+	it('an answer for a form that is gone writes nothing', async () => {
+		const { pending, context } = lookups();
+		const { fields, unmount } = mountControls(context);
+		await openCamera();
+		await expect.poll(() => pending.length).toBe(1);
+		await unmount();
+		pending[0].resolve(budgetIn('EUR'));
+		await wait(20);
+		expect([fields.receipt, fields.title, fields.amount]).toEqual([null, '', '']);
+	});
+
+	it('an older answer does not win over a newer scan', async () => {
+		const { pending, context } = lookups();
+		const { fields } = mountControls(context);
+		pickPhoto(await photo());
+		await expect.poll(() => pending.length).toBe(1);
+		pickPhoto(await photo());
+		await expect.poll(() => pending.length).toBe(2);
+		pending[1].resolve(budgetIn('EUR'));
+		await expect.poll(() => fields.amount).toBe('12.30');
+		pending[0].resolve(budgetIn('GBP'));
+		await wait(20);
+		expect([fields.amount, fields.amountNote]).toEqual(['12.30', '']);
+	});
+
+	it('an error is shown, and the scan is over', async () => {
+		mountControls(() => Promise.reject(new Error('lookup')));
+		await openCamera();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Couldn’t read that receipt. Try again or enter manually.');
+		await expect.element(page.getByRole('button', { name: 'Scan receipt photo' })).toBeEnabled();
+	});
+});
+
+describe('a receipt in another currency than a budget in USD', () => {
+	let save: () => Response | Promise<Response>;
+	let requests: ReturnType<typeof stubFetch>;
+	let scanned: Record<string, unknown>;
+	beforeEach(() => {
+		nav.refreshAll.mockClear();
+		qrCodes(['A:123456789*O:12.30']);
+		save = () => new Response(null, { status: 204 });
+		scanned = draft;
+		requests = stubFetch({
+			'/expenses/receipt/parse-qr': () => read({ recognized: true, draft: scanned }),
+			'/expenses/budget-currency': () => save()
+		});
+	});
+
+	const question = page.getByText('Is your budget in EUR?');
+	const answer = (name: string) => page.getByRole('button', { name, exact: true }).click();
+	const saved = () =>
+		requests.mock.calls
+			.filter(([url]) => url === '/expenses/budget-currency')
+			.map(([, init]) => init?.body);
+
+	async function asked() {
+		const mounted = mountControls(() => budgetIn('USD'));
+		pickPhoto(await photo());
+		await expect.element(question).toBeVisible();
+		await expect.element(page.getByText('Your budget amounts stay the same.')).toBeVisible();
+		expect(mounted.fields.amount).toBe('');
+		return mounted;
+	}
+
+	it('Yes changes the budget, fills in the total and reloads the page behind', async () => {
+		const { fields, onbudget } = await asked();
+		fields.title = 'Lunch';
+		await answer('Yes');
+		await expect.poll(() => fields.amount).toBe('12.30');
+		expect([fields.title, fields.amountNote]).toEqual(['Lunch', '']);
+		expect(saved()).toEqual(['{"month":"2026-12","currency":"EUR"}']);
+		expect(onbudget).toHaveBeenCalledWith('EUR');
+		expect(nav.refreshAll).toHaveBeenCalledOnce();
+		await expect.element(question).not.toBeInTheDocument();
+	});
+
+	it('Yes keeps an amount that was typed first', async () => {
+		const { fields } = await asked();
+		fields.amount = '9.50';
+		await answer('Yes');
+		await expect.element(question).not.toBeInTheDocument();
+		expect(fields.amount).toBe('9.50');
+	});
+
+	it('No leaves the amount to the user, and changes nothing', async () => {
+		const { fields, onbudget } = await asked();
+		await answer('No');
+		await expect.element(question).not.toBeInTheDocument();
+		expect([fields.amount, fields.amountNote]).toEqual([
+			'',
+			'This receipt is in EUR. Enter the amount in USD.'
+		]);
+		expect(saved()).toEqual([]);
+		expect(onbudget).not.toHaveBeenCalled();
+		expect(nav.refreshAll).not.toHaveBeenCalled();
+	});
+
+	it('keeps asking when the budget could not be changed', async () => {
+		save = () => new Response('down', { status: 502 });
+		const { fields, onbudget } = await asked();
+		await answer('Yes');
+		const failed = page.getByText('Couldn’t change your budget’s currency. Try again.');
+		await expect.element(failed).toBeVisible();
+		await expect.element(question).toBeVisible();
+		expect(fields.amount).toBe('');
+		expect(onbudget).not.toHaveBeenCalled();
+		expect(nav.refreshAll).not.toHaveBeenCalled();
+
+		save = () => new Response(null, { status: 204 });
+		await answer('Yes');
+		await expect.poll(() => fields.amount).toBe('12.30');
+		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	it('takes one answer, and no other scan while it is saved', async () => {
+		const pending = Promise.withResolvers<Response>();
+		save = () => pending.promise;
+		const { fields } = await asked();
+		await answer('Yes');
+		await expect.element(page.getByRole('button', { name: 'Scan receipt photo' })).toBeDisabled();
+		// Playwright does not click an aria-disabled button; a user can.
+		for (const name of ['No', 'Yes']) {
+			const button = page.getByRole('button', { name, exact: true }).element();
+			expect(button.ariaDisabled).toBe('true');
+			(button as HTMLElement).click();
+		}
+		await wait(20);
+		expect(saved()).toHaveLength(1);
+		await expect.element(question).toBeVisible();
+		pending.resolve(new Response(null, { status: 204 }));
+		await expect.poll(() => fields.amount).toBe('12.30');
+	});
+
+	it('a new scan replaces the open question', async () => {
+		const { fields } = await asked();
+		scanned = { ...draft, currency: 'BRL', total: 7 };
+		pickPhoto(await photo());
+		await expect.element(page.getByText('Is your budget in BRL?')).toBeVisible();
+		await expect.element(question).not.toBeInTheDocument();
+		await answer('Yes');
+		await expect.poll(() => fields.amount).toBe('7.00');
+		expect(saved()).toEqual(['{"month":"2026-12","currency":"BRL"}']);
 	});
 });

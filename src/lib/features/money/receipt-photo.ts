@@ -3,8 +3,6 @@
 
 /** The upload route's and the backend's ceiling. */
 export const MAX_RECEIPT_PHOTO_BYTES = 8 << 20;
-/** The reader's own working size: more pixels cost upload time and read no better. */
-const MAX_EDGE = 1568;
 
 interface BarcodeDetectorLike {
 	detect(source: ImageBitmapSource): Promise<{ rawValue: string }[]>;
@@ -37,38 +35,13 @@ export async function readPhotoQR(file: File): Promise<string | null> {
 	}
 }
 
-// Like the assistant's prepareChatImage, which is in the shell's chunk: importing
-// it from here would split that chunk and add to every signed-in page.
-async function toJPEG(file: File): Promise<File | null> {
-	const bitmap = await createImageBitmap(file);
-	try {
-		const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-		const canvas = document.createElement('canvas');
-		canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-		canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-		const ctx = canvas.getContext('2d');
-		if (!ctx) return null;
-		// A transparent PNG would turn black as JPEG.
-		ctx.fillStyle = '#ffffff';
-		ctx.fillRect(0, 0, canvas.width, canvas.height);
-		ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-		const blob = await new Promise<Blob | null>((resolve) => {
-			canvas.toBlob(resolve, 'image/jpeg', 0.8);
-		});
-		const name = (file.name || 'receipt').replace(/\.[^.]+$/, '') + '.jpg';
-		return blob && new File([blob], name, { type: 'image/jpeg' });
-	} finally {
-		bitmap.close();
-	}
-}
-
 /**
  * The photo as a JPEG with a long edge of at most 1568 px. One this browser
  * cannot open (HEIC in Chrome) goes as it is, with its own name and type, while
  * it fits the upload limit; otherwise throws PhotoUnreadable.
  */
 export async function preparePhoto(file: File): Promise<File> {
-	const jpeg = await toJPEG(file).catch(() => null);
+	const jpeg = await import('#lib/jpeg.js').then(({ toJPEG }) => toJPEG(file)).catch(() => null);
 	if (jpeg) return jpeg;
 	if (file.size <= MAX_RECEIPT_PHOTO_BYTES) return file;
 	throw new PhotoUnreadable(

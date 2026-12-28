@@ -178,6 +178,12 @@ export interface TaxDashboard {
 	opportunities: unknown[];
 }
 
+/** A month ("2026-12") and the currency it is budgeted in, null without a budget. */
+export interface MonthBudget {
+	month: string;
+	currency: string | null;
+}
+
 /** What the receipt reader took from a QR code or a photo. */
 export interface ReceiptDraft {
 	merchant?: string | null;

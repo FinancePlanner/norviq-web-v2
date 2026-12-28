@@ -2,10 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiFetch =
 	vi.fn<(event: unknown, method: string, path: string, body?: string) => Promise<Response>>();
-const apiJSON = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 vi.mock('#lib/server/api.js', () => ({
-	apiFetch: (...args: Parameters<typeof apiFetch>) => apiFetch(...args),
-	apiJSON: (...args: unknown[]) => apiJSON(...args)
+	apiFetch: (...args: Parameters<typeof apiFetch>) => apiFetch(...args)
 }));
 
 const { GET, POST } = await import('./+server.js');
@@ -40,7 +38,6 @@ async function sent(extra: Record<string, string> = {}): Promise<unknown> {
 beforeEach(() => {
 	apiFetch.mockReset();
 	apiFetch.mockResolvedValue(new Response('{}', { status: 201 }));
-	apiJSON.mockReset();
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -77,17 +74,17 @@ describe('POST /dashboard/quick-expense', () => {
 });
 
 describe('GET /dashboard/quick-expense', () => {
-	const get = async () => GET({} as Parameters<typeof GET>[0]);
-
-	it('answers with this month’s budget currency, null without a budget', async () => {
-		apiJSON.mockResolvedValueOnce([{ currencyCode: 'EUR' }]);
-		expect(await (await get()).json()).toEqual({ currency: 'EUR' });
-		apiJSON.mockResolvedValueOnce([]);
-		expect(await (await get()).json()).toEqual({ currency: null });
-	});
-
-	it('fails rather than call a failed lookup no budget', async () => {
-		apiJSON.mockRejectedValueOnce(new Error('backend down'));
-		await expect(get()).rejects.toMatchObject({ status: 502 });
+	it('answers with this month’s budget currency, and null when the lookup failed', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
+		const get = async () => (await GET({} as Parameters<typeof GET>[0])).json();
+		apiFetch.mockResolvedValueOnce(Response.json([{ currencyCode: 'EUR' }]));
+		expect(await get()).toEqual({ month: '2026-12', currency: 'EUR' });
+		apiFetch.mockResolvedValueOnce(Response.json([]));
+		expect(await get()).toEqual({ month: '2026-12', currency: null });
+		apiFetch.mockResolvedValueOnce(new Response('down', { status: 503 }));
+		expect(await get()).toBeNull();
+		apiFetch.mockRejectedValueOnce(new Error('no connection'));
+		expect(await get()).toBeNull();
+		vi.useRealTimers();
 	});
 });

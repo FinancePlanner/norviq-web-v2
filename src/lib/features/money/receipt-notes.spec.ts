@@ -32,13 +32,14 @@ describe('receiptNotes', () => {
 		).toBe('TV 12345,60');
 	});
 
-	it('keeps a fractional quantity as it is', () => {
-		expect(
-			receiptNotes({
-				source: 'ocr',
-				lineItems: [{ description: 'Apples', amount: 0.7, quantity: 0.35 }]
-			})
-		).toBe('0.35 × Apples 0.70');
+	it('writes a fractional quantity in the interface language, without rounding it', () => {
+		const apples = {
+			source: 'ocr',
+			lineItems: [{ description: 'Apples', amount: 0.7, quantity: 0.3525 }]
+		};
+		expect(receiptNotes(apples)).toBe('0.3525 × Apples 0.70');
+		app.page.data.locale = 'pt-PT';
+		expect(receiptNotes(apples)).toBe('0,3525 × Apples 0,70');
 	});
 
 	it('is empty without items', () => {

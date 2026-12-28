@@ -36,13 +36,14 @@ const suggestion = {
 
 let posted: FormData | null;
 let saveAnswer: () => Response;
-let budget: () => Response;
+let budget: (init?: RequestInit) => Response | Promise<Response>;
 let scanned: unknown;
+let changed: unknown;
 
 beforeEach(() => {
 	posted = null;
 	saveAnswer = () => new Response(null, { status: 204 });
-	budget = () => Response.json({ currency: 'EUR' });
+	budget = () => Response.json({ month: '2026-12', currency: 'EUR' });
 	scanned = { recognized: true, draft: receipt, suggestion };
 	nav.refreshAll.mockClear();
 	vi.stubGlobal(
@@ -53,14 +54,19 @@ beforeEach(() => {
 	);
 	vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
 		if (url === '/expenses/receipt/parse-qr') return Promise.resolve(Response.json(scanned));
+		if (url === '/expenses/budget-currency') {
+			changed = init?.body;
+			return Promise.resolve(new Response(null, { status: 204 }));
+		}
 		if (url !== '/dashboard/quick-expense') throw new Error(`unexpected request to ${url}`);
-		if (init?.method !== 'POST') return Promise.resolve(budget());
+		if (init?.method !== 'POST') return Promise.resolve(budget(init));
 		posted = init.body as FormData;
 		return Promise.resolve(saveAnswer());
 	});
 });
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
@@ -102,13 +108,49 @@ describe('Quick Add', () => {
 		await expect.element(field('Amount')).toHaveValue('');
 	});
 
-	it('claims no mismatch, and fills no amount, when the budget’s currency is unavailable', async () => {
-		budget = () => new Response('down', { status: 502 });
+	it('claims no mismatch, and fills no amount, when the budget’s currency cannot be checked', async () => {
+		for (const answer of [Response.json(null), new Response('', { status: 502 })]) {
+			budget = () => answer;
+			const { unmount } = render(QuickExpenseModal, { open: true });
+			await scan();
+			await expect
+				.element(page.getByText('We couldn’t check your budget’s currency'))
+				.toBeInTheDocument();
+			await expect.element(field('Title')).toHaveValue('Example Market');
+			await expect.element(field('Amount')).toHaveValue('');
+			await unmount();
+		}
+	});
+
+	it('waits 5 seconds for the currency, then goes on without it', async () => {
+		const timer = new AbortController();
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timer.signal);
+		const asked = vi.fn<() => void>();
+		budget = (init) =>
+			new Promise((_, reject) => {
+				asked();
+				init?.signal?.addEventListener('abort', () => reject(new Error('timed out')));
+			});
 		render(QuickExpenseModal, { open: true });
 		await scan();
-		await expect.element(field('Title')).toHaveValue('Example Market');
-		await expect.element(field('Amount')).toHaveValue('');
-		await expect.element(page.getByText('Enter the amount in')).not.toBeInTheDocument();
+		await expect.poll(() => asked.mock.calls.length).toBe(1);
+		expect(timeout).toHaveBeenCalledWith(5000);
+		timer.abort();
+		await expect
+			.element(page.getByText('We couldn’t check your budget’s currency'))
+			.toBeInTheDocument();
+	});
+
+	it('changes the budget of the month it looked up, and puts the cursor in the amount', async () => {
+		budget = () => Response.json({ month: '2026-11', currency: 'USD' });
+		render(QuickExpenseModal, { open: true });
+		await scan();
+		await page.getByRole('button', { name: 'Yes', exact: true }).click();
+		await expect.element(field('Amount')).toHaveValue('12.30');
+		await expect.element(field('Amount')).toHaveFocus();
+		await expect.element(field('Notes')).toHaveValue('2 × Milk 1.98\nBread 1.20');
+		expect(changed).toBe('{"month":"2026-11","currency":"EUR"}');
+		expect(nav.refreshAll).toHaveBeenCalledOnce();
 	});
 
 	it('clears the suggested category when the pillar changes', async () => {

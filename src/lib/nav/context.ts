@@ -1,3 +1,4 @@
+import { lockedFeatures } from '../billing.js';
 import { socialOff, type SocialConfig } from '../nav.js';
 import type { NavContext } from './visible.js';
 
@@ -12,10 +13,9 @@ export function navContextFrom(data: {
 	features?: Record<string, boolean>;
 	billingUnknown?: boolean;
 }): NavContext {
-	const { features } = data;
 	return {
 		social: data.social ?? socialOff,
 		articles: data.articles === true,
-		locked: features && data.billingUnknown !== true ? (f) => !features[f] : null
+		locked: lockedFeatures(data)
 	};
 }

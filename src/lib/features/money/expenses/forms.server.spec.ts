@@ -1,7 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiJSON = vi.fn<(event: unknown, method: string, path: string, body?: unknown) => unknown>();
+const apiFetch =
+	vi.fn<
+		(
+			event: unknown,
+			method: string,
+			path: string,
+			body?: string,
+			opts?: { query?: unknown }
+		) => Promise<Response>
+	>();
 vi.mock('#lib/server/api.js', () => ({
+	apiFetch: (...args: Parameters<typeof apiFetch>) => apiFetch(...args),
 	apiJSON: (...args: Parameters<typeof apiJSON>) => apiJSON(...args)
 }));
 
@@ -25,16 +36,15 @@ const spend = {
 };
 const posted = () => apiJSON.mock.calls.find(([, method]) => method === 'POST')?.[3];
 
-let snapshots: () => Promise<unknown>;
 let save: () => Promise<unknown>;
 beforeEach(() => {
-	snapshots = () => Promise.resolve([{ currencyCode: 'eur' }]);
 	save = () => Promise.resolve({});
 	apiJSON.mockReset();
-	apiJSON.mockImplementation((_, method, path) => {
-		if (method === 'POST') return save();
-		return path === '/v1/budget/snapshots' ? snapshots() : Promise.resolve([]);
+	apiJSON.mockImplementation((_, method) => {
+		return method === 'POST' ? save() : Promise.resolve([]);
 	});
+	apiFetch.mockReset();
+	apiFetch.mockImplementation(() => Promise.resolve(Response.json([])));
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -99,14 +109,14 @@ describe('loadRecordExpenseFormVM', () => {
 	const load = () =>
 		loadRecordExpenseFormVM({} as Parameters<typeof loadRecordExpenseFormVM>[0], '2026-12', '');
 
-	it('carries the month’s budget currency', async () => {
-		expect((await load()).budgetCurrency).toBe('EUR');
-	});
-
-	it('tells no budget apart from a failed lookup', async () => {
-		snapshots = () => Promise.resolve([]);
-		expect((await load()).budgetCurrency).toBeNull();
-		snapshots = () => Promise.reject(new Error('backend down'));
-		expect((await load()).budgetCurrency).toBeUndefined();
+	it('carries the month’s budget currency, null when the lookup failed', async () => {
+		apiFetch.mockResolvedValueOnce(Response.json([{ currencyCode: 'eur' }]));
+		expect((await load()).budget).toEqual({ month: '2026-12', currency: 'EUR' });
+		expect(apiFetch.mock.calls.map(([, , path, , opts]) => [path, opts?.query])).toEqual([
+			['/v1/budget/snapshots', { year: 2026, month: 12 }]
+		]);
+		expect((await load()).budget).toEqual({ month: '2026-12', currency: null });
+		apiFetch.mockResolvedValueOnce(new Response('down', { status: 503 }));
+		expect((await load()).budget).toBeNull();
 	});
 });

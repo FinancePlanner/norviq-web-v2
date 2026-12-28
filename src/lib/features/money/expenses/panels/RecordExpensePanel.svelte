@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	/** Loads the scan's own chunk: most spends are typed. Tests swap `load`. */
+	export const scanChunk = { load: () => import('../../ReceiptScanControls.svelte') };
+</script>
+
 <script lang="ts">
 	// expenses.RecordExpensePanel (modals.templ). Posts to /expenses/record.
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
@@ -7,7 +12,7 @@
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import TextareaField from '#lib/components/norviq/TextareaField.svelte';
-	import { ExpenseFields } from '../expense-fields.svelte.js';
+	import { amountNoteClass, ExpenseFields } from '../expense-fields.svelte.js';
 	import { panelEnhance } from '../panel.js';
 	import {
 		categoryOptions,
@@ -22,6 +27,8 @@
 	let { vm: initial }: { vm: RecordExpenseFormVM } = $props();
 	let vm = $state(untrack(() => initial));
 	let gateError = $state('');
+	// Written when the user changes the budget's currency.
+	let budget = $derived(vm.budget);
 
 	// Kept apart from `vm`, so a failed save loses neither the date nor the scan.
 	const fields = untrack(
@@ -35,12 +42,17 @@
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(gateError)}</p>
 	{/if}
 	<div class="mt-4 min-h-20">
-		<!-- Its own chunk: most spends are typed. Without it the form still works. -->
-		{#await import('../../ReceiptScanControls.svelte') then { default: ReceiptScanControls }}
+		{#await scanChunk.load() then { default: ReceiptScanControls }}
 			<ReceiptScanControls
 				{fields}
-				context={() => ({ currency: vm.budgetCurrency, categories: vm.categories })}
+				context={() => ({ budget, categories: vm.categories })}
+				onbudget={(currency) => (budget = budget && { ...budget, currency })}
+				amountID="expense-amount"
 			/>
+		{:catch}
+			<p class="text-sm text-danger" role="alert">
+				{t('Couldn’t load receipt scanning. Enter the expense manually.')}
+			</p>
 		{/await}
 	</div>
 	{#key vm}
@@ -75,7 +87,9 @@
 				step="0.01"
 			/>
 			{#if fields.amountNote}
-				<p id="expense-amount-note" class="text-sm text-danger" role="alert">{fields.amountNote}</p>
+				<p id="expense-amount-note" class={amountNoteClass(fields)} role="alert">
+					{fields.amountNote}
+				</p>
 			{/if}
 			<SelectField
 				id="expense-pillar"

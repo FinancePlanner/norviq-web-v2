@@ -12,6 +12,10 @@ export async function photo(width = 40, height = 20): Promise<File> {
 	return new File([blob], 'receipt.png', { type: 'image/png' });
 }
 
+/** Bytes no browser can decode, as HEIC is to Chrome. */
+export const heic = (size: number) =>
+	new File([new Uint8Array(size)], 'IMG_0001.HEIC', { type: 'image/heic' });
+
 /** Picks `file` in a file input, as the user does: the page's only one, unless given. */
 export function pickPhoto(
 	file: File,

@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { photo, pickPhoto } from '../../__fixtures__/photo.js';
 import type { RecordExpenseFormVM } from '../vm.js';
-import RecordExpensePanel from './RecordExpensePanel.svelte';
+import RecordExpensePanel, { scanChunk } from './RecordExpensePanel.svelte';
 
 // The enhance callback is handed over here, so a test can answer the save.
 type Answer = (input: { result: unknown }) => Promise<void>;
@@ -13,7 +13,10 @@ vi.mock('$app/forms', () => ({
 		forms.submit = submit;
 	}
 }));
-vi.mock('$app/navigation', () => ({ goto: () => Promise.resolve() }));
+vi.mock('$app/navigation', () => ({
+	goto: () => Promise.resolve(),
+	refreshAll: () => Promise.resolve()
+}));
 vi.mock('$app/state', () => ({
 	page: { data: { locale: 'en', features: {}, billingUnknown: true } }
 }));
@@ -30,11 +33,12 @@ const vm: RecordExpenseFormVM = {
 	splitMode: 'personal',
 	userSharePercent: '100',
 	hasPartner: false,
-	budgetCurrency: 'EUR',
+	budget: { month: '2026-12', currency: 'EUR' },
 	error: ''
 };
 
 let scanned: unknown;
+const { load } = scanChunk;
 beforeEach(() => {
 	vi.stubGlobal(
 		'BarcodeDetector',
@@ -45,6 +49,7 @@ beforeEach(() => {
 	vi.stubGlobal('fetch', () => Promise.resolve(Response.json(scanned)));
 });
 afterEach(() => {
+	scanChunk.load = load;
 	vi.unstubAllGlobals();
 });
 
@@ -79,6 +84,31 @@ describe('Record spend', () => {
 			.element(page.getByText('This receipt is in USD. Enter the amount in EUR.'))
 			.toBeVisible();
 		await expect.element(field('Amount')).toHaveValue(null);
+	});
+
+	it('remembers a changed budget currency, and keeps its fields when the page reloads', async () => {
+		const inUSD = { ...vm, budget: { month: '2026-12', currency: 'USD' } };
+		const { rerender } = render(RecordExpensePanel, { vm: inUSD });
+		await scan({ merchant: 'Example Market', currency: 'EUR' });
+		await field('Notes').fill('With Ana');
+		await page.getByRole('button', { name: 'Yes', exact: true }).click();
+		await expect.element(field('Amount')).toHaveValue(12.3);
+		await rerender({ vm: { ...vm } });
+		await expect.element(field('Title')).toHaveValue('Example Market');
+		await expect.element(field('Amount')).toHaveValue(12.3);
+		await expect.element(field('Notes')).toHaveValue('With Ana');
+
+		await scan({ currency: 'EUR', total: 5 });
+		await expect.element(field('Amount')).toHaveValue(5);
+	});
+
+	it('says when the scan could not be loaded, and still works', async () => {
+		scanChunk.load = () => Promise.reject(new Error('offline'));
+		render(RecordExpensePanel, { vm });
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Couldn’t load receipt scanning. Enter the expense manually.');
+		await expect.element(field('Title')).toBeVisible();
 	});
 
 	it('keeps the notes, the date and the receipt after a failed save', async () => {
