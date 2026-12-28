@@ -127,6 +127,7 @@ export interface SuggestionVM {
 	title: string;
 	message: string;
 	savings: string;
+	savingsValue: number;
 }
 
 export interface PlanItemVM {

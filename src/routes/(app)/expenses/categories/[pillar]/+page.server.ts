@@ -1,7 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { api } from '#lib/server/api.js';
-import { formatCurrency } from '#lib/format.js';
+import { lookUpBudgetCurrency } from '#lib/features/dashboard/budget-currency.server.js';
+import { formatBudgetCurrency } from '#lib/features/money/expenses/planner.server.js';
 import { resolvePillarKey } from '#lib/features/money/pillars.js';
 import {
 	clampPercent,
@@ -32,12 +33,15 @@ export const load: PageServerLoad = async (event) => {
 	const { from, to } = monthDateRange(month);
 	const client = api(event);
 
-	const [reportRes, expensesRes] = await Promise.all([
+	const [reportRes, expensesRes, currency] = await Promise.all([
 		client
 			.GET('/v1/reports/expenses', { params: { query: { from, to, granularity: 'month' } } })
 			.catch(() => null),
-		client.GET('/v1/expenses', { params: { query: { from, to } } }).catch(() => null)
+		client.GET('/v1/expenses', { params: { query: { from, to } } }).catch(() => null),
+		lookUpBudgetCurrency(event, { year: month.getUTCFullYear(), month: month.getUTCMonth() + 1 })
 	]);
+	// In $ without a budget for the month, and when it could not be read.
+	const money = (value: number) => formatBudgetCurrency(value, currency ?? 'USD', { signed: true });
 	const summaryRows = reportRes?.response.ok ? reportRes.data : undefined;
 	const summary =
 		Array.isArray(summaryRows) && summaryRows.length > 0 && 'monthStart' in summaryRows[0]
@@ -54,7 +58,7 @@ export const load: PageServerLoad = async (event) => {
 		expenses.push({
 			id: row.id,
 			title: row.title,
-			amount: formatCurrency(row.amount),
+			amount: money(row.amount),
 			date: shortDate(row.occurredOn)
 		});
 	}
@@ -65,9 +69,9 @@ export const load: PageServerLoad = async (event) => {
 		monthLabel: monthLabel(month),
 		monthQuery: monthQueryString(month),
 		backURL: expensesPlannerURL(month),
-		planned: formatCurrency(planned),
-		spent: formatCurrency(spent),
-		remaining: formatCurrency(Math.max(0, planned - spent)),
+		planned: money(planned),
+		spent: money(spent),
+		remaining: money(Math.max(0, planned - spent)),
 		progressPct: planned > 0 ? clampPercent((spent / planned) * 100) : 0,
 		expenses
 	};
