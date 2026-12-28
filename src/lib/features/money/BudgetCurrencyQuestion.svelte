@@ -41,9 +41,11 @@
 			const res = await fetch('/expenses/budget-currency', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ month, currency })
+				body: JSON.stringify({ month, currency }),
+				signal: AbortSignal.timeout(5000)
 			});
-			failed = !res.ok;
+			// Not res.ok: an expired session ends at the login page, which answers 200.
+			failed = res.status !== 204;
 		} catch {
 			failed = true;
 		} finally {

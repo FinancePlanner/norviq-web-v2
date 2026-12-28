@@ -450,6 +450,43 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect.element(failed).not.toBeInTheDocument();
 	});
 
+	// An expired session redirects to the login page, which answers 200.
+	it('does not take a login page for a saved answer', async () => {
+		save = () => new Response('<!doctype html><title>Log in</title>', { status: 200 });
+		const { fields, onbudget } = await asked();
+		await answer('Yes');
+		await expect
+			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
+			.toBeVisible();
+		expect(fields.amount).toBe('');
+		expect(onbudget).not.toHaveBeenCalled();
+		expect(nav.refreshAll).not.toHaveBeenCalled();
+	});
+
+	it('gives up on an answer after 5 seconds, and can be asked again', async () => {
+		const timer = new AbortController();
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timer.signal);
+		save = () =>
+			new Promise((_, reject) => {
+				const signal = requests.mock.lastCall?.[1]?.signal;
+				signal?.addEventListener('abort', () => reject(new Error('timed out')));
+			});
+		const { fields } = await asked();
+		await answer('Yes');
+		await expect.poll(saved).toHaveLength(1);
+		expect(timeout).toHaveBeenCalledWith(5000);
+		timer.abort();
+		await expect
+			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
+			.toBeVisible();
+		expect(fields.amount).toBe('');
+
+		timeout.mockRestore();
+		save = () => new Response(null, { status: 204 });
+		await answer('Yes');
+		await expect.poll(() => fields.amount).toBe('12.30');
+	});
+
 	it('takes one answer, and no other scan while it is saved', async () => {
 		const pending = Promise.withResolvers<Response>();
 		save = () => pending.promise;

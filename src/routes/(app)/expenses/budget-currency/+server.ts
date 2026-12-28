@@ -24,8 +24,10 @@ export const POST: RequestHandler = async (event) => {
 
 	try {
 		const snapshot = await getSnapshot(event, month);
-		if (snapshot?.currencyCode?.trim().toUpperCase() !== 'USD')
-			error(409, 'the budget is not in USD');
+		const current = snapshot?.currencyCode?.trim().toUpperCase();
+		// Saved before, but the answer never reached the browser, so it was sent again.
+		if (current === currencyCode) return new Response(null, { status: 204 });
+		if (!snapshot || current !== 'USD') error(409, 'the budget is not in USD');
 		const { id, monthStart, netSalary, targetShares } = snapshot;
 		if (!monthStart || typeof netSalary !== 'number' || !targetShares)
 			error(502, 'incomplete budget');

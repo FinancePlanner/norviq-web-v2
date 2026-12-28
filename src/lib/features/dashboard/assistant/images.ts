@@ -20,11 +20,16 @@ export class ImageUnreadable extends Error {
 	}
 }
 
-/** Throws ImageUnreadable for a file the browser cannot decode (HEIC in Chrome) or that stays over 5 MB. */
+/**
+ * Throws ImageUnreadable for a file the browser cannot decode (HEIC in Chrome) or
+ * that stays over 5 MB, and when the code for it does not load.
+ */
 export async function prepareChatImage(file: File): Promise<File> {
+	const { toJPEG } = await import('#lib/jpeg.js').catch(() => {
+		throw new ImageUnreadable("Couldn't open that image. Try again.");
+	});
 	let jpeg: File | null;
 	try {
-		const { toJPEG } = await import('#lib/jpeg.js');
 		jpeg = await toJPEG(file, { qualities: QUALITIES, maxBytes: MAX_CHAT_IMAGE_BYTES });
 	} catch {
 		throw new ImageUnreadable();

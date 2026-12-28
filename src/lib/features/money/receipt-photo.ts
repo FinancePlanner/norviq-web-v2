@@ -38,10 +38,12 @@ export async function readPhotoQR(file: File): Promise<string | null> {
 /**
  * The photo as a JPEG with a long edge of at most 1568 px. One this browser
  * cannot open (HEIC in Chrome) goes as it is, with its own name and type, while
- * it fits the upload limit; otherwise throws PhotoUnreadable.
+ * it fits the upload limit; otherwise throws PhotoUnreadable. Throws as well when
+ * the code for it does not load: the photo is fine then, and trying again helps.
  */
 export async function preparePhoto(file: File): Promise<File> {
-	const jpeg = await import('#lib/jpeg.js').then(({ toJPEG }) => toJPEG(file)).catch(() => null);
+	const { toJPEG } = await import('#lib/jpeg.js');
+	const jpeg = await toJPEG(file).catch(() => null);
 	if (jpeg) return jpeg;
 	if (file.size <= MAX_RECEIPT_PHOTO_BYTES) return file;
 	throw new PhotoUnreadable(

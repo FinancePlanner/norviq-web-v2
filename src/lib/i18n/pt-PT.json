@@ -3476,6 +3476,7 @@
 	"Only images, PDFs and CSV files are supported.": "Só são suportadas imagens, PDF e ficheiros CSV.",
 	"This image format can't be read. Try a PNG or JPEG.": "Não é possível ler este formato de imagem. Tente PNG ou JPEG.",
 	"That image is too large.": "Essa imagem é demasiado grande.",
+	"Couldn't open that image. Try again.": "Não foi possível abrir essa imagem. Tente novamente.",
 	"Each PDF must be 8 MB or smaller.": "Cada PDF deve ter 8 MB ou menos.",
 	"Each CSV must be 1 MB or smaller.": "Cada CSV deve ter 1 MB ou menos.",
 	"Attach one PDF at a time.": "Anexe um PDF de cada vez.",

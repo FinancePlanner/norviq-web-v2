@@ -87,6 +87,14 @@ describe('POST /expenses/budget-currency', () => {
 		expect(patches()).toEqual([]);
 	});
 
+	it('is done when the budget is in that currency already, so a lost answer can be sent again', async () => {
+		for (const currencyCode of ['EUR', ' eur ']) {
+			rows = [{ ...snapshot, currencyCode }];
+			expect((await post(euros)).status).toBe(204);
+		}
+		expect(patches()).toEqual([]);
+	});
+
 	it('never writes a budget it could not read in full', async () => {
 		for (const missing of ['monthStart', 'netSalary', 'targetShares']) {
 			rows = [{ ...snapshot, [missing]: undefined }];

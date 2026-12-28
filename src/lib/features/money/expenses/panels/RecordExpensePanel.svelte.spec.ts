@@ -46,7 +46,13 @@ beforeEach(() => {
 			detect = () => Promise.resolve([{ rawValue: 'A:123456789*O:12.30' }]);
 		}
 	);
-	vi.stubGlobal('fetch', () => Promise.resolve(Response.json(scanned)));
+	vi.stubGlobal('fetch', (url: string) =>
+		Promise.resolve(
+			url === '/expenses/budget-currency'
+				? new Response(null, { status: 204 })
+				: Response.json(scanned)
+		)
+	);
 });
 afterEach(() => {
 	scanChunk.load = load;
