@@ -34,7 +34,7 @@ const PERIODS = new Map([
 const INPUTS = new Map([
 	['trend', 'S&P 500 above its average'],
 	['volatility', 'Low volatility'],
-	['breadth', 'Large companies rising'],
+	['breadth', 'Large companies above their average'],
 	['treasuries', 'Stocks ahead of Treasuries'],
 	['junk', 'Risky bonds ahead of Treasuries']
 ]);
