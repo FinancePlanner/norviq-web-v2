@@ -38,6 +38,12 @@ export interface ExpenseRow {
 	categoryId?: string | null;
 	splitMode?: SplitMode;
 	userSharePercent?: number;
+	linkedPlanItemId?: string | null;
+	foreignAmount?: number | null;
+	foreignCurrency?: string | null;
+	exchangeRate?: number | null;
+	notes?: string | null;
+	receiptMetadata?: Record<string, unknown> | null;
 }
 
 export interface ReportSuggestion {

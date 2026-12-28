@@ -43,7 +43,7 @@ const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{1
 export const isUUID = (v: string) => UUID_RE.test(v.trim());
 
 /** Pre-fill from the household default; the split mode stays the user's choice. */
-async function partnerDefaults(event: RequestEvent) {
+export async function partnerDefaults(event: RequestEvent) {
 	const partner = await getPartner(event);
 	return {
 		hasPartner: !!partner?.displayName?.trim(),
@@ -54,7 +54,7 @@ async function partnerDefaults(event: RequestEvent) {
 	};
 }
 
-function parseSplit(fd: FormData): { mode: 'personal' | 'shared'; share: number } {
+export function parseSplit(fd: FormData): { mode: 'personal' | 'shared'; share: number } {
 	const mode = field(fd, 'split_mode').toLowerCase() === 'shared' ? 'shared' : 'personal';
 	let share = 100;
 	const raw = field(fd, 'user_share_percent');

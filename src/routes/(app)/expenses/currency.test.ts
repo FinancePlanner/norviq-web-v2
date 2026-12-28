@@ -162,7 +162,7 @@ const category = (sign: string) => [
 	`Planned ${sign}800.00`,
 	`Spent ${sign}950.50`,
 	`Remaining ${sign}0.00`,
-	`${sign}950.50 Delete`
+	`${sign}950.50 Edit Delete`
 ];
 
 describe('amounts are in the currency of the month’s budget', () => {

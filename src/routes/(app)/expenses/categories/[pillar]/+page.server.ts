@@ -20,6 +20,8 @@ import {
 
 export interface CategoryExpenseVM {
 	id: string;
+	/** YYYY-MM-DD, which the edit form needs to find the expense. */
+	day: string;
 	title: string;
 	amount: string;
 	date: string;
@@ -57,6 +59,7 @@ export const load: PageServerLoad = async (event) => {
 		if (row.pillar.trim().toLowerCase() !== def.key.toLowerCase()) continue;
 		expenses.push({
 			id: row.id,
+			day: row.occurredOn,
 			title: row.title,
 			amount: money(row.amount),
 			date: shortDate(row.occurredOn)

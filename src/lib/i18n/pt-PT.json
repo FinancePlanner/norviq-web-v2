@@ -5002,5 +5002,9 @@
 	"Stocks ahead of Treasuries": "Ações à frente das obrigações do Tesouro dos EUA",
 	"Risky bonds ahead of Treasuries": "Obrigações de risco à frente das do Tesouro dos EUA",
 	"Each input runs from 0, fear, to 100, greed, against its own last three years.": "Cada componente vai de 0, medo, a 100, ganância, face aos seus últimos três anos.",
-	"Describes the market today. It does not predict it. Not financial advice.": "Descreve o mercado de hoje. Não o prevê. Não é aconselhamento financeiro."
+	"Describes the market today. It does not predict it. Not financial advice.": "Descreve o mercado de hoje. Não o prevê. Não é aconselhamento financeiro.",
+	"Edit expense": "Editar despesa",
+	"Enter a valid date.": "Introduza uma data válida.",
+	"We couldn’t find this expense. It may have been changed or deleted.": "Não encontrámos esta despesa. Pode ter sido alterada ou eliminada.",
+	"Could not load this expense. Try again.": "Não foi possível carregar esta despesa. Tente novamente."
 }

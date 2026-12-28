@@ -115,6 +115,8 @@ export interface PillarCardVM {
 
 export interface ActivityItemVM {
 	id: string;
+	/** YYYY-MM-DD, which the edit form needs to find the expense. */
+	day: string;
 	title: string;
 	amount: string;
 	date: string;
@@ -188,6 +190,24 @@ export interface RecordExpenseFormVM {
 	hasPartner: boolean;
 	/** null when the budget could not be looked up. */
 	budget: MonthBudget | null;
+	error: string;
+}
+
+export interface EditExpenseFormVM {
+	/** Where the form posts: the expense, its day, and the page to go back to. */
+	action: string;
+	title: string;
+	amount: string;
+	date: string;
+	pillar: string;
+	categories: CategoryOptionVM[];
+	selectedCategory: string;
+	notes: string;
+	splitMode: string;
+	userSharePercent: string;
+	hasPartner: boolean;
+	/** The expense could not be read, so there is nothing to edit. */
+	missing: boolean;
 	error: string;
 }
 

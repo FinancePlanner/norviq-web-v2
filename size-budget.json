@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1655210,
+	"lazyTotalGzip": 1658173,
 	"routes": {
 		"/__dev/charts": 99719,
 		"/__dev/kit": 212007,
@@ -39,7 +39,8 @@
 		"/(app)/dashboard/pulse": 237843,
 		"/(app)/digest/[id]": 213977,
 		"/(app)/economy/[[section]]": 223697,
-		"/(app)/expenses": 285843,
+		"/(app)/expenses": 286101,
+		"/(app)/expenses/[id]/edit": 217227,
 		"/(app)/expenses/bulk": 219409,
 		"/(app)/expenses/categories/[pillar]": 219110,
 		"/(app)/expenses/category": 216559,

@@ -91,6 +91,12 @@
 			return;
 		}
 		panel = { kind: 'loading' };
+		// /expenses/{id}/edit names its panel last. Its form is loaded when it is first opened.
+		const [, , first = '', last] = new URL(href, location.href).pathname.split('/');
+		const edit =
+			last === 'edit'
+				? import('#lib/features/money/expenses/panels/EditExpensePanel.svelte').catch(() => null)
+				: null;
 		const result = await preloadData(href);
 		if (seq !== panelSeq) return;
 		if (result.type === 'redirect') {
@@ -109,9 +115,17 @@
 			panel = { kind: 'error', message: t('Failed to render form') };
 			return;
 		}
-		const key = new URL(href, location.href).pathname.split('/')[2] ?? '';
-		if (key === 'receipt') panel = { kind: 'receipts', data: { state: pageData.state } };
-		else panel = { kind: 'panel', component: PANELS[key], vm: pageData.vm };
+		if (first === 'receipt') {
+			panel = { kind: 'receipts', data: { state: pageData.state } };
+			return;
+		}
+		const component = edit
+			? ((await edit)?.default as unknown as Component<{ vm: never }> | undefined)
+			: PANELS[first];
+		if (seq !== panelSeq) return;
+		panel = component
+			? { kind: 'panel', component, vm: pageData.vm }
+			: { kind: 'error', message: t('Failed to render form') };
 	}
 
 	$effect(() => {
@@ -540,6 +554,14 @@
 								<p class="spring-pop font-semibold tabular-nums" data-motion="spring">
 									{item.amount}
 								</p>
+								<NativeButton
+									class="expenses-delete-btn text-xs font-semibold text-muted-foreground hover:opacity-100"
+									aria-label={t('Edit %@', item.title)}
+									onclick={() =>
+										openPanel(`/expenses/${item.id}/edit?on=${item.day}&month=${vm.monthQuery}`)}
+								>
+									{t('Edit')}
+								</NativeButton>
 							</li>
 						{/each}
 					</ul>
