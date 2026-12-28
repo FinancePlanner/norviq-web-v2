@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1647714,
+	"lazyTotalGzip": 1648660,
 	"routes": {
 		"/__dev/charts": 99719,
 		"/__dev/kit": 212007,
@@ -27,7 +27,7 @@
 		"/(app)/boards/p/[id]/comments": 217288,
 		"/(app)/boards/p/[id]/delete": 209693,
 		"/(app)/boards/report": 209693,
-		"/(app)/cadence": 222496,
+		"/(app)/cadence": 222787,
 		"/(app)/chart-builder": 211595,
 		"/(app)/crypto/[[tab]]": 239664,
 		"/(app)/crypto/coin/[symbol]": 227270,
@@ -70,7 +70,7 @@
 		"/(app)/groups/[groupID]/settings": 221218,
 		"/(app)/groups/discover": 219285,
 		"/(app)/groups/new": 219181,
-		"/(app)/markets": 229138,
+		"/(app)/markets": 230495,
 		"/(app)/markets/congress": 217721,
 		"/(app)/markets/earnings": 218149,
 		"/(app)/markets/sentiment": 218558,

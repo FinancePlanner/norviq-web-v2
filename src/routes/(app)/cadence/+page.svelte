@@ -36,6 +36,17 @@
 			</a>
 		{/each}
 	</nav>
+	{#await data.mood then mood}
+		{#if mood}
+			<p class="mb-4 text-sm text-muted-foreground" data-market-mood-line>
+				<a class="hover:text-foreground hover:underline" href="/markets"
+					>{t('Market mood')}:
+					<span class="font-semibold text-foreground tabular-nums">{mood.score}</span>
+					{tLabel(mood.band)}</a
+				>
+			</p>
+		{/if}
+	{/await}
 	{#await data.zones}
 		<div class="flex flex-col gap-4" aria-busy="true" aria-label={t('Loading Cadence')}>
 			{#each [0, 1, 2] as i (i)}
