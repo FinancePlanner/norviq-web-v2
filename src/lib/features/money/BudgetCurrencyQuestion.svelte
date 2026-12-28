@@ -28,7 +28,7 @@
 	async function answer(yes: boolean) {
 		if (saving) return;
 		if (yes && !(await save())) return;
-		answerBudgetQuestion(fields, yes);
+		answerBudgetQuestion(fields, yes, failed);
 		await tick();
 		document.getElementById(amountID)?.focus();
 	}

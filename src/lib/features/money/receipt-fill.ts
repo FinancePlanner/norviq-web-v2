@@ -47,11 +47,7 @@ function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: MonthBud
 	fields.write('amount', !receipt || (budget && [receipt, ''].includes(own)) ? total : '');
 	if (!receipt || receipt === own) return;
 
-	if (!budget)
-		fields.amountNote = t(
-			'This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.',
-			receipt
-		);
+	if (!budget) noteUnknown(fields, receipt);
 	else if (!own) fields.amountNote = t('This receipt is in %@.', receipt);
 	// USD is what the backend stores for a budget made without a currency, so it
 	// may not be what the user budgets in.
@@ -64,12 +60,23 @@ function noteMismatch(fields: ExpenseFields, receipt: string, own: string) {
 	fields.amountNote = t('This receipt is in %@. Enter the amount in %@.', receipt, own);
 }
 
-/** The answer to "Is your budget in EUR?": yes once the budget is changed, or no. */
-export function answerBudgetQuestion(fields: ExpenseFields, yes: boolean) {
+function noteUnknown(fields: ExpenseFields, receipt: string) {
+	fields.amountNote = t(
+		'This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.',
+		receipt
+	);
+}
+
+/**
+ * The answer to "Is your budget in EUR?": yes once the budget is changed, or no.
+ * `unsure`: an earlier yes got no answer, so the budget may have been changed.
+ */
+export function answerBudgetQuestion(fields: ExpenseFields, yes: boolean, unsure = false) {
 	const question = fields.budgetQuestion;
 	if (!question) return;
 	fields.budgetQuestion = null;
 	if (yes) fields.write('amount', question.total);
+	else if (unsure) noteUnknown(fields, question.currency);
 	else noteMismatch(fields, question.currency, 'USD');
 }
 
