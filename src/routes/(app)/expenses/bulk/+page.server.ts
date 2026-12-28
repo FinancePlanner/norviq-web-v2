@@ -4,8 +4,12 @@ import type { components } from '#lib/api/schema.js';
 import { api } from '#lib/server/api.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { Feature } from '#lib/billing.js';
-import { formatCurrency, formatFloat } from '#lib/format.js';
+import { formatFloat } from '#lib/format.js';
 import { pillarLabel } from '#lib/features/money/pillars.js';
+import {
+	budgetCurrency,
+	formatBudgetCurrency
+} from '#lib/features/money/expenses/planner.server.js';
 import {
 	expensesPlannerURL,
 	monthLabel,
@@ -78,7 +82,7 @@ export const load: PageServerLoad = async (event) => {
 			id: item.id,
 			title: item.title,
 			pillar: pillarLabel(item.pillar),
-			planned: formatCurrency(item.plannedAmount),
+			planned: formatBudgetCurrency(item.plannedAmount, budgetCurrency(snapshot), { signed: true }),
 			plannedValue: item.plannedAmount,
 			targetType: item.targetType,
 			incomePercentage: optionalFloat(item.incomePercentage),

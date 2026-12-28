@@ -7,7 +7,6 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import GuidedStartCard from '#lib/features/auth-onboarding/guided-start/GuidedStartCard.svelte';
 	import MarketBriefShell from '#lib/features/dashboard/market-brief/MarketBriefShell.svelte';
-	import QuickExpenseModal from '#lib/features/dashboard/command-center/QuickExpenseModal.svelte';
 	import FocusPanel from '#lib/features/dashboard/today/FocusPanel.svelte';
 	import GoalsTile from '#lib/features/dashboard/today/GoalsTile.svelte';
 	import SpendingTile from '#lib/features/dashboard/today/SpendingTile.svelte';
@@ -68,7 +67,6 @@
 			</vigil.Section>
 		</div>
 	</div>
-	<QuickExpenseModal />
 </div>
 
 <style>

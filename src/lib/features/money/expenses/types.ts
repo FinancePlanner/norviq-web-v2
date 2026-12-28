@@ -2,6 +2,8 @@
 // dca_capacity.go), kept local because the Go web calls these by hand or via
 // its own generated client rather than the v2 OpenAPI types.
 
+import type { ReceiptLineItem } from '../receipts/types.js';
+
 export type SplitMode = 'personal' | 'shared';
 export type DriftLevel = 'green' | 'yellow' | 'red';
 
@@ -176,7 +178,13 @@ export interface TaxDashboard {
 	opportunities: unknown[];
 }
 
-/** api.ReceiptDraftResponse */
+/** A month ("2026-12") and the currency it is budgeted in, null without a budget. */
+export interface MonthBudget {
+	month: string;
+	currency: string | null;
+}
+
+/** What the receipt reader took from a QR code or a photo. */
 export interface ReceiptDraft {
 	merchant?: string | null;
 	total?: number | null;
@@ -184,11 +192,22 @@ export interface ReceiptDraft {
 	date?: string | null;
 	taxId?: string | null;
 	taxTotal?: number | null;
+	lineItems?: ReceiptLineItem[] | null;
 	source: string;
 	confidence?: number;
 }
 
+/** Where the expense probably belongs: from past receipts, or the photo model's guess. */
+export interface ReceiptSuggestion {
+	pillar: string;
+	categoryId?: string;
+	categoryName?: string;
+	basis: 'history' | 'model';
+}
+
+/** api.ReceiptDraftResponse. `suggestion` is missing without one, and on an older backend. */
 export interface ReceiptDraftResponse {
 	recognized: boolean;
 	draft?: ReceiptDraft | null;
+	suggestion?: ReceiptSuggestion;
 }

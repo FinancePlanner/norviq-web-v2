@@ -13,10 +13,13 @@ import { palette, paletteChunk } from './palette-state.svelte.js';
 // Signed-in pages cannot run in `bun run dev` without staging credentials, so
 // this stands in for the brief's manual checks.
 
-// UnlockToast (imported by AppShell, not mounted here) takes afterNavigate.
+// UnlockToast (imported by AppShell, not mounted here) takes afterNavigate;
+// Quick Add takes beforeNavigate and refreshAll.
 const nav = vi.hoisted(() => ({
 	goto: vi.fn<(href: string) => Promise<void>>(() => Promise.resolve()),
-	afterNavigate: () => {}
+	afterNavigate: () => {},
+	beforeNavigate: () => {},
+	refreshAll: () => Promise.resolve()
 }));
 vi.mock('$app/navigation', () => nav);
 // page.data is the layout data navContextFrom reads; tests change entitlement.
@@ -303,5 +306,31 @@ describe('⌘K palette (client)', () => {
 
 		await userEvent.keyboard('{Enter}');
 		expect(nav.goto).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('Record spend', () => {
+	const RECORD = 'button[aria-label="Record spend"]';
+
+	it.each([
+		['the sidebar', '.app-sidebar ' + RECORD],
+		['the phone top bar', '.app-topbar ' + RECORD]
+	])('opens Quick Add over the page from %s', async (_, selector) => {
+		mount();
+		document.querySelector<HTMLButtonElement>(selector)?.click();
+		await expect
+			.poll(() => document.querySelector('#quick-expense-modal')?.checkVisibility())
+			.toBe(true);
+		expect(nav.goto).not.toHaveBeenCalled();
+	});
+
+	it('opens Quick Add from the palette instead of navigating', async () => {
+		stubSearch(() => Promise.resolve(Response.json({ query: '', results: [] })));
+		mount();
+		openFromPhoneBar();
+		await paletteOpen();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => document.querySelector('#quick-expense-form')).not.toBeNull();
+		expect(nav.goto).not.toHaveBeenCalled();
 	});
 });

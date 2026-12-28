@@ -1,6 +1,7 @@
 // View models from norviq-web internal/pages/expenses/viewmodel.go, camelCased.
 import type { Option } from '#lib/components/norviq/types.js';
 import { BUDGET_PILLARS } from '../pillars.js';
+import type { MonthBudget } from './types.js';
 
 export interface PlannerViewModel {
 	hasLoadError: boolean;
@@ -126,6 +127,7 @@ export interface SuggestionVM {
 	title: string;
 	message: string;
 	savings: string;
+	savingsValue: number;
 }
 
 export interface PlanItemVM {
@@ -180,9 +182,12 @@ export interface RecordExpenseFormVM {
 	pillar: string;
 	categories: CategoryOptionVM[];
 	selectedCategory: string;
+	notes: string;
 	splitMode: string;
 	userSharePercent: string;
 	hasPartner: boolean;
+	/** null when the budget could not be looked up. */
+	budget: MonthBudget | null;
 	error: string;
 }
 

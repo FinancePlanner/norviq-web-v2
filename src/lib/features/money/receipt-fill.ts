@@ -1,0 +1,97 @@
+import { t } from '#lib/i18n/context.svelte.js';
+import type { ExpenseFields } from './expenses/expense-fields.svelte.js';
+import type { MonthBudget, ReceiptDraft, ReceiptSuggestion } from './expenses/types.js';
+import { localToday } from './local-today.js';
+import { resolvePillars } from './pillars.js';
+import { receiptNotes } from './receipt-notes.js';
+
+/** What a form knows when a scan answers. */
+export interface ReceiptContext {
+	/** The month's budget; null when it could not be looked up. */
+	budget: MonthBudget | null;
+	/** The categories the form offers. Without a picker, the suggestion's own name is shown. */
+	categories?: { id: string; pillarKey: string }[];
+}
+
+/**
+ * Writes what a scan read into a form's fields. What an earlier scan wrote is
+ * replaced or taken back; what the user typed or picked stays (ExpenseFields.write).
+ */
+export function fillFromReceipt(
+	fields: ExpenseFields,
+	draft: ReceiptDraft,
+	suggestion: ReceiptSuggestion | undefined,
+	{ budget, categories }: ReceiptContext
+) {
+	const { start } = fields;
+	fields.receipt = draft;
+	const unnamed = draft.taxId ? `${t('Receipt')} · ${draft.taxId}` : t('Receipt');
+	fields.write('title', draft.merchant || start.title || unnamed);
+	// Left empty, the server would save the expense on the 1st of the month.
+	fields.write('date', draft.date || localToday());
+	fields.write('notes', receiptNotes(draft) || start.notes);
+	fillAmount(fields, draft, budget);
+	applySuggestion(fields, suggestion, categories);
+}
+
+const code = (currency: string | null | undefined) => (currency ?? '').trim().toUpperCase();
+
+// Expenses have no currency of their own: a number saved here is in the budget's
+// currency, so a total in another one is never filled in.
+function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: MonthBudget | null) {
+	const receipt = code(draft.currency);
+	const own = code(budget?.currency);
+	const total = draft.total?.toFixed(2) ?? fields.start.amount;
+	fields.amountNote = '';
+	fields.budgetQuestion = null;
+	fields.write('amount', !receipt || (budget && [receipt, ''].includes(own)) ? total : '');
+	if (!receipt || receipt === own) return;
+
+	if (!budget)
+		fields.amountNote = t(
+			'This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.',
+			receipt
+		);
+	else if (!own) fields.amountNote = t('This receipt is in %@.', receipt);
+	// USD is what the backend stores for a budget made without a currency, so it
+	// may not be what the user budgets in.
+	else if (own === 'USD' && /^[A-Z]{3}$/.test(receipt))
+		fields.budgetQuestion = { month: budget.month, currency: receipt, total };
+	else noteMismatch(fields, receipt, own);
+}
+
+function noteMismatch(fields: ExpenseFields, receipt: string, own: string) {
+	fields.amountNote = t('This receipt is in %@. Enter the amount in %@.', receipt, own);
+}
+
+/** The answer to "Is your budget in EUR?": yes once the budget is changed, or no. */
+export function answerBudgetQuestion(fields: ExpenseFields, yes: boolean) {
+	const question = fields.budgetQuestion;
+	if (!question) return;
+	fields.budgetQuestion = null;
+	if (yes) fields.write('amount', question.total);
+	else noteMismatch(fields, question.currency, 'USD');
+}
+
+function applySuggestion(
+	fields: ExpenseFields,
+	suggestion: ReceiptSuggestion | undefined,
+	categories: ReceiptContext['categories']
+) {
+	const { start, pillar: before } = fields;
+	const known = resolvePillars().some((p) => p.key === suggestion?.pillar);
+	fields.write('pillar', (known && suggestion?.pillar) || start.pillar);
+
+	const { pillar } = fields;
+	const keyOf = (id: string) => categories?.find((c) => c.id === id)?.pillarKey;
+	// A category without a pillar goes with all of them.
+	const fits = (id: string) => [undefined, '', pillar].includes(keyOf(id));
+	if (pillar !== before && !fits(fields.category)) fields.category = '';
+
+	const { categoryId = '', categoryName = '' } = suggestion ?? {};
+	// Never one that the form cannot show, or for a pillar the user did not want.
+	const shown = categories ? keyOf(categoryId) !== undefined : !!categoryName;
+	const suggested = shown && pillar === suggestion?.pillar ? categoryId : '';
+	fields.write('category', suggested || (fits(start.category) ? start.category : ''));
+	fields.categoryName = fields.category === suggested ? categoryName : '';
+}

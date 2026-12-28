@@ -1,5 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
+import { lookUpBudgetCurrency } from '#lib/features/dashboard/budget-currency.server.js';
 import { formatCurrency, formatFloat, formatWithCommas } from '#lib/format.js';
 import {
 	mergePillarKeys,
@@ -34,6 +35,7 @@ import type {
 	ExpenseRow,
 	FinancialGoal,
 	HouseholdPartner,
+	MonthBudget,
 	PortfolioList,
 	RecurringTemplate,
 	ReportSuggestion,
@@ -71,10 +73,20 @@ export function parseFloatStrict(raw: string): number | null {
 	return Number.isFinite(v) ? v : null;
 }
 
-export function formatBudgetCurrency(value: number, code: string): string {
+/**
+ * An amount in a budget's currency. Without `signed` it is the size of the value
+ * in full, for drift, whose percentage has the sign. With it, it looks as
+ * formatCurrency prints it: with a minus sign, and millions as "$1.23M".
+ */
+export function formatBudgetCurrency(
+	value: number,
+	code: string,
+	{ signed = false }: { signed?: boolean } = {}
+): string {
 	const upper = (code ?? '').toUpperCase();
 	const symbol =
 		({ USD: '$', EUR: '€', GBP: '£', JPY: '¥' } as Record<string, string>)[upper] || upper + ' ';
+	if (signed) return formatCurrency(value).replace('$', () => symbol);
 	const n = formatWithCommas(Math.abs(value));
 	// Two decimals always, matching formatCurrency on the same page.
 	return symbol + (n.includes('.') ? n : n + '.00');
@@ -94,8 +106,12 @@ function optionalPercent(v: number | null | undefined): string {
 const optionalScore = (v: number | null | undefined) =>
 	v == null ? '—' : formatFloat(v, 0) + '/100';
 
-const driftCurrency = (d: BudgetDriftDashboard | null) =>
-	!d || !d.currencyCode ? 'USD' : d.currencyCode;
+/** The currency of a budget, or of its drift. USD without one, and when it could not be read. */
+export const budgetCurrency = (b: { currencyCode?: string } | null | undefined) =>
+	b?.currencyCode?.trim() || 'USD';
+
+/** Prints an amount of the month in its budget's currency. */
+type Money = (value: number) => string;
 
 function pillarProgressState(pct: number): string {
 	if (pct > 100) return 'over';
@@ -108,7 +124,8 @@ export function defaultPillarCards(
 	netSalary: number,
 	targetShares: PillarMap,
 	plans: PillarMap,
-	actuals: PillarMap
+	actuals: PillarMap,
+	money: Money
 ): VM.PillarCardVM[] {
 	const shares = normalizeShares(targetShares);
 	const defs = resolvePillars(...mergePillarKeys(shares, plans, actuals));
@@ -123,9 +140,9 @@ export function defaultPillarCards(
 			icon: p.icon,
 			colorVar: p.colorVar,
 			isCustom: p.isCustom,
-			target: formatCurrency(target),
-			planned: formatCurrency(planned),
-			spent: formatCurrency(spent),
+			target: money(target),
+			planned: money(planned),
+			spent: money(spent),
 			left: '',
 			overspent: false,
 			progressPct: 0,
@@ -137,7 +154,7 @@ export function defaultPillarCards(
 		if (target > 0) {
 			card.hasTarget = true;
 			const left = target - spent;
-			card.left = formatCurrency(left);
+			card.left = money(left);
 			card.overspent = left < 0;
 			const raw = (spent / target) * 100;
 			card.progressPct = clampPercent(raw);
@@ -148,7 +165,7 @@ export function defaultPillarCards(
 	});
 }
 
-export function mapExpenseActivity(rows: ExpenseRow[]): VM.ActivityItemVM[] {
+export function mapExpenseActivity(rows: ExpenseRow[], money: Money): VM.ActivityItemVM[] {
 	// Go's selection sort: newest first, ties keep a deterministic but
 	// non-stable order. A stable descending sort matches it for distinct dates.
 	const sorted = [...rows];
@@ -161,7 +178,7 @@ export function mapExpenseActivity(rows: ExpenseRow[]): VM.ActivityItemVM[] {
 	return sorted.slice(0, 12).map((row) => ({
 		id: row.id,
 		title: row.title,
-		amount: '-' + formatCurrency(row.amount),
+		amount: '-' + money(row.amount),
 		date: formatDateShort(row.occurredOn, 'Jan 2'),
 		pillar: pillarLabel(row.pillar),
 		icon: pillarIcon(row.pillar)
@@ -190,11 +207,14 @@ export function mapCategoryOptions(categories: ExpenseCategory[]): VM.CategoryOp
 	});
 }
 
-export function mapRecurringRows(templates: RecurringTemplate[]): VM.RecurringTemplateVM[] {
+export function mapRecurringRows(
+	templates: RecurringTemplate[],
+	money: Money
+): VM.RecurringTemplateVM[] {
 	return templates.map((t) => ({
 		id: t.id,
 		title: t.title,
-		amount: formatCurrency(t.amount),
+		amount: money(t.amount),
 		pillar: pillarLabel(t.pillar),
 		frequency: t.frequency === 'weekly' ? 'Weekly' : 'Monthly'
 	}));
@@ -289,6 +309,12 @@ export function getSnapshot(event: RequestEvent, m: Month): Promise<BudgetSnapsh
 	return apiJSON<BudgetSnapshot[]>(event, 'GET', '/v1/budget/snapshots', undefined, {
 		query: { year: m.year, month: m.month }
 	}).then((rows) => (rows && rows.length > 0 ? rows[0] : null));
+}
+
+/** The month's budget, for a scanned receipt to compare its currency with; null when the lookup failed. */
+export async function getMonthBudget(event: RequestEvent, m: Month): Promise<MonthBudget | null> {
+	const currency = await lookUpBudgetCurrency(event, m);
+	return currency === undefined ? null : { month: monthQueryString(m), currency };
 }
 
 export const listCategories = (event: RequestEvent) =>
@@ -456,10 +482,13 @@ export async function loadPlannerViewModel(
 		]);
 	}
 
+	const currency = budgetCurrency(snapshot);
+	const money: Money = (value) => formatBudgetCurrency(value, currency, { signed: true });
+
 	if (snapshot) {
 		vm.hasSnapshot = true;
 		vm.snapshotID = snapshot.id;
-		vm.salary = formatCurrency(snapshot.netSalary);
+		vm.salary = money(snapshot.netSalary);
 		vm.alertPolicy = {
 			categoryThreshold: formatOptionalFloat(snapshot.categoryDriftThreshold),
 			totalThreshold: formatOptionalFloat(snapshot.totalDriftThreshold),
@@ -484,7 +513,7 @@ export async function loadPlannerViewModel(
 	}
 	vm.reallocations = (reallocations ?? []).map((e) => ({
 		effectiveMonth: formatDateShort(e.effectiveMonth, 'Jan 2006'),
-		freedCapital: formatBudgetCurrency(e.freedCapital, driftCurrency(drift))
+		freedCapital: formatBudgetCurrency(e.freedCapital, budgetCurrency(drift))
 	}));
 	vm.templates = (templates ?? []).map((t) => ({ id: t.id, name: t.name }));
 	vm.financialGoals = (goals ?? []).map((g) => ({
@@ -503,10 +532,10 @@ export async function loadPlannerViewModel(
 		spent = monthSummary.actual;
 		pillarPlans = monthSummary.pillarPlans;
 		pillarActuals = monthSummary.pillarActuals;
-		if (monthSummary.salary > 0 && !vm.hasSnapshot) vm.salary = formatCurrency(monthSummary.salary);
+		if (monthSummary.salary > 0 && !vm.hasSnapshot) vm.salary = money(monthSummary.salary);
 	}
-	vm.plannedTotal = formatCurrency(planned);
-	vm.spentTotal = formatCurrency(spent);
+	vm.plannedTotal = money(planned);
+	vm.spentTotal = money(spent);
 	if (planned > 0) {
 		vm.spentPct = clampPercent((spent / planned) * 100);
 		vm.donut = { spent, remaining: Math.max(0, planned - spent) };
@@ -517,9 +546,10 @@ export async function loadPlannerViewModel(
 		snapshot?.netSalary ?? 0,
 		snapshot?.targetShares,
 		pillarPlans,
-		pillarActuals
+		pillarActuals,
+		money
 	);
-	vm.activity = mapExpenseActivity(expenseRows ?? []);
+	vm.activity = mapExpenseActivity(expenseRows ?? [], money);
 
 	for (const item of planItems ?? []) {
 		if (snapshot && item.snapshotId !== snapshot.id) continue;
@@ -527,7 +557,7 @@ export async function loadPlannerViewModel(
 			id: item.id,
 			title: item.title,
 			pillar: pillarLabel(item.pillar),
-			planned: formatCurrency(item.plannedAmount),
+			planned: money(item.plannedAmount),
 			plannedValue: item.plannedAmount,
 			targetType: item.targetType,
 			incomePercentage: formatOptionalFloat(item.incomePercentage),
@@ -540,11 +570,12 @@ export async function loadPlannerViewModel(
 			id: s.id,
 			title: s.title,
 			message: s.message,
-			savings: formatCurrency(s.recommendedSavings)
+			savings: money(s.recommendedSavings),
+			savingsValue: s.recommendedSavings
 		}));
 	}
 	vm.categories = mapCategoryRows(categories ?? []);
-	vm.recurring = mapRecurringRows(recurring ?? []);
+	vm.recurring = mapRecurringRows(recurring ?? [], money);
 	const name = partner?.displayName?.trim();
 	if (name) {
 		vm.hasPartner = true;

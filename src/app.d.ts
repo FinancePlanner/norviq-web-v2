@@ -27,4 +27,12 @@ declare global {
 	}
 }
 
+declare module 'svelte/elements' {
+	interface SvelteWindowAttributes {
+		/** Quick Add's window events (QuickExpenseHost). */
+		onopenQuickExpense?: (event: Event) => void;
+		oncloseQuickExpense?: (event: Event) => void;
+	}
+}
+
 export {};

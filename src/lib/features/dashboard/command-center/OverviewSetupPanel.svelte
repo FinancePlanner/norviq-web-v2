@@ -1,7 +1,6 @@
 <script lang="ts">
-	// dashboard.OverviewSetupPanel. "Record expense" dispatches openQuickExpense
-	// like the Alpine $dispatch; on /dashboard/pulse there is no modal listening,
-	// exactly as in Go.
+	// dashboard.OverviewSetupPanel. "Record expense" dispatches openQuickExpense,
+	// which the shell's QuickExpenseHost takes on every page.
 	import { t } from '#lib/i18n/context.svelte.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 </script>

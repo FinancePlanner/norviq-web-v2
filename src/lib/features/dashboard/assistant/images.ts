@@ -1,5 +1,7 @@
-// Prepares a picked image for a chat turn in the browser: decode, scale the
-// long edge to 1568 px, flatten onto white and re-encode as JPEG under 5 MB.
+// The rules for a chat turn's attachments, checked in the browser. A picked
+// image is sent as a JPEG under 5 MB (#lib/jpeg.ts).
+
+export { scaledSize } from '#lib/jpeg.js';
 
 export const MAX_CHAT_IMAGES = 3;
 export const MAX_CHAT_IMAGE_BYTES = 5 << 20;
@@ -9,7 +11,6 @@ export const MAX_CHAT_IMAGE_BYTES = 5 << 20;
 export const MAX_CHAT_PDF_BYTES = 8 << 20;
 export const MAX_CHAT_CSV_BYTES = 1 << 20;
 export const UNSUPPORTED_FILE = 'Only images, PDFs and CSV files are supported.';
-const MAX_EDGE = 1568;
 const QUALITIES = [0.8, 0.7, 0.6, 0.5];
 
 export class ImageUnreadable extends Error {
@@ -19,58 +20,22 @@ export class ImageUnreadable extends Error {
 	}
 }
 
-/** Fits (w, h) inside maxEdge on the long edge, keeping aspect. Never upscales. */
-export function scaledSize(
-	w: number,
-	h: number,
-	maxEdge: number = MAX_EDGE
-): { width: number; height: number } {
-	const longest = Math.max(w, h);
-	if (longest <= maxEdge) return { width: w, height: h };
-	const scale = maxEdge / longest;
-	return {
-		width: Math.max(1, Math.round(w * scale)),
-		height: Math.max(1, Math.round(h * scale))
-	};
-}
-
-function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
-	return new Promise((resolve) => {
-		canvas.toBlob(resolve, 'image/jpeg', quality);
-	});
-}
-
-/** Throws ImageUnreadable for a file the browser cannot decode (HEIC in Chrome) or that stays over 5 MB. */
+/**
+ * Throws ImageUnreadable for a file the browser cannot decode (HEIC in Chrome) or
+ * that stays over 5 MB, and when the code for it does not load.
+ */
 export async function prepareChatImage(file: File): Promise<File> {
-	let bitmap: ImageBitmap;
+	const { toJPEG } = await import('#lib/jpeg.js').catch(() => {
+		throw new ImageUnreadable("Couldn't open that image. Try again.");
+	});
+	let jpeg: File | null;
 	try {
-		bitmap = await createImageBitmap(file);
+		jpeg = await toJPEG(file, { qualities: QUALITIES, maxBytes: MAX_CHAT_IMAGE_BYTES });
 	} catch {
 		throw new ImageUnreadable();
 	}
-	try {
-		const { width, height } = scaledSize(bitmap.width, bitmap.height);
-		const canvas = document.createElement('canvas');
-		canvas.width = width;
-		canvas.height = height;
-		const ctx = canvas.getContext('2d');
-		if (!ctx) throw new ImageUnreadable();
-		// Transparent PNGs would turn black as JPEG.
-		ctx.fillStyle = '#ffffff';
-		ctx.fillRect(0, 0, width, height);
-		ctx.drawImage(bitmap, 0, 0, width, height);
-		for (const quality of QUALITIES) {
-			const blob = await toBlob(canvas, quality);
-			if (!blob) throw new ImageUnreadable();
-			if (blob.size <= MAX_CHAT_IMAGE_BYTES) {
-				const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg';
-				return new File([blob], name, { type: 'image/jpeg' });
-			}
-		}
-		throw new ImageUnreadable('That image is too large.');
-	} finally {
-		bitmap.close();
-	}
+	if (!jpeg) throw new ImageUnreadable('That image is too large.');
+	return jpeg;
 }
 
 export type DocumentKind = 'pdf' | 'csv';

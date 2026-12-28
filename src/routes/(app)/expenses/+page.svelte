@@ -969,7 +969,7 @@
 								<div class="min-w-0 flex-1">
 									<p class="font-semibold">{item.title}</p>
 									<p class="mt-1 text-sm text-muted-foreground">{tLabel(item.message)}</p>
-									{#if item.savings !== '' && item.savings !== '$0.00'}
+									{#if Math.abs(item.savingsValue) >= 0.005}
 										<p class="mt-2 text-xs font-semibold text-muted-foreground">
 											{t('Potential savings: %@', item.savings)}
 										</p>
