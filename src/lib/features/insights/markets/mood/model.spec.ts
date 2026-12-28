@@ -52,7 +52,7 @@ describe('marketMoodModel', () => {
 			comparisons: [{ period: 'decade', score: 50, band: 'neutral', asOf: '2016-12-23' }],
 			inputs: [{ key: 'options', score: 40 }]
 		});
-		expect(m).toMatchObject({ score: 62, band: '', comparisons: [], inputs: [] });
+		expect(m).toMatchObject({ score: 62, band: 'Greed', comparisons: [], inputs: [] });
 	});
 });
 

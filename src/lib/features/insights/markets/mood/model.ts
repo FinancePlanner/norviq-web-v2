@@ -4,7 +4,7 @@
 // text here says what to do about it.
 
 import { formatDay } from '#lib/features/stock/cadence/model.js';
-import type { MarketMoodModel } from './view.js';
+import { bandIndex, type MarketMoodModel } from './view.js';
 
 export interface MarketMoodDTO {
 	status: string;
@@ -39,6 +39,9 @@ const INPUTS = new Map([
 	['junk', 'Risky bonds ahead of Treasuries']
 ]);
 
+const bandWord = (band: string | undefined, score: number): string =>
+	BANDS.get(band ?? '') ?? [...BANDS.values()][bandIndex(score)];
+
 const isScore = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100;
 
@@ -47,12 +50,12 @@ export function marketMoodModel(dto: MarketMoodDTO): MarketMoodModel | null {
 	if (dto.status !== 'ready' || !isScore(dto.score)) return null;
 	return {
 		score: dto.score,
-		band: BANDS.get(dto.band ?? '') ?? '',
+		band: bandWord(dto.band, dto.score),
 		asOf: formatDay(dto.asOf),
 		comparisons: (dto.comparisons ?? []).flatMap((c) => {
 			const label = PERIODS.get(c.period);
 			return label && isScore(c.score)
-				? [{ label, score: c.score, band: BANDS.get(c.band) ?? '' }]
+				? [{ label, score: c.score, band: bandWord(c.band, c.score) }]
 				: [];
 		}),
 		inputs: (dto.inputs ?? []).flatMap((i) => {

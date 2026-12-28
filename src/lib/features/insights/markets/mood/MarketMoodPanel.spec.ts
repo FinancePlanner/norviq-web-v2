@@ -28,7 +28,7 @@ it('writes the score, the band and the session, and marks the score on the scale
 
 it('uses no profit, loss or gold colour and no trading words', () => {
 	const body = html();
-	expect(body).not.toMatch(/--color-(gain|loss|success|danger|tint|primary)|text-primary|gold/);
+	expect(body).not.toMatch(/\b(gain|loss|success|danger|tint|primary|gold)\b/);
 	expect(body).not.toMatch(/\b(buy|sell)\b/i);
 });
 

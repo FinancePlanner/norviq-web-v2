@@ -20,7 +20,7 @@ export const moodCopy = {
 
 export interface MarketMoodModel {
 	score: number;
-	/** Empty for a band this version does not know. */
+	/** Never empty: a band this version does not know falls back to the score's own. */
 	band: string;
 	/** "24 Dec 2026", the session the score is for. */
 	asOf: string;

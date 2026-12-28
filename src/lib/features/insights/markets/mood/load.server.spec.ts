@@ -4,12 +4,11 @@ let answer: () => unknown = () => undefined;
 const asked: string[] = [];
 vi.mock('#lib/server/api.js', async (original) => ({
 	...(await original<typeof import('#lib/server/api.js')>()),
-	// eslint-disable-next-line @typescript-eslint/require-await -- async so a throw is a rejection
-	apiJSON: async (_event: unknown, method: string, path: string) => {
-		asked.push(`${method} ${path}`);
+	apiJSON: (...args: [unknown, string, string, unknown?, { signal?: AbortSignal }?]) => {
+		const [, method, path, , opts] = args;
+		asked.push(`${method} ${path}${opts?.signal ? ' with a time limit' : ''}`);
 		const body = answer();
-		if (body instanceof Error) throw body;
-		return body;
+		return body instanceof Error ? Promise.reject(body) : Promise.resolve(body);
 	}
 }));
 
@@ -26,7 +25,7 @@ beforeEach(() => {
 test('reads the mood', async () => {
 	answer = () => ({ status: 'ready', score: 62, band: 'greed', asOf: '2026-12-24' });
 	expect(await loadMarketMood(event)).toMatchObject({ score: 62, band: 'Greed' });
-	expect(asked).toEqual(['GET /v1/market/mood']);
+	expect(asked).toEqual(['GET /v1/market/mood with a time limit']);
 });
 
 test('is quietly absent when the feature is off or has no reading yet', async () => {
