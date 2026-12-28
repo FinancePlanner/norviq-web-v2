@@ -6,6 +6,7 @@
 	import EChart from '#lib/charts/EChart.svelte';
 	import { marketHeatmap } from '#lib/charts/index.js';
 	import EconomyNewsSection from '#lib/features/insights/economy/EconomyNewsSection.svelte';
+	import MarketShareButton from '#lib/features/insights/markets/MarketShareButton.svelte';
 	import MarketMoodPanel from '#lib/features/insights/markets/mood/MarketMoodPanel.svelte';
 	import type { MoverVM, OverviewVM } from '#lib/features/insights/markets/types.js';
 	import type { PageProps } from './$types';
@@ -99,11 +100,14 @@
 	{/if}
 	{#if heatmap}
 		<vigil.Panel class="mt-6 p-4 md:p-5" titleID="markets-heatmap-title">
-			<div class="flex items-end justify-between gap-3 px-1">
-				<h2 id="markets-heatmap-title" class="text-lg font-semibold">{t('Heat-map')}</h2>
-				<span class="text-footnote text-muted-foreground"
-					>{t('Top 150 companies. Size shows market cap, color shows today’s change.')}</span
-				>
+			<div class="flex items-start justify-between gap-3 px-1">
+				<div>
+					<h2 id="markets-heatmap-title" class="text-lg font-semibold">{t('Heat-map')}</h2>
+					<p class="text-footnote text-muted-foreground">
+						{t('Top 150 companies. Size shows market cap, color shows today’s change.')}
+					</p>
+				</div>
+				<MarketShareButton card="heatmap" title={t('Heat-map')} />
 			</div>
 			<div class="markets-heatmap mt-3">
 				<EChart {...heatmap} />
@@ -114,6 +118,15 @@
 		{@render moversTable(t('Top gainers'), vm.gainers, true)}
 		{@render moversTable(t('Top losers'), vm.losers, false)}
 	</vigil.CommandDeck>
+	<!-- The image is drawn from the heat map's prices, not from these lists. -->
+	{#if heatmap}
+		<div class="mt-3 flex items-start justify-between gap-3">
+			<p class="text-footnote text-muted-foreground">
+				{t('The shared image shows the biggest moves among the 150 largest US companies.')}
+			</p>
+			<MarketShareButton card="movers" title={t('Top gainers and losers')} />
+		</div>
+	{/if}
 	{#if vm.asOf}
 		<p class="mt-4 text-xs text-muted-foreground">{t('As of %@', vm.asOf)}</p>
 	{/if}

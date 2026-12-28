@@ -5006,5 +5006,9 @@
 	"Edit expense": "Editar despesa",
 	"Enter a valid date.": "Introduza uma data válida.",
 	"We couldn’t find this expense. It may have been changed or deleted.": "Não encontrámos esta despesa. Pode ter sido alterada ou eliminada.",
-	"Could not load this expense. Try again.": "Não foi possível carregar esta despesa. Tente novamente."
+	"Could not load this expense. Try again.": "Não foi possível carregar esta despesa. Tente novamente.",
+	"Top gainers and losers": "Maiores subidas e descidas",
+	"The shared image shows the biggest moves among the 150 largest US companies.": "A imagem partilhada mostra as maiores variações entre as 150 maiores empresas dos EUA.",
+	"Couldn't get the image. Try again in a minute.": "Não foi possível obter a imagem. Tente novamente dentro de um minuto.",
+	"The image is ready. Tap Share again.": "A imagem está pronta. Toque de novo em Partilhar."
 }

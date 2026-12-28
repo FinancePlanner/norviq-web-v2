@@ -24,6 +24,7 @@ it('writes the score, the band and the session, and marks the score on the scale
 		expect(body).toContain(text);
 	expect(body).toMatch(/data-mood-marker[^>]*left: ?62%/);
 	expect(body).toContain('It does not predict it. Not financial advice.');
+	expect(body).toContain('data-market-share="mood"');
 });
 
 it('uses no profit, loss or gold colour and no trading words', () => {
