@@ -34,6 +34,8 @@ export class ExpenseFields {
 	amountNote = $state('');
 	/** Asked before the total is filled in; null when there is no question. */
 	budgetQuestion = $state.raw<BudgetQuestion | null>(null);
+	/** A "yes" got no answer, so the budget may have been changed all the same. */
+	budgetUnsure = false;
 	/** The scan behind the fields, saved with the expense (ReceiptHiddenFields). */
 	receipt = $state.raw<ReceiptDraft | null>(null);
 	/** What the form started with: a scan without a value goes back to it. */

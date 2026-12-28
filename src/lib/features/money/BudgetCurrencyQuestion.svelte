@@ -28,7 +28,7 @@
 	async function answer(yes: boolean) {
 		if (saving) return;
 		if (yes && !(await save())) return;
-		answerBudgetQuestion(fields, yes, failed);
+		answerBudgetQuestion(fields, yes);
 		await tick();
 		document.getElementById(amountID)?.focus();
 	}
@@ -51,6 +51,7 @@
 		} finally {
 			saving = false;
 		}
+		fields.budgetUnsure = failed;
 		if (failed) return false;
 		onbudget?.(currency);
 		// The page behind the form still shows the old currency.

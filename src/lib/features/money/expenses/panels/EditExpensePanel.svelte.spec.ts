@@ -22,6 +22,7 @@ const vm: EditExpenseFormVM = {
 	amount: '92.34',
 	date: '2026-12-20',
 	pillar: 'fun',
+	savedPillar: 'fun',
 	categories: [{ id: CATEGORY, name: 'Travel', pillarKey: 'fun', pillarLabel: 'Fun' }],
 	selectedCategory: CATEGORY,
 	notes: 'Two nights',
@@ -47,9 +48,23 @@ describe('Edit expense', () => {
 		expect(document.querySelector('form')?.getAttribute('action')).toBe(vm.action);
 	});
 
+	it('offers the saved custom pillar after another one was tried', async () => {
+		await render(EditExpensePanel, { vm: { ...vm, savedPillar: 'pets' } });
+		expect(posted().pillar).toBe('fun');
+		await page.getByLabelText('Pillar').selectOptions('pets');
+		expect(posted().pillar).toBe('pets');
+	});
+
 	it('keeps a custom pillar, and offers the split to a member with a partner', async () => {
 		await render(EditExpensePanel, {
-			vm: { ...vm, pillar: 'pets', hasPartner: true, splitMode: 'shared', userSharePercent: '40' }
+			vm: {
+				...vm,
+				pillar: 'pets',
+				savedPillar: 'pets',
+				hasPartner: true,
+				splitMode: 'shared',
+				userSharePercent: '40'
+			}
 		});
 		expect(posted()).toMatchObject({
 			pillar: 'pets',

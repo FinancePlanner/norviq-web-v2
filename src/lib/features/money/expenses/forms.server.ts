@@ -54,15 +54,14 @@ export async function partnerDefaults(event: RequestEvent) {
 	};
 }
 
-export function parseSplit(fd: FormData): { mode: 'personal' | 'shared'; share: number } {
+/** `share` is the one to keep when the form has none that can be read. 0 is one: the partner pays. */
+export function parseSplit(
+	fd: FormData,
+	share = 100
+): { mode: 'personal' | 'shared'; share: number } {
 	const mode = field(fd, 'split_mode').toLowerCase() === 'shared' ? 'shared' : 'personal';
-	let share = 100;
-	const raw = field(fd, 'user_share_percent');
-	if (raw) {
-		const v = parsePositiveFloat(raw);
-		if (v !== null && v <= 100) share = v;
-	}
-	return { mode, share };
+	const v = parseFloatStrict(field(fd, 'user_share_percent').replaceAll(',', '.'));
+	return { mode, share: v !== null && v >= 0 && v <= 100 ? v : share };
 }
 
 // ---------- record expense ----------

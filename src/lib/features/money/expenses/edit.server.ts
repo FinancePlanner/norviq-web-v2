@@ -15,25 +15,36 @@ import {
 	formatSharePercent,
 	listCategories,
 	mapCategoryOptions,
-	parsePositiveFloat
+	parseFloatStrict
 } from './planner.server.js';
 import type { ExpenseRow } from './types.js';
 import type * as VM from './vm.js';
 
 const MISSING = 'We couldn’t find this expense. It may have been changed or deleted.';
 
+const dayAfter = (day: string, days: number) =>
+	new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
 /**
- * The expense as it is now, null when it is not on that day. The backend has no
- * GET for one expense, so it is looked up among those of its day (`?on=`).
+ * The expense as it is now, null when it is not on one of those days. The backend
+ * has no GET for one expense, so it is looked up among those of its day (`?on=`),
+ * with a day on each side: the backend compares dates with points in time.
  */
-async function findExpense(event: RequestEvent): Promise<ExpenseRow | null> {
+async function findExpense(
+	event: RequestEvent,
+	...otherDays: string[]
+): Promise<ExpenseRow | null> {
 	const id = (event.params.id ?? '').trim().toLowerCase();
-	const on = event.url.searchParams.get('on') ?? '';
-	if (!isUUID(id) || !isISODate(on)) return null;
-	const rows = await apiJSON<ExpenseRow[]>(event, 'GET', '/v1/expenses', undefined, {
-		query: { from: on, to: on, limit: 200 }
-	});
-	return rows.find((row) => row.id.toLowerCase() === id) ?? null;
+	if (!isUUID(id)) return null;
+	for (const day of new Set([event.url.searchParams.get('on') ?? '', ...otherDays])) {
+		if (!isISODate(day)) continue;
+		const rows = await apiJSON<ExpenseRow[]>(event, 'GET', '/v1/expenses', undefined, {
+			query: { from: dayAfter(day, -1), to: dayAfter(day, 1), limit: 200 }
+		});
+		const row = rows.find((r) => r.id.toLowerCase() === id);
+		if (row) return row;
+	}
+	return null;
 }
 
 const shownAmount = (row: ExpenseRow) => formatFloat(row.amount, 2);
@@ -53,6 +64,7 @@ export async function loadEditExpenseFormVM(event: RequestEvent): Promise<VM.Edi
 		amount: row ? shownAmount(row) : '',
 		date: row?.occurredOn ?? '',
 		pillar: row?.pillar ?? '',
+		savedPillar: row?.pillar ?? '',
 		categories: mapCategoryOptions(categories),
 		selectedCategory: row?.categoryId ?? '',
 		notes: row?.notes ?? '',
@@ -86,7 +98,7 @@ function updateBody(fd: FormData, row: ExpenseRow, amount: number) {
 	};
 	// Shown only to members with a partner.
 	if (fd.has('split_mode')) {
-		const { mode, share } = parseSplit(fd);
+		const { mode, share } = parseSplit(fd, row.userSharePercent);
 		body.splitMode = mode;
 		body.userSharePercent = mode === 'personal' ? 100 : share;
 	}
@@ -126,13 +138,17 @@ export async function submitEditExpense(event: RequestEvent) {
 	};
 
 	if (!text('title')) return renderError('Enter a title for this expense.');
-	const amount = parsePositiveFloat(text('amount'));
+	const amount = parseFloatStrict(text('amount').replaceAll(',', '.'));
 	if (amount === null) return renderError('Enter a valid amount.');
 	if (!isISODate(text('occurred_on'))) return renderError('Enter a valid date.');
 
 	try {
-		const row = await findExpense(event);
+		// Also on the new day: an earlier try may have been saved, with its answer lost.
+		const row = await findExpense(event, text('occurred_on'));
 		if (!row) return await renderError(MISSING);
+		// An imported expense can be 0 or less. It may stay so, but not become so.
+		if (amount <= 0 && amount !== Number(shownAmount(row)))
+			return await renderError('Enter a valid amount.');
 		await apiJSON(event, 'PATCH', `/v1/expenses/${row.id}`, updateBody(fd, row, amount));
 	} catch (err) {
 		console.warn('update expense', err);

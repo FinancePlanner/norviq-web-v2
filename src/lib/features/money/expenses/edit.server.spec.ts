@@ -43,15 +43,20 @@ const untouched = {
 };
 
 let rows: ExpenseRow[];
+let partner: unknown;
 let save: () => Promise<unknown>;
 beforeEach(() => {
 	rows = [{ ...saved, id: PLAN_ITEM, title: 'Another of that day' }, saved];
+	partner = null;
 	save = () => Promise.resolve({});
 	apiJSON.mockReset();
-	apiJSON.mockImplementation((_, method, path) => {
+	apiJSON.mockImplementation((_, method, path, __, opts) => {
 		if (method === 'PATCH') return save();
-		if (path === '/v1/expenses') return Promise.resolve(rows);
-		if (path === '/v1/expenses/partner') return Promise.resolve(null);
+		if (path === '/v1/expenses') {
+			const { from, to } = (opts as { query: { from: string; to: string } }).query;
+			return Promise.resolve(rows.filter((r) => r.occurredOn >= from && r.occurredOn <= to));
+		}
+		if (path === '/v1/expenses/partner') return Promise.resolve(partner);
 		return Promise.resolve([]);
 	});
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -146,6 +151,49 @@ describe('submitEditExpense', () => {
 		).toMatchObject({ splitMode: 'shared', userSharePercent: 25 });
 	});
 
+	it.each([
+		['0', 0],
+		['', 40],
+		['33.5', 33.5],
+		['150', 40]
+	])('reads a share of "%s" as %d', async (typed, userSharePercent) => {
+		expect(
+			await patched({ ...untouched, split_mode: 'shared', user_share_percent: typed })
+		).toMatchObject({ splitMode: 'shared', userSharePercent });
+	});
+
+	it('keeps an expense that the partner pays in full', async () => {
+		partner = { displayName: 'Ana', defaultUserSharePercent: 60 };
+		rows = [{ ...saved, userSharePercent: 0 }];
+		const vm = await loadEditExpenseFormVM(event(ON));
+		expect(vm).toMatchObject({ hasPartner: true, splitMode: 'shared', userSharePercent: '0' });
+		expect(
+			await patched({
+				...untouched,
+				split_mode: vm.splitMode,
+				user_share_percent: vm.userSharePercent
+			})
+		).toMatchObject({ splitMode: 'shared', userSharePercent: 0 });
+	});
+
+	it('leaves an amount of 0 or less as it was, but takes no new one', async () => {
+		rows = [{ ...saved, amount: 0, foreignAmount: null, exchangeRate: null }];
+		expect(await patched({ ...untouched, amount: '0.00' })).toMatchObject({ amount: 0 });
+		expect(await submit({ ...untouched, amount: '-5' })).toMatchObject({
+			status: 400,
+			data: { vm: { error: 'Enter a valid amount.' } }
+		});
+	});
+
+	it('can be saved again when the answer to a new date was lost', async () => {
+		rows = [{ ...saved, occurredOn: '2026-11-30' }];
+		expect(await patched({ ...untouched, occurred_on: '2026-11-30' })).toMatchObject({
+			occurredOn: '2026-11-30'
+		});
+		apiJSON.mockClear();
+		expect(await submit(untouched)).toMatchObject({ status: 400 });
+	});
+
 	it('goes back to the page it came from', async () => {
 		await expect(submit(untouched)).rejects.toMatchObject({ location: '/expenses?month=2026-12' });
 		await expect(submit(untouched, `${ON}&pillar=fun`)).rejects.toMatchObject({
@@ -202,7 +250,7 @@ describe('loadEditExpenseFormVM', () => {
 			error: ''
 		});
 		expect(apiJSON.mock.calls.find(([, , path]) => path === '/v1/expenses')?.[4]).toEqual({
-			query: { from: '2026-12-20', to: '2026-12-20', limit: 200 }
+			query: { from: '2026-12-19', to: '2026-12-21', limit: 200 }
 		});
 	});
 

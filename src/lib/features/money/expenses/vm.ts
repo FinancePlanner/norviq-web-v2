@@ -200,6 +200,8 @@ export interface EditExpenseFormVM {
 	amount: string;
 	date: string;
 	pillar: string;
+	/** Offered with the standard ones: it may be a custom one. */
+	savedPillar: string;
 	categories: CategoryOptionVM[];
 	selectedCategory: string;
 	notes: string;

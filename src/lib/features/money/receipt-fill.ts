@@ -67,16 +67,13 @@ function noteUnknown(fields: ExpenseFields, receipt: string) {
 	);
 }
 
-/**
- * The answer to "Is your budget in EUR?": yes once the budget is changed, or no.
- * `unsure`: an earlier yes got no answer, so the budget may have been changed.
- */
-export function answerBudgetQuestion(fields: ExpenseFields, yes: boolean, unsure = false) {
+/** The answer to "Is your budget in EUR?": yes once the budget is changed, or no. */
+export function answerBudgetQuestion(fields: ExpenseFields, yes: boolean) {
 	const question = fields.budgetQuestion;
 	if (!question) return;
 	fields.budgetQuestion = null;
 	if (yes) fields.write('amount', question.total);
-	else if (unsure) noteUnknown(fields, question.currency);
+	else if (fields.budgetUnsure) noteUnknown(fields, question.currency);
 	else noteMismatch(fields, question.currency, 'USD');
 }
 

@@ -558,7 +558,10 @@
 									class="expenses-delete-btn text-xs font-semibold text-muted-foreground hover:opacity-100"
 									aria-label={t('Edit %@', item.title)}
 									onclick={() =>
-										openPanel(`/expenses/${item.id}/edit?on=${item.day}&month=${vm.monthQuery}`)}
+										openPanel(
+											// SvelteKit keeps the last answer for a URL. A new one reads the expense again.
+											`/expenses/${item.id}/edit?on=${item.day}&month=${vm.monthQuery}&t=${Date.now()}`
+										)}
 								>
 									{t('Edit')}
 								</NativeButton>

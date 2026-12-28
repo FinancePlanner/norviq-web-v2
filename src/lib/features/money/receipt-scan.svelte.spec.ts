@@ -458,6 +458,11 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect
 			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
 			.toBeVisible();
+		// Another scan asks again, and still does not know.
+		const asked1 = fields.budgetQuestion;
+		pickPhoto(await photo());
+		await expect.poll(() => fields.budgetQuestion !== asked1 && !!fields.budgetQuestion).toBe(true);
+		await expect.element(page.getByRole('button', { name: 'No', exact: true })).toBeEnabled();
 		await answer('No');
 		await expect.element(question).not.toBeInTheDocument();
 		expect([fields.amount, fields.amountNote]).toEqual([

@@ -18,10 +18,9 @@
 	let { vm: initial, backURL }: { vm: EditExpenseFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 	let gateError = $state('');
-	// With the expense's own pillar, which may be a custom one.
 	const pillarKey = $derived(resolvePillarKey(vm.pillar)?.key);
 	const pillars = $derived(
-		resolvePillars(vm.pillar).map((p) => ({
+		resolvePillars(vm.savedPillar, vm.pillar).map((p) => ({
 			value: p.key,
 			label: p.label,
 			selected: p.key === pillarKey
@@ -69,7 +68,6 @@
 					value={vm.amount}
 					required
 					wrapperClass="space-y-2"
-					min="0.01"
 					step="0.01"
 				/>
 				<Field
@@ -123,7 +121,7 @@
 						wrapperClass="space-y-2"
 						min="0"
 						max="100"
-						step="1"
+						step="any"
 					/>
 				{/if}
 				<div class="portfolio-form-actions">
