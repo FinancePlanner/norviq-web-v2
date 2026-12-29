@@ -295,7 +295,7 @@ describe('AppShell desktop top bar', () => {
 				sidebar: [],
 				social: socialOff,
 				trialExpired: false,
-				quickQ: quickQMounted(layout),
+				quickQ: quickQMounted({ guidedStep: undefined, ...layout }),
 				children: body
 			}
 		}).body;
@@ -306,12 +306,12 @@ describe('AppShell desktop top bar', () => {
 	};
 	const ai = { features: { [Feature.AIInsights]: true } };
 
-	it('opens the Q card where QuickAssistant is mounted', () => {
+	it('opens the Q card where QuickAssistant is mounted, on every plan', () => {
 		expect(askQ('/dashboard', ai)).toBe('card');
+		expect(askQ('/dashboard', {})).toBe('card');
 	});
 
 	it.each([
-		['without AI insights', '/dashboard', {}],
 		['during a guided step', '/dashboard', { ...ai, guidedStep: { step: 1 } }],
 		['on full Q', '/assistant', ai],
 		['in group chat', '/groups/7', ai]

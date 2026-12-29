@@ -2,9 +2,12 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
 	IMAGE_TOO_LARGE,
 	IMAGES_BUSY,
+	MEMO_NEEDS_PRO,
 	PLAN_NOT_CONFIRMED,
+	QUOTA_EXHAUSTED,
 	TOO_MANY_REQUESTS,
 	UPGRADE_REQUIRED,
+	isPlanRefusal,
 	streamAssistantTurn
 } from './stream.js';
 import type { MuseChat } from './muse.svelte.js';
@@ -58,6 +61,27 @@ describe('streamAssistantTurn errors', () => {
 			)
 		);
 		expect(text).toBe(UPGRADE_REQUIRED);
+	});
+	test('a memo ask by a free account names memos, not files', async () => {
+		const text = await run(
+			sse(
+				'event: error\ndata: {"message":"Upgrade required. feature=ai_insights plan=free required=pro","code":"upgrade_required"}\n\n'
+			)
+		);
+		expect(text).toBe(MEMO_NEEDS_PRO);
+	});
+	test('a used-up month says so and offers the plans', async () => {
+		const text = await run(
+			sse(
+				'event: started\ndata: {}\n\n',
+				'event: error\ndata: {"message":"The free AI preview includes 5 requests per month.","code":"quota_exhausted"}\n\n'
+			)
+		);
+		expect(text).toBe(QUOTA_EXHAUSTED);
+		for (const line of [QUOTA_EXHAUSTED, MEMO_NEEDS_PRO, UPGRADE_REQUIRED])
+			expect(isPlanRefusal(line)).toBe(true);
+		for (const line of ['', PLAN_NOT_CONFIRMED, TOO_MANY_REQUESTS])
+			expect(isPlanRefusal(line)).toBe(false);
 	});
 	test('a 403 upgrade_required relay body shows the same copy', async () => {
 		const res = new Response(JSON.stringify({ code: 'upgrade_required' }), { status: 403 });

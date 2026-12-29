@@ -34,7 +34,7 @@ Tick a box in the pull request that finishes it.
 ### Fixes
 
 - [ ] Goals: "Pause selected" and "Activate selected" do not submit the form (`src/routes/(app)/goals/+page.svelte`).
-- [ ] Assistant: free accounts should get 5 requests a month, as the API already allows. The `requireFeature` calls under `src/routes/(app)/assistant` stop them first.
+- [x] Assistant: free accounts get 5 requests a month. The API counts them; no route under `src/routes/(app)/assistant` has a plan gate (`free-access.test.ts` checks). Files and position memos stay Pro.
 - [ ] Plan page: "Price, dividend, and earnings alerts" promises dividend alerts, which do not exist (`src/lib/features/settings-admin/subscription.ts`). The API has the same text.
 - [ ] Plan page: state the limits of the free plan.
 

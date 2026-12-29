@@ -109,6 +109,8 @@ export interface UsageViewModel {
 	label: string;
 	remaining: string;
 	isPro: boolean;
+	/** What a free account has left, for the line under the composer. Empty on Pro, or when it is unknown. */
+	freeNote: string;
 }
 
 export interface ActionResultViewModel {

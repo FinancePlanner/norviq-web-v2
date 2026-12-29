@@ -33,6 +33,7 @@ import type {
 	MessageRow,
 	PageViewModel,
 	PortfolioListOption,
+	UsageViewModel,
 	WatchProposalRow,
 	WatchResultViewModel
 } from './types.js';
@@ -131,13 +132,37 @@ export function assistantUpstreamMessage(status: number): string {
 	}
 }
 
+const unknownUsage = (): UsageViewModel => ({
+	label: 'AI preview',
+	remaining: 'Usage unavailable',
+	isPro: false,
+	freeNote: ''
+});
+
+/** The month's Q requests. An outage claims no number: the API still decides each turn. */
+export async function loadAssistantUsage(event: RequestEvent): Promise<UsageViewModel> {
+	const usage = await apiJSON<AIUsage>(event, 'GET', '/v1/ai/assistant/usage').catch(() => null);
+	if (!usage) return unknownUsage();
+	if (usage.isPro) {
+		return {
+			label: 'Pro assistant',
+			remaining: `${usage.used} requests this month, unlimited`,
+			isPro: true,
+			freeNote: ''
+		};
+	}
+	if (usage.limit == null || usage.remaining == null) return unknownUsage();
+	const left = `${usage.remaining} of ${usage.limit} free requests left this month`;
+	return { label: 'Free preview', remaining: left, isPro: false, freeNote: left };
+}
+
 /** loadAssistantPage. */
 export async function loadAssistantPage(event: RequestEvent): Promise<PageViewModel> {
 	const vm: PageViewModel = {
 		conversations: [],
 		active: null,
 		tips: [],
-		usage: { label: 'AI preview', remaining: 'Usage unavailable', isPro: false },
+		usage: unknownUsage(),
 		errorMessage: '',
 		imagesEnabled: false,
 		documentsEnabled: false
@@ -167,7 +192,7 @@ export async function loadAssistantPage(event: RequestEvent): Promise<PageViewMo
 
 	const [active, usage, tips, preferences] = await Promise.all([
 		activeID ? loadAssistantConversation(event, activeID) : Promise.resolve(null),
-		apiJSON<AIUsage>(event, 'GET', '/v1/ai/assistant/usage').catch(() => null),
+		loadAssistantUsage(event),
 		apiJSON<AITip[]>(event, 'GET', '/v1/ai/assistant/tips').catch(() => null),
 		// A preferences outage must never break chat: images are simply off.
 		apiJSON<AIPreferences>(event, 'GET', '/v1/ai/assistant/preferences').catch(() => null)
@@ -178,16 +203,7 @@ export async function loadAssistantPage(event: RequestEvent): Promise<PageViewMo
 		active.seed = (event.url.searchParams.get('seed') ?? '').trim();
 		vm.active = active;
 	}
-	if (usage) {
-		vm.usage.isPro = usage.isPro;
-		if (usage.isPro) {
-			vm.usage.label = 'Pro assistant';
-			vm.usage.remaining = `${usage.used} requests this month, unlimited`;
-		} else {
-			vm.usage.label = 'Free preview';
-			vm.usage.remaining = `${usage.remaining ?? 0} requests remaining`;
-		}
-	}
+	vm.usage = usage;
 	for (const tip of tips ?? []) {
 		vm.tips.push({
 			id: tip.id,

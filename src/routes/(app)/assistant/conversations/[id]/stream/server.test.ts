@@ -5,8 +5,6 @@ const apiFetch = vi.fn<typeof import('#lib/server/api.js').apiFetch>();
 vi.mock('#lib/server/api.js', () => ({
 	apiFetch: (...a: Parameters<typeof apiFetch>) => apiFetch(...a)
 }));
-vi.mock('#lib/server/guards.js', () => ({ requireFeature: vi.fn<() => void>() }));
-vi.mock('#lib/billing.js', () => ({ Feature: { AIInsights: 'ai' } }));
 vi.mock('#lib/features/dashboard/ai-consent.server.js', () => ({
 	AI_CONSENT_REQUIRED: 'AI_CONSENT_REQUIRED',
 	aiConsentRequiredJSON: vi.fn<() => void>(),

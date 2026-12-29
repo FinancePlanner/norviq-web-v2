@@ -10,6 +10,7 @@
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import VigIcon from '#lib/components/norviq/VigIcon.svelte';
 	import { MuseChat } from '../muse.svelte.js';
+	import { fetchUsage } from '../usage.js';
 	import type { AIConsentRefusal, ConversationViewModel, PageViewModel } from '../types.js';
 	import MuseHeader from './MuseHeader.svelte';
 	import Tip from './Tip.svelte';
@@ -28,6 +29,13 @@
 	let slot = $derived<Slot>(
 		vm.active ? { kind: 'conversation', vm: vm.active } : { kind: 'empty' }
 	);
+
+	/** Read again after each turn, so the count does not wait for a reload. */
+	let usage = $derived(vm.usage);
+	async function refreshUsage() {
+		if (usage.isPro) return;
+		usage = (await fetchUsage(fetch)) ?? usage;
+	}
 
 	const suggestions = [
 		t('Summarize my expenses this month'),
@@ -96,6 +104,8 @@
 					{muse}
 					imagesEnabled={vm.imagesEnabled}
 					documentsEnabled={vm.documentsEnabled}
+					freeNote={usage.freeNote}
+					onSettled={refreshUsage}
 					reload={loadWorkspace}
 					onConsentRequired={() => {
 						slot = {
@@ -127,14 +137,17 @@
 								>
 							{/each}
 						</form>
+						{#if usage.freeNote !== ''}
+							<p class="muse-privacy" data-free-note>{tLabel(usage.freeNote)}</p>
+						{/if}
 					</div>
 				</div>
 			</main>
 		{/if}
 		<aside class="assistant-context assistant-tools-rail">
 			<div class="assistant-card">
-				<h3>{tLabel(vm.usage.label)}</h3>
-				<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.usage.remaining)}</p>
+				<h3>{tLabel(usage.label)}</h3>
+				<p class="mt-2 text-sm text-muted-foreground">{tLabel(usage.remaining)}</p>
 			</div>
 			<div class="assistant-card">
 				<h3>{t('Proactive tips')}</h3>

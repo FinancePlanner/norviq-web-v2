@@ -47,6 +47,7 @@ describe('translateLabel', () => {
 		['+5 vs yesterday', '+5 face a ontem'],
 		['On track', 'No bom caminho'],
 		['3 months behind', '3 meses de atraso'],
+		['1 of 5 free requests left this month', 'Restam 1 de 5 pedidos gratuitos este mês'],
 		['12 of 40 positions (30%)', '12 de 40 posições (30%)'],
 		[
 			'Price data for BTC isn’t available right now',

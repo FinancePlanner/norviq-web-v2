@@ -5,6 +5,7 @@
 	// survives closing the card and its answer waits for the next opening.
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
+	import { Feature } from '#lib/billing.js';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import X from '@lucide/svelte/icons/x';
@@ -25,9 +26,11 @@
 		storedConversation
 	} from '../quick.js';
 	import { quickOpen } from '../quick-open.svelte.js';
-	import { streamAssistantTurn } from '../stream.js';
+	import { streamAssistantTurn, UPGRADE_REQUIRED } from '../stream.js';
+	import { fetchUsage } from '../usage.js';
 	import type { ConversationViewModel, MessageRow } from '../types.js';
 	import Message from './Message.svelte';
+	import PlanRefusal from './PlanRefusal.svelte';
 	import QuickAssistantStar from './QuickAssistantStar.svelte';
 
 	const muse = new MuseChat();
@@ -55,6 +58,19 @@
 	/** Anything can be attached: the controls show. */
 	const attachEnabled = $derived(imagesEnabled || documentsEnabled);
 	let imagesAsked = false;
+	/** What a free account has left this month; empty on Pro. */
+	let freeNote = $state('');
+	/** Files on a turn are Pro: a free account is told when it reaches for them, not after sending. */
+	const filesNeedPro = $derived(freeNote !== '');
+	function onAttachClick(event: MouseEvent) {
+		if (!filesNeedPro) return;
+		event.preventDefault();
+		errorText = UPGRADE_REQUIRED;
+	}
+	function addFiles(files: File[]) {
+		if (filesNeedPro) errorText = UPGRADE_REQUIRED;
+		else void images.add(files);
+	}
 	/** Images on the question in flight, shown under it until the turn settles. */
 	let sentImages = $state<Attachment[]>([]);
 	const canAttach = $derived(attachEnabled && !sending && !images.full);
@@ -94,8 +110,14 @@
 		if (!sending) resetCard();
 	}
 
+	async function refreshUsage() {
+		if (page.data.features?.[Feature.AIInsights]) return;
+		freeNote = (await fetchUsage(fetch))?.freeNote ?? freeNote;
+	}
+
 	function open() {
 		dialog?.showModal();
+		void refreshUsage();
 		if (imagesAsked) return;
 		imagesAsked = true;
 		fetch('/assistant/quick', { headers: { Accept: 'application/json' } })
@@ -120,14 +142,14 @@
 		const input = event.currentTarget as HTMLInputElement;
 		const files = Array.from(input.files ?? []);
 		input.value = '';
-		if (canAttach) void images.add(files);
+		if (canAttach) addFiles(files);
 	}
 
 	function onPaste(event: ClipboardEvent) {
 		const files = Array.from(event.clipboardData?.files ?? []).filter((f) => images.accepts(f));
 		if (!attachEnabled || sending || files.length === 0) return;
 		event.preventDefault();
-		void images.add(files);
+		addFiles(files);
 	}
 
 	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes(t('Files')) ?? false;
@@ -139,7 +161,7 @@
 	function onDrop(event: DragEvent) {
 		if (!attachEnabled || !hasFiles(event)) return;
 		event.preventDefault();
-		if (!sending) void images.add(Array.from(event.dataTransfer?.files ?? []));
+		if (!sending) addFiles(Array.from(event.dataTransfer?.files ?? []));
 	}
 
 	function closeOnBackdrop(event: MouseEvent) {
@@ -218,6 +240,7 @@
 			errorText = error instanceof Error ? error.message : t('Assistant unavailable');
 		} finally {
 			sending = false;
+			void refreshUsage();
 		}
 		sentImages = [];
 		// A failed question comes back to the box, unless a new one was typed meanwhile.
@@ -307,7 +330,7 @@
 		{/if}
 
 		<p class="muse-composer-error" role="alert" hidden={errorText === '' && images.error === ''}>
-			{tLabel(errorText) || tLabel(images.error)}
+			<PlanRefusal text={errorText || images.error} />
 		</p>
 
 		{#if images.items.length > 0 || images.preparing > 0}
@@ -373,6 +396,7 @@
 						multiple
 						disabled={!canAttach}
 						aria-label={documentsEnabled ? t('Attach files') : t('Attach images')}
+						onclick={onAttachClick}
 						onchange={onPick}
 					/>
 					<Paperclip class="size-5" />
@@ -384,6 +408,9 @@
 				disabled={sending || images.preparing > 0}>{t('Send')}</NativeButton
 			>
 		</form>
+		{#if freeNote !== ''}
+			<p class="muse-privacy" data-free-note>{tLabel(freeNote)}</p>
+		{/if}
 		<p class="muse-privacy">
 			{t('AI-generated, not verified financial data. Encrypted and kept for 30 days.')}
 		</p>

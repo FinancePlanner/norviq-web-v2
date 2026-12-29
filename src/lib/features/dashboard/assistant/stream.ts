@@ -39,10 +39,17 @@ export interface StreamTurnOptions {
 const UNAVAILABLE = 'Assistant unavailable';
 export const IMAGE_TOO_LARGE = 'That file is too large.';
 export const TOO_MANY_REQUESTS = 'Too many requests. Wait a minute and try again.';
-/** The BFF's 402 also fires for text turns, and for a Pro user when the plan lookup fails. */
+/** A 402 from the API outside the stream. A used-up month arrives as a quota_exhausted frame instead. */
 export const PLAN_NOT_CONFIRMED = 'Your plan could not be confirmed. Try again in a moment.';
 export const IMAGES_BUSY = 'Too many large images right now. Try again in a moment.';
 export const UPGRADE_REQUIRED = 'Attaching files is part of Pro. Upgrade to use it.';
+export const MEMO_NEEDS_PRO = 'Position memos are part of Pro. Upgrade to use them.';
+export const QUOTA_EXHAUSTED =
+	'You have used your free requests for this month. Pro has no monthly limit.';
+
+/** The refusals a plan lifts: the line gets a link to the plans. */
+export const isPlanRefusal = (line: string) =>
+	line === UPGRADE_REQUIRED || line === MEMO_NEEDS_PRO || line === QUOTA_EXHAUSTED;
 
 /** The `/stream` error-frame code (lowercase, as iOS reads it). The 403 JSON refusals keep reason AI_CONSENT_REQUIRED. */
 export const CONSENT_REQUIRED_CODE = 'ai_consent_required';
@@ -50,7 +57,14 @@ export const CONVERSATION_NOT_FOUND_CODE = 'conversation_not_found';
 
 /** The line to show for an `error` frame. Image refusals carry their real reason. */
 export function errorFrameText(data: Record<string, unknown>): string {
-	if (data.code === 'upgrade_required') return UPGRADE_REQUIRED;
+	if (data.code === 'quota_exhausted') return QUOTA_EXHAUSTED;
+	if (data.code === 'upgrade_required') {
+		// Two things in a turn need Pro: a file, and asking for a position memo.
+		// The frame names the feature only inside its message.
+		return typeof data.message === 'string' && data.message.includes('feature=ai_insights')
+			? MEMO_NEEDS_PRO
+			: UPGRADE_REQUIRED;
+	}
 	return typeof data.message === 'string' && data.message !== '' ? data.message : UNAVAILABLE;
 }
 
