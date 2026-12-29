@@ -264,7 +264,8 @@ export async function submitSalary(event: RequestEvent) {
 	const month = parseExpensesMonth(monthQuery);
 	// The salary the form was filled with. A page from before this field posts
 	// none, also after its answer: it cannot render it. So such a page is told
-	// once through the month, written as a date, and then saves.
+	// once through the month, written as a date, and then saves. Such pages are
+	// gone soon after the release: remove `told` and the null case then.
 	const storedSalary = fd.has('salary_stored') ? field(fd, 'salary_stored') : null;
 	const told = storedSalary === null && monthQuery === monthStartDate(month);
 	const posted = {
@@ -349,7 +350,7 @@ export async function submitSalary(event: RequestEvent) {
 				monthQuery: storedSalary === null ? monthStartDate(month) : posted.monthQuery,
 				snapshotID: freshID,
 				// What the user typed or chose stays; the rest follows the server.
-				salary: typed ? posted.salary : freshSalary || posted.salary,
+				salary: typed || (!budget.snap && storedSalary === null) ? posted.salary : freshSalary,
 				storedSalary: freshSalary,
 				storedCurrency: budget.currency,
 				currency: currency !== null && currency !== storedCurrency ? currency : budget.currency

@@ -491,10 +491,20 @@ describe('the currency of a month’s budget', () => {
 			expect(writes()).toStrictEqual(patched(2500));
 		});
 
-		it('keeps the posted salary when the budget is gone', async () => {
-			stored(null);
-			const vm = await failed({ ...fields, net_salary: '2000' });
-			expect([vm.salary, vm.storedSalary]).toEqual(['2000', '']);
+		it.each([
+			['empties an untouched salary', '2000', ''],
+			['keeps a typed salary', '2500', '2500']
+		])('%s when the budget is gone', async (_, net_salary, salary) => {
+			// What it counted in is gone too: the currency now is the latest budget's.
+			stored(null, all);
+			const vm = await failed({ ...fields, net_salary });
+			expect([vm.error, vm.salary, vm.storedSalary, vm.currency]).toEqual([
+				CHANGED,
+				salary,
+				'',
+				'BRL'
+			]);
+			expect(writes()).toEqual([]);
 		});
 
 		it('keeps the salary shown before for an error of another kind', async () => {
@@ -542,6 +552,12 @@ describe('the currency of a month’s budget', () => {
 			['one more share', { fundamentals: 0.5, futureYou: 0.3, fun: 0.2, travel: 0.1 }]
 		])('does not count it as saved when the server has %s', async (_, targetShares) => {
 			now(2500, 'USD', { targetShares });
+			expect((await failed(fields)).error).toBe(CHANGED);
+			expect(writes()).toEqual([]);
+		});
+
+		it('does not count it as saved when only the currency differs', async () => {
+			now(2500, 'EUR');
 			expect((await failed(fields)).error).toBe(CHANGED);
 			expect(writes()).toEqual([]);
 		});
