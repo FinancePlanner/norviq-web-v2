@@ -214,8 +214,8 @@
 						{#each group.rows as row (row.title)}
 							<tr>
 								<th scope="row">{tLabel(row.title)}</th>
-								<td>{row.includedFree ? t('Yes') : '—'}</td>
-								<td>{row.includedPro ? t('Yes') : '—'}</td>
+								<td>{tLabel(row.free)}</td>
+								<td>{tLabel(row.pro)}</td>
 							</tr>
 						{/each}
 					{/each}
@@ -234,13 +234,13 @@
 					<CardHeader
 						title={t('Your free trial has ended')}
 						desc={t(
-							'Subscribe to keep research, bank sync, the assistant, tax, and advanced reports.'
+							'Subscribe to keep research, bank sync, unlimited Q, tax, and advanced reports.'
 						)}
 					/>
 				{:else}
 					<CardHeader
 						title={t('Upgrade to Pro')}
-						desc={t('Unlock research, bank sync, the assistant, tax, and advanced reports.')}
+						desc={t('Unlock research, bank sync, unlimited Q, tax, and advanced reports.')}
 					/>
 				{/if}
 				{#if vm.canWebCheckout}

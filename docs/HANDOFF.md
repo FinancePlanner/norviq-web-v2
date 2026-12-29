@@ -1,13 +1,12 @@
 # Handoff: web
 
-> Written 2026-12-29, at `main` = `f9b55436`. This is a snapshot: check `git log` and the open pull requests for what changed since. This repo is public, so nothing private goes in here.
+> Written 2026-12-29, at `main` = `024cca6c`. This is a snapshot: check `git log` and the open pull requests for what changed since. This repo is public, so nothing private goes in here.
 
 ## Where it stands
 
 - `norviq-web-v2` is the only web app. It serves norviq.org and www from a Cloudflare Worker.
-- Production runs `f9b55436`, deployed 2026-12-29. Staging deploys by itself when CI on `main` is green.
+- Production runs `024cca6c`, deployed 2026-12-29. Staging deploys by itself when CI on `main` is green.
 - The dividends page says "not available yet". The API has no dividend source, and the figures it used to send were invented. Show dividend figures only when the API answers `available: true`.
-- Open pull request: #67, a budget's own currency. Another session owns it.
 
 ## Set up a laptop
 
@@ -36,7 +35,7 @@ Tick a box in the pull request that finishes it.
 - [x] Goals: "Pause selected" works, and paused goals are listed with "Activate selected" (`src/routes/(app)/goals/+page.svelte`).
 - [x] Assistant: free accounts get 5 requests a month. The API counts them; no route under `src/routes/(app)/assistant` has a plan gate (`free-access.test.ts` checks). Files and position memos stay Pro.
 - [ ] Plan page: "Price, dividend, and earnings alerts" promises dividend alerts, which do not exist (`src/lib/features/settings-admin/subscription.ts`). The API has the same text.
-- [ ] Plan page: state the limits of the free plan.
+- [x] Plan page, onboarding paywall and landing page state the limits of the free plan. The amounts are in `src/lib/features/settings-admin/subscription.ts` and must match `FreeLimits` in the backend.
 
 ### Design System 2.0
 

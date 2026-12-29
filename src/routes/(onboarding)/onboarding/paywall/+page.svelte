@@ -42,7 +42,7 @@
 		</ul>
 		<p class="mt-6 text-footnote font-semibold text-muted-foreground">{t('Intelligence')}</p>
 		<ul class="mt-4 space-y-3 text-sm">
-			<li>{t('AI assistant, sentiment insights and macro data')}</li>
+			<li>{t('Unlimited Q, sentiment insights and macro data')}</li>
 			<li>{t('Connections to Claude, ChatGPT and other assistants, and sync across devices')}</li>
 		</ul>
 	</div>
@@ -75,6 +75,11 @@
 				class="onboarding-skip-link text-sm text-muted-foreground hover:opacity-100"
 				>{t('Continue with limited Norviq')}</NativeButton
 			>
+			<p class="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
+				{t(
+					'The free plan includes 1 portfolio, 5 holdings, 10 watchlist items, 1 CSV import a month, 1 active goal and 5 Q requests a month.'
+				)}
+			</p>
 		</form>
 		<p class="mt-4 text-center text-xs text-muted-foreground">
 			<a href="/privacy">{t('Privacy Policy')}</a>

@@ -365,8 +365,9 @@
 				'Free',
 				'Core portfolio and spending workspace',
 				[
-					'Portfolio holdings and watchlists',
-					'Manual and CSV imports',
+					'1 portfolio with 5 holdings, and 10 watchlist items',
+					'Manual entry, and 1 CSV import a month',
+					'1 active goal, and 5 Q requests a month',
 					'Expense planning and recent spend',
 					'Reports overview'
 				],
@@ -376,6 +377,7 @@
 				'Pro',
 				'Advanced research and planning depth',
 				[
+					'Unlimited holdings, watchlists, goals and Q',
 					'AI insights and advanced research',
 					'Valuation cases and target alerts',
 					'Recurring expense templates',
