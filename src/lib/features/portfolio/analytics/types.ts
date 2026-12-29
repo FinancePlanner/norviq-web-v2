@@ -110,6 +110,8 @@ export interface DividendProjectedItemVM {
 }
 
 export interface DividendsViewModel {
+	/** False: the server has no dividend source, so there is no figure to show. */
+	available: boolean;
 	annualProjectedIncome: string;
 	upcoming: DividendProjectedItemVM[];
 	monthlyChart: { labels: string[]; values: number[] } | null;

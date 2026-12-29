@@ -211,6 +211,7 @@ function mapUpcomingEarnings(
 
 export function emptyDividendsViewModel(): DividendsViewModel {
 	return {
+		available: false,
 		annualProjectedIncome: '',
 		upcoming: [],
 		monthlyChart: null,
@@ -222,12 +223,17 @@ export function emptyDividendsViewModel(): DividendsViewModel {
 /**
  * The dividends page in the account currency (the payload carries none), so
  * the totals and the chart tooltip print the same money (DS 2.0).
+ *
+ * Only `available: true` carries real figures. A server that does not send the
+ * field yet answers with invented ones (5% of cost), so they are dropped too.
  */
 export function mapDividends(
 	data: S['PortfolioDividendsResponse'],
 	fmt: { currency: string | null; locale: AppLocale }
 ): DividendsViewModel {
 	const vm = emptyDividendsViewModel();
+	if (data.available !== true) return vm;
+	vm.available = true;
 	const cash = (v: number) => money(v, fmt.currency, fmt.locale);
 	const goJan2 = (raw: string) => {
 		const d = civilDate(raw);

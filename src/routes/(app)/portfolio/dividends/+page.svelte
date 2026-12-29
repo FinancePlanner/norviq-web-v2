@@ -27,19 +27,13 @@
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
-<ProGateWrap isPro={data.isPro} featureName="Dividend tracking">
-	<div class="app-page-content vigil-canvas-page portfolio-dividends-page portfolio-modern-page">
-		<vigil.ModernPageHeader
-			title={t('Dividend tracking')}
-			subtitle={t('Projected income from your holdings')}
-		/>
-
-		{#if vm.loadError}
-			<div class="glass-card mt-6 p-6" role="alert">
-				<p class="font-semibold">{t('Could not load dividend data')}</p>
-				<p class="mt-2 text-sm text-muted-foreground">{t('Try refreshing the page.')}</p>
-			</div>
-		{:else}
+{#if vm.available}
+	<ProGateWrap isPro={data.isPro} featureName="Dividend tracking">
+		<div class="app-page-content vigil-canvas-page portfolio-dividends-page portfolio-modern-page">
+			<vigil.ModernPageHeader
+				title={t('Dividend tracking')}
+				subtitle={t('Projected income from your holdings')}
+			/>
 			<div class="vigil-command-split mt-6">
 				<div class="vigil-command-split-main">
 					<vigil.Panel class="p-6">
@@ -96,6 +90,24 @@
 					</vigil.Panel>
 				</vigil.CommandSplitAside>
 			</div>
+		</div>
+	</ProGateWrap>
+{:else}
+	<div class="app-page-content vigil-canvas-page portfolio-dividends-page portfolio-modern-page">
+		<vigil.ModernPageHeader title={t('Dividend tracking')} />
+		{#if vm.loadError}
+			<div class="glass-card mt-6 p-6" role="alert">
+				<p class="font-semibold">{t('Could not load dividend data')}</p>
+				<p class="mt-2 text-sm text-muted-foreground">{t('Try refreshing the page.')}</p>
+			</div>
+		{:else}
+			<!-- No gate here: Pro does not unlock data that does not exist. -->
+			<EmptyState
+				title={t('Dividends are not available yet')}
+				description={t(
+					'Norviq has no reliable source for dividend dates and amounts yet, so nothing is shown here.'
+				)}
+			/>
 		{/if}
 	</div>
-</ProGateWrap>
+{/if}
