@@ -238,9 +238,12 @@ export async function submitSalary(event: RequestEvent) {
 	const storedCurrency = field(fd, 'currency_stored');
 	const renderError = async (msg: string) => {
 		const vm = await loadSalaryFormVM(event, rawField(fd, 'month'));
-		// The salary goes with the chosen currency. The baseline stays the posted one,
-		// so that an untouched choice is not taken for a change.
-		if (currency !== null) vm.salary = rawField(fd, 'net_salary');
+		// What was typed stays. The currency baseline stays the posted one, so that
+		// an untouched choice is not taken for a change.
+		vm.salary = rawField(fd, 'net_salary');
+		vm.shares = vm.shares.map((s) =>
+			fd.has('share_' + s.key) ? { ...s, value: rawField(fd, 'share_' + s.key) } : s
+		);
 		if (currency !== null && isCurrencyCode(currency)) {
 			vm.currency = currency;
 			vm.storedCurrency = storedCurrency;

@@ -293,6 +293,21 @@ describe('the currency of a month’s budget', () => {
 			expect([vm.salary, vm.currency, vm.storedCurrency]).toEqual(['2500', 'EUR', 'USD']);
 		});
 
+		it.each([
+			['the splits do not add up', { share_fun: '10' }],
+			['the salary is not a number', { net_salary: 'abc' }]
+		])('keeps the typed pillar shares when %s', async (_, wrong) => {
+			stored(budget('2026-12-01', 'USD'));
+			const typed = { share_fundamentals: '70', share_futureYou: '', share_fun: '30', ...wrong };
+			const vm = await failed({ ...fields, ...typed });
+			expect(Object.fromEntries(vm.shares.map((s) => ['share_' + s.key, s.value]))).toEqual({
+				share_fundamentals: '70',
+				share_futureYou: '',
+				share_fun: typed.share_fun
+			});
+			expect(vm.salary).toBe(typed.net_salary ?? fields.net_salary);
+		});
+
 		it('does not turn an untouched currency into a change after an error', async () => {
 			stored(budget('2026-12-01', 'GBP'));
 			const vm = await failed({ ...fields, share_fun: '10' });
