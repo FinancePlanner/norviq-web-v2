@@ -213,7 +213,7 @@ async function lookUpBudget(event: RequestEvent, month: Month) {
 }
 
 /** An amount field's number, so that "3000" and "3000.00" are the same. */
-const amount = (text: string | null) => parsePositiveFloat((text ?? '').trim());
+const toAmount = (text: string | null) => parsePositiveFloat((text ?? '').trim());
 
 /** Whether the budget already is what a save would make it, as after a lost answer. */
 function isSaved(snap: BudgetSnapshot, salary: number, shares: Record<string, number>) {
@@ -335,14 +335,14 @@ export async function submitSalary(event: RequestEvent) {
 		currency === null ||
 		freshID !== snapshotID ||
 		budget.currency !== storedCurrency ||
-		(!told && (storedSalary === null || amount(freshSalary) !== amount(storedSalary)));
+		(!told && (storedSalary === null || toAmount(freshSalary) !== toAmount(storedSalary)));
 	const saved =
 		changed &&
 		budget.snap !== null &&
 		currency === budget.currency &&
 		isSaved(budget.snap, salary, shares);
 	if (changed && !saved) {
-		const typed = storedSalary !== null && amount(posted.salary) !== amount(storedSalary);
+		const typed = storedSalary !== null && toAmount(posted.salary) !== toAmount(storedSalary);
 		return renderError(
 			'This month’s budget was changed elsewhere. Check the amount and the currency, then save again.',
 			{

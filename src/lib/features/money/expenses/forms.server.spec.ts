@@ -507,8 +507,8 @@ describe('the currency of a month’s budget', () => {
 			const { salary_stored: _, ...old } = fields;
 			/** What that page posts after `vm`: it renders no field for the salary shown. */
 			const again = (vm: Awaited<ReturnType<typeof load>>) => {
-				const { salary_stored: __, ...posted } = resubmit(vm);
-				return posted;
+				const { salary_stored: __, ...shown } = resubmit(vm);
+				return shown;
 			};
 
 			it('is answered once, then saves', async () => {
