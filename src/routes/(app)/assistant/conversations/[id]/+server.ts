@@ -1,7 +1,5 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { Feature } from '#lib/billing.js';
-import { requireFeature } from '#lib/server/guards.js';
 import {
 	aiConsentRefusal,
 	loadAssistantConversation,
@@ -14,7 +12,6 @@ import {
 // Workspace itself. A browser navigating here directly (Go would have shown
 // the bare fragment) is sent to the full page with the conversation open.
 export const GET: RequestHandler = async (event) => {
-	await requireFeature(event, Feature.AIInsights, 'AI insights');
 	const id = parseUUID(event.params.id);
 	if (!id) return new Response('Invalid conversation', { status: 400 });
 	const accept = event.request.headers.get('accept') ?? '';

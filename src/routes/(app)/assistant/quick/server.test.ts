@@ -2,12 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const apiJSON = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 const refusal = vi.fn<() => Promise<Response | null>>();
-const requireFeature = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 vi.mock('#lib/server/api.js', () => ({ apiJSON: (...a: unknown[]) => apiJSON(...a) }));
-vi.mock('#lib/server/guards.js', () => ({
-	requireFeature: (...a: unknown[]) => requireFeature(...a)
-}));
-vi.mock('#lib/billing.js', () => ({ Feature: { AIInsights: 'ai' } }));
 vi.mock('#lib/features/dashboard/assistant/assistant.server.js', () => ({
 	aiConsentRefusal: () => refusal()
 }));
@@ -19,7 +14,6 @@ const ask = () => GET({} as Parameters<typeof GET>[0]);
 beforeEach(() => {
 	apiJSON.mockReset();
 	refusal.mockReset().mockResolvedValue(null);
-	requireFeature.mockReset();
 });
 
 test('creates a conversation that leaves linked Telegram chats alone', async () => {
@@ -31,12 +25,6 @@ test('creates a conversation that leaves linked Telegram chats alone', async () 
 		'/v1/ai/assistant/conversations',
 		{ title: 'Quick Q', bindMessaging: false }
 	]);
-});
-
-test('sits behind the same plan gate as full Q', async () => {
-	requireFeature.mockRejectedValue(new Error('402'));
-	await expect(call()).rejects.toThrow('402');
-	expect(apiJSON).not.toHaveBeenCalled();
 });
 
 test('a missing consent is refused before anything is created', async () => {
@@ -60,9 +48,4 @@ test('reports images on when the backend has them on', async () => {
 test('a preferences outage leaves images off', async () => {
 	apiJSON.mockRejectedValue(new Error('down'));
 	expect(await (await ask()).json()).toEqual({ imagesEnabled: false, documentsEnabled: false });
-});
-
-test('the images check sits behind the plan gate too', async () => {
-	requireFeature.mockRejectedValue(new Error('402'));
-	await expect(ask()).rejects.toThrow('402');
 });

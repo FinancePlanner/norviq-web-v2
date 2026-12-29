@@ -29,7 +29,7 @@
 		<ProFeatureRow
 			icon={MessageCircle}
 			title={t('AI assistant')}
-			description={t('Ask Q, or connect Claude, ChatGPT and others')}
+			description={t('Ask Q without a monthly limit, or connect Claude, ChatGPT and others')}
 		/>
 		<ProFeatureRow
 			icon={FileText}

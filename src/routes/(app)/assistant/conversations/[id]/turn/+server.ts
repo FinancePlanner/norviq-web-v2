@@ -1,6 +1,4 @@
 import type { RequestHandler } from './$types';
-import { Feature } from '#lib/billing.js';
-import { requireFeature } from '#lib/server/guards.js';
 import {
 	aiConsentRequiredJSON,
 	aiConsentReturnPath,
@@ -19,7 +17,6 @@ import { formValue } from '#lib/form-value.js';
 // MessageRow as JSON. No Go page posts here (the composer streams), so it is
 // kept for parity only.
 export const POST: RequestHandler = async (event) => {
-	await requireFeature(event, Feature.AIInsights, 'AI insights');
 	const refusal = await aiConsentRefusal(event);
 	if (refusal) return refusal;
 	const id = parseUUID(event.params.id);

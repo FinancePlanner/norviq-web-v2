@@ -1,6 +1,4 @@
 import type { RequestHandler } from './$types';
-import { Feature } from '#lib/billing.js';
-import { requireFeature } from '#lib/server/guards.js';
 import {
 	confirmAction,
 	confirmHoldings,
@@ -20,7 +18,6 @@ import {
 const MAX_TRADES_BODY_BYTES = 256 << 10;
 
 export const POST: RequestHandler = async (event) => {
-	await requireFeature(event, Feature.AIInsights, 'AI insights');
 	const id = parseUUID(event.params.id);
 	if (!id) return new Response('Invalid action', { status: 400 });
 	// Every body here is small: refuse a runaway one before reading it.

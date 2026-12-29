@@ -5,5 +5,7 @@
  * for those lists.
  */
 export const loadCommandPalette = () => import('./command-palette/CommandPalette.svelte');
+export const loadQuickCard = () =>
+	import('#lib/features/dashboard/assistant/components/QuickCard.svelte');
 export const loadQuickExpense = () =>
 	import('#lib/features/money/expenses/QuickExpenseModal.svelte');

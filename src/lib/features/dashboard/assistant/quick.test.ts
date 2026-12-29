@@ -4,10 +4,10 @@ import {
 	forgetConversation,
 	latestExchange,
 	needsWideCard,
-	quickQAllowedOn,
 	storeConversation,
 	storedConversation
 } from './quick.js';
+import { quickQAllowedOn } from './quick-where.js';
 import { PLAN_NOT_CONFIRMED, TOO_MANY_REQUESTS } from './stream.js';
 import type { MessageRow } from './types.js';
 

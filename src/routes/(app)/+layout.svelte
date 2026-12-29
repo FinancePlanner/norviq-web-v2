@@ -2,7 +2,7 @@
 	import AppShell from '#lib/components/shell/AppShell.svelte';
 	import GuidedStepLayer from '#lib/features/auth-onboarding/guided-start/GuidedStepLayer.svelte';
 	import QuickAssistant from '#lib/features/dashboard/assistant/components/QuickAssistant.svelte';
-	import { quickQMounted } from '#lib/features/dashboard/assistant/quick.js';
+	import { quickQMounted } from '#lib/features/dashboard/assistant/quick-where.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();

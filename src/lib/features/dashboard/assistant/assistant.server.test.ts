@@ -34,6 +34,7 @@ const {
 	confirmHoldings,
 	readHoldingsConfirmInput,
 	loadAssistantPage,
+	loadAssistantUsage,
 	mapAssistantAction,
 	mapAssistantMessage,
 	assistantTurn,
@@ -378,6 +379,34 @@ describe('loadAssistantPage', () => {
 		const vm = await loadAssistantPage(event);
 		expect(vm.imagesEnabled).toBe(true);
 		expect(vm.documentsEnabled).toBe(true);
+	});
+});
+
+describe('loadAssistantUsage', () => {
+	const usage = (body: unknown) => {
+		apiJSON.mockResolvedValueOnce(body);
+		return loadAssistantUsage(event);
+	};
+
+	test('a free account sees what is left of the month', async () => {
+		const left = '1 of 5 free requests left this month';
+		expect(
+			await usage({ month: '2026-12', used: 4, limit: 5, remaining: 1, isPro: false })
+		).toEqual({ label: 'Free preview', remaining: left, isPro: false, freeNote: left });
+		expect(apiJSON.mock.calls[0].slice(1)).toEqual(['GET', '/v1/ai/assistant/usage']);
+	});
+
+	test('Pro has no free note', async () => {
+		const vm = await usage({ month: '2026-12', used: 12, isPro: true });
+		expect(vm.remaining).toBe('12 requests this month, unlimited');
+		expect(vm.freeNote).toBe('');
+	});
+
+	test('an outage claims no number', async () => {
+		apiJSON.mockRejectedValueOnce(new FakeAPIError(503, ''));
+		const vm = await loadAssistantUsage(event);
+		expect(vm.remaining).toBe('Usage unavailable');
+		expect(vm.freeNote).toBe('');
 	});
 });
 

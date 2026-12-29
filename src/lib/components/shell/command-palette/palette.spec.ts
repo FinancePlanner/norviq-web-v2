@@ -171,11 +171,20 @@ describe('rankPalette', () => {
 	});
 
 	it('keeps the Pro mark of a row it folds into an earlier one', () => {
-		// Ask Q is an action and a Pro destination: its one row carries the badge.
+		const rows: PaletteItem[] = [
+			{ kind: 'action', label: 'Ask Q', href: '/assistant' },
+			{ kind: 'destination', label: 'Ask Q', href: '/assistant', pro: true }
+		];
+		expect(rankPalette('ask', rows)).toEqual([
+			{ kind: 'action', label: 'Ask Q', href: '/assistant', pro: true }
+		]);
+	});
+
+	it('puts no Pro mark on Ask Q: every account has free requests', () => {
 		const aiLocked: NavContext = { ...allOn, locked: (f) => f === Feature.AIInsights };
 		const askQ = rankPalette('ask', itemsOf(id, aiLocked)).filter((i) => i.href === '/assistant');
-		expect(askQ).toEqual([{ kind: 'action', label: 'Ask Q', href: '/assistant', pro: true }]);
-		expect(rankPalette('ask', itemsOf(id, allOn))[0]).not.toHaveProperty('pro');
+		expect(askQ).toHaveLength(1);
+		expect(askQ[0]).not.toHaveProperty('pro');
 	});
 
 	it('puts "Net worth forecast" first for "net"', () => {

@@ -173,7 +173,7 @@ const CATALOG: { key: string; title: string; watch: 'Wealth' | 'Spending' | 'Int
 	{ key: 'year_overview', title: 'Year-over-year expense history', watch: 'Spending' },
 	{ key: 'smart_suggestions', title: 'Smart spending suggestions', watch: 'Spending' },
 	{ key: 'reports', title: 'Basic reports', watch: 'Intelligence' },
-	{ key: 'ai_insights', title: 'AI assistant and insights', watch: 'Intelligence' },
+	{ key: 'ai_insights', title: 'Unlimited Q and AI insights', watch: 'Intelligence' },
 	{ key: 'mcp_access', title: 'MCP integrations', watch: 'Intelligence' },
 	{ key: 'tax_optimization', title: 'Tax strategy', watch: 'Intelligence' },
 	{ key: 'advanced_report_runs', title: 'Advanced and scheduled reports', watch: 'Intelligence' }

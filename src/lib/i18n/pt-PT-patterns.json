@@ -86,7 +86,7 @@
 	"Reports - %@ - Norviq": "Relatórios - %@ - Norviq",
 	"Added %@ position(s).": "%@ posição(ões) adicionada(s).",
 	"Retire %@ years later": "Reformar-se %@ anos mais tarde",
-	"%d requests remaining": "%d pedidos restantes",
+	"%@ of %@ free requests left this month": "Restam %@ de %@ pedidos gratuitos este mês",
 	"%@ - Compare - Norviq": "%@ - Comparar - Norviq",
 	"Added %@ expense(s).": "%@ despesa(s) adicionada(s).",
 	"%@ of %@ positions (%@%)": "%@ de %@ posições (%@%)",

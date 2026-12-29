@@ -1,6 +1,4 @@
 import type { RequestHandler } from './$types';
-import { Feature } from '#lib/billing.js';
-import { requireFeature } from '#lib/server/guards.js';
 import { apiFetch } from '#lib/server/api.js';
 import {
 	AI_CONSENT_REQUIRED,
@@ -30,7 +28,6 @@ const MAX_BODY_BYTES = 16 << 20;
 const RELAYED = ['content-type', 'cache-control', 'x-accel-buffering'];
 
 export const POST: RequestHandler = async (event) => {
-	await requireFeature(event, Feature.AIInsights, 'AI insights');
 	const refusal = await aiConsentRefusal(event);
 	if (refusal) return refusal;
 	const id = parseUUID(event.params.id);

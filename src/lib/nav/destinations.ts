@@ -92,8 +92,7 @@ export const DESTINATIONS: readonly Destination[] = [
 		pick: 4,
 		label: 'Ask Q',
 		path: '/assistant',
-		aliases: ['/assistant/*'],
-		featureKey: Feature.AIInsights
+		aliases: ['/assistant/*']
 	},
 	{
 		id: 'notifications',

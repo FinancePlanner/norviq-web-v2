@@ -23,17 +23,20 @@
 		type AttachmentKind
 	} from '../images.js';
 	import type { MuseChat } from '../muse.svelte.js';
-	import { streamAssistantTurn } from '../stream.js';
+	import { streamAssistantTurn, UPGRADE_REQUIRED } from '../stream.js';
 	import type { ConversationViewModel, MessageRow } from '../types.js';
 	import Message from './Message.svelte';
 	import MuseHeader from './MuseHeader.svelte';
+	import PlanRefusal from './PlanRefusal.svelte';
 
 	let {
 		vm,
 		muse,
 		imagesEnabled = false,
 		documentsEnabled = false,
+		freeNote = '',
 		reload,
+		onSettled,
 		onConsentRequired
 	}: {
 		vm: ConversationViewModel;
@@ -42,6 +45,10 @@
 		imagesEnabled?: boolean;
 		/** The backend also accepts a PDF or CSV on a turn. */
 		documentsEnabled?: boolean;
+		/** What a free account has left this month; empty on Pro. */
+		freeNote?: string;
+		/** A turn ended, answered or not. */
+		onSettled?: () => void;
 		/** Swaps the workspace for a fresh render of this conversation. */
 		reload: (id: string) => Promise<void>;
 		/** The stream refused for want of AI consent: the page shows the consent card. */
@@ -77,6 +84,13 @@
 	const attachable = (file: File) =>
 		(imagesEnabled && isImage(file)) || (documentsEnabled && documentKind(file) !== null);
 	const canAttach = $derived(imagesEnabled || documentsEnabled);
+	/** Files on a turn are Pro: a free account is told when it reaches for them, not after sending. */
+	const filesNeedPro = $derived(freeNote !== '');
+	function onAttachClick(event: MouseEvent) {
+		if (!filesNeedPro) return;
+		event.preventDefault();
+		errorText = UPGRADE_REQUIRED;
+	}
 
 	function revoke(list: Attachment[]) {
 		for (const a of list) if (a.url) URL.revokeObjectURL(a.url);
@@ -97,6 +111,10 @@
 		const wanted = picked.filter(attachable);
 		// Nothing is attached mid-turn: it would be dropped when the box is restored or cleared.
 		if (!canAttach || sending) return;
+		if (filesNeedPro) {
+			errorText = UPGRADE_REQUIRED;
+			return;
+		}
 		errorText = '';
 		if (documentsEnabled && wanted.length < picked.length) errorText = UNSUPPORTED_FILE;
 		if (wanted.length === 0) return;
@@ -201,6 +219,7 @@
 			});
 		} finally {
 			sending = false;
+			onSettled?.();
 		}
 		const { restore, discard } = settleComposer(snapshot, { accepted, answered, error: errorText });
 		if (restore) {
@@ -237,7 +256,7 @@
 		onfocusout={(e) => isComposer(e.target) && muse.unlisten()}
 	>
 		<p class="muse-composer-error" data-muse-error role="alert" hidden={errorText === ''}>
-			{tLabel(errorText)}
+			<PlanRefusal text={errorText} />
 		</p>
 		{#if attachments.length > 0 || preparing > 0}
 			<ul
@@ -298,6 +317,7 @@
 						multiple
 						disabled={attachFull}
 						aria-label={documentsEnabled ? t('Attach files') : t('Attach images')}
+						onclick={onAttachClick}
 						onchange={onPick}
 					/>
 					<Paperclip class="size-5" />
@@ -309,6 +329,9 @@
 				>
 			</div>
 		</form>
+		{#if freeNote !== ''}
+			<p class="muse-privacy" data-free-note>{tLabel(freeNote)}</p>
+		{/if}
 		<p class="muse-privacy">
 			{t('AI-generated, not verified financial data. Encrypted and kept for 30 days.')}
 		</p>
