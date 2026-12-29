@@ -7,7 +7,6 @@
 - `norviq-web-v2` is the only web app. It serves norviq.org and www from a Cloudflare Worker.
 - Production runs `024cca6c`, deployed 2026-12-29. Staging deploys by itself when CI on `main` is green.
 - The dividends page says "not available yet". The API has no dividend source, and the figures it used to send were invented. Show dividend figures only when the API answers `available: true`.
-- In progress: the free plan's limits on the plan page, onboarding paywall and landing page, on `feat/free-plan-limits`. The iPhone half has the same branch name in `norviq-ios`.
 
 ## Set up a laptop
 
