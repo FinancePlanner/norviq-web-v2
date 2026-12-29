@@ -126,7 +126,7 @@ describe.each([
 			month: '2026-12',
 			currency: 'EUR',
 			total: '12.00',
-			latest: 'February 2027'
+			latest: '2027-02'
 		});
 
 		const { month, currency } = f.budgetQuestion!;

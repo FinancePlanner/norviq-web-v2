@@ -188,7 +188,7 @@ export interface TaxDashboard {
 export interface MonthBudget {
 	month: string;
 	currency: string | null;
-	/** For a month without a budget, the month of the one that counts: "October 2026". */
+	/** For a month without a budget, the month of the one that counts ("2026-10"). */
 	latest?: string;
 }
 

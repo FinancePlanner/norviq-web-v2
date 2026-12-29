@@ -4,7 +4,7 @@
 	// budget (POST /expenses/budget-currency) and fills in the receipt's total.
 	import { tick } from 'svelte';
 	import { refreshAll } from '$app/navigation';
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import SecondaryButton from '#lib/components/norviq/SecondaryButton.svelte';
 	import type { BudgetQuestion, ExpenseFields } from './expenses/expense-fields.svelte.js';
 	import { answerBudgetQuestion } from './receipt-fill.js';
@@ -24,6 +24,14 @@
 
 	let { fields, question, disabled, saving = $bindable(), onbudget, amountID }: Props = $props();
 	let failed = $state(false);
+
+	/** "2027-05": "May 2027", "maio de 2027". Not digest's monthLabel: it would add to that page. */
+	const monthLabel = (month: string) =>
+		new Date(month).toLocaleDateString(locale(), {
+			month: 'long',
+			year: 'numeric',
+			timeZone: 'UTC'
+		});
 
 	async function answer(yes: boolean) {
 		if (saving) return;
@@ -60,17 +68,24 @@
 	}
 </script>
 
-<div class="mt-3 text-sm" role="group" aria-labelledby="{amountID}-question">
+<div
+	class="mt-3 text-sm"
+	role="group"
+	aria-labelledby="{amountID}-question"
+	aria-describedby="{amountID}-yes"
+>
 	<div role="alert">
 		<p id="{amountID}-question" class="font-semibold">
 			{t('Is your budget in %@?', question.currency)}
 		</p>
-		{#if question.latest}
-			<p class="text-muted-foreground">
-				{t('Yes changes your latest budget, for %@.', question.latest)}
-			</p>
-		{/if}
-		<p class="text-muted-foreground">{t('Your budget amounts stay the same.')}</p>
+		<div id="{amountID}-yes" class="text-muted-foreground">
+			{#if question.latest}
+				<p>
+					{t('Yes changes your latest budget, for %@.', monthLabel(question.latest))}
+				</p>
+			{/if}
+			<p>{t('Your budget amounts stay the same.')}</p>
+		</div>
 	</div>
 	<div class="mt-2 flex gap-3">
 		<SecondaryButton {disabled} aria-disabled={saving} onclick={() => answer(true)}

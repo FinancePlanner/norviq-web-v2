@@ -412,18 +412,26 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect.element(question).not.toBeInTheDocument();
 	});
 
-	it('names the budget that Yes changes when it is another month’s', async () => {
-		const { unmount } = await asked();
-		await expect.element(page.getByText('Yes changes')).not.toBeInTheDocument();
-		await unmount();
-
-		const latest = { month: '2026-12', currency: 'USD', latest: 'February 2027' };
-		mountControls(() => ({ budget: latest }));
+	const same = 'Your budget amounts stay the same.';
+	const mesma = 'Os valores do seu orçamento mantêm-se iguais.';
+	it.each([
+		['en', undefined, same],
+		['en', '2027-05', `Yes changes your latest budget, for May 2027. ${same}`],
+		['pt-PT', undefined, mesma],
+		['pt-PT', '2027-05', `«Sim» altera o seu orçamento mais recente, de maio de 2027. ${mesma}`],
+		[
+			'pt-PT',
+			'2027-02',
+			`«Sim» altera o seu orçamento mais recente, de fevereiro de 2027. ${mesma}`
+		]
+	])('says what Yes does, in %s for %s', async (locale, latest, says) => {
+		app.page.data.locale = locale;
+		mountControls(() => ({ budget: { month: '2026-12', currency: 'USD', latest } }));
 		pickPhoto(await photo());
-		await expect
-			.element(page.getByText('Yes changes your latest budget, for February 2027.'))
-			.toBeVisible();
-		await answer('Yes');
+		const group = page.getByRole('group');
+		await expect.element(group).toHaveAccessibleDescription(says);
+		await expect.element(group).toHaveTextContent(says);
+		await group.getByRole('button').first().click();
 		await expect.poll(saved).toEqual(['{"month":"2026-12","currency":"EUR"}']);
 	});
 

@@ -335,7 +335,7 @@ export async function getMonthBudget(event: RequestEvent, m: Month): Promise<Mon
 		const snapshot = await getSpendSnapshot(event, m);
 		const currency = snapshot?.currencyCode?.trim().toUpperCase() || null;
 		if (!snapshot || snapshot.monthStart.startsWith(month)) return { month, currency };
-		return { month, currency, latest: monthLabel(parseExpensesMonth(snapshot.monthStart)) };
+		return { month, currency, latest: snapshot.monthStart.slice(0, 7) };
 	} catch (err) {
 		console.warn('budget currency lookup failed', err);
 		return null;
