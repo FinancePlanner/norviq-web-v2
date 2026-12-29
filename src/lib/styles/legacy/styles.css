@@ -5041,7 +5041,7 @@ html.dark .theme-toggle-btn-active {
 }
 
 .feature-comparison-table col.mark-col {
-  width: 2.75rem;
+  width: 4.5rem;
 }
 
 @media (min-width: 640px) {

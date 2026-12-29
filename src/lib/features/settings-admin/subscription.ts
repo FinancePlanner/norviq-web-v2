@@ -22,8 +22,9 @@ export interface SubscriptionPlanOptionVM {
 
 export interface SubscriptionFeatureRow {
 	title: string;
-	includedFree: boolean;
-	includedPro: boolean;
+	/** 'Yes', '—', or how much: '5', '1 a month', 'Unlimited'. */
+	free: string;
+	pro: string;
 }
 
 export interface SubscriptionFeatureGroup {
@@ -152,10 +153,41 @@ function trialDaysRemaining(until: string): number {
 	return Math.ceil(remaining / 3_600_000 / 24);
 }
 
-// billing.Catalog: presentation only; inclusion comes from the backend.
-const CATALOG: { key: string; title: string; watch: 'Wealth' | 'Spending' | 'Intelligence' }[] = [
-	{ key: 'holdings', title: 'Holdings and watchlists', watch: 'Wealth' },
-	{ key: 'goal_planning', title: 'One active financial goal', watch: 'Wealth' },
+// billing.Catalog: presentation only; inclusion comes from the backend. The amounts
+// are written here because the backend sends a member their own plan's limits, not both.
+// Keep them equal to FreeLimits in its internal/platform/entitlements/features.go.
+interface CatalogRow {
+	/** The backend's feature. Without one the row is always shown. */
+	key?: string;
+	title: string;
+	watch: 'Wealth' | 'Spending' | 'Intelligence';
+	free?: string;
+	pro?: string;
+}
+const CATALOG: CatalogRow[] = [
+	{ key: 'portfolio_lists', title: 'Portfolios', watch: 'Wealth', free: '1', pro: '25' },
+	{ key: 'holdings', title: 'Holdings', watch: 'Wealth', free: '5', pro: 'Unlimited' },
+	{
+		key: 'watchlist_items',
+		title: 'Watchlist items',
+		watch: 'Wealth',
+		free: '10',
+		pro: 'Unlimited'
+	},
+	{
+		key: 'csv_imports',
+		title: 'Portfolio and watchlist CSV imports',
+		watch: 'Wealth',
+		free: '1 a month',
+		pro: 'Unlimited'
+	},
+	{
+		key: 'goal_planning',
+		title: 'Active financial goals',
+		watch: 'Wealth',
+		free: '1',
+		pro: 'Unlimited'
+	},
 	{ key: 'target_alerts', title: 'Price, dividend, and earnings alerts', watch: 'Wealth' },
 	{ key: 'market_fundamentals', title: 'Fundamentals, statements, and research', watch: 'Wealth' },
 	{ key: 'valuation_cases', title: 'Chart builder and projections', watch: 'Wealth' },
@@ -173,7 +205,8 @@ const CATALOG: { key: string; title: string; watch: 'Wealth' | 'Spending' | 'Int
 	{ key: 'year_overview', title: 'Year-over-year expense history', watch: 'Spending' },
 	{ key: 'smart_suggestions', title: 'Smart spending suggestions', watch: 'Spending' },
 	{ key: 'reports', title: 'Basic reports', watch: 'Intelligence' },
-	{ key: 'ai_insights', title: 'Unlimited Q and AI insights', watch: 'Intelligence' },
+	{ title: 'Q requests', watch: 'Intelligence', free: '5 a month', pro: 'Unlimited' },
+	{ key: 'ai_insights', title: 'AI insights', watch: 'Intelligence' },
 	{ key: 'mcp_access', title: 'MCP integrations', watch: 'Intelligence' },
 	{ key: 'tax_optimization', title: 'Tax strategy', watch: 'Intelligence' },
 	{ key: 'advanced_report_runs', title: 'Advanced and scheduled reports', watch: 'Intelligence' }
@@ -185,10 +218,14 @@ function subscriptionFeatureGroups(ctx: BillingContext | null): SubscriptionFeat
 	for (const watch of ['Wealth', 'Spending', 'Intelligence'] as const) {
 		const rows: SubscriptionFeatureRow[] = [];
 		for (const row of CATALOG.filter((r) => r.watch === watch)) {
-			const feature = ctx.features?.find((f) => f.key.toLowerCase() === row.key.toLowerCase());
-			if (!feature) continue; // IncludedInFree: unknown key → drop the row
-			const includedFree = !feature.requiredPlan || feature.requiredPlan.trim() === '';
-			rows.push({ title: row.title || feature.title, includedFree, includedPro: true });
+			const feature = ctx.features?.find((f) => f.key.toLowerCase() === row.key);
+			if (row.key && !feature) continue; // IncludedInFree: unknown key → drop the row
+			const includedFree = !feature?.requiredPlan?.trim();
+			rows.push({
+				title: row.title,
+				free: includedFree ? (row.free ?? 'Yes') : '—',
+				pro: row.pro ?? 'Yes'
+			});
 		}
 		if (rows.length > 0) groups.push({ title: watch, rows });
 	}
