@@ -410,6 +410,24 @@ describe('the currency of a month’s budget', () => {
 			expect(writes()).toStrictEqual([['PATCH', sent]]);
 		});
 
+		it.each(['USD', 'EUR'])(
+			'can be sent again after the write fails, with %s',
+			async (currency) => {
+				stored(budget('2026-12-01', 'USD'));
+				save = () => Promise.reject(new Error('down'));
+				const vm = await failed({ ...fields, currency });
+				expect(vm.error).toBe('Could not update salary and targets.');
+				expect(kept(vm)).toEqual([ID, '2500', typedShares, currency, 'USD', ['USD']]);
+
+				save = () => Promise.resolve({});
+				apiJSON.mockClear();
+				await expect(post(resubmit(vm))).rejects.toMatchObject({ status: 303 });
+				expect(writes()).toStrictEqual([
+					['PATCH', currency === 'USD' ? sent : { ...sent, currencyCode: currency }]
+				]);
+			}
+		);
+
 		it.each([
 			CHANGED,
 			'Could not save salary and targets.',
