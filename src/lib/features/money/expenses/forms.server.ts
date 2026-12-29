@@ -202,7 +202,7 @@ function salaryShareFields(
  * The month's budget and the currency it is in: its own, else what the server
  * gives a new one, which is the latest budget's. Null when the lookup fails.
  */
-async function lookUpBudget(event: RequestEvent, month: Date) {
+async function lookUpBudget(event: RequestEvent, month: Month) {
 	try {
 		const snap = await getSnapshot(event, month);
 		const currencyOf = snap ?? (await getLatestSnapshot(event));
