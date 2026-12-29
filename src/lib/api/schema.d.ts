@@ -4327,7 +4327,7 @@ export interface paths {
 		};
 		/**
 		 * Portfolio projected dividends
-		 * @description Returns a list of upcoming dividends and projected income based on current holdings.
+		 * @description Upcoming dividends and projected income for the current holdings. There is no dividend source yet, so `available` is false and every figure is empty.
 		 */
 		get: operations['portfolioDividends'];
 		put?: never;
@@ -12019,6 +12019,8 @@ export interface components {
 			amount: number;
 		};
 		PortfolioDividendsResponse: {
+			/** @description False, or absent from an older server: the figures are unknown and must not be shown, not even as zero. */
+			available?: boolean;
 			/** Format: double */
 			annualProjectedIncome: number;
 			upcomingDividends: components['schemas']['DividendProjectedItem'][];

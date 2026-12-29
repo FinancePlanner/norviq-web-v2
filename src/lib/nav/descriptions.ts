@@ -17,7 +17,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	holdings: "Every holding across your portfolios, with today's change.",
 	portfolios: 'Create, rename and organise your portfolios.',
 	allocation: 'How your wealth splits across assets, sectors and regions.',
-	'gains-and-dividends': 'Realised gains and the dividends your holdings pay.',
+	'gains-and-dividends': 'The dividends your holdings pay. Not available yet.',
 	watchlist: 'Symbols you follow but do not own yet.',
 	earnings: 'Upcoming and recent earnings for what you hold.',
 	rebalancing: 'Bring your portfolio back to its target mix.',

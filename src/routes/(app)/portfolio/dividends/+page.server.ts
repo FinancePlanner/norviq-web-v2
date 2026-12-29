@@ -7,5 +7,10 @@ import {
 // GET /portfolio/dividends (handlers.PortfolioDividends).
 export const load: PageServerLoad = async (event) => {
 	const { isPro } = await event.parent();
-	return { isPro, vm: isPro ? await loadDividendsViewModel(event) : emptyDividendsViewModel() };
+	const vm = await loadDividendsViewModel(event);
+	// A free account learns whether there is something behind the gate, never
+	// the figures themselves.
+	if (!isPro && vm.available)
+		return { isPro, vm: { ...emptyDividendsViewModel(), available: true } };
+	return { isPro, vm };
 };
