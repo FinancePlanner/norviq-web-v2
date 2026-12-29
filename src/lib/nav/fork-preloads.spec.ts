@@ -11,7 +11,9 @@ import { describe, expect, it } from 'vitest';
 // Before turning it on again, save a form that fails, and press Cancel, in each
 // of those four.
 describe('vite.config.ts', () => {
-	it('leaves experimental.forkPreloads off', () => {
-		expect(readFileSync('vite.config.ts', 'utf8')).not.toMatch(/forkPreloads\s*:\s*true/);
+	it('does not use experimental.forkPreloads', () => {
+		// Any use of the option, whatever the value. Lines that are only a comment do not count.
+		const code = readFileSync('vite.config.ts', 'utf8').replace(/^\s*\/\/.*$/gm, '');
+		expect(code).not.toContain('forkPreloads');
 	});
 });
