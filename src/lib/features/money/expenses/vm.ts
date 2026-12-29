@@ -218,6 +218,11 @@ export interface SalaryFormVM {
 	snapshotID: string;
 	salary: string;
 	shares: { key: string; label: string; hint: string; value: string }[];
+	/** The chosen budget currency; '' when the stored one could not be looked up. */
+	currency: string;
+	/** What was preselected: a PATCH sends `currency` only when it differs. */
+	storedCurrency: string;
+	currencies: { value: string; label: string }[];
 	error: string;
 }
 

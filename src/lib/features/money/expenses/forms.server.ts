@@ -17,8 +17,11 @@ import {
 	parseExpensesMonth,
 	type Month
 } from './month.js';
+import { currencyOptions, isCurrencyCode } from './currencies.server.js';
 import {
+	budgetCurrency,
 	formatSharePercent,
+	getLatestSnapshot,
 	getMonthBudget,
 	getPartner,
 	getSnapshot,
@@ -205,14 +208,22 @@ export async function loadSalaryFormVM(
 		snapshotID: '',
 		salary: '',
 		shares: salaryShareFields(null),
+		currency: '',
+		storedCurrency: '',
+		currencies: [],
 		error: ''
 	};
 	let snap: BudgetSnapshot | null = null;
+	// The month's budget's, else what the server gives a new one: the latest budget's.
+	let currencyOf: BudgetSnapshot | null = null;
 	try {
 		snap = await getSnapshot(event, month);
+		currencyOf = snap ?? (await getLatestSnapshot(event));
 	} catch {
 		return vm;
 	}
+	vm.currency = vm.storedCurrency = budgetCurrency(currencyOf).toUpperCase();
+	vm.currencies = currencyOptions(event.locals.locale, vm.currency);
 	if (!snap) return vm;
 	vm.snapshotID = snap.id;
 	vm.salary = formatFloat(snap.netSalary, 2);
@@ -222,13 +233,26 @@ export async function loadSalaryFormVM(
 
 export async function submitSalary(event: RequestEvent) {
 	const fd = await event.request.formData();
+	// Absent when the form could not offer a currency.
+	const currency = fd.has('currency') ? field(fd, 'currency') : null;
+	const storedCurrency = field(fd, 'currency_stored');
 	const renderError = async (msg: string) => {
 		const vm = await loadSalaryFormVM(event, rawField(fd, 'month'));
+		// The salary goes with the chosen currency. The baseline stays the posted one,
+		// so that an untouched choice is not taken for a change.
+		if (currency !== null) vm.salary = rawField(fd, 'net_salary');
+		if (currency !== null && isCurrencyCode(currency)) {
+			vm.currency = currency;
+			vm.storedCurrency = storedCurrency;
+			vm.currencies = currencyOptions(event.locals.locale, storedCurrency, currency);
+		}
 		vm.error = msg;
 		return fail(400, { vm });
 	};
 	const monthQuery = field(fd, 'month');
 	const snapshotID = field(fd, 'snapshot_id');
+	if (currency !== null && !isCurrencyCode(currency))
+		return renderError('Choose a valid currency.');
 	const salary = parsePositiveFloat(field(fd, 'net_salary'));
 	if (salary === null) return renderError('Enter a valid monthly net salary.');
 
@@ -248,7 +272,15 @@ export async function submitSalary(event: RequestEvent) {
 	for (const k of Object.keys(shares)) shares[k] = shares[k] / 100;
 
 	const month = parseExpensesMonth(monthQuery);
-	const body = { monthStart: monthStartDate(month), netSalary: salary, targetShares: shares };
+	const body: Record<string, unknown> = {
+		monthStart: monthStartDate(month),
+		netSalary: salary,
+		targetShares: shares
+	};
+	// A new budget always says its currency; an existing one only when it was
+	// changed, so that an untouched form cannot undo a change from another device.
+	if (currency !== null && (!snapshotID || currency !== storedCurrency))
+		body.currencyCode = currency;
 	if (snapshotID) {
 		if (!isUUID(snapshotID)) return renderError('Invalid budget snapshot.');
 		try {

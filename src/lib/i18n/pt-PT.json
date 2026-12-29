@@ -1574,6 +1574,8 @@
 	"Monthly net salary": "Salário líquido mensal",
 	"Pillar split (%)": "Divisão por pilares (%)",
 	"Save budget": "Guardar orçamento",
+	"Amounts stay as they are and are not converted. This also applies to this month’s expenses.": "Os montantes mantêm-se como estão e não são convertidos. O mesmo se aplica às despesas deste mês.",
+	"Choose a valid currency.": "Escolha uma moeda válida.",
 	"Add category": "Adicionar categoria",
 	"Could not save category.": "Não foi possível guardar a categoria.",
 	"Pillar (optional)": "Pilar (opcional)",
