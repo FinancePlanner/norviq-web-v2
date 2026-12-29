@@ -23,7 +23,7 @@ vi.mock('@tanstack/svelte-query', () => ({
 }));
 
 import { Feature } from '#lib/billing.js';
-import { quickQMounted } from '#lib/features/dashboard/assistant/quick.js';
+import { quickQMounted } from '#lib/features/dashboard/assistant/quick-where.js';
 import ptPT from '#lib/i18n/pt-PT.json';
 import { socialOff, type SocialConfig } from '#lib/nav.js';
 import { DESTINATIONS, DOMAIN_ORDER } from '#lib/nav/destinations.js';

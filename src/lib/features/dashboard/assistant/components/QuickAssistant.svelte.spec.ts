@@ -8,6 +8,7 @@ const state = vi.hoisted(() => {
 });
 vi.mock('$app/state', () => state);
 
+import { requestQuickQ } from '../quick-open.svelte.js';
 import { QUOTA_EXHAUSTED, UPGRADE_REQUIRED } from '../stream.js';
 import QuickAssistant from './QuickAssistant.svelte';
 
@@ -71,4 +72,24 @@ test('Pro shows no count and does not ask for one', async () => {
 	await expect.element(page.getByLabelText('Attach files')).toBeInTheDocument();
 	expect(asked).not.toContain('GET /assistant/usage');
 	await expect.element(page.getByText(/free requests left/)).not.toBeInTheDocument();
+});
+
+test('the card loads on the first opening, closes, and opens again', async () => {
+	await page.viewport(390, 844);
+	render(QuickAssistant);
+	expect(document.querySelector('dialog')).toBeNull();
+	await page.getByRole('button', { name: 'Ask Q' }).click();
+	await expect.element(page.getByRole('dialog')).toBeVisible();
+	await page.getByRole('button', { name: 'Close' }).click();
+	await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	await page.getByRole('button', { name: 'Ask Q' }).click();
+	await expect.element(page.getByRole('dialog')).toBeVisible();
+});
+
+test("the top bar's request opens the card, but one from before the mount does not", async () => {
+	requestQuickQ();
+	render(QuickAssistant);
+	expect(document.querySelector('dialog')).toBeNull();
+	requestQuickQ();
+	await expect.element(page.getByRole('dialog')).toBeVisible();
 });

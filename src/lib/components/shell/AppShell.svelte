@@ -12,7 +12,7 @@
 		Settings
 	} from '@lucide/svelte';
 	import NorviqLogo from '#lib/components/brand/NorviqLogo.svelte';
-	import { quickQAllowedOn } from '#lib/features/dashboard/assistant/quick.js';
+	import { quickQAllowedOn } from '#lib/features/dashboard/assistant/quick-where.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { achievementsOn, type SocialConfig } from '#lib/nav.js';
 	import { navContextFrom } from '#lib/nav/context.js';

@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import SHELL from '../styles/legacy/css/shell.css?raw';
 import THEME from '../styles/legacy/theme.css?raw';
 import QUICK from '../features/dashboard/assistant/components/QuickAssistant.svelte?raw';
+import CARD from '../features/dashboard/assistant/components/QuickCard.svelte?raw';
 import DESIGN from '../../../DESIGN.md?raw';
 
 const DESKTOP = '@media (min-width: 1024px)';
@@ -111,7 +112,7 @@ describe('floating layer: Quick Assistant button', () => {
 });
 
 describe('floating layer: Quick Assistant card', () => {
-	const style = /<style>([\s\S]*?)<\/style>/.exec(QUICK)?.[1] ?? '';
+	const style = /<style>([\s\S]*?)<\/style>/.exec(CARD)?.[1] ?? '';
 	const { base, desktop } = rulesFor(style, '.quick-q-card');
 
 	it('rises from the bottom edge on phones', () => {
