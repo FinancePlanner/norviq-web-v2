@@ -188,7 +188,7 @@ const CATALOG: CatalogRow[] = [
 		free: '1',
 		pro: 'Unlimited'
 	},
-	{ key: 'target_alerts', title: 'Price, dividend, and earnings alerts', watch: 'Wealth' },
+	{ key: 'target_alerts', title: 'Price and earnings alerts', watch: 'Wealth' },
 	{ key: 'market_fundamentals', title: 'Fundamentals, statements, and research', watch: 'Wealth' },
 	{ key: 'valuation_cases', title: 'Chart builder and projections', watch: 'Wealth' },
 	{ key: 'scenario_planning', title: 'Scenario planning', watch: 'Wealth' },
