@@ -645,7 +645,8 @@ describe('the currency of a month’s budget', () => {
 
 			it('counts a custom share in the 100%', async () => {
 				has(travel);
-				const vm = await failed(await open({ share_Side_trips: '20' }));
+				// The built-in shares alone make 100: only the custom one is over.
+				const vm = await failed(await open({ share_fundamentals: '60' }));
 				expect(vm.error).toBe('Pillar splits should add up to 100%.');
 				expect(writes()).toEqual([]);
 			});
