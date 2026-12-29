@@ -843,7 +843,17 @@ describe('adding a plan item to a month without a known budget', () => {
 				: Promise.resolve([])
 		);
 		const answer = await add();
-		expect(answer).toMatchObject({ status: 400 });
+		expect(answer).toMatchObject({
+			status: 400,
+			data: {
+				vm: {
+					error: 'Could not save plan item.',
+					title: 'Gym',
+					plannedAmount: '30',
+					pillar: 'fun'
+				}
+			}
+		});
 		expect(apiJSON.mock.calls.filter(([, method]) => method !== 'GET')).toEqual([]);
 	});
 });

@@ -596,7 +596,7 @@ export async function submitPlanItem(event: RequestEvent, itemID: string) {
 		try {
 			snapshotID = await ensurePlannerSnapshot(event, month);
 		} catch {
-			return renderError('Set up your monthly budget first, then add plan items.');
+			return renderError('Could not save plan item.');
 		}
 	}
 	const body = {
