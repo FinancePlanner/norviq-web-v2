@@ -38,7 +38,7 @@ Legend: `[x]` done · `[~]` partial (why) · `[ ]` not done (why).
 
 - [x] `GET /goals` → `src/routes/(app)/goals/+page.{server.ts,svelte}`
 - [x] `POST /goals` → form action `?/create`
-- [~] `POST /goals/bulk` → form action `?/bulk` (Go's Pause/Activate buttons are `type="button"`, so they never submit; ported as-is)
+- [x] `POST /goals/bulk` → form action `?/bulk` (Go's Pause/Activate buttons never submitted; fixed here, with paused goals listed so they can be activated again)
 - [x] `POST /goals/{id}/what-if` → form action `?/whatIf`, result rendered in `#what-if-result`
 - [x] `POST /goals/{id}/contributions` → `+server.ts` at the same path (no Go page posts to it)
 - [x] `POST /goals/{id}/suggestions/{suggestionID}/accept` → form action `?/accept`

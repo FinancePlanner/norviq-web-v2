@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { apiJSON } from '#lib/server/api.js';
+import { apiJSON, isAPIError } from '#lib/server/api.js';
 import {
 	financialGoalInputFromForm,
 	formChoice,
@@ -11,6 +11,7 @@ import {
 	redirectFinancialGoals
 } from '#lib/features/dashboard/goals/form.server.js';
 import type {
+	GoalPlan,
 	GoalsPageViewModel,
 	PlanningFinancialGoalBulkUpdate,
 	PlanningGoalAdjustmentDraft,
@@ -42,6 +43,7 @@ const emptyOverview = (): PlanningGoalOverview => ({
 export const load: PageServerLoad = async (event) => {
 	const vm: GoalsPageViewModel = {
 		overview: emptyOverview(),
+		paused: [],
 		templates: [],
 		portfolios: [],
 		selected: null,
@@ -58,12 +60,14 @@ export const load: PageServerLoad = async (event) => {
 		vm.errorMessage = portfolioAPIErrorMessage(err, 'Could not load financial goals.');
 	}
 	if (!vm.errorMessage) {
-		const [templates, portfolios] = await Promise.all([
+		const [goals, templates, portfolios] = await Promise.all([
+			apiJSON<GoalPlan[]>(event, 'GET', '/v1/financial-goals').catch(() => null),
 			apiJSON<PlanningGoalTemplate[]>(event, 'GET', '/v1/financial-goals/templates').catch(
 				() => null
 			),
 			apiJSON<{ id: string; name: string }[]>(event, 'GET', '/v1/portfolio/lists').catch(() => null)
 		]);
+		vm.paused = goals?.filter((goal) => goal.status === 'paused') ?? null;
 		vm.templates = templates ?? [];
 		// uuid.UUID.String() in Go: the option values are lower-case.
 		vm.portfolios = (portfolios ?? []).map((p): PortfolioListSummary => ({
@@ -116,7 +120,9 @@ export const actions: Actions = {
 		} catch (err) {
 			redirectFinancialGoals(
 				'',
-				portfolioAPIErrorMessage(err, 'Could not update the selected goals.')
+				isAPIError(err) && err.code === 'upgrade_required'
+					? 'Free includes one active goal. Pause it before you activate another, or upgrade to Pro.'
+					: portfolioAPIErrorMessage(err, 'Could not update the selected goals.')
 			);
 		}
 		redirectFinancialGoals('Selected goals updated.', '');
