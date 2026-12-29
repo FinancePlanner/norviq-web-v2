@@ -413,9 +413,9 @@ describe('a receipt in another currency than a budget in USD', () => {
 	});
 
 	const same =
-		'Your budget amounts stay the same. You can change this later under Salary & pillar targets.';
+		'Your budget amounts stay the same. You can change this later in Budget, under Edit salary and pillar targets.';
 	const mesma =
-		'Os valores do seu orçamento mantêm-se iguais. Pode alterar isto mais tarde em «Salário e metas dos pilares».';
+		'Os valores do seu orçamento mantêm-se iguais. Pode alterar isto mais tarde em «Orçamento», em «Editar salário e metas dos pilares».';
 	it.each([
 		['en', undefined, same],
 		['en', '2027-05', `Yes changes your latest budget, for May 2027. ${same}`],
