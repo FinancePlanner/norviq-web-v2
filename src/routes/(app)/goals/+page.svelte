@@ -12,6 +12,7 @@
 	import CreateForm from '#lib/features/dashboard/goals/CreateForm.svelte';
 	import GoalCard from '#lib/features/dashboard/goals/GoalCard.svelte';
 	import GoalDetail from '#lib/features/dashboard/goals/GoalDetail.svelte';
+	import PausedGoals from '#lib/features/dashboard/goals/PausedGoals.svelte';
 	import {
 		activeCount,
 		atGoalLimit,
@@ -85,7 +86,7 @@
 			)}
 		</p>
 	{/if}
-	{#if items.length === 0}
+	{#if items.length === 0 && vm.paused?.length === 0}
 		<div class="mt-8">
 			<EmptyState
 				title={t('Build your first financial plan')}
@@ -94,19 +95,13 @@
 				actionHref="#new-goal"
 			/>
 		</div>
-	{:else}
+	{:else if items.length > 0}
 		<form class="mt-8" method="POST" action="?/bulk" use:enhance={withSpinner()}>
 			<div class="mb-3 flex items-center justify-between">
 				<h2 class="text-lg font-semibold">{t('Your goals')}</h2>
-				<div class="flex gap-2">
-					<!-- Go renders these through NativeButton without a Type, i.e. type="button",
-					     so neither submits the form. Ported as-is; see docs/parity. -->
-					<NativeButton class="btn-secondary text-sm" name="status" value="paused"
-						>{t('Pause selected')}</NativeButton
-					><NativeButton class="btn-secondary text-sm" name="status" value="active"
-						>{t('Activate selected')}</NativeButton
-					>
-				</div>
+				<NativeButton type="submit" class="btn-secondary text-sm" name="status" value="paused"
+					>{t('Pause selected')}</NativeButton
+				>
 			</div>
 			<div class="grid gap-4 lg:grid-cols-2">
 				{#each items as item (item.id)}
@@ -114,6 +109,13 @@
 				{/each}
 			</div>
 		</form>
+	{/if}
+	{#if vm.paused === null}
+		<p class="mt-8 text-sm text-muted-foreground" role="status">
+			{t('Could not load your paused goals. Reload to try again.')}
+		</p>
+	{:else if vm.paused.length > 0}
+		<PausedGoals goals={vm.paused} />
 	{/if}
 	{#if vm.selected}
 		{#key vm.selected.id}

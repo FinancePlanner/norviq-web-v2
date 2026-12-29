@@ -151,6 +151,8 @@ export interface PortfolioListSummary {
 /** goals.PageViewModel */
 export interface GoalsPageViewModel {
 	overview: PlanningGoalOverview;
+	/** The overview holds active goals only. Null when these could not be loaded. */
+	paused: GoalPlan[] | null;
 	templates: PlanningGoalTemplate[];
 	portfolios: PortfolioListSummary[];
 	selected: PlanningGoalOverviewItem | null;
