@@ -3157,6 +3157,7 @@
 	"Net monthly salary": "Salário líquido mensal",
 	"Enter percentage for each pillar (should total 100%).": "Introduza a percentagem de cada pilar (deve somar 100%).",
 	"Skip budget setup": "Ignorar configuração do orçamento",
+	"This month already has a budget with your own pillars. Skip this step to keep it.": "Este mês já tem um orçamento com os seus próprios pilares. Ignore este passo para o manter.",
 	"First request received %@": "Primeiro pedido recebido %@",
 	"No connection yet": "Ainda sem ligação",
 	"Paste the snippet into your agent, then check again.": "Cole o excerto no seu agente e verifique de novo.",

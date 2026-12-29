@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { translateLabel } from '#lib/i18n/index.js';
 
 const apiJSON = vi.fn<(event: unknown, method: string, path: string, body?: unknown) => unknown>();
 vi.mock('#lib/server/api.js', () => ({
@@ -41,9 +42,13 @@ describe('the onboarding budget', () => {
 		expect(writes()).toHaveLength(1);
 	});
 
-	it('leaves a budget with a custom pillar as it is', async () => {
+	it('leaves a budget with a custom pillar as it is, and says so', async () => {
 		has({ fundamentals: 0.4, futureYou: 0.3, fun: 0.2, travel: 0.1 });
-		expect(await submit()).toBe('');
+		const message = await submit();
+		expect(message).toBe(
+			'This month already has a budget with your own pillars. Skip this step to keep it.'
+		);
+		expect(translateLabel('pt-PT', message)).not.toBe(message);
 		expect(writes()).toEqual([]);
 	});
 

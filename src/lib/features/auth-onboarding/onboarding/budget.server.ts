@@ -62,7 +62,8 @@ export async function submitBudget(event: RequestEvent, form: FormData): Promise
 		// pillars: a budget with more, made elsewhere, is left as it is.
 		const existing = await getSnapshot(event, parseExpensesMonth(month));
 		const keys = Object.keys(existing?.targetShares ?? {});
-		if (keys.some((k) => !BUDGET_PILLARS.some((p) => p.key === k))) return '';
+		if (keys.some((k) => !BUDGET_PILLARS.some((p) => p.key === k)))
+			return 'This month already has a budget with your own pillars. Skip this step to keep it.';
 		await apiJSON(event, 'POST', '/v1/budget/snapshots', {
 			monthStart: `${month}-01`,
 			netSalary: salary,
