@@ -740,9 +740,9 @@ describe('the currency of a month’s budget', () => {
 
 			it('tells that page once about a pillar it did not show, then saves', async () => {
 				has(travel);
-				const form = preShares(await open());
+				const filled = preShares(await open());
 				has({ ...travel, Pets: 0 });
-				const vm = await failed(form);
+				const vm = await failed(filled);
 				expect(writes()).toEqual([]);
 				expect(vm.error).toBe(CHANGED);
 				expect(rows(vm)).toContainEqual(['Pets', '0']);
