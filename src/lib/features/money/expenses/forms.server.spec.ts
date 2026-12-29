@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { translateLabel } from '#lib/i18n/index.js';
 
 const apiJSON =
 	vi.fn<
@@ -129,6 +130,7 @@ describe('loadRecordExpenseFormVM', () => {
 });
 
 describe('the currency of a month’s budget', () => {
+	const CHANGED = 'This month’s budget was changed elsewhere. Check the currency and save again.';
 	const ID = '3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 	const budget = (monthStart: string, currencyCode: string) => ({
 		id: ID,
@@ -264,11 +266,12 @@ describe('the currency of a month’s budget', () => {
 			expect(writes()).toStrictEqual([['POST', { ...sent, currencyCode: currency }]]);
 		});
 
-		it('sends none when the form offered none', async () => {
-			stored(null);
+		it('never saves into a currency the form did not show', async () => {
+			stored(null, all);
 			const { currency: _, currency_stored: __, ...without } = fields;
-			await expect(post({ ...without, snapshot_id: '' })).rejects.toMatchObject({ status: 303 });
-			expect(writes()).toStrictEqual([['POST', sent]]);
+			const vm = await failed({ ...without, snapshot_id: '' });
+			expect(writes()).toEqual([]);
+			expect([vm.error, vm.currency, vm.storedCurrency]).toEqual([CHANGED, 'BRL', 'BRL']);
 		});
 
 		it.each(['eur', 'EURO', '', 'E1R'])(
@@ -317,6 +320,102 @@ describe('the currency of a month’s budget', () => {
 			stored(budget('2026-12-01', 'GBP'));
 			const vm = await failed({ ...fields, share_fun: '10' });
 			expect([vm.currency, vm.storedCurrency]).toEqual(['USD', 'USD']);
+		});
+
+		/** What the form shown in `vm` would post. */
+		const resubmit = (vm: Awaited<ReturnType<typeof load>>) => ({
+			month: vm.monthQuery,
+			snapshot_id: vm.snapshotID,
+			net_salary: vm.salary,
+			...Object.fromEntries(vm.shares.map((s) => ['share_' + s.key, s.value])),
+			currency_stored: vm.storedCurrency,
+			currency: vm.currency
+		});
+		const kept = (vm: Awaited<ReturnType<typeof load>>) => [
+			vm.snapshotID,
+			vm.salary,
+			vm.shares.map((s) => s.value),
+			vm.currency,
+			vm.storedCurrency,
+			vm.currencies.slice(0, 1).map((o) => o.value)
+		];
+		const typedShares = ['50', '30', '20'];
+
+		it('does not overwrite a budget made while the form was open', async () => {
+			stored(null);
+			const open = await load();
+			expect([open.snapshotID, open.currency]).toEqual(['', 'USD']);
+			// The phone makes the month's budget.
+			stored(budget('2026-12-01', 'EUR'));
+			const typed = { ...resubmit(open), ...fields, snapshot_id: '' };
+			const vm = await failed(typed);
+			expect(writes()).toEqual([]);
+			expect(vm.error).toBe(CHANGED);
+			expect(kept(vm)).toEqual([ID, '2500', typedShares, 'EUR', 'EUR', ['EUR']]);
+
+			await expect(post(resubmit(vm))).rejects.toMatchObject({ status: 303 });
+			expect(writes()).toStrictEqual([['PATCH', sent]]);
+		});
+
+		it.each([
+			['a budget appeared', budget('2026-12-01', 'EUR'), [], '', ID, 'EUR'],
+			['the budget is gone', null, all, ID, '', 'BRL'],
+			['its currency changed', budget('2026-12-01', 'GBP'), [], ID, ID, 'GBP']
+		])('writes nothing when %s', async (_, own, every, shownID, freshID, fresh) => {
+			stored(own, every);
+			// Untouched: the fresh currency is selected.
+			let vm = await failed({ ...fields, snapshot_id: shownID });
+			expect(vm.error).toBe(CHANGED);
+			expect(kept(vm)).toEqual([freshID, '2500', typedShares, fresh, fresh, [fresh]]);
+			// Chosen by the user: kept.
+			vm = await failed({ ...fields, snapshot_id: shownID, currency: 'CHF' });
+			expect([vm.snapshotID, vm.currency, vm.storedCurrency]).toEqual([freshID, 'CHF', fresh]);
+			expect(writes()).toEqual([]);
+		});
+
+		it('sends a currency kept from before the budget changed elsewhere', async () => {
+			stored(budget('2026-12-01', 'GBP'));
+			const vm = await failed({ ...fields, currency: 'CHF' });
+			await expect(post(resubmit(vm))).rejects.toMatchObject({ status: 303 });
+			expect(writes()).toStrictEqual([['PATCH', { ...sent, currencyCode: 'CHF' }]]);
+		});
+
+		const down = () =>
+			apiJSON.mockImplementation((_, method) =>
+				method === 'GET' ? Promise.reject(new Error('down')) : save()
+			);
+
+		it.each([
+			['update', ID],
+			['save', '']
+		])('writes nothing when it cannot look the budget up before %s', async (verb, id) => {
+			down();
+			const vm = await failed({ ...fields, snapshot_id: id, currency: 'EUR' });
+			expect(writes()).toEqual([]);
+			expect(vm.error).toBe(`Could not ${verb} salary and targets.`);
+			expect(kept(vm)).toEqual([id, '2500', typedShares, 'EUR', 'USD', ['USD']]);
+		});
+
+		it('keeps what the form showed when a validation error cannot look anything up', async () => {
+			// The retry must not POST over the budget the form was showing.
+			down();
+			const vm = await failed({ ...fields, share_fun: '10', share_travel: '5' });
+			expect(vm.error).toBe('Pillar splits should add up to 100%.');
+			expect(kept(vm)).toEqual([ID, '2500', ['50', '30', '10', '5'], 'USD', 'USD', ['USD']]);
+
+			stored(budget('2026-12-01', 'USD'));
+			await expect(post({ ...resubmit(vm), share_fun: '20' })).rejects.toMatchObject({
+				status: 303
+			});
+			expect(writes()).toStrictEqual([['PATCH', sent]]);
+		});
+
+		it.each([
+			CHANGED,
+			'Could not save salary and targets.',
+			'Could not update salary and targets.'
+		])('has pt-PT for “%s”', (message) => {
+			expect(translateLabel('pt-PT', message)).not.toBe(message);
 		});
 	});
 });

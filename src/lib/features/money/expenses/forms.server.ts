@@ -198,6 +198,20 @@ function salaryShareFields(
 	}));
 }
 
+/**
+ * The month's budget and the currency it is in: its own, else what the server
+ * gives a new one, which is the latest budget's. Null when the lookup fails.
+ */
+async function lookUpBudget(event: RequestEvent, month: Date) {
+	try {
+		const snap = await getSnapshot(event, month);
+		const currencyOf = snap ?? (await getLatestSnapshot(event));
+		return { snap, currency: budgetCurrency(currencyOf).toUpperCase() };
+	} catch {
+		return null;
+	}
+}
+
 export async function loadSalaryFormVM(
 	event: RequestEvent,
 	monthRaw: string | null
@@ -213,16 +227,10 @@ export async function loadSalaryFormVM(
 		currencies: [],
 		error: ''
 	};
-	let snap: BudgetSnapshot | null = null;
-	// The month's budget's, else what the server gives a new one: the latest budget's.
-	let currencyOf: BudgetSnapshot | null = null;
-	try {
-		snap = await getSnapshot(event, month);
-		currencyOf = snap ?? (await getLatestSnapshot(event));
-	} catch {
-		return vm;
-	}
-	vm.currency = vm.storedCurrency = budgetCurrency(currencyOf).toUpperCase();
+	const budget = await lookUpBudget(event, month);
+	if (!budget) return vm;
+	const { snap } = budget;
+	vm.currency = vm.storedCurrency = budget.currency;
 	vm.currencies = currencyOptions(event.locals.locale, vm.currency);
 	if (!snap) return vm;
 	vm.snapshotID = snap.id;
@@ -236,24 +244,34 @@ export async function submitSalary(event: RequestEvent) {
 	// Absent when the form could not offer a currency.
 	const currency = fd.has('currency') ? field(fd, 'currency') : null;
 	const storedCurrency = field(fd, 'currency_stored');
-	const renderError = async (msg: string) => {
-		const vm = await loadSalaryFormVM(event, rawField(fd, 'month'));
-		// What was typed stays. The currency baseline stays the posted one, so that
-		// an untouched choice is not taken for a change.
-		vm.salary = rawField(fd, 'net_salary');
-		vm.shares = vm.shares.map((s) =>
-			fd.has('share_' + s.key) ? { ...s, value: rawField(fd, 'share_' + s.key) } : s
-		);
-		if (currency !== null && isCurrencyCode(currency)) {
-			vm.currency = currency;
-			vm.storedCurrency = storedCurrency;
-			vm.currencies = currencyOptions(event.locals.locale, storedCurrency, currency);
-		}
-		vm.error = msg;
-		return fail(400, { vm });
-	};
 	const monthQuery = field(fd, 'month');
 	const snapshotID = field(fd, 'snapshot_id');
+	const month = parseExpensesMonth(monthQuery);
+	// The form again, with what was typed. It looks nothing up: the budget and
+	// the currency it shows stay the posted ones, which the next save compares.
+	const renderError = (msg: string, shown = { snapshotID, storedCurrency, currency }) => {
+		const codes = [shown.storedCurrency, shown.currency ?? ''].filter(isCurrencyCode);
+		const chosen = isCurrencyCode(shown.currency ?? '') ? shown.currency! : shown.storedCurrency;
+		const shareKeys = [...fd.keys()]
+			.filter((k) => k.startsWith('share_'))
+			.map((k) => k.slice('share_'.length));
+		const vm: VM.SalaryFormVM = {
+			monthQuery: monthQueryString(month),
+			snapshotID: shown.snapshotID,
+			salary: rawField(fd, 'net_salary'),
+			shares: resolvePillars(...shareKeys).map((p) => ({
+				key: p.key,
+				label: p.label,
+				hint: p.hint,
+				value: rawField(fd, 'share_' + p.key)
+			})),
+			currency: chosen,
+			storedCurrency: shown.storedCurrency,
+			currencies: codes.length ? currencyOptions(event.locals.locale, ...codes) : [],
+			error: msg
+		};
+		return fail(400, { vm });
+	};
 	if (currency !== null && !isCurrencyCode(currency))
 		return renderError('Choose a valid currency.');
 	const salary = parsePositiveFloat(field(fd, 'net_salary'));
@@ -274,7 +292,27 @@ export async function submitSalary(event: RequestEvent) {
 	// The form collects percentages; targetShares is a fraction of net salary.
 	for (const k of Object.keys(shares)) shares[k] = shares[k] / 100;
 
-	const month = parseExpensesMonth(monthQuery);
+	// Look again before writing: the POST replaces a month's budget, and another
+	// device may have made or changed one since the form was shown.
+	const failure = snapshotID
+		? 'Could not update salary and targets.'
+		: 'Could not save salary and targets.';
+	const budget = await lookUpBudget(event, month);
+	if (!budget) return renderError(failure);
+	const freshID = budget.snap?.id ?? '';
+	// No posted currency means the user was shown none.
+	if (currency === null || freshID !== snapshotID || budget.currency !== storedCurrency) {
+		return renderError(
+			'This month’s budget was changed elsewhere. Check the currency and save again.',
+			{
+				snapshotID: freshID,
+				storedCurrency: budget.currency,
+				// A choice of the user's own stays.
+				currency: currency !== null && currency !== storedCurrency ? currency : budget.currency
+			}
+		);
+	}
+
 	const body: Record<string, unknown> = {
 		monthStart: monthStartDate(month),
 		netSalary: salary,
@@ -282,20 +320,19 @@ export async function submitSalary(event: RequestEvent) {
 	};
 	// A new budget always says its currency; an existing one only when it was
 	// changed, so that an untouched form cannot undo a change from another device.
-	if (currency !== null && (!snapshotID || currency !== storedCurrency))
-		body.currencyCode = currency;
+	if (!snapshotID || currency !== storedCurrency) body.currencyCode = currency;
 	if (snapshotID) {
 		if (!isUUID(snapshotID)) return renderError('Invalid budget snapshot.');
 		try {
 			await apiJSON(event, 'PATCH', `/v1/budget/snapshots/${snapshotID}`, body);
 		} catch {
-			return renderError('Could not update salary and targets.');
+			return renderError(failure);
 		}
 	} else {
 		try {
 			await apiJSON(event, 'POST', '/v1/budget/snapshots', body);
 		} catch {
-			return renderError('Could not save salary and targets.');
+			return renderError(failure);
 		}
 	}
 	// session.NoteGuidedAction(..., "set_budget")
