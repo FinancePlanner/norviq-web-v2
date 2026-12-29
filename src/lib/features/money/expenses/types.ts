@@ -184,10 +184,12 @@ export interface TaxDashboard {
 	opportunities: unknown[];
 }
 
-/** A month ("2026-12") and the currency it is budgeted in, null without a budget. */
+/** A month ("2026-12") and the currency its expenses are in, null without any budget. */
 export interface MonthBudget {
 	month: string;
 	currency: string | null;
+	/** For a month without a budget, the month of the one that counts ("2026-10"). */
+	latest?: string;
 }
 
 /** What the receipt reader took from a QR code or a photo. */

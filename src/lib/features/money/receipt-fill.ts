@@ -7,7 +7,7 @@ import { receiptNotes } from './receipt-notes.js';
 
 /** What a form knows when a scan answers. */
 export interface ReceiptContext {
-	/** The month's budget; null when it could not be looked up. */
+	/** The budget whose currency counts; null when it could not be looked up. */
 	budget: MonthBudget | null;
 	/** The categories the form offers. Without a picker, the suggestion's own name is shown. */
 	categories?: { id: string; pillarKey: string }[];
@@ -52,7 +52,12 @@ function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: MonthBud
 	// USD is what the backend stores for a budget made without a currency, so it
 	// may not be what the user budgets in.
 	else if (own === 'USD' && /^[A-Z]{3}$/.test(receipt))
-		fields.budgetQuestion = { month: budget.month, currency: receipt, total };
+		fields.budgetQuestion = {
+			month: budget.month,
+			currency: receipt,
+			total,
+			latest: budget.latest
+		};
 	else noteMismatch(fields, receipt, own);
 }
 

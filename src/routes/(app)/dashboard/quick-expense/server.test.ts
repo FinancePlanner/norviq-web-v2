@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const apiFetch =
 	vi.fn<(event: unknown, method: string, path: string, body?: string) => Promise<Response>>();
 vi.mock('#lib/server/api.js', () => ({
-	apiFetch: (...args: Parameters<typeof apiFetch>) => apiFetch(...args)
+	apiFetch: (...args: Parameters<typeof apiFetch>) => apiFetch(...args),
+	apiJSON: async (...args: Parameters<typeof apiFetch>) => {
+		const res = await apiFetch(...args);
+		if (!res.ok) throw new Error(`status ${res.status}`);
+		return res.json();
+	}
 }));
 
 const { GET, POST } = await import('./+server.js');
@@ -77,9 +82,12 @@ describe('GET /dashboard/quick-expense', () => {
 	it('answers with this month’s budget currency, and null when the lookup failed', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
 		const get = async () => (await GET({} as Parameters<typeof GET>[0])).json();
-		apiFetch.mockResolvedValueOnce(Response.json([{ currencyCode: 'EUR' }]));
+		apiFetch.mockResolvedValueOnce(
+			Response.json([{ monthStart: '2026-12-01', currencyCode: 'EUR' }])
+		);
 		expect(await get()).toEqual({ month: '2026-12', currency: 'EUR' });
-		apiFetch.mockResolvedValueOnce(Response.json([]));
+		// No budget for the month, nor for any other.
+		apiFetch.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json([]));
 		expect(await get()).toEqual({ month: '2026-12', currency: null });
 		apiFetch.mockResolvedValueOnce(new Response('down', { status: 503 }));
 		expect(await get()).toBeNull();

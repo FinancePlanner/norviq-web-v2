@@ -412,6 +412,29 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect.element(question).not.toBeInTheDocument();
 	});
 
+	const same = 'Your budget amounts stay the same.';
+	const mesma = 'Os valores do seu orçamento mantêm-se iguais.';
+	it.each([
+		['en', undefined, same],
+		['en', '2027-05', `Yes changes your latest budget, for May 2027. ${same}`],
+		['pt-PT', undefined, mesma],
+		['pt-PT', '2027-05', `«Sim» altera o seu orçamento mais recente, de maio de 2027. ${mesma}`],
+		[
+			'pt-PT',
+			'2027-02',
+			`«Sim» altera o seu orçamento mais recente, de fevereiro de 2027. ${mesma}`
+		]
+	])('says what Yes does, in %s for %s', async (locale, latest, says) => {
+		app.page.data.locale = locale;
+		mountControls(() => ({ budget: { month: '2026-12', currency: 'USD', latest } }));
+		pickPhoto(await photo());
+		const group = page.getByRole('group');
+		await expect.element(group).toHaveAccessibleDescription(says);
+		await expect.element(group).toHaveTextContent(says);
+		await group.getByRole('button').first().click();
+		await expect.poll(saved).toEqual(['{"month":"2026-12","currency":"EUR"}']);
+	});
+
 	it('Yes keeps an amount that was typed first', async () => {
 		const { fields } = await asked();
 		fields.amount = '9.50';

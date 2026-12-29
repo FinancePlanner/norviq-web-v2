@@ -4980,6 +4980,7 @@
 	"This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.": "Este recibo está em %@. Não foi possível verificar a moeda do seu orçamento, por isso introduza o montante manualmente.",
 	"This receipt is in %@.": "Este recibo está em %@.",
 	"Is your budget in %@?": "O seu orçamento está em %@?",
+	"Yes changes your latest budget, for %@.": "«Sim» altera o seu orçamento mais recente, de %@.",
 	"Your budget amounts stay the same.": "Os valores do seu orçamento mantêm-se iguais.",
 	"Couldn’t change your budget’s currency. Try again.": "Não foi possível alterar a moeda do seu orçamento. Tente novamente.",
 	"Reading photos is a Pro feature.": "Ler fotografias é uma funcionalidade Pro.",

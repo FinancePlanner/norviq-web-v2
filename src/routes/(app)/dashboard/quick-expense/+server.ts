@@ -10,7 +10,7 @@ import {
 import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
 import { getMonthBudget } from '#lib/features/money/expenses/planner.server.js';
 
-// GET /dashboard/quick-expense: this month's budget currency (MonthBudget), null
+// GET /dashboard/quick-expense: the currency of this month's expenses (MonthBudget), null
 // when it could not be looked up. Quick Add opens on any page and no layout data carries it,
 // so it asks here when a receipt has been scanned.
 export const GET: RequestHandler = async (event) =>

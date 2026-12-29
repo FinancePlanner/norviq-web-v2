@@ -15,6 +15,8 @@ export interface BudgetQuestion {
 	month: string;
 	currency: string;
 	total: string;
+	/** The month of the budget a yes changes, when it is another (MonthBudget). */
+	latest?: string;
 }
 
 /**
