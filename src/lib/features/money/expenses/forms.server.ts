@@ -209,7 +209,7 @@ function salaryShareFields(
 	shares: Record<string, number> | null | undefined
 ): VM.SalaryFormVM['shares'] {
 	const normalized = normalizeShares(shares) ?? {};
-	return shareDefs(Object.keys(normalized)).map((p) => {
+	return shareDefs(Object.keys(normalized).filter((k) => k.trim())).map((p) => {
 		const text = Object.hasOwn(normalized, p.key) ? shareText(normalized[p.key]) : '';
 		return { ...p, value: text, stored: text };
 	});
@@ -289,8 +289,15 @@ export async function submitSalary(event: RequestEvent) {
 	const told = storedSalary === null && monthQuery === monthStartDate(month);
 	// The shares the form was filled with, '' for a pillar without one. A page from
 	// before these fields posts none: its shares are not compared.
-	const postedKeys = (prefix: string) =>
-		[...fd.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+	// Each pillar once, and none without a name.
+	const postedKeys = (prefix: string) => [
+		...new Set(
+			[...fd.keys()]
+				.filter((k) => k.startsWith(prefix))
+				.map((k) => k.slice(prefix.length))
+				.filter((k) => k.trim())
+		)
+	];
 	const shareKeys = postedKeys('share_');
 	const storedKeys = postedKeys('stored_share_');
 	const shownShare = (key: string) => (storedKeys.length ? field(fd, 'stored_share_' + key) : null);
@@ -334,14 +341,17 @@ export async function submitSalary(event: RequestEvent) {
 	const salary = parsePositiveFloat(field(fd, 'net_salary'));
 	if (salary === null) return renderError('Enter a valid monthly net salary.');
 
-	const shares: Record<string, number> = {};
+	// No prototype: a pillar named "__proto__" is sent like any other it counts.
+	const shares: Record<string, number> = Object.create(null);
 	let total = 0;
 	for (const key of shareKeys) {
 		const raw = field(fd, 'share_' + key);
 		if (!raw) continue;
 		// An untouched share is the server's, which may be zero.
-		const v = untouched(key) ? shareNumber(raw) : parsePositiveFloat(raw);
-		if (v === null) return renderError('Enter valid percentage splits for each pillar.');
+		const v = untouched(key) ? shareNumber(raw) : parseFloatStrict(raw.replaceAll(',', '.'));
+		// A typed 0 is a share of zero; an empty field is no share.
+		if (v === null || !Number.isFinite(v) || v < 0)
+			return renderError('Enter valid percentage splits for each pillar.');
 		shares[key] = v;
 		total += v;
 	}
@@ -359,14 +369,18 @@ export async function submitSalary(event: RequestEvent) {
 	if (!budget) return renderError(failure);
 	const freshID = budget.snap?.id ?? '';
 	const freshSalary = budget.snap ? formatFloat(budget.snap.netSalary, 2) : '';
-	const serverShares = normalizeShares(budget.snap?.targetShares) ?? {};
+	// A blank key on the server is no pillar either: no form could post it back.
+	const serverShares = Object.fromEntries(
+		Object.entries(normalizeShares(budget.snap?.targetShares) ?? {}).filter(([k]) => k.trim())
+	);
 	const freshShare = (key: string) =>
 		Object.hasOwn(serverShares, key) ? shareText(serverShares[key]) : '';
-	const sharesChanged =
-		storedKeys.length > 0 &&
-		[...storedKeys, ...Object.keys(serverShares)].some(
-			(k) => shareNumber(shownShare(k) ?? '') !== shareNumber(freshShare(k))
-		);
+	// A page that says nothing of what it showed is still told of a pillar it did not.
+	const sharesChanged = storedKeys.length
+		? [...storedKeys, ...Object.keys(serverShares)].some(
+				(k) => shareNumber(shownShare(k) ?? '') !== shareNumber(freshShare(k))
+			)
+		: Object.keys(serverShares).some((k) => !shareKeys.includes(k));
 	// No posted currency means the user was shown none.
 	const changed =
 		currency === null ||
@@ -414,7 +428,7 @@ export async function submitSalary(event: RequestEvent) {
 	const body: Record<string, unknown> = {
 		monthStart: monthStartDate(month),
 		netSalary: salary,
-		targetShares: shares
+		targetShares: Object.fromEntries(Object.entries(shares))
 	};
 	// A new budget always says its currency; an existing one only when it was
 	// changed, so that an untouched form cannot undo a change from another device.

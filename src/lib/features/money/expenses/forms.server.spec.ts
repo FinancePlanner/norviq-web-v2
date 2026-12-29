@@ -738,6 +738,54 @@ describe('the currency of a month’s budget', () => {
 				]);
 			});
 
+			it('tells that page once about a pillar it did not show, then saves', async () => {
+				has(travel);
+				const form = preShares(await open());
+				has({ ...travel, Pets: 0 });
+				const vm = await failed(form);
+				expect(writes()).toEqual([]);
+				expect(vm.error).toBe(CHANGED);
+				expect(rows(vm)).toContainEqual(['Pets', '0']);
+				await saves(preShares(resubmit(vm)));
+				expect(sentShares()).toStrictEqual([{ ...travel, Pets: 0 }]);
+			});
+
+			it.each(['0', '0,0', '0.00'])('saves a typed %s as a share of zero', async (zero) => {
+				has(travel);
+				await saves(await open({ share_fun: zero, share_fundamentals: '65' }));
+				expect(sentShares()).toStrictEqual([
+					{ fundamentals: 0.65, futureYou: 0.25, fun: 0, Side_trips: 0.1 }
+				]);
+			});
+
+			it.each(['-5', 'abc', '0x10', 'Infinity'])('refuses %s as a share', async (wrong) => {
+				has(travel);
+				const vm = await failed(await open({ share_fun: wrong }));
+				expect(vm.error).toBe('Enter valid percentage splits for each pillar.');
+			});
+
+			it('reads a key posted twice only once', async () => {
+				has(travel);
+				const fd = form(await open({ share_fundamentals: '32.5', share_fun: '' }));
+				fd.append('share_fundamentals', '32.5');
+				await submitSalary(event('en', new Request('http://x', { method: 'POST', body: fd })));
+				expect(writes()).toEqual([]);
+			});
+
+			it('leaves a blank key out, of the sum too', async () => {
+				has(travel);
+				const vm = await failed(await open({ share_fun: '', 'share_ ': '15' }));
+				expect(vm.error).toBe('Pillar splits should add up to 100%.');
+				expect(rows(vm).map(([k]) => k)).not.toContain(' ');
+			});
+
+			it('sends every share it counted, also one named __proto__', async () => {
+				has(travel);
+				await saves(await open({ share_fun: '', share___proto__: '15' }));
+				const [shares] = sentShares();
+				expect(Object.entries(shares).reduce((sum, [, v]) => sum + v, 0)).toBeCloseTo(1);
+			});
+
 			it('counts a lost answer with a custom pillar as saved', async () => {
 				has(travel);
 				const filled = await open();
