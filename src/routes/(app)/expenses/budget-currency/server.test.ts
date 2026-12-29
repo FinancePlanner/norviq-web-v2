@@ -79,7 +79,7 @@ describe('POST /expenses/budget-currency', () => {
 		expect(apiJSON).not.toHaveBeenCalled();
 	});
 
-	it('refuses a budget that is no longer in USD, and a month without one', async () => {
+	it('refuses a budget that is no longer in USD, and a user without one', async () => {
 		for (const found of [[{ ...snapshot, currencyCode: 'GBP' }], []]) {
 			rows = found;
 			await expect(post(euros)).rejects.toMatchObject({ status: 409 });

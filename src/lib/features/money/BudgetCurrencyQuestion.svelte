@@ -65,6 +65,11 @@
 		<p id="{amountID}-question" class="font-semibold">
 			{t('Is your budget in %@?', question.currency)}
 		</p>
+		{#if question.latest}
+			<p class="text-muted-foreground">
+				{t('Yes changes your latest budget, for %@.', question.latest)}
+			</p>
+		{/if}
 		<p class="text-muted-foreground">{t('Your budget amounts stay the same.')}</p>
 	</div>
 	<div class="mt-2 flex gap-3">

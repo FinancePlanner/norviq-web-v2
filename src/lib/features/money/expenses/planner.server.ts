@@ -1,6 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
-import { lookUpBudgetCurrency } from '#lib/features/dashboard/budget-currency.server.js';
 import { formatCurrency, formatFloat, formatWithCommas } from '#lib/format.js';
 import {
 	mergePillarKeys,
@@ -312,10 +311,35 @@ export function getSnapshot(event: RequestEvent, m: Month): Promise<BudgetSnapsh
 	}).then((rows) => (rows && rows.length > 0 ? rows[0] : null));
 }
 
-/** The month's budget, for a scanned receipt to compare its currency with; null when the lookup failed. */
+/**
+ * The budget whose currency the month's expenses are in: its own, else the latest
+ * one, future months included, which the backend copies when it creates the month.
+ */
+export async function getSpendSnapshot(
+	event: RequestEvent,
+	m: Month
+): Promise<BudgetSnapshot | null> {
+	const own = await getSnapshot(event, m);
+	if (own) return own;
+	const all = await apiJSON<BudgetSnapshot[]>(event, 'GET', '/v1/budget/snapshots');
+	return (all ?? []).reduce<BudgetSnapshot | null>(
+		(latest, s) => (latest && latest.monthStart >= s.monthStart ? latest : s),
+		null
+	);
+}
+
+/** What a scanned receipt compares its currency with; null when the lookup failed. */
 export async function getMonthBudget(event: RequestEvent, m: Month): Promise<MonthBudget | null> {
-	const currency = await lookUpBudgetCurrency(event, m);
-	return currency === undefined ? null : { month: monthQueryString(m), currency };
+	const month = monthQueryString(m);
+	try {
+		const snapshot = await getSpendSnapshot(event, m);
+		const currency = snapshot?.currencyCode?.trim().toUpperCase() || null;
+		if (!snapshot || snapshot.monthStart.startsWith(month)) return { month, currency };
+		return { month, currency, latest: monthLabel(parseExpensesMonth(snapshot.monthStart)) };
+	} catch (err) {
+		console.warn('budget currency lookup failed', err);
+		return null;
+	}
 }
 
 export const listCategories = (event: RequestEvent) =>

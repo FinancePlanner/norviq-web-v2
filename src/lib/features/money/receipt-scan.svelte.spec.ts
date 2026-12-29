@@ -412,6 +412,21 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect.element(question).not.toBeInTheDocument();
 	});
 
+	it('names the budget that Yes changes when it is another month’s', async () => {
+		const { unmount } = await asked();
+		await expect.element(page.getByText('Yes changes')).not.toBeInTheDocument();
+		await unmount();
+
+		const latest = { month: '2026-12', currency: 'USD', latest: 'February 2027' };
+		mountControls(() => ({ budget: latest }));
+		pickPhoto(await photo());
+		await expect
+			.element(page.getByText('Yes changes your latest budget, for February 2027.'))
+			.toBeVisible();
+		await answer('Yes');
+		await expect.poll(saved).toEqual(['{"month":"2026-12","currency":"EUR"}']);
+	});
+
 	it('Yes keeps an amount that was typed first', async () => {
 		const { fields } = await asked();
 		fields.amount = '9.50';

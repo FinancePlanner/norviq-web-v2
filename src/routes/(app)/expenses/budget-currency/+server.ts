@@ -1,10 +1,11 @@
 import { error, isHttpError, type RequestHandler } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
 import { monthQueryString, parseExpensesMonth } from '#lib/features/money/expenses/month.js';
-import { getSnapshot } from '#lib/features/money/expenses/planner.server.js';
+import { getSpendSnapshot } from '#lib/features/money/expenses/planner.server.js';
 
 // POST /expenses/budget-currency { month, currency }: a member whose receipt is in
 // another currency said that the month's budget is in it too (BudgetCurrencyQuestion).
+// A month without one gets the latest budget's currency, so then that one is changed.
 //
 // Only for a budget in USD, which is what the backend stores when a client sent
 // no currency. Amounts are not converted. The backend's PATCH needs salary and
@@ -23,7 +24,7 @@ export const POST: RequestHandler = async (event) => {
 		error(400, 'invalid currency');
 
 	try {
-		const snapshot = await getSnapshot(event, month);
+		const snapshot = await getSpendSnapshot(event, month);
 		const current = snapshot?.currencyCode?.trim().toUpperCase();
 		// Saved before, but the answer never reached the browser, so it was sent again.
 		if (current === currencyCode) return new Response(null, { status: 204 });

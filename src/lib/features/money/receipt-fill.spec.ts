@@ -24,7 +24,7 @@ const make = () => new ExpenseFields({ pillar: 'fundamentals' });
 const fill = (
 	f: ExpenseFields,
 	receipt: ReceiptDraft,
-	// null is a month without a budget, undefined a lookup that failed.
+	// null is a user without a budget, undefined a lookup that failed.
 	{
 		suggestion,
 		currency,
@@ -73,7 +73,7 @@ describe('fillFromReceipt', () => {
 		expect(f.budgetQuestion).toBeNull();
 	});
 
-	it('fills in the total and names the currency when the month has no budget', () => {
+	it('fills in the total and names the currency when there is no budget', () => {
 		const f = make();
 		fill(f, draft({ currency: 'EUR' }), { currency: null });
 		expect([f.amount, f.amountNote]).toEqual(['12.30', 'This receipt is in EUR.']);
