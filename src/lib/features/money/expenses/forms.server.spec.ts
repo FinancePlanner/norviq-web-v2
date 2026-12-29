@@ -786,6 +786,22 @@ describe('the currency of a month’s budget', () => {
 				expect(Object.entries(shares).reduce((sum, [, v]) => sum + v, 0)).toBeCloseTo(1);
 			});
 
+			it.each([
+				['a form', (values: Record<string, string>) => values],
+				['a page that posts no stored shares', preShares]
+			])('neither shows nor saves a blank-named share, for %s', async (_, as) => {
+				has({ ...travel, ' ': 0.2 });
+				const vm = await load();
+				expect(vm.shares.map((s) => s.key)).toEqual([
+					'fundamentals',
+					'futureYou',
+					'fun',
+					'Side_trips'
+				]);
+				await saves(as(await open()));
+				expect(sentShares()).toStrictEqual([travel]);
+			});
+
 			it('counts a lost answer with a custom pillar as saved', async () => {
 				has(travel);
 				const filled = await open();
