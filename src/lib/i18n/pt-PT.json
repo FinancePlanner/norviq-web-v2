@@ -1576,7 +1576,7 @@
 	"Save budget": "Guardar orçamento",
 	"Amounts stay as they are and are not converted. This also applies to this month’s expenses.": "Os montantes mantêm-se como estão e não são convertidos. O mesmo se aplica às despesas deste mês.",
 	"Choose a valid currency.": "Escolha uma moeda válida.",
-	"This month’s budget was changed elsewhere. Check the amount and the currency, then save again.": "O orçamento deste mês foi alterado noutro local. Verifique o montante e a moeda e guarde novamente.",
+	"This month’s budget was changed elsewhere. Check the values, then save again.": "O orçamento deste mês foi alterado noutro local. Verifique os valores e guarde novamente.",
 	"Add category": "Adicionar categoria",
 	"Could not save category.": "Não foi possível guardar a categoria.",
 	"Pillar (optional)": "Pilar (opcional)",

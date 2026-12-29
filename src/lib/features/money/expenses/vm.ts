@@ -217,7 +217,8 @@ export interface SalaryFormVM {
 	monthQuery: string;
 	snapshotID: string;
 	salary: string;
-	shares: { key: string; label: string; hint: string; value: string }[];
+	/** `stored`: what `value` was filled with; null only for a page from before it. */
+	shares: { key: string; label: string; hint: string; value: string; stored: string | null }[];
 	/** The salary the form was filled with; null only for a page from before it. */
 	storedSalary: string | null;
 	/** The chosen budget currency; '' when the stored one could not be looked up. */
