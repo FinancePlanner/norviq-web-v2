@@ -85,6 +85,7 @@
 				</p>
 			{/if}
 			<p>{t('Your budget amounts stay the same.')}</p>
+			<p>{t('You can change this later in Budget, under Edit salary and pillar targets.')}</p>
 		</div>
 	</div>
 	<div class="mt-2 flex gap-3">

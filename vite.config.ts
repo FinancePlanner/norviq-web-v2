@@ -40,8 +40,8 @@ export default defineConfig({
 			],
 			extensions: ['.svelte', '.svx', '.md'],
 			experimental: {
-				remoteFunctions: true,
-				forkPreloads: true
+				remoteFunctions: true
+				// No forkPreloads: see src/lib/nav/fork-preloads.spec.ts.
 			}
 		})
 	],

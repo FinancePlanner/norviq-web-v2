@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
+	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import { panelEnhance } from '../panel.js';
 	import type { SalaryFormVM } from '../vm.js';
@@ -12,12 +13,17 @@
 
 	let { vm: initial }: { vm: SalaryFormVM } = $props();
 	let vm = $state(untrack(() => initial));
+	// A save that got no answer. Not part of `vm`: a new one rebuilds the form and
+	// would lose what was typed and chosen.
+	let sendError = $state('');
+	// The choice, until the server answers with another form.
+	let currency = $derived(vm.currency);
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
 	<PanelHeader title={t('Salary & pillar targets')} />
-	{#if vm.error}
-		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error)}</p>
+	{#if sendError || vm.error}
+		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(sendError || vm.error)}</p>
 	{/if}
 	{#key vm}
 		<form
@@ -25,8 +31,11 @@
 			method="POST"
 			action="/expenses/salary"
 			use:enhance={panelEnhance<SalaryFormVM>(
-				(next) => (vm = next),
-				(_, msg) => (vm = { ...vm, error: msg || t('Could not save salary and targets.') })
+				(next) => {
+					sendError = '';
+					vm = next;
+				},
+				(_, msg) => (sendError = msg || t('Could not save salary and targets.'))
 			)}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
@@ -44,6 +53,32 @@
 				min="0"
 				step="0.01"
 			/>
+			{#if vm.currencies.length}
+				<div>
+					<input type="hidden" name="currency_stored" value={vm.storedCurrency} />
+					<SelectField
+						id="budget-currency"
+						name="currency"
+						label={t('Currency')}
+						options={vm.currencies}
+						bind:value={currency}
+						wrapperClass="space-y-2"
+						aria-describedby="budget-currency-note"
+					/>
+					<!-- Always there, so that the sentence is announced when it appears. -->
+					<p
+						id="budget-currency-note"
+						role="status"
+						class={['text-sm text-muted-foreground', currency !== vm.storedCurrency && 'mt-2']}
+					>
+						{#if currency !== vm.storedCurrency}
+							{t(
+								'Amounts stay as they are and are not converted. This also applies to this month’s expenses.'
+							)}
+						{/if}
+					</p>
+				</div>
+			{/if}
 			<section class="space-y-4">
 				<p class="field-label">{t('Pillar split (%)')}</p>
 				{#each vm.shares as share (share.key)}

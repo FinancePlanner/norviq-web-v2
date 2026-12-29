@@ -412,8 +412,10 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect.element(question).not.toBeInTheDocument();
 	});
 
-	const same = 'Your budget amounts stay the same.';
-	const mesma = 'Os valores do seu orçamento mantêm-se iguais.';
+	const same =
+		'Your budget amounts stay the same. You can change this later in Budget, under Edit salary and pillar targets.';
+	const mesma =
+		'Os valores do seu orçamento mantêm-se iguais. Pode alterar isto mais tarde em «Orçamento», em «Editar salário e metas dos pilares».';
 	it.each([
 		['en', undefined, same],
 		['en', '2027-05', `Yes changes your latest budget, for May 2027. ${same}`],

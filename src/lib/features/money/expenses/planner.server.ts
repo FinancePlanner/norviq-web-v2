@@ -319,8 +319,10 @@ export async function getSpendSnapshot(
 	event: RequestEvent,
 	m: Month
 ): Promise<BudgetSnapshot | null> {
-	const own = await getSnapshot(event, m);
-	if (own) return own;
+	return (await getSnapshot(event, m)) ?? getLatestSnapshot(event);
+}
+
+export async function getLatestSnapshot(event: RequestEvent): Promise<BudgetSnapshot | null> {
 	const all = await apiJSON<BudgetSnapshot[]>(event, 'GET', '/v1/budget/snapshots');
 	return (all ?? []).reduce<BudgetSnapshot | null>(
 		(latest, s) => (latest && latest.monthStart >= s.monthStart ? latest : s),
