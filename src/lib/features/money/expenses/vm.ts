@@ -218,6 +218,8 @@ export interface SalaryFormVM {
 	snapshotID: string;
 	salary: string;
 	shares: { key: string; label: string; hint: string; value: string }[];
+	/** The salary the form was filled with; null only for a page from before it. */
+	storedSalary: string | null;
 	/** The chosen budget currency; '' when the stored one could not be looked up. */
 	currency: string;
 	/** What was preselected: a PATCH sends `currency` only when it differs. */
