@@ -298,7 +298,12 @@ describe('the currency of a month’s budget', () => {
 			['the salary is not a number', { net_salary: 'abc' }]
 		])('keeps the typed pillar shares when %s', async (_, wrong) => {
 			stored(budget('2026-12-01', 'USD'));
-			const typed = { share_fundamentals: '70', share_futureYou: '', share_fun: '30', ...wrong };
+			const typed: Record<string, string> = {
+				share_fundamentals: '70',
+				share_futureYou: '',
+				share_fun: '30',
+				...wrong
+			};
 			const vm = await failed({ ...fields, ...typed });
 			expect(Object.fromEntries(vm.shares.map((s) => ['share_' + s.key, s.value]))).toEqual({
 				share_fundamentals: '70',
