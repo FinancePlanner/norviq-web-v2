@@ -19,6 +19,7 @@ const {
 	loadRecordExpenseFormVM,
 	loadSalaryFormVM,
 	receiptMetadataFromForm,
+	submitPlanItem,
 	submitRecordExpense,
 	submitSalary
 } = await import('./forms.server.js');
@@ -773,5 +774,27 @@ describe('the currency of a month’s budget', () => {
 		])('has pt-PT for “%s”', (message) => {
 			expect(translateLabel('pt-PT', message)).not.toBe(message);
 		});
+	});
+});
+
+describe('adding a plan item to a month without a known budget', () => {
+	const item = { month: '2026-12', title: 'Gym', planned_amount: '30', pillar: 'fun' };
+	const add = () =>
+		submitPlanItem(
+			{
+				request: new Request('http://x', { method: 'POST', body: form(item) })
+			} as Parameters<typeof submitPlanItem>[0],
+			''
+		);
+
+	it('writes nothing over the budget when the lookup fails', async () => {
+		apiJSON.mockImplementation((_, method, path) =>
+			method === 'GET' && path === '/v1/budget/snapshots'
+				? Promise.reject(new Error('down'))
+				: Promise.resolve([])
+		);
+		const answer = await add();
+		expect(answer).toMatchObject({ status: 400 });
+		expect(apiJSON.mock.calls.filter(([, method]) => method !== 'GET')).toEqual([]);
 	});
 });

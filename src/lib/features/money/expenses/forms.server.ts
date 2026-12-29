@@ -545,7 +545,8 @@ export async function loadPlanItemFormVM(
 
 /** ensurePlannerSnapshot: the month's snapshot, created with default shares when missing. */
 async function ensurePlannerSnapshot(event: RequestEvent, month: Month): Promise<string> {
-	const existing = await getSnapshot(event, month).catch(() => null);
+	// A failed lookup must not count as "none": the POST replaces the budget.
+	const existing = await getSnapshot(event, month);
 	if (existing) return existing.id;
 	const created = await apiJSON<BudgetSnapshot>(event, 'POST', '/v1/budget/snapshots', {
 		monthStart: monthStartDate(month),

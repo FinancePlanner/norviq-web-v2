@@ -2,6 +2,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { formValue } from '#lib/form-value.js';
+import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
+import { getSnapshot } from '#lib/features/money/expenses/planner.server.js';
 
 /** internal/onboarding/pillars.go BudgetPillars (StockPlanShared raw values). */
 export const BUDGET_PILLARS = [
@@ -56,6 +58,11 @@ export async function submitBudget(event: RequestEvent, form: FormData): Promise
 	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthRaw) ? monthRaw : thisMonth();
 
 	try {
+		// The POST replaces the month's budget, and this form knows only the three
+		// pillars: a budget with more, made elsewhere, is left as it is.
+		const existing = await getSnapshot(event, parseExpensesMonth(month));
+		const keys = Object.keys(existing?.targetShares ?? {});
+		if (keys.some((k) => !BUDGET_PILLARS.some((p) => p.key === k))) return '';
 		await apiJSON(event, 'POST', '/v1/budget/snapshots', {
 			monthStart: `${month}-01`,
 			netSalary: salary,
