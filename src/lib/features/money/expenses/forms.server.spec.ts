@@ -130,7 +130,8 @@ describe('loadRecordExpenseFormVM', () => {
 });
 
 describe('the currency of a month’s budget', () => {
-	const CHANGED = 'This month’s budget was changed elsewhere. Check the currency and save again.';
+	const CHANGED =
+		'This month’s budget was changed elsewhere. Check the amount and the currency, then save again.';
 	const ID = '3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 	const budget = (monthStart: string, currencyCode: string) => ({
 		id: ID,
@@ -227,6 +228,7 @@ describe('the currency of a month’s budget', () => {
 			month: '2026-12',
 			snapshot_id: ID,
 			net_salary: '2500',
+			salary_stored: '2000.00',
 			share_fundamentals: '50',
 			share_futureYou: '30',
 			share_fun: '20',
@@ -238,6 +240,7 @@ describe('the currency of a month’s budget', () => {
 			netSalary: 2500,
 			targetShares: { fundamentals: 0.5, futureYou: 0.3, fun: 0.2 }
 		};
+		const noBudget = { ...fields, snapshot_id: '', salary_stored: '' };
 		const post = (values: Record<string, string>) =>
 			submitSalary(event('en', new Request('http://x', { method: 'POST', body: form(values) })));
 		const writes = () =>
@@ -260,7 +263,7 @@ describe('the currency of a month’s budget', () => {
 
 		it.each(['USD', 'EUR'])('creates a month’s budget in the chosen %s', async (currency) => {
 			stored(null);
-			await expect(post({ ...fields, snapshot_id: '', currency })).rejects.toMatchObject({
+			await expect(post({ ...noBudget, currency })).rejects.toMatchObject({
 				status: 303
 			});
 			expect(writes()).toStrictEqual([['POST', { ...sent, currencyCode: currency }]]);
@@ -327,6 +330,7 @@ describe('the currency of a month’s budget', () => {
 			month: vm.monthQuery,
 			snapshot_id: vm.snapshotID,
 			net_salary: vm.salary,
+			salary_stored: vm.storedSalary ?? '',
 			...Object.fromEntries(vm.shares.map((s) => ['share_' + s.key, s.value])),
 			currency_stored: vm.storedCurrency,
 			currency: vm.currency
@@ -347,7 +351,7 @@ describe('the currency of a month’s budget', () => {
 			expect([open.snapshotID, open.currency]).toEqual(['', 'USD']);
 			// The phone makes the month's budget.
 			stored(budget('2026-12-01', 'EUR'));
-			const typed = { ...resubmit(open), ...fields, snapshot_id: '' };
+			const typed = { ...resubmit(open), ...noBudget };
 			const vm = await failed(typed);
 			expect(writes()).toEqual([]);
 			expect(vm.error).toBe(CHANGED);
@@ -364,11 +368,12 @@ describe('the currency of a month’s budget', () => {
 		])('writes nothing when %s', async (_, own, every, shownID, freshID, fresh) => {
 			stored(own, every);
 			// Untouched: the fresh currency is selected.
-			let vm = await failed({ ...fields, snapshot_id: shownID });
+			const shown = shownID ? fields : noBudget;
+			let vm = await failed(shown);
 			expect(vm.error).toBe(CHANGED);
 			expect(kept(vm)).toEqual([freshID, '2500', typedShares, fresh, fresh, [fresh]]);
 			// Chosen by the user: kept.
-			vm = await failed({ ...fields, snapshot_id: shownID, currency: 'CHF' });
+			vm = await failed({ ...shown, currency: 'CHF' });
 			expect([vm.snapshotID, vm.currency, vm.storedCurrency]).toEqual([freshID, 'CHF', fresh]);
 			expect(writes()).toEqual([]);
 		});
@@ -427,6 +432,135 @@ describe('the currency of a month’s budget', () => {
 				]);
 			}
 		);
+
+		/** The month's budget as another device left it. */
+		const now = (netSalary: number, currencyCode = 'USD', more: object = {}) =>
+			stored({ ...budget('2026-12-01', currencyCode), netSalary, ...more });
+		const patched = (netSalary: number) => [['PATCH', { ...sent, netSalary }]];
+
+		it('fills the form with the salary it will compare', async () => {
+			now(3000);
+			const vm = await load();
+			expect([vm.salary, vm.storedSalary]).toEqual(['3000.00', '3000.00']);
+		});
+
+		it.each([
+			['the salary and the currency', 'EUR'],
+			['only the salary', 'USD']
+		])('does not put an untouched salary back after %s changed elsewhere', async (_, code) => {
+			now(1800, code);
+			const vm = await failed({ ...fields, net_salary: '3000', salary_stored: '3000.00' });
+			expect(writes()).toEqual([]);
+			expect([vm.error, vm.salary, vm.storedSalary, vm.currency]).toEqual([
+				CHANGED,
+				'1800.00',
+				'1800.00',
+				code
+			]);
+			await expect(post(resubmit(vm))).rejects.toMatchObject({ status: 303 });
+			expect(writes()).toStrictEqual(patched(1800));
+		});
+
+		it('keeps a typed salary when the salary changed elsewhere', async () => {
+			now(1800);
+			const vm = await failed(fields);
+			expect(writes()).toEqual([]);
+			expect([vm.error, vm.salary, vm.storedSalary]).toEqual([CHANGED, '2500', '1800.00']);
+			await expect(post(resubmit(vm))).rejects.toMatchObject({ status: 303 });
+			expect(writes()).toStrictEqual(patched(2500));
+		});
+
+		it.each(['2000', '2000.00', '2000,00'])(
+			'takes %s for the untouched 2000.00',
+			async (net_salary) => {
+				now(1800);
+				expect((await failed({ ...fields, net_salary })).salary).toBe('1800.00');
+			}
+		);
+
+		it('compares what the form can show of a salary with more decimals', async () => {
+			now(2000.004);
+			await expect(post(fields)).rejects.toMatchObject({ status: 303 });
+		});
+
+		it('keeps a typed salary when a budget appears', async () => {
+			now(1800);
+			const vm = await failed(noBudget);
+			expect([vm.salary, vm.storedSalary, vm.snapshotID]).toEqual(['2500', '1800.00', ID]);
+			await expect(post(resubmit(vm))).rejects.toMatchObject({ status: 303 });
+			expect(writes()).toStrictEqual(patched(2500));
+		});
+
+		it.each([
+			['empties an untouched salary', '2000', ''],
+			['keeps a typed salary', '2500', '2500']
+		])('%s when the budget is gone', async (_, net_salary, salary) => {
+			// What it counted in is gone too: the currency now is the latest budget's.
+			stored(null, all);
+			const vm = await failed({ ...fields, net_salary });
+			expect([vm.error, vm.salary, vm.storedSalary, vm.currency]).toEqual([
+				CHANGED,
+				salary,
+				'',
+				'BRL'
+			]);
+			expect(writes()).toEqual([]);
+		});
+
+		it('keeps the salary shown before for an error of another kind', async () => {
+			now(1800);
+			const vm = await failed({ ...fields, share_fun: '10' });
+			expect([vm.salary, vm.storedSalary]).toEqual(['2500', '2000.00']);
+		});
+
+		describe('a form from before the deploy, which does not say what salary it showed', () => {
+			const { salary_stored: _, ...old } = fields;
+			/** What that page posts after `vm`: it renders no field for the salary shown. */
+			const again = (vm: Awaited<ReturnType<typeof load>>) => {
+				const { salary_stored: __, ...shown } = resubmit(vm);
+				return shown;
+			};
+
+			it('is answered once, then saves', async () => {
+				now(1800);
+				const vm = await failed(old);
+				expect(writes()).toEqual([]);
+				expect([vm.error, vm.salary, vm.storedSalary]).toEqual([CHANGED, '1800.00', '1800.00']);
+				await expect(post(again(vm))).rejects.toMatchObject({ status: 303 });
+				expect(writes()).toStrictEqual(patched(1800));
+			});
+
+			it('saves an amount typed after that answer, also after a validation error', async () => {
+				now(2000);
+				let vm = await failed(old);
+				vm = await failed({ ...again(vm), net_salary: '2700', share_fun: '10' });
+				await expect(post({ ...again(vm), share_fun: '20' })).rejects.toMatchObject({
+					status: 303
+				});
+				expect(writes()).toStrictEqual(patched(2700));
+			});
+		});
+
+		it('counts a save whose answer was lost as saved', async () => {
+			now(2500, 'EUR');
+			await expect(post({ ...fields, currency: 'EUR' })).rejects.toMatchObject({ status: 303 });
+			expect(writes()).toEqual([]);
+		});
+
+		it.each([
+			['other shares', { fundamentals: 0.6, futureYou: 0.2, fun: 0.2 }],
+			['one more share', { fundamentals: 0.5, futureYou: 0.3, fun: 0.2, travel: 0.1 }]
+		])('does not count it as saved when the server has %s', async (_, targetShares) => {
+			now(2500, 'USD', { targetShares });
+			expect((await failed(fields)).error).toBe(CHANGED);
+			expect(writes()).toEqual([]);
+		});
+
+		it('does not count it as saved when only the currency differs', async () => {
+			now(2500, 'EUR');
+			expect((await failed(fields)).error).toBe(CHANGED);
+			expect(writes()).toEqual([]);
+		});
 
 		it.each([
 			CHANGED,

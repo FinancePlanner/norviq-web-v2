@@ -20,6 +20,7 @@ const vm: SalaryFormVM = {
 	monthQuery: '2026-12',
 	snapshotID: '',
 	salary: '2000.00',
+	storedSalary: '2000.00',
 	shares: [],
 	currency: 'USD',
 	storedCurrency: 'USD',
@@ -102,5 +103,21 @@ describe('the currency of the salary form', () => {
 		render(SalaryPanel, { vm: { ...vm, currency: '', storedCurrency: '', currencies: [] } });
 		await expect.element(page.getByLabelText('Monthly net salary')).toBeVisible();
 		await expect.element(currency()).not.toBeInTheDocument();
+	});
+});
+
+describe('the salary the form was filled with', () => {
+	const shown = () => document.querySelector<HTMLInputElement>('[name="salary_stored"]')?.value;
+
+	it('is posted unchanged, and follows the server’s answer', async () => {
+		render(SalaryPanel, { vm: { ...vm, currencies: [] } });
+		await page.getByLabelText('Monthly net salary').fill('1800');
+		expect(shown()).toBe('2000.00');
+		await answer({
+			type: 'failure',
+			status: 400,
+			data: { vm: { ...vm, salary: '1800', storedSalary: '' } }
+		});
+		await expect.poll(shown).toBe('');
 	});
 });

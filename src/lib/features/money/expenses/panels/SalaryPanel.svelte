@@ -42,6 +42,9 @@
 			{#if vm.snapshotID}
 				<input type="hidden" name="snapshot_id" value={vm.snapshotID} />
 			{/if}
+			{#if vm.storedSalary !== null}
+				<input type="hidden" name="salary_stored" value={vm.storedSalary} />
+			{/if}
 			<Field
 				id="net-salary"
 				name="net_salary"

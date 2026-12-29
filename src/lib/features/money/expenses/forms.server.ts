@@ -212,6 +212,20 @@ async function lookUpBudget(event: RequestEvent, month: Month) {
 	}
 }
 
+/** An amount field's number, so that "3000" and "3000.00" are the same. */
+const toAmount = (text: string | null) => parsePositiveFloat((text ?? '').trim());
+
+/** Whether the budget already is what a save would make it, as after a lost answer. */
+function isSaved(snap: BudgetSnapshot, salary: number, shares: Record<string, number>) {
+	const stored = normalizeShares(snap.targetShares) ?? {};
+	return (
+		snap.netSalary === salary &&
+		Object.keys({ ...stored, ...shares }).every(
+			(k) => Math.abs((stored[k] ?? 0) - (shares[k] ?? 0)) < 1e-9
+		)
+	);
+}
+
 export async function loadSalaryFormVM(
 	event: RequestEvent,
 	monthRaw: string | null
@@ -221,6 +235,7 @@ export async function loadSalaryFormVM(
 		monthQuery: monthQueryString(month),
 		snapshotID: '',
 		salary: '',
+		storedSalary: '',
 		shares: salaryShareFields(null),
 		currency: '',
 		storedCurrency: '',
@@ -234,7 +249,7 @@ export async function loadSalaryFormVM(
 	vm.currencies = currencyOptions(event.locals.locale, vm.currency);
 	if (!snap) return vm;
 	vm.snapshotID = snap.id;
-	vm.salary = formatFloat(snap.netSalary, 2);
+	vm.salary = vm.storedSalary = formatFloat(snap.netSalary, 2);
 	vm.shares = salaryShareFields(snap.targetShares);
 	return vm;
 }
@@ -247,18 +262,33 @@ export async function submitSalary(event: RequestEvent) {
 	const monthQuery = field(fd, 'month');
 	const snapshotID = field(fd, 'snapshot_id');
 	const month = parseExpensesMonth(monthQuery);
-	// The form again, with what was typed. It looks nothing up: the budget and
-	// the currency it shows stay the posted ones, which the next save compares.
-	const renderError = (msg: string, shown = { snapshotID, storedCurrency, currency }) => {
+	// The salary the form was filled with. A page from before this field posts
+	// none, also after its answer: it cannot render it. So such a page is told
+	// once through the month, written as a date, and then saves. Such pages are
+	// gone soon after the release: remove `told` and the null case then.
+	const storedSalary = fd.has('salary_stored') ? field(fd, 'salary_stored') : null;
+	const told = storedSalary === null && monthQuery === monthStartDate(month);
+	const posted = {
+		monthQuery: told ? monthStartDate(month) : monthQueryString(month),
+		snapshotID,
+		salary: rawField(fd, 'net_salary'),
+		storedSalary,
+		storedCurrency,
+		currency
+	};
+	// The form again, with what was typed. It looks nothing up: the budget it
+	// shows stays the posted one, which the next save compares.
+	const renderError = (msg: string, shown = posted) => {
 		const codes = [shown.storedCurrency, shown.currency ?? ''].filter(isCurrencyCode);
 		const chosen = isCurrencyCode(shown.currency ?? '') ? shown.currency! : shown.storedCurrency;
 		const shareKeys = [...fd.keys()]
 			.filter((k) => k.startsWith('share_'))
 			.map((k) => k.slice('share_'.length));
 		const vm: VM.SalaryFormVM = {
-			monthQuery: monthQueryString(month),
+			monthQuery: shown.monthQuery,
 			snapshotID: shown.snapshotID,
-			salary: rawField(fd, 'net_salary'),
+			salary: shown.salary,
+			storedSalary: shown.storedSalary,
 			shares: resolvePillars(...shareKeys).map((p) => ({
 				key: p.key,
 				label: p.label,
@@ -300,14 +330,29 @@ export async function submitSalary(event: RequestEvent) {
 	const budget = await lookUpBudget(event, month);
 	if (!budget) return renderError(failure);
 	const freshID = budget.snap?.id ?? '';
+	const freshSalary = budget.snap ? formatFloat(budget.snap.netSalary, 2) : '';
 	// No posted currency means the user was shown none.
-	if (currency === null || freshID !== snapshotID || budget.currency !== storedCurrency) {
+	const changed =
+		currency === null ||
+		freshID !== snapshotID ||
+		budget.currency !== storedCurrency ||
+		(!told && (storedSalary === null || toAmount(freshSalary) !== toAmount(storedSalary)));
+	const saved =
+		changed &&
+		budget.snap !== null &&
+		currency === budget.currency &&
+		isSaved(budget.snap, salary, shares);
+	if (changed && !saved) {
+		const typed = storedSalary !== null && toAmount(posted.salary) !== toAmount(storedSalary);
 		return renderError(
-			'This month’s budget was changed elsewhere. Check the currency and save again.',
+			'This month’s budget was changed elsewhere. Check the amount and the currency, then save again.',
 			{
+				monthQuery: storedSalary === null ? monthStartDate(month) : posted.monthQuery,
 				snapshotID: freshID,
+				// What the user typed or chose stays; the rest follows the server.
+				salary: typed || (!budget.snap && storedSalary === null) ? posted.salary : freshSalary,
+				storedSalary: freshSalary,
 				storedCurrency: budget.currency,
-				// A choice of the user's own stays.
 				currency: currency !== null && currency !== storedCurrency ? currency : budget.currency
 			}
 		);
@@ -321,7 +366,9 @@ export async function submitSalary(event: RequestEvent) {
 	// A new budget always says its currency; an existing one only when it was
 	// changed, so that an untouched form cannot undo a change from another device.
 	if (!snapshotID || currency !== storedCurrency) body.currencyCode = currency;
-	if (snapshotID) {
+	if (saved) {
+		// Nothing left to write.
+	} else if (snapshotID) {
 		if (!isUUID(snapshotID)) return renderError('Invalid budget snapshot.');
 		try {
 			await apiJSON(event, 'PATCH', `/v1/budget/snapshots/${snapshotID}`, body);
