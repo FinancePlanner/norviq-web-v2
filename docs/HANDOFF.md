@@ -1,0 +1,64 @@
+# Handoff: web
+
+> Written 2026-12-29, at `main` = `f9b55436`. This is a snapshot: check `git log` and the open pull requests for what changed since. This repo is public, so nothing private goes in here.
+
+## Where it stands
+
+- `norviq-web-v2` is the only web app. It serves norviq.org and www from a Cloudflare Worker.
+- Production runs `f9b55436`, deployed 2026-12-29. Staging deploys by itself when CI on `main` is green.
+- The dividends page says "not available yet". The API has no dividend source, and the figures it used to send were invented. Show dividend figures only when the API answers `available: true`.
+- Open pull request: #67, a budget's own currency. Another session owns it.
+
+## Set up a laptop
+
+```sh
+gh repo clone FinancePlanner/norviq-web-v2
+cd norviq-web-v2
+bun install --frozen-lockfile
+bun run check
+bun run lint
+bunx vitest run --project server
+```
+
+- `.env.example` lists the settings. Tests need no real key, and none may be used.
+- Run one vitest process at a time. Two at once in the same checkout can fail to start with `database is locked`.
+- CI also runs the browser tests, the build and the size budget.
+- Read `AGENTS.md` and `DESIGN.md` first, and `docs/DEPLOY.md` before any deploy.
+
+Plans, specs and the 2.2 roadmap (`v2.2-roadmap.md`) are in the private repo `FinancePlanner/norviq-docs`. Check it out as `docs/` beside this one.
+
+## Remaining work
+
+Tick a box in the pull request that finishes it.
+
+### Fixes
+
+- [ ] Goals: "Pause selected" and "Activate selected" do not submit the form (`src/routes/(app)/goals/+page.svelte`).
+- [ ] Assistant: free accounts should get 5 requests a month, as the API already allows. The `requireFeature` calls under `src/routes/(app)/assistant` stop them first.
+- [ ] Plan page: "Price, dividend, and earnings alerts" promises dividend alerts, which do not exist (`src/lib/features/settings-admin/subscription.ts`). The API has the same text.
+- [ ] Plan page: state the limits of the free plan.
+
+### Design System 2.0
+
+Issue #32 has the details, the follow-ups and the owner's open decisions. Each screen needs its own plan first.
+
+- [ ] P4.2 Wealth and asset details
+- [ ] P4.3 Budget
+- [ ] P4.4 Pulse and activity
+- [ ] P4.5 Net worth forecast
+- [ ] P4.6 Portfolios
+- [ ] P5 Cleanup of the old kits and colour shims
+
+### Waiting for the owner
+
+- [ ] 3D Vig: review the model, then go or no-go (`docs/BACKLOG.md`, BRD-001).
+
+## Releasing
+
+Merging does not reach production. Deploy by hand, with the owner's yes:
+
+```sh
+gh workflow run deploy.yml -f environment=production
+```
+
+When a change needs a new API field, the API goes to production first, unless the page is safe without the field.
