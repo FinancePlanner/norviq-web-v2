@@ -40,8 +40,9 @@ export default defineConfig({
 			],
 			extensions: ['.svelte', '.svx', '.md'],
 			experimental: {
-				remoteFunctions: true,
-				forkPreloads: true
+				remoteFunctions: true
+				// No forkPreloads: the expense dialog shows a route that preloadData() has
+				// just forked, and its form then stopped updating (no errors, no hints).
 			}
 		})
 	],
