@@ -5,19 +5,29 @@
 	import { t } from '#lib/i18n/context.svelte.js';
 	import NativeButton from './NativeButton.svelte';
 	import { copyImage, downloadFile } from './share-image.js';
-	import { composerLinks } from './share-links.js';
+	import { composerLinks, siteURL } from './share-links.js';
 
 	/** `path` is the page the post links to. */
 	let { file, text, path }: { file: File; text: string; path: string } = $props();
 
 	const links = $derived(composerLinks(text, path));
 	const cls = 'btn-secondary min-h-11 px-4 text-sm';
-	let done = $state<{ file: File; how: 'copied' | 'downloaded' }>();
+	let done = $state<{ file: File; how: 'copied' | 'downloaded' | 'linked' }>();
 
 	async function take() {
 		const copied = await copyImage(file);
 		if (!copied) downloadFile(file);
 		done = { file, how: copied ? 'copied' : 'downloaded' };
+	}
+
+	async function copyLink() {
+		try {
+			await navigator.clipboard.writeText(siteURL(path));
+			done = { file, how: 'linked' };
+		} catch {
+			// Refused: the link stays in reach on the page itself.
+			window.open(path, '_blank', 'noopener');
+		}
 	}
 
 	async function post(href: string) {
@@ -36,12 +46,15 @@
 			>
 		{/each}
 		<NativeButton class={cls} onclick={take}>{t('Copy image')}</NativeButton>
+		<NativeButton class={cls} onclick={copyLink}>{t('Copy link')}</NativeButton>
 	</div>
 	<p class="mt-2 text-sm text-muted-foreground" aria-live="polite">
 		{#if done?.file !== file}
 			{t('The image is copied for you. Paste it into the post.')}
 		{:else if done.how === 'copied'}
 			{t('Image copied. Paste it into your post.')}
+		{:else if done.how === 'linked'}
+			{t('Link copied. Anyone can open it.')}
 		{:else}
 			{t('Image downloaded. Attach it to your post.')}
 		{/if}

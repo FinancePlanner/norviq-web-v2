@@ -7,13 +7,15 @@
 		description,
 		canonicalURL,
 		ogImageURL,
-		robots
+		robots,
+		locale = 'en_US'
 	}: {
 		title: string;
 		description: string;
 		canonicalURL: string;
 		ogImageURL: string;
 		robots: string;
+		locale?: string;
 	} = $props();
 </script>
 
@@ -22,7 +24,7 @@
 <link rel="canonical" href={canonicalURL} />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Norviq" />
-<meta property="og:locale" content="en_US" />
+<meta property="og:locale" content={locale} />
 <meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />

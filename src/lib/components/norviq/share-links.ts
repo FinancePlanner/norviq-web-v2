@@ -75,13 +75,16 @@ export function buildShareLinks(input: ShareInput): ShareLinks {
 	};
 }
 
+/** The public address of a page. A preview site links to the real one too. */
+export const siteURL = (path: string) => 'https://www.norviq.org' + path;
+
 /**
  * Composers that open with `text` and a link to `path` on the site, for a post
  * that gets an image by hand. LinkedIn's sharing link takes no text and shows a preview
  * instead of the image, so this opens its own composer.
  */
 export function composerLinks(text: string, path: string): { name: string; href: string }[] {
-	const page = 'https://www.norviq.org' + path;
+	const page = siteURL(path);
 	const links = buildShareLinks({ canonical: page, title: text });
 	return [
 		{ name: 'X', href: links.x },

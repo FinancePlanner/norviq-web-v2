@@ -49,7 +49,7 @@ it('shares the file it shows', async () => {
 	await vi.waitFor(() => expect(shared).toHaveBeenCalledOnce());
 	const data = shared.mock.calls[0][0];
 	expect(data.files?.map((f) => f.name)).toEqual(['norviq-nvda-amd.png']);
-	expect(data.text).toBe('NVDA vs AMD · Norviq');
+	expect(data.text).toBe('NVDA vs AMD · https://www.norviq.org/compare/nvda-vs-amd');
 	expect(image).toHaveBeenCalledOnce();
 });
 
@@ -70,7 +70,7 @@ it('copies the image, then opens the composer with the text', async () => {
 	expect(order[0]).toBe('copy');
 	const composer = new URL(order[1]).searchParams;
 	expect(composer.get('text')).toBe('$NVDA vs $BRK.B');
-	expect(composer.get('url')).toContain('/markets/compare?symbols=NVDA,BRK.B&');
+	expect(composer.get('url')).toContain('https://www.norviq.org/compare/nvda-vs-brk.b?');
 	expect(write.mock.calls[0][0][0].types).toEqual(['image/png']);
 	write.mockRestore();
 	open.mockRestore();
@@ -85,6 +85,18 @@ it('downloads the image where it cannot be copied', async () => {
 	expect(click).toHaveBeenCalledOnce();
 	write.mockRestore();
 	click.mockRestore();
+});
+
+it('copies the address of the public page, in the language of the image', async () => {
+	app.page.data.locale = 'pt-PT';
+	const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+	const screen = await render(CompareCompanies, { symbols: ['NVDA', 'AMD'], onchange });
+	await screen.getByRole('button', { name: 'Copiar link' }).click();
+	await expect
+		.element(screen.getByText('Link copiado. Qualquer pessoa o pode abrir.'))
+		.toBeVisible();
+	expect(write).toHaveBeenCalledWith('https://www.norviq.org/compare/nvda-vs-amd?lang=pt-PT');
+	write.mockRestore();
 });
 
 it('says that it downloads where files cannot be shared', async () => {
