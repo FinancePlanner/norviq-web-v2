@@ -5070,5 +5070,12 @@
 	"Image downloaded.": "Imagem transferida.",
 	"Share comparison": "Partilhar comparação",
 	"Search is unavailable. Try again in a minute.": "A pesquisa não está disponível. Tente novamente dentro de um minuto.",
-	"Add %@": "Adicionar %@"
+	"Add %@": "Adicionar %@",
+	"Post it": "Publicar",
+	"Share on %@": "Partilhar no %@",
+	"Copy image": "Copiar imagem",
+	"Download image": "Transferir imagem",
+	"The image is copied for you. Paste it into the post.": "A imagem é copiada automaticamente. Cole-a na publicação.",
+	"Image copied. Paste it into your post.": "Imagem copiada. Cole-a na sua publicação.",
+	"Image downloaded. Attach it to your post.": "Imagem transferida. Anexe-a à sua publicação."
 }

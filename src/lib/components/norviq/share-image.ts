@@ -34,6 +34,19 @@ export function downloadFile(file: File): void {
 	setTimeout(() => URL.revokeObjectURL(objectURL), 40_000);
 }
 
+/** Puts a PNG on the clipboard; false where the browser does not allow it. */
+export async function copyImage(file: File): Promise<boolean> {
+	try {
+		await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Whether the browser's own share sheet takes this file. */
+export const canShareFile = (file: File) => !!navigator.canShare?.({ files: [file] });
+
 /**
  * Shares file, or downloads it where files cannot be shared. Browsers open the
  * share sheet only for a few seconds after a tap: with `hold`, a file that came

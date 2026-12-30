@@ -2,12 +2,14 @@
 	// Two or three companies side by side, as the image the backend draws. What
 	// is shown is the file that is shared.
 	import { tick } from 'svelte';
+	import Download from '@lucide/svelte/icons/download';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import X from '@lucide/svelte/icons/x';
 	import { PrimaryButton, SecondaryButton, SkeletonBlock } from '#lib/components/norviq/index.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import PinesSearchField from '#lib/components/norviq/PinesSearchField.svelte';
-	import { shareFile } from '#lib/components/norviq/share-image.js';
+	import SocialShareRow from '#lib/components/norviq/SocialShareRow.svelte';
+	import { canShareFile, shareFile } from '#lib/components/norviq/share-image.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import {
@@ -255,9 +257,18 @@
 			</p>
 			{#if image?.state === 'ready'}
 				<PrimaryButton class="mt-4" fullWidth onclick={share} aria-disabled={sharing === 'busy'}>
-					<Share2 class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
-					{t('Share image')}
+					{#if canShareFile(image.file)}
+						<Share2 class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
+						{t('Share image')}
+					{:else}
+						<Download class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
+						{t('Download image')}
+					{/if}
 				</PrimaryButton>
+				<!-- On a phone the share sheet has every app, and takes the image along. -->
+				<div class="mt-5 pointer-coarse:hidden">
+					<SocialShareRow file={image.file} text={symbols.map((s) => `$${s}`).join(' vs ')} />
+				</div>
 			{:else if image?.state === 'failed'}
 				<SecondaryButton class="mt-4" onclick={retry}>{t('Try again')}</SecondaryButton>
 			{/if}
