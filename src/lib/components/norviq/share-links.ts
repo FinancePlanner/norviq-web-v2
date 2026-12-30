@@ -76,6 +76,30 @@ export function buildShareLinks(input: ShareInput): ShareLinks {
 }
 
 /**
+ * Composers that open with `text` and a link to the site, for a post that gets
+ * an image by hand. LinkedIn's sharing link takes no text and shows a preview
+ * instead of the image, so this opens its own composer.
+ */
+export function composerLinks(text: string): { name: string; href: string }[] {
+	const site = 'https://www.norviq.org/';
+	const links = buildShareLinks({ canonical: site, title: text });
+	return [
+		{ name: 'X', href: links.x },
+		{
+			name: 'LinkedIn',
+			href:
+				'https://www.linkedin.com/feed/?shareActive=true&text=' +
+				escapeSpaces(text + ' ' + shareTag(site, 'linkedin'))
+		},
+		{
+			name: 'Reddit',
+			href: 'https://www.reddit.com/submit?type=IMAGE&title=' + escapeSpaces(text)
+		},
+		{ name: 'WhatsApp', href: links.whatsApp }
+	];
+}
+
+/**
  * share.js capture(): window.norviqAnalytics.capture when present, else the
  * __norviqAnalyticsQueue that the PostHog loader drains.
  */

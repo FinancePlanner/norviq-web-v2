@@ -53,6 +53,45 @@ it('shares the file it shows', async () => {
 	expect(image).toHaveBeenCalledOnce();
 });
 
+it('copies the image, then opens the composer with the text', async () => {
+	const order: string[] = [];
+	const write = vi.spyOn(navigator.clipboard, 'write').mockImplementation(() => {
+		order.push('copy');
+		return Promise.resolve();
+	});
+	const open = vi.spyOn(window, 'open').mockImplementation((url) => {
+		order.push(String(url));
+		return null;
+	});
+	const screen = await render(CompareCompanies, { symbols: ['NVDA', 'BRK.B'], onchange });
+	await screen.getByRole('button', { name: 'Share on X' }).click();
+	await expect.element(screen.getByText('Image copied. Paste it into your post.')).toBeVisible();
+	await vi.waitFor(() => expect(order).toHaveLength(2));
+	expect(order[0]).toBe('copy');
+	expect(new URL(order[1]).searchParams.get('text')).toBe('$NVDA vs $BRK.B');
+	expect(write.mock.calls[0][0][0].types).toEqual(['image/png']);
+	write.mockRestore();
+	open.mockRestore();
+});
+
+it('downloads the image where it cannot be copied', async () => {
+	const write = vi.spyOn(navigator.clipboard, 'write').mockRejectedValue(new Error('denied'));
+	const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+	const screen = await render(CompareCompanies, { symbols: ['NVDA', 'AMD'], onchange });
+	await screen.getByRole('button', { name: 'Copy image' }).click();
+	await expect.element(screen.getByText('Image downloaded. Attach it to your post.')).toBeVisible();
+	expect(click).toHaveBeenCalledOnce();
+	write.mockRestore();
+	click.mockRestore();
+});
+
+it('says that it downloads where files cannot be shared', async () => {
+	Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
+	const screen = await render(CompareCompanies, { symbols: ['NVDA', 'AMD'], onchange });
+	await expect.element(screen.getByRole('button', { name: 'Download image' })).toBeVisible();
+	await expect.element(screen.getByRole('button', { name: 'Share image' })).not.toBeInTheDocument();
+});
+
 it('asks for no image before there are two companies', async () => {
 	const screen = await render(CompareCompanies, { symbols: ['NVDA'], onchange });
 	await expect.element(screen.getByText('Choose two or three companies.')).toBeVisible();
