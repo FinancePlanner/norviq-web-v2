@@ -19,6 +19,7 @@ const {
 	loadRecordExpenseFormVM,
 	loadSalaryFormVM,
 	receiptMetadataFromForm,
+	submitPlanItem,
 	submitRecordExpense,
 	submitSalary
 } = await import('./forms.server.js');
@@ -130,8 +131,7 @@ describe('loadRecordExpenseFormVM', () => {
 });
 
 describe('the currency of a month’s budget', () => {
-	const CHANGED =
-		'This month’s budget was changed elsewhere. Check the amount and the currency, then save again.';
+	const CHANGED = 'This month’s budget was changed elsewhere. Check the values, then save again.';
 	const ID = '3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 	const budget = (monthStart: string, currencyCode: string) => ({
 		id: ID,
@@ -232,6 +232,9 @@ describe('the currency of a month’s budget', () => {
 			share_fundamentals: '50',
 			share_futureYou: '30',
 			share_fun: '20',
+			stored_share_fundamentals: '50',
+			stored_share_futureYou: '30',
+			stored_share_fun: '20',
 			currency_stored: 'USD',
 			currency: 'USD'
 		};
@@ -240,7 +243,14 @@ describe('the currency of a month’s budget', () => {
 			netSalary: 2500,
 			targetShares: { fundamentals: 0.5, futureYou: 0.3, fun: 0.2 }
 		};
-		const noBudget = { ...fields, snapshot_id: '', salary_stored: '' };
+		const noBudget = {
+			...fields,
+			snapshot_id: '',
+			salary_stored: '',
+			stored_share_fundamentals: '',
+			stored_share_futureYou: '',
+			stored_share_fun: ''
+		};
 		const post = (values: Record<string, string>) =>
 			submitSalary(event('en', new Request('http://x', { method: 'POST', body: form(values) })));
 		const writes = () =>
@@ -332,6 +342,9 @@ describe('the currency of a month’s budget', () => {
 			net_salary: vm.salary,
 			salary_stored: vm.storedSalary ?? '',
 			...Object.fromEntries(vm.shares.map((s) => ['share_' + s.key, s.value])),
+			...Object.fromEntries(
+				vm.shares.filter((s) => s.stored !== null).map((s) => ['stored_share_' + s.key, s.stored!])
+			),
 			currency_stored: vm.storedCurrency,
 			currency: vm.currency
 		});
@@ -371,7 +384,9 @@ describe('the currency of a month’s budget', () => {
 			const shown = shownID ? fields : noBudget;
 			let vm = await failed(shown);
 			expect(vm.error).toBe(CHANGED);
-			expect(kept(vm)).toEqual([freshID, '2500', typedShares, fresh, fresh, [fresh]]);
+			// A budget that is gone has no shares, and none was touched.
+			const shares = own ? typedShares : ['', '', ''];
+			expect(kept(vm)).toEqual([freshID, '2500', shares, fresh, fresh, [fresh]]);
 			// Chosen by the user: kept.
 			vm = await failed({ ...shown, currency: 'CHF' });
 			expect([vm.snapshotID, vm.currency, vm.storedCurrency]).toEqual([freshID, 'CHF', fresh]);
@@ -409,7 +424,9 @@ describe('the currency of a month’s budget', () => {
 			expect(kept(vm)).toEqual([ID, '2500', ['50', '30', '10', '5'], 'USD', 'USD', ['USD']]);
 
 			stored(budget('2026-12-01', 'USD'));
-			await expect(post({ ...resubmit(vm), share_fun: '20' })).rejects.toMatchObject({
+			await expect(
+				post({ ...resubmit(vm), share_fun: '20', share_travel: '' })
+			).rejects.toMatchObject({
 				status: 303
 			});
 			expect(writes()).toStrictEqual([['PATCH', sent]]);
@@ -514,10 +531,12 @@ describe('the currency of a month’s budget', () => {
 		});
 
 		describe('a form from before the deploy, which does not say what salary it showed', () => {
-			const { salary_stored: _, ...old } = fields;
+			const old = preShares({ ...fields });
+			delete old.salary_stored;
 			/** What that page posts after `vm`: it renders no field for the salary shown. */
 			const again = (vm: Awaited<ReturnType<typeof load>>) => {
-				const { salary_stored: __, ...shown } = resubmit(vm);
+				const shown = preShares(resubmit(vm));
+				delete shown.salary_stored;
 				return shown;
 			};
 
@@ -562,6 +581,257 @@ describe('the currency of a month’s budget', () => {
 			expect(writes()).toEqual([]);
 		});
 
+		/** What a page from before the stored shares posts. */
+		const preShares = (values: Record<string, string>): Record<string, string> =>
+			Object.fromEntries(Object.entries(values).filter(([k]) => !k.startsWith('stored_share_')));
+
+		describe('pillar shares', () => {
+			const has = (targetShares: Record<string, number>) => now(2000, 'USD', { targetShares });
+			const thirds = { fundamentals: 0.333, futureYou: 0.333, fun: 0.334 };
+			const travel = { fundamentals: 0.5, futureYou: 0.25, fun: 0.15, Side_trips: 0.1 };
+			const rows = (vm: Awaited<ReturnType<typeof load>>) => vm.shares.map((s) => [s.key, s.value]);
+			const sentShares = () => writes().map(([, body]) => (body as typeof sent).targetShares);
+			/** The form as loaded, with the salary typed anew and some shares changed. */
+			const open = async (typed: Record<string, string> = {}) => ({
+				...resubmit(await load()),
+				net_salary: '2500',
+				...typed
+			});
+			const saves = (values: Record<string, string>) =>
+				expect(post(values)).rejects.toMatchObject({ status: 303 });
+
+			it('shows every pillar of the server, under its key and with its decimals', async () => {
+				has({ fundamentals: 0.333, futureYou: 0.2, fun: 1 / 3, Side_trips: 0.1337 });
+				const vm = await load();
+				expect(rows(vm)).toEqual([
+					['fundamentals', '33.3'],
+					['futureYou', '20'],
+					['fun', '33.3333333333'],
+					['Side_trips', '13.37']
+				]);
+				expect(vm.shares.map((s) => s.stored)).toEqual(vm.shares.map((s) => s.value));
+			});
+
+			it('keeps the server’s spelling of a built-in pillar', async () => {
+				has({ Fundamentals: 0.5, future_you: 0.3, fun: 0.2 });
+				const filled = await open();
+				expect(rows(await load())).toEqual([
+					['Fundamentals', '50'],
+					['future_you', '30'],
+					['fun', '20']
+				]);
+				await saves(filled);
+				expect(sentShares()).toStrictEqual([{ Fundamentals: 0.5, future_you: 0.3, fun: 0.2 }]);
+			});
+
+			it.each([
+				['a custom pillar', travel],
+				['decimals', thirds],
+				['thirds', { fundamentals: 1 / 3, futureYou: 1 / 3, fun: 1 / 3 }],
+				['a share of zero', { fundamentals: 0.7, futureYou: 0.3, fun: 0 }]
+			])('sends the server’s exact values for an untouched form with %s', async (_, shares) => {
+				has(shares);
+				await saves(await open());
+				expect(sentShares()).toStrictEqual([shares]);
+			});
+
+			it('sends a typed share as typed, a custom one too', async () => {
+				has(travel);
+				await saves(await open({ share_fun: '12,5', share_Side_trips: '12.5' }));
+				expect(sentShares()).toStrictEqual([
+					{ fundamentals: 0.5, futureYou: 0.25, fun: 0.125, Side_trips: 0.125 }
+				]);
+			});
+
+			it('counts a custom share in the 100%', async () => {
+				has(travel);
+				// The built-in shares alone make 100: only the custom one is over.
+				const vm = await failed(await open({ share_fundamentals: '60' }));
+				expect(vm.error).toBe('Pillar splits should add up to 100%.');
+				expect(writes()).toEqual([]);
+			});
+
+			it.each(['fun', 'Side_trips'])('leaves %s out when its field is emptied', async (key) => {
+				has({ fundamentals: 0.6, futureYou: 0.4, [key]: 0.1 });
+				await saves(await open({ ['share_' + key]: '', share_futureYou: '40' }));
+				expect(sentShares()).toStrictEqual([{ fundamentals: 0.6, futureYou: 0.4 }]);
+			});
+
+			it('takes all of the server’s shares when none was touched', async () => {
+				has(travel);
+				const filled = await open();
+				has({ ...thirds, Pets: 0 });
+				const vm = await failed(filled);
+				expect(writes()).toEqual([]);
+				expect(vm.error).toBe(CHANGED);
+				expect(rows(vm)).toEqual([
+					['fundamentals', '33.3'],
+					['futureYou', '33.3'],
+					['fun', '33.4'],
+					['Pets', '0']
+				]);
+				await saves(resubmit(vm));
+				expect(sentShares()).toStrictEqual([{ ...thirds, Pets: 0 }]);
+			});
+
+			it('keeps all of the user’s shares when one was touched, and adds a new pillar', async () => {
+				has(travel);
+				const filled = await open({ share_fun: '14', share_fundamentals: '51' });
+				has({ fundamentals: 0.4, futureYou: 0.4, fun: 0.15, Side_trips: 0.05, Pets: 0.1 });
+				const vm = await failed(filled);
+				expect(writes()).toEqual([]);
+				expect(rows(vm)).toEqual([
+					['fundamentals', '51'],
+					['futureYou', '25'],
+					['fun', '14'],
+					['Pets', '10'],
+					['Side_trips', '10']
+				]);
+				expect(vm.shares.map((s) => s.stored)).toEqual(['40', '40', '15', '10', '5']);
+				await saves({ ...resubmit(vm), share_fundamentals: '41' });
+				expect(sentShares()).toStrictEqual([
+					{ fundamentals: 0.41, futureYou: 0.25, fun: 0.14, Pets: 0.1, Side_trips: 0.1 }
+				]);
+			});
+
+			it('gives an untouched empty built-in the share it has on the server now', async () => {
+				has({ fundamentals: 0.6, futureYou: 0.4 });
+				const filled = await open({ share_fundamentals: '55', share_futureYou: '45' });
+				has({ fundamentals: 0.6, futureYou: 0.3, fun: 0.1 });
+				expect(rows(await failed(filled))).toEqual([
+					['fundamentals', '55'],
+					['futureYou', '45'],
+					['fun', '10']
+				]);
+			});
+
+			it('drops a pillar removed elsewhere when no share was touched', async () => {
+				has(travel);
+				const filled = await open();
+				has(thirds);
+				expect(rows(await failed(filled)).map(([k]) => k)).toEqual([
+					'fundamentals',
+					'futureYou',
+					'fun'
+				]);
+			});
+
+			it('does not compare shares for a page that posts none, and saves its custom one', async () => {
+				has(travel);
+				const filled = preShares(await open());
+				has({ ...travel, fun: 0.05, fundamentals: 0.6 });
+				await saves(filled);
+				expect(sentShares()).toStrictEqual([travel]);
+			});
+
+			it('keeps that page’s shares in an answer, and adds a new pillar', async () => {
+				has(travel);
+				const filled = preShares(await open());
+				now(1800, 'USD', { targetShares: { ...travel, fun: 0.05, Pets: 0.1 } });
+				const vm = await failed({ ...filled, net_salary: '2000' });
+				expect(rows(vm)).toEqual([
+					['fundamentals', '50'],
+					['futureYou', '25'],
+					['fun', '15'],
+					['Pets', '10'],
+					['Side_trips', '10']
+				]);
+			});
+
+			it('tells that page once about a pillar it did not show, then saves', async () => {
+				has(travel);
+				const filled = preShares(await open());
+				has({ ...travel, Pets: 0 });
+				const vm = await failed(filled);
+				expect(writes()).toEqual([]);
+				expect(vm.error).toBe(CHANGED);
+				expect(rows(vm)).toContainEqual(['Pets', '0']);
+				await saves(preShares(resubmit(vm)));
+				expect(sentShares()).toStrictEqual([{ ...travel, Pets: 0 }]);
+			});
+
+			it.each(['0', '0,0', '0.00'])('saves a typed %s as a share of zero', async (zero) => {
+				has(travel);
+				await saves(await open({ share_fun: zero, share_fundamentals: '65' }));
+				expect(sentShares()).toStrictEqual([
+					{ fundamentals: 0.65, futureYou: 0.25, fun: 0, Side_trips: 0.1 }
+				]);
+			});
+
+			it.each(['-5', 'abc', '0x10', 'Infinity'])('refuses %s as a share', async (wrong) => {
+				has(travel);
+				const vm = await failed(await open({ share_fun: wrong }));
+				expect(vm.error).toBe('Enter valid percentage splits for each pillar.');
+			});
+
+			it('reads a key posted twice only once', async () => {
+				has(travel);
+				const fd = form(await open({ share_fundamentals: '32.5', share_fun: '' }));
+				fd.append('share_fundamentals', '32.5');
+				await submitSalary(event('en', new Request('http://x', { method: 'POST', body: fd })));
+				expect(writes()).toEqual([]);
+			});
+
+			it('leaves a blank key out, of the sum too', async () => {
+				has(travel);
+				const vm = await failed(await open({ share_fun: '', 'share_ ': '15' }));
+				expect(vm.error).toBe('Pillar splits should add up to 100%.');
+				expect(rows(vm).map(([k]) => k)).not.toContain(' ');
+			});
+
+			it('sends every share it counted, also one named __proto__', async () => {
+				has(travel);
+				await saves(await open({ share_fun: '', share___proto__: '15' }));
+				const [shares] = sentShares();
+				expect(Object.entries(shares).reduce((sum, [, v]) => sum + v, 0)).toBeCloseTo(1);
+			});
+
+			it.each([
+				['a form', (values: Record<string, string>) => values],
+				['a page that posts no stored shares', preShares]
+			])('neither shows nor saves a blank-named share, for %s', async (_, as) => {
+				has({ ...travel, ' ': 0.2 });
+				const vm = await load();
+				expect(vm.shares.map((s) => s.key)).toEqual([
+					'fundamentals',
+					'futureYou',
+					'fun',
+					'Side_trips'
+				]);
+				await saves(as(await open()));
+				expect(sentShares()).toStrictEqual([travel]);
+			});
+
+			it('counts a lost answer with a custom pillar as saved', async () => {
+				has(travel);
+				const filled = await open();
+				now(2500, 'USD', { targetShares: travel });
+				await saves(filled);
+				expect(writes()).toEqual([]);
+			});
+
+			it.each([
+				['another custom share', { ...travel, Side_trips: 0.2 }],
+				['a share of zero that is not sent', { ...travel, Pets: 0 }]
+			])('does not count %s as saved', async (_, targetShares) => {
+				has(travel);
+				const filled = await open();
+				now(2500, 'USD', { targetShares });
+				expect((await failed(filled)).error).toBe(CHANGED);
+			});
+
+			it('keeps what the form showed through an error of another kind', async () => {
+				has(travel);
+				const vm = await failed(await open({ share_Side_trips: '20' }));
+				expect(vm.shares.map((s) => [s.key, s.value, s.stored])).toEqual([
+					['fundamentals', '50', '50'],
+					['futureYou', '25', '25'],
+					['fun', '15', '15'],
+					['Side_trips', '20', '10']
+				]);
+			});
+		});
+
 		it.each([
 			CHANGED,
 			'Could not save salary and targets.',
@@ -569,5 +839,37 @@ describe('the currency of a month’s budget', () => {
 		])('has pt-PT for “%s”', (message) => {
 			expect(translateLabel('pt-PT', message)).not.toBe(message);
 		});
+	});
+});
+
+describe('adding a plan item to a month without a known budget', () => {
+	const item = { month: '2026-12', title: 'Gym', planned_amount: '30', pillar: 'fun' };
+	const add = () =>
+		submitPlanItem(
+			{
+				request: new Request('http://x', { method: 'POST', body: form(item) })
+			} as Parameters<typeof submitPlanItem>[0],
+			''
+		);
+
+	it('writes nothing over the budget when the lookup fails', async () => {
+		apiJSON.mockImplementation((_, method, path) =>
+			method === 'GET' && path === '/v1/budget/snapshots'
+				? Promise.reject(new Error('down'))
+				: Promise.resolve([])
+		);
+		const answer = await add();
+		expect(answer).toMatchObject({
+			status: 400,
+			data: {
+				vm: {
+					error: 'Could not save plan item.',
+					title: 'Gym',
+					plannedAmount: '30',
+					pillar: 'fun'
+				}
+			}
+		});
+		expect(apiJSON.mock.calls.filter(([, method]) => method !== 'GET')).toEqual([]);
 	});
 });

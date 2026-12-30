@@ -90,6 +90,9 @@
 					>
 						<p class="font-semibold">{tLabel(share.label)}</p>
 						<p class="text-xs text-muted-foreground">{tLabel(share.hint)}</p>
+						{#if share.stored !== null}
+							<input type="hidden" name={'stored_share_' + share.key} value={share.stored} />
+						{/if}
 						<Field
 							name={'share_' + share.key}
 							type="number"
@@ -97,7 +100,7 @@
 							class="mt-3"
 							min="0"
 							max="100"
-							step="1"
+							step="any"
 							aria-label={t('%@ share percent', share.label)}
 						/>
 					</div>

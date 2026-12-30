@@ -103,7 +103,7 @@ export function resolvePillar(key: string): BudgetPillarDef {
 	};
 }
 
-function sortPillars(defs: BudgetPillarDef[]) {
+export function sortPillars(defs: BudgetPillarDef[]) {
 	// Go sort.SliceStable on (rank, label) — byte order for labels.
 	defs.sort((a, b) =>
 		a.sortRank !== b.sortRank

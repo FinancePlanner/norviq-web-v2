@@ -4,9 +4,9 @@ import { formatFloat } from '#lib/format.js';
 import {
 	BUDGET_PILLARS,
 	normalizeShares,
-	mergePillarKeys,
 	resolvePillarKey,
-	resolvePillars
+	resolvePillar,
+	sortPillars
 } from '../pillars.js';
 import {
 	categoryURL,
@@ -186,16 +186,33 @@ export async function submitRecordExpense(event: RequestEvent) {
 
 // ---------- salary ----------
 
+/**
+ * The pillars of the salary form: one for each of the server's keys, spelled as
+ * the server spells it, and the built-in ones it has no share for.
+ */
+function shareDefs(keys: string[]) {
+	const defs = keys.map((key) => ({ ...resolvePillar(key), key }));
+	const has = new Set(keys.filter((k) => k.trim()).map((k) => resolvePillar(k).key));
+	defs.push(...BUDGET_PILLARS.filter((p) => !has.has(p.key)));
+	sortPillars(defs);
+	return defs.map(({ key, label, hint }) => ({ key, label, hint }));
+}
+
+/** A fraction of net salary as the percentage a field shows: 0.333 is "33.3". */
+const shareText = (fraction: number) => String(Number((fraction * 100).toFixed(10)));
+
+/** A share field's number, null when it is empty. */
+const shareNumber = (text: string) =>
+	text.trim() === '' ? null : Number(text.trim().replace(',', '.'));
+
 function salaryShareFields(
 	shares: Record<string, number> | null | undefined
 ): VM.SalaryFormVM['shares'] {
-	const normalized = normalizeShares(shares);
-	return resolvePillars(...mergePillarKeys(normalized)).map((p) => ({
-		key: p.key,
-		label: p.label,
-		hint: p.hint,
-		value: normalized && p.key in normalized ? formatFloat(normalized[p.key] * 100, 0) : ''
-	}));
+	const normalized = normalizeShares(shares) ?? {};
+	return shareDefs(Object.keys(normalized).filter((k) => k.trim())).map((p) => {
+		const text = Object.hasOwn(normalized, p.key) ? shareText(normalized[p.key]) : '';
+		return { ...p, value: text, stored: text };
+	});
 }
 
 /**
@@ -218,10 +235,12 @@ const toAmount = (text: string | null) => parsePositiveFloat((text ?? '').trim()
 /** Whether the budget already is what a save would make it, as after a lost answer. */
 function isSaved(snap: BudgetSnapshot, salary: number, shares: Record<string, number>) {
 	const stored = normalizeShares(snap.targetShares) ?? {};
+	// The same pillars too: no share and a share of zero are not the same.
 	return (
 		snap.netSalary === salary &&
-		Object.keys({ ...stored, ...shares }).every(
-			(k) => Math.abs((stored[k] ?? 0) - (shares[k] ?? 0)) < 1e-9
+		Object.keys(stored).length === Object.keys(shares).length &&
+		Object.keys(shares).every(
+			(k) => Object.hasOwn(stored, k) && Math.abs(stored[k] - shares[k]) < 1e-9
 		)
 	);
 }
@@ -268,7 +287,30 @@ export async function submitSalary(event: RequestEvent) {
 	// gone soon after the release: remove `told` and the null case then.
 	const storedSalary = fd.has('salary_stored') ? field(fd, 'salary_stored') : null;
 	const told = storedSalary === null && monthQuery === monthStartDate(month);
+	// The shares the form was filled with, '' for a pillar without one. A page from
+	// before these fields posts none: its shares are not compared.
+	// Each pillar once, and none without a name.
+	const postedKeys = (prefix: string) => [
+		...new Set(
+			[...fd.keys()]
+				.filter((k) => k.startsWith(prefix))
+				.map((k) => k.slice(prefix.length))
+				.filter((k) => k.trim())
+		)
+	];
+	const shareKeys = postedKeys('share_');
+	const storedKeys = postedKeys('stored_share_');
+	const shownShare = (key: string) => (storedKeys.length ? field(fd, 'stored_share_' + key) : null);
+	const untouched = (key: string) => {
+		const shown = shownShare(key);
+		return shown !== null && shareNumber(field(fd, 'share_' + key)) === shareNumber(shown);
+	};
 	const posted = {
+		shares: shareDefs(shareKeys).map((p) => ({
+			...p,
+			value: rawField(fd, 'share_' + p.key),
+			stored: shownShare(p.key)
+		})),
 		monthQuery: told ? monthStartDate(month) : monthQueryString(month),
 		snapshotID,
 		salary: rawField(fd, 'net_salary'),
@@ -281,20 +323,12 @@ export async function submitSalary(event: RequestEvent) {
 	const renderError = (msg: string, shown = posted) => {
 		const codes = [shown.storedCurrency, shown.currency ?? ''].filter(isCurrencyCode);
 		const chosen = isCurrencyCode(shown.currency ?? '') ? shown.currency! : shown.storedCurrency;
-		const shareKeys = [...fd.keys()]
-			.filter((k) => k.startsWith('share_'))
-			.map((k) => k.slice('share_'.length));
 		const vm: VM.SalaryFormVM = {
 			monthQuery: shown.monthQuery,
 			snapshotID: shown.snapshotID,
 			salary: shown.salary,
 			storedSalary: shown.storedSalary,
-			shares: resolvePillars(...shareKeys).map((p) => ({
-				key: p.key,
-				label: p.label,
-				hint: p.hint,
-				value: rawField(fd, 'share_' + p.key)
-			})),
+			shares: shown.shares,
 			currency: chosen,
 			storedCurrency: shown.storedCurrency,
 			currencies: codes.length ? currencyOptions(event.locals.locale, ...codes) : [],
@@ -307,14 +341,18 @@ export async function submitSalary(event: RequestEvent) {
 	const salary = parsePositiveFloat(field(fd, 'net_salary'));
 	if (salary === null) return renderError('Enter a valid monthly net salary.');
 
-	const shares: Record<string, number> = {};
+	// No prototype: a pillar named "__proto__" is sent like any other it counts.
+	const shares: Record<string, number> = Object.create(null);
 	let total = 0;
-	for (const p of BUDGET_PILLARS) {
-		const raw = field(fd, 'share_' + p.key);
+	for (const key of shareKeys) {
+		const raw = field(fd, 'share_' + key);
 		if (!raw) continue;
-		const v = parsePositiveFloat(raw);
-		if (v === null) return renderError('Enter valid percentage splits for each pillar.');
-		shares[p.key] = v;
+		// An untouched share is the server's, which may be zero.
+		const v = untouched(key) ? shareNumber(raw) : parseFloatStrict(raw.replaceAll(',', '.'));
+		// A typed 0 is a share of zero; an empty field is no share.
+		if (v === null || !Number.isFinite(v) || v < 0)
+			return renderError('Enter valid percentage splits for each pillar.');
+		shares[key] = v;
 		total += v;
 	}
 	if (Object.keys(shares).length === 0) return renderError('Set at least one budget pillar split.');
@@ -331,12 +369,25 @@ export async function submitSalary(event: RequestEvent) {
 	if (!budget) return renderError(failure);
 	const freshID = budget.snap?.id ?? '';
 	const freshSalary = budget.snap ? formatFloat(budget.snap.netSalary, 2) : '';
+	// A blank key on the server is no pillar either: no form could post it back.
+	const serverShares = Object.fromEntries(
+		Object.entries(normalizeShares(budget.snap?.targetShares) ?? {}).filter(([k]) => k.trim())
+	);
+	const freshShare = (key: string) =>
+		Object.hasOwn(serverShares, key) ? shareText(serverShares[key]) : '';
+	// A page that says nothing of what it showed is still told of a pillar it did not.
+	const sharesChanged = storedKeys.length
+		? [...storedKeys, ...Object.keys(serverShares)].some(
+				(k) => shareNumber(shownShare(k) ?? '') !== shareNumber(freshShare(k))
+			)
+		: Object.keys(serverShares).some((k) => !shareKeys.includes(k));
 	// No posted currency means the user was shown none.
 	const changed =
 		currency === null ||
 		freshID !== snapshotID ||
 		budget.currency !== storedCurrency ||
-		(!told && (storedSalary === null || toAmount(freshSalary) !== toAmount(storedSalary)));
+		(!told && (storedSalary === null || toAmount(freshSalary) !== toAmount(storedSalary))) ||
+		sharesChanged;
 	const saved =
 		changed &&
 		budget.snap !== null &&
@@ -344,9 +395,20 @@ export async function submitSalary(event: RequestEvent) {
 		isSaved(budget.snap, salary, shares);
 	if (changed && !saved) {
 		const typed = storedSalary !== null && toAmount(posted.salary) !== toAmount(storedSalary);
+		// The shares are one set: the user's if any was touched, else the server's.
+		const theirs = storedKeys.length === 0 || shareKeys.some((k) => !untouched(k));
+		const merged = shareDefs([...new Set([...shareKeys, ...Object.keys(serverShares)])]).map(
+			(p) => {
+				const mine = rawField(fd, 'share_' + p.key);
+				// A pillar without a share, then and now, takes the server's.
+				const keep = shareKeys.includes(p.key) && !(!mine.trim() && shownShare(p.key) === '');
+				return { ...p, value: keep ? mine : freshShare(p.key), stored: freshShare(p.key) };
+			}
+		);
 		return renderError(
-			'This month’s budget was changed elsewhere. Check the amount and the currency, then save again.',
+			'This month’s budget was changed elsewhere. Check the values, then save again.',
 			{
+				shares: theirs ? merged : salaryShareFields(budget.snap?.targetShares),
 				monthQuery: storedSalary === null ? monthStartDate(month) : posted.monthQuery,
 				snapshotID: freshID,
 				// What the user typed or chose stays; the rest follows the server.
@@ -358,10 +420,15 @@ export async function submitSalary(event: RequestEvent) {
 		);
 	}
 
+	// An untouched share goes back exactly as the server has it.
+	for (const k of Object.keys(shares)) {
+		if (untouched(k) && Object.hasOwn(serverShares, k)) shares[k] = serverShares[k];
+	}
+
 	const body: Record<string, unknown> = {
 		monthStart: monthStartDate(month),
 		netSalary: salary,
-		targetShares: shares
+		targetShares: Object.fromEntries(Object.entries(shares))
 	};
 	// A new budget always says its currency; an existing one only when it was
 	// changed, so that an untouched form cannot undo a change from another device.
@@ -492,7 +559,8 @@ export async function loadPlanItemFormVM(
 
 /** ensurePlannerSnapshot: the month's snapshot, created with default shares when missing. */
 async function ensurePlannerSnapshot(event: RequestEvent, month: Month): Promise<string> {
-	const existing = await getSnapshot(event, month).catch(() => null);
+	// A failed lookup must not count as "none": the POST replaces the budget.
+	const existing = await getSnapshot(event, month);
 	if (existing) return existing.id;
 	const created = await apiJSON<BudgetSnapshot>(event, 'POST', '/v1/budget/snapshots', {
 		monthStart: monthStartDate(month),
@@ -528,7 +596,7 @@ export async function submitPlanItem(event: RequestEvent, itemID: string) {
 		try {
 			snapshotID = await ensurePlannerSnapshot(event, month);
 		} catch {
-			return renderError('Set up your monthly budget first, then add plan items.');
+			return renderError('Could not save plan item.');
 		}
 	}
 	const body = {

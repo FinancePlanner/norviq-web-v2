@@ -121,3 +121,19 @@ describe('the salary the form was filled with', () => {
 		await expect.poll(shown).toBe('');
 	});
 });
+
+describe('the pillar shares', () => {
+	const row = { key: 'Side_trips', label: 'Side trips', hint: '', value: '33.3', stored: '33.3' };
+	const field = () => page.getByLabelText('Side trips share percent');
+	const shown = () => document.querySelector<HTMLInputElement>('[name="stored_share_Side_trips"]');
+
+	it('takes decimals, and posts what it was filled with', async () => {
+		render(SalaryPanel, { vm: { ...vm, currencies: [], shares: [row] } });
+		await expect.element(field()).toHaveValue(33.3);
+		await field().fill('12.75');
+		expect(
+			document.querySelector<HTMLInputElement>('[name="share_Side_trips"]')!.validity.valid
+		).toBe(true);
+		expect(shown()?.value).toBe('33.3');
+	});
+});
