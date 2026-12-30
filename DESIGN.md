@@ -303,6 +303,33 @@ Restrained and exact: one filled gold action per view, everything else quiet.
 - **Border:** 1px hairline.
 - **Internal Padding:** 1rem, 1.25rem from 768px.
 
+### Intelligence register
+
+A second register for screens that are about market data: one bordered **module** per question, each with its own source.
+
+**Where it applies.** Markets, Economy, Calendar, News, Rates, stock detail and Who Owns?. Never Today, Money, Wealth or Plan.
+
+**Exceptions.** A module is a card around content that is read, so this register is the one exception to the Rule-Over-Card Rule. A module's code (3 or 4 capital letters) is its exception to the Sentence-Case Rule: the code only, never translated and never read aloud. JetBrains Mono may set the code. Titles and labels stay sentence case.
+
+**Look.** `surface/card`, a 1px `border/separator`, radius 16, no shadow, no glass. No new colour or size token.
+
+- Padding 12px on phones, 16px from 600px. Gap 12px inside a module; between modules 12px on phones, 16px wider.
+- Code: mono 12px semibold, no extra letter spacing. Title: 15px semibold. Figures: label 12px, value 17px semibold tabular, change 12px. Insight: 13px. Source line: 12px.
+- `text/tertiary` is too faint for anything small in a module; `text/secondary` is the floor.
+- The direction colours keep their one job, so an arrow (▲ or ▼) comes with them and a badge picks from flat, info and warning. No figure is ever set in gold.
+- Figures sit straight on the module surface, divided by hairlines. A boxed tile there would be a card inside a card.
+
+**Body.** One module has one body (a chart, a table or a list) and never a card inside it.
+
+**Source line.** `vigil.SourceFooter` says who the data is from, what date it describes and how often it changes. Any module with data on screen prints it in plain sight, not behind a hover. When the API names a cadence this build has no word for, the line simply stops after the date.
+
+**States.** A module handles [the six states](#the-six-states) at its full height, so nothing below it moves when data arrives. Where a module differs from the general list:
+
+- While loading, its header is already there and only the body is a placeholder.
+- A failure affects that module alone and offers its own retry; the rest of the page carries on.
+- Old data (including after a failed refresh) stays readable: the footer date takes the warning colour and the changes are withheld.
+- Behind Pro, the reader gets the title and the benefit in a sentence before the gate, never made-up or blurred numbers.
+
 ### Inputs / Fields
 
 - **Style:** grouped-field look: a 4% foreground fill, transparent 1px border, 0.75rem radius, subhead size.
@@ -338,6 +365,11 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 | Buttons                           | `PrimaryButton`, `SecondaryButton`, `GhostButton`, `IconButton` | canonical; `NativeButton` and `SecondarySubmitButton` are legacy (P4/P5)              |
 | Toast                             | `UnlockToast` on the `.achievement-toast` layer                 | placement canonical; `ToastBanner` (inline) and the sonner wrapper are legacy (P4/P5) |
 | Floating action zone              | `QuickAssistant` on `--float-offset`                            | canonical; at 1024px and up Q is the "Ask Q" button in `DesktopTopBar`                |
+| Module (Intelligence register)    | `vigil.Module`                                                  | canonical                                                                             |
+| SourceFooter                      | `vigil.SourceFooter`                                            | canonical                                                                             |
+| RegimeBadge                       | `vigil.RegimeBadge`                                             | canonical                                                                             |
+| InsightLine                       | `vigil.InsightLine`                                             | canonical                                                                             |
+| ModuleGrid                        | `vigil.ModuleGrid`                                              | canonical                                                                             |
 
 ### Money, change and staleness
 
