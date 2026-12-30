@@ -297,6 +297,19 @@ describe('serveExport', () => {
 		expect(fetchHeaders).not.toHaveProperty('Range');
 	});
 
+	it('gives browsers the lifetime of the API, not of the Cloudflare zone', async () => {
+		mockFetch.mockResolvedValue(upstream({ 'Cache-Control': 'public, max-age=300' }));
+		const s = setup('og.png', '');
+		const miss = await run(s);
+		expect(miss.headers.has('X-Norviq-Lifetime')).toBe(false);
+		// What Cloudflare does to a stored answer.
+		[...s.store.values()][0].headers.set('Cache-Control', 'public, max-age=14400');
+		const hit = await run(s);
+		expect(hit.headers.get('X-Norviq-Edge-Cache')).toBe('hit');
+		expect(hit.headers.get('Cache-Control')).toBe('public, max-age=300');
+		expect(hit.headers.has('X-Norviq-Lifetime')).toBe(false);
+	});
+
 	it('sends a resumed download the whole file', async () => {
 		mockFetch.mockResolvedValue(upstream());
 		const s = setup('report.pdf', '', {
