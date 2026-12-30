@@ -21,6 +21,11 @@
 
 {#snippet actions()}
 	<a
+		href="/markets/compare"
+		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		data-markets-compare-link>{t('Compare companies')}</a
+	>
+	<a
 		href="/markets/earnings"
 		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
 		data-markets-earnings-link>{t('Earnings calendar')}</a

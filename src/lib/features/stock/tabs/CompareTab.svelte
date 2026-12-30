@@ -1,9 +1,11 @@
 <script lang="ts">
 	// stock.CompareTab + CompareMetricsTable
-	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
+	import Share2 from '@lucide/svelte/icons/share-2';
+	import { EmptyState, SecondaryButton, SectionCard } from '#lib/components/norviq/index.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
+	import { comparisonHref, parseComparison } from '#lib/features/insights/markets/comparison.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { CompareTabVM } from '../detail.js';
@@ -18,6 +20,8 @@
 				})
 			: null
 	);
+	/** Both companies, or none when the image cannot hold one of them. */
+	const shared = $derived(parseComparison(`${symbol},${vm.selectedPeer}`));
 	const peerURL = (peer: string) =>
 		`/portfolio/${symbol.toLowerCase()}/compare?peer=${peer.toUpperCase()}`;
 </script>
@@ -69,6 +73,12 @@
 					</tbody>
 				</table.Table>
 			</div>
+			{#if shared.length === 2}
+				<SecondaryButton class="mt-4" href={comparisonHref(shared)} data-compare-share>
+					<Share2 class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
+					{t('Share comparison')}
+				</SecondaryButton>
+			{/if}
 		</SectionCard>
 	{:else}
 		<SectionCard title={t('Compare')}>
