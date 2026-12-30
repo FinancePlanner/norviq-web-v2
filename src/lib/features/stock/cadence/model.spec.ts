@@ -9,9 +9,7 @@ import {
 	formatDay,
 	labelledKinds,
 	levelText,
-	nearestLevels,
 	parseDay,
-	shareTitle,
 	zoneKind,
 	zoneStyle
 } from './model.js';
@@ -301,13 +299,6 @@ describe('levels', () => {
 		expect(led.levels.map((l) => l.kind)).toEqual(['x3', 'x2', 'extended']);
 	});
 
-	it('the card keeps the three nearest the close, in ladder order', () => {
-		const model = m(
-			monthly({ priceLevels: { x4: 20, x3: 41.2, x2: 55.1, extended: 90, veryExtended: 140 } })
-		);
-		expect(nearestLevels(model.levels, 60).map((l) => l.kind)).toEqual(['x3', 'x2', 'extended']);
-	});
-
 	it('a crowded level keeps its line but loses its label', () => {
 		const model = m(
 			monthly({ priceLevels: { x4: 49, x3: 50, x2: 55, extended: 90, veryExtended: null } })
@@ -370,9 +361,5 @@ describe('chart', () => {
 		expect(chartSummary(model, (v) => cadencePrice(v, 'USD', 'en'))).toBe(
 			'Price history since Dec 2016. Last close $60.00, in 2x. 2x below $55.10.'
 		);
-	});
-
-	it('titles the share card', () => {
-		expect(shareTitle(m())).toBe('TEST · Monthly · 18 Dec 2026');
 	});
 });

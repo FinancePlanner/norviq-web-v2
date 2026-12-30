@@ -1,6 +1,6 @@
 <script lang="ts">
-	// templUI internal/components/switch (Go package switchcomp): a hidden native
-	// checkbox with role="switch" plus the visual track. `checked` is bindable.
+	// templUI internal/components/switch (Go package switchcomp): a native checkbox
+	// with role="switch", out of sight but still focusable, plus the visual track. `checked` is bindable.
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { cn } from '#lib/utils.js';
 
@@ -25,7 +25,10 @@
 
 <label
 	for={inputId}
-	class={cn('inline-flex cursor-pointer items-center gap-2', disabled && 'cursor-not-allowed')}
+	class={cn(
+		'relative inline-flex cursor-pointer items-center gap-2',
+		disabled && 'cursor-not-allowed'
+	)}
 >
 	<input
 		bind:this={ref}
@@ -34,7 +37,7 @@
 		value={value || 'on'}
 		bind:checked
 		{disabled}
-		class="peer hidden"
+		class="peer sr-only"
 		role="switch"
 		{...rest}
 	/>
