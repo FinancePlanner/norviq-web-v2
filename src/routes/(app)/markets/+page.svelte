@@ -1,5 +1,6 @@
 <script lang="ts">
 	// markets.Page + markets.Overview (the /markets/overview fragment).
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { ConnectAgentPill, EmptyState, SkeletonBlock } from '#lib/components/norviq/index.js';
@@ -146,6 +147,19 @@
 	{#await data.mood then mood}
 		{#if mood}<div class="mt-6"><MarketMoodPanel {mood} /></div>{/if}
 	{/await}
+	<a
+		href="/markets/compare"
+		class="mt-6 flex min-h-11 items-center justify-between gap-3 rounded-md border px-4 py-3 hover:bg-muted"
+		data-markets-compare-link
+	>
+		<span>
+			<span class="block text-sm font-semibold">{t('Compare companies')}</span>
+			<span class="block text-sm text-muted-foreground"
+				>{t('Set two or three side by side and share the image')}</span
+			>
+		</span>
+		<ChevronRight class="h-4 w-4 shrink-0" aria-hidden="true" data-lucide="icon" />
+	</a>
 	<div id="markets-overview">
 		{#await data.overview}
 			<div aria-hidden="true">

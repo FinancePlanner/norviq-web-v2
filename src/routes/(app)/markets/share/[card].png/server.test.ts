@@ -89,3 +89,23 @@ test('a backend that does not answer is a 502', async () => {
 	};
 	expect((await get('movers')).status).toBe(502);
 });
+
+test('a comparison passes its companies on', async () => {
+	const res = await get('comparison', { query: '?symbols=NVDA,AMD&lang=pt-PT' });
+	expect(res.status).toBe(200);
+	expect(asked[0].path).toBe('/v1/market/share/comparison');
+	expect(asked[0].opts.query).toEqual({ lang: 'pt-PT', symbols: 'NVDA,AMD' });
+});
+
+test('a comparison says which company is not covered, and nothing else', async () => {
+	answer = () =>
+		Response.json({ reason: 'internal detail', details: { symbol: 'TSM' } }, { status: 422 });
+	const res = await get('comparison', { query: '?symbols=NVDA,TSM' });
+	expect(res.status).toBe(422);
+	expect(res.headers.get('cache-control')).toBe('no-store');
+	expect(await res.json()).toEqual({ symbol: 'TSM' });
+	answer = () => new Response('not json', { status: 422 });
+	expect(await (await get('comparison')).json()).toEqual({ symbol: '' });
+	// The other cards have no such answer.
+	expect((await get('movers')).status).toBe(502);
+});

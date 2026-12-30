@@ -1,6 +1,9 @@
 /** The Markets cards that can be shared as an image, as the backend names them. */
 export const MARKET_SHARE_CARDS = ['mood', 'heatmap', 'movers'] as const;
 
+/** Two or three companies people choose; see comparison.ts. */
+export const COMPARISON_CARD = 'comparison';
+
 export type MarketShareCard = (typeof MARKET_SHARE_CARDS)[number];
 
 export const isMarketShareCard = (card: string): card is MarketShareCard =>
