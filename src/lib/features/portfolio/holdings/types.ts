@@ -39,6 +39,8 @@ export interface PositionRowVM {
 	buyDate: string;
 	notes: string;
 	costBasis: string;
+	/** False when nothing prices the holding: its value, changes and share are '—'. */
+	hasPrice: boolean;
 	marketValue: string;
 	lastPrice: string;
 	netChg: string;
@@ -66,6 +68,7 @@ export interface PositionRowVM {
 export type PositionQuoteVM = Pick<
 	PositionRowVM,
 	| 'id'
+	| 'hasPrice'
 	| 'marketValue'
 	| 'changePositive'
 	| 'todayGL'
@@ -159,6 +162,7 @@ export type PositionActionResult =
 
 export interface OnePageRowVM {
 	symbol: string;
+	hasPrice: boolean;
 	weight: string;
 	marketValue: string;
 	totalGLPct: string;

@@ -105,7 +105,8 @@
 		points: synthPoints,
 		asOf: '2026-12-01',
 		stale: false,
-		chartSummary: 'Portfolio up 10.0% over 1 month'
+		chartSummary: 'Portfolio up 10.0% over 1 month',
+		note: null
 	};
 	const heroStates: { name: string; vm: HeroVM }[] = [
 		{ name: 'ok', vm: heroBase },

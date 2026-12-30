@@ -24,7 +24,8 @@ const vm: TodayViewModel = {
 		points: [],
 		asOf: '2026-12-01',
 		stale: false,
-		chartSummary: null
+		chartSummary: null,
+		note: null
 	},
 	focusInput: {
 		budget: { spent: 2100, planned: 2000 },

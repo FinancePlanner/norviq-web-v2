@@ -35,7 +35,7 @@ export interface ChartTabVM {
 	error: string;
 	labels: string[];
 	values: number[];
-	/** The listing currency (profile.currency); null when unknown. */
+	/** The currency of the closes; null before they load. */
 	currency: string | null;
 }
 
@@ -69,7 +69,7 @@ export interface ForecastTabVM {
 	scenarios: ForecastScenarioVM[];
 	/** WealthLine("stock-forecast-chart") inputs; null when Go had no chart. */
 	chart: { labels: string[]; values: number[] } | null;
-	/** The currency of the projected share prices (the listing currency); null when unknown. */
+	/** The currency of the projected share prices; null without a forecast. */
 	currency: string | null;
 }
 

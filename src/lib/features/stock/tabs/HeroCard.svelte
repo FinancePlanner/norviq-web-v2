@@ -43,9 +43,8 @@
 		}
 	);
 
-	// A down day used to come back unstyled; only "negative" is red.
-	const changeSentiment = (c: string) => (c === 'negative' ? 'is-negative' : 'is-positive');
-	const periodSentiment = (c: string) =>
+	// An unchanged or unknown figure is neither red nor green.
+	const sentiment = (c: string) =>
 		c === 'negative' ? 'is-negative' : c === 'positive' ? 'is-positive' : '';
 	const orDash = (v: string) => (v.trim() === '' ? '—' : v);
 </script>
@@ -62,12 +61,12 @@
 			{#if vm.positionLine !== ''}<p class="stock-hero-position">{tLabel(vm.positionLine)}</p>{/if}
 		</div>
 	</div>
-	<div id={'stock-hero-quote-' + vm.symbol} class="portfolio-metric-row mt-6">
+	<div id={'stock-hero-quote-' + vm.symbol} class="portfolio-metric-row hero-quote mt-6">
 		<HeroMetric label={t('Current price')} value={quote.currentPrice} />
 		<HeroMetric
 			label={t('Day change')}
 			value={quote.changePercent}
-			sentiment={changeSentiment(quote.changeClass)}
+			sentiment={sentiment(quote.changeClass)}
 		/>
 		{#if quote.hasPosition}
 			<HeroMetric label={t('Position')} value={quote.positionValue} />
@@ -79,21 +78,9 @@
 		class="portfolio-metric-row mt-4"
 		aria-label={t('Period returns')}
 	>
-		<HeroMetric
-			label="3M"
-			value={orDash(vm.return3M)}
-			sentiment={periodSentiment(vm.return3MClass)}
-		/>
-		<HeroMetric
-			label="6M"
-			value={orDash(vm.return6M)}
-			sentiment={periodSentiment(vm.return6MClass)}
-		/>
-		<HeroMetric
-			label="YTD"
-			value={orDash(vm.returnYTD)}
-			sentiment={periodSentiment(vm.returnYTDClass)}
-		/>
+		<HeroMetric label="3M" value={orDash(vm.return3M)} sentiment={sentiment(vm.return3MClass)} />
+		<HeroMetric label="6M" value={orDash(vm.return6M)} sentiment={sentiment(vm.return6MClass)} />
+		<HeroMetric label="YTD" value={orDash(vm.returnYTD)} sentiment={sentiment(vm.returnYTDClass)} />
 	</div>
 	{#if quote.updatedAt === ''}
 		<p
@@ -108,3 +95,18 @@
 		</p>
 	{/if}
 </div>
+
+<style>
+	/* The card is too narrow for three columns on a phone, so a figure that does
+	   not fit beside the others takes the next line instead of being clipped. */
+	@media (max-width: 639px) {
+		.hero-quote {
+			display: flex;
+			flex-wrap: wrap;
+		}
+
+		.hero-quote > :global(*) {
+			flex: 1 0 auto;
+		}
+	}
+</style>

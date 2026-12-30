@@ -16,10 +16,18 @@ import {
 	changeBasis,
 	changeSummary,
 	rangeChange,
+	withLiveEnd,
 	type PerfRange
 } from './change.js';
 
 type Schemas = components['schemas'];
+
+/** `unpriced` (symbols left out of value, cost and gain) is not in schema.d.ts yet. */
+export type PortfolioSummary = Schemas['PortfolioSummaryResponse'] & {
+	unpriced?: string[];
+	/** From the previous close, in the base currency. */
+	dayChange?: number;
+};
 
 /** No "1D": history is recorded once a day; no YTD until API R4. */
 export const PERF_RANGES: readonly PerfRange[] = PORTFOLIO_RANGES;
@@ -49,6 +57,8 @@ export interface HoldingsHeroVM {
 	mixedCaption: string | null;
 	/** The currency every single-currency figure on the page uses; null when unknown or mixed. */
 	currency: string | null;
+	/** Which holdings the total leaves out for want of a price; null when none. */
+	unpricedNote: string | null;
 	/** The portfolio's (or account's) base currency, even when the holdings are mixed. */
 	baseCurrency: string | null;
 	delta: HeroDeltaVM | null;
@@ -56,7 +66,7 @@ export interface HoldingsHeroVM {
 	/** Shown in place of the chart when the series is too short to draw a trend. */
 	historyNote: string | null;
 	chart: { labels: string[]; values: number[] } | null;
-	/** The chart's accessible name: "Portfolio up 3.2% over 1 month". */
+	/** The chart's accessible name: "Portfolio up 3.2% over 1 month", or a neutral one. */
 	chartSummary: string | null;
 	/** The range on screen; the page's vigil.RangeControl links the others from the URL. */
 	range: PerfRange;
@@ -70,7 +80,7 @@ export interface HoldingValue {
 
 export interface HoldingsHeroInput {
 	performance: Schemas['PortfolioPerformanceResponse'] | null;
-	summary: Schemas['PortfolioSummaryResponse'] | null;
+	summary: PortfolioSummary | null;
 	/** What the holdings cost; the figure when the summary (market value) is missing. */
 	costBasis: number;
 	/**
@@ -91,6 +101,16 @@ export interface HoldingsHeroInput {
 }
 
 const code = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
+
+/** Which holdings a live total leaves out for want of a price; null when none. */
+export function unpricedNote(symbols: string[], t: T): string | null {
+	const [first, second] = symbols;
+	if (symbols.length === 0) return null;
+	if (symbols.length === 1) return t('Without %@: it has no price right now', first);
+	if (symbols.length === 2)
+		return t('Without %@ and %@: they have no price right now', first, second);
+	return t('Without %d holdings that have no price right now', symbols.length);
+}
 
 /**
  * Sums market value per currency, in first-seen order: each holding in its own
@@ -116,6 +136,7 @@ export function buildHoldingsHeroVM(input: HoldingsHeroInput): HoldingsHeroVM {
 		subtotals: null,
 		mixedCaption: null,
 		currency: null,
+		unpricedNote: unpricedNote(summary?.unpriced ?? [], t),
 		baseCurrency: null,
 		delta: null,
 		asOfCaption: null,
@@ -147,19 +168,31 @@ export function buildHoldingsHeroVM(input: HoldingsHeroInput): HoldingsHeroVM {
 	vm.currency = currency;
 	vm.totalValue = money(summary ? summary.totalValue : input.costBasis + cash, currency, locale);
 
-	const points = performance?.points ?? [];
-	if (points.length === 0) return vm;
-	const last = points.reduce((a, b) => (b.date > a.date ? b : a));
+	const recorded = performance?.points ?? [];
+	if (recorded.length === 0) return vm;
+	// Staleness is about what was recorded: today's live end must not hide it.
+	const last = recorded.reduce((a, b) => (b.date > a.date ? b : a));
 	if (isStale(last.date, now)) {
 		vm.asOfCaption = t('Prices as of %@', civilDateLabel(last.date, locale));
 		return vm;
 	}
+	// A change needs a live value that compares with the recorded ones. Without the
+	// summary the figure is a cost; with a holding unpriced it leaves out what the
+	// recorded days counted, which would read as a loss.
+	const live = summary && !summary.unpriced?.length ? summary.totalValue : null;
+	const points =
+		live === null ? recorded : withLiveEnd(recorded, live, now.toISOString().slice(0, 10));
 	const change = rangeChange(points);
 	if (!change) {
 		vm.historyNote = t('Not enough history for a trend yet.');
 		return vm;
 	}
 	vm.chart = performancePointSeries(points);
+	if (live === null) {
+		// The chart still needs a name, one that says nothing about a change.
+		vm.chartSummary = t('Portfolio performance');
+		return vm;
+	}
 	vm.delta = {
 		text: `${signedMoney(change.absolute, currency, locale)} (${signedPercent(change.fraction, locale)})`,
 		basis: changeBasis(range, change.fromDate, now, t, locale),

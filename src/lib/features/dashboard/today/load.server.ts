@@ -26,6 +26,7 @@ import {
 import { loadBudgetCurrency } from '../budget-currency.server.js';
 import { getJSON } from '../fetch.server.js';
 import type { PlanningGoalOverview } from '../goals/types.js';
+import type { PortfolioSummary } from '#lib/features/portfolio/holdings/hero-vm.js';
 import { loadMarketBriefCard } from '../market-brief/load.server.js';
 import { isoDate } from '../shared.js';
 import { greetingForTime } from '../command-center/load.server.js';
@@ -105,13 +106,22 @@ export async function loadTodayViewModel(
 		if (!list || list.length === 0 || list.length > MAX_SUMMARIES) return null;
 		const all = await Promise.all(
 			list.map((x) =>
-				getJSON<S['PortfolioSummaryResponse']>(event, '/v1/portfolio/summary', {
+				getJSON<PortfolioSummary>(event, '/v1/portfolio/summary', {
 					portfolioListId: x.id
 				})
 			)
 		);
-		const ok = all.flatMap((r) =>
-			r.data ? [{ baseCurrency: r.data.baseCurrency, totalValue: r.data.totalValue }] : []
+		const ok = all.flatMap(({ data }) =>
+			data
+				? [
+						{
+							baseCurrency: data.baseCurrency,
+							totalValue: data.totalValue,
+							dayChange: data.dayChange,
+							unpriced: data.unpriced
+						}
+					]
+				: []
 		);
 		// A failed summary would make the live total or a subtotal silently too low.
 		return ok.length === all.length ? ok : null;

@@ -29,7 +29,7 @@
 	}: {
 		vm: CadenceTabVM;
 		symbol: string;
-		/** The listing currency; anything that is not a code shows plain numbers. */
+		/** The currency of the prices; anything that is not a code shows plain numbers. */
 		currency: string;
 		/** An open position: a pending answer then means missing prices, not a stock Cadence doesn't follow. */
 		isHeld: boolean;

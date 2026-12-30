@@ -8,7 +8,7 @@
 	import { priceChartSpec } from '../price-chart.js';
 
 	let { chart }: { chart: ChartTabVM } = $props();
-	// Tooltip and axis in the listing currency (DS 2.0 money contract).
+	// Tooltip and axis in the currency of the price (DS 2.0 money contract).
 	const spec = $derived(priceChartSpec(chart, locale()));
 </script>
 

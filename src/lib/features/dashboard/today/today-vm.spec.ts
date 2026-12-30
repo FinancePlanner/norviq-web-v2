@@ -208,6 +208,94 @@ describe('hero', () => {
 	});
 });
 
+describe('hero: the live total ends the line', () => {
+	const summaries = [
+		{ baseCurrency: 'EUR', totalValue: 12000.5 },
+		{ baseCurrency: 'EUR', totalValue: 6153.42 }
+	];
+	const history = [
+		{ date: '2026-10-20', value: 18881.4 },
+		{ date: '2026-11-03', value: 18500 },
+		{ date: '2026-11-19', value: 18247.37 }
+	];
+	const build = (over: Partial<TodayRaw> = {}) =>
+		buildTodayViewModel(raw({ performance: perf(history), summaries, ...over }), opts).hero;
+
+	it('shows the live total, with the change from the first point to it', () => {
+		const hero = build();
+		expect(hero.total?.value).toBeCloseTo(18153.92, 2);
+		expect(hero.asOf).toBe(today);
+		expect(hero.delta?.amount).toBeCloseTo(-727.48, 2);
+		expect(hero.delta?.fraction).toBeCloseTo(-727.48 / 18881.4, 6);
+		expect(hero.points).toHaveLength(4);
+		expect(hero.points.at(-1)).toEqual({ date: today, value: hero.total?.value });
+		expect(hero.chartSummary).toBe('Portfolio down 3.9% over 1 month');
+		expect(hero.note).toBeNull();
+	});
+
+	it('replaces a point recorded today', () => {
+		const hero = build({ performance: perf([...history, { date: today, value: 18200 }]) });
+		expect(hero.points).toHaveLength(4);
+		expect(hero.points.at(-1)).toEqual({ date: today, value: hero.total?.value });
+		expect(hero.delta?.amount).toBeCloseTo(-727.48, 2);
+	});
+
+	it('counts the live end towards a trend', () => {
+		const hero = build({ performance: perf(history.slice(1)) });
+		expect(hero.state).toBe('ok');
+		expect(hero.delta).not.toBeNull();
+	});
+
+	it('stays sparse with one recorded point, with a neutral chart name', () => {
+		const hero = build({ performance: perf(history.slice(2)) });
+		expect(hero.state).toBe('sparse');
+		expect(hero.points).toHaveLength(2);
+		expect(hero.delta).toBeNull();
+		expect(hero.chartSummary).toBe('Portfolio performance');
+	});
+
+	it('shows no change and no live end while a holding has no price', () => {
+		const hero = build({ summaries: [{ ...summaries[0], unpriced: ['BND'] }, summaries[1]] });
+		expect(hero.total?.value).toBeCloseTo(18153.92, 2);
+		expect(hero.asOf).toBe(today);
+		expect(hero.delta).toBeNull();
+		expect(hero.points).toEqual(history);
+		expect(hero.chartSummary).toBe('Portfolio performance');
+		expect(hero.note).toBe('Without BND: it has no price right now');
+	});
+
+	it('names each unpriced symbol once across portfolios', () => {
+		const note = (a: string[], b: string[]) =>
+			build({
+				summaries: [
+					{ ...summaries[0], unpriced: a },
+					{ ...summaries[1], unpriced: b }
+				]
+			}).note;
+		expect(note(['BND'], ['bnd'])).toBe('Without BND: it has no price right now');
+		expect(note(['BND'], ['BND', 'VTI'])).toBe('Without BND and VTI: they have no price right now');
+	});
+
+	it('keeps the note beside a live figure with stale, missing or mixed history', () => {
+		const unpriced = [{ ...summaries[0], unpriced: ['BND'] }];
+		const note = 'Without BND: it has no price right now';
+		const old = perf([{ date: '2026-11-01', value: 100 }]);
+		expect(build({ summaries: unpriced, performance: old }).note).toBe(note);
+		expect(build({ summaries: unpriced, performance: perf([]) }).note).toBe(note);
+		expect(build({ summaries: unpriced, portfolios: [eur, usd] }).note).toBe(note);
+	});
+
+	it('has no note beside a recorded figure', () => {
+		const hero = build({
+			portfolios: [],
+			summaries: [{ ...summaries[0], unpriced: ['BND'] }]
+		});
+		expect(hero.total?.value).toBe(18247.37);
+		expect(hero.asOf).toBe('2026-11-19');
+		expect(hero.note).toBeNull();
+	});
+});
+
 describe('spending', () => {
 	it('reads this month: remaining, days left, daily allowance', () => {
 		const { spending } = buildTodayViewModel(
@@ -445,6 +533,53 @@ describe('summary (D13)', () => {
 		];
 		const stale = raw({ performance: perf(stalePts, day(0.012)), brief });
 		expect(buildTodayViewModel(stale, opts).summary).toBe('Technology leads sell-off.');
+	});
+
+	describe('beside a live total', () => {
+		const one = (totalValue: number, dayChange?: number | null) => ({
+			baseCurrency: 'EUR',
+			totalValue,
+			dayChange
+		});
+		// The recorded day says it rose 1.2%: the live prices are what count.
+		const summaryOf = (summaries: TodayRaw['summaries'], over: Partial<TodayRaw> = {}) =>
+			buildTodayViewModel(withDay(0.012, today, { summaries, brief, ...over }), opts).summary;
+		const brieflyOnly = 'Technology leads sell-off.';
+
+		it('measures the day change of the live prices against the previous close', () => {
+			expect(summaryOf([one(18048.83, -227.5)], { brief: null })).toBe(
+				'Your portfolio fell 1.2% today.'
+			);
+		});
+
+		it('sums the portfolios instead of averaging their percentages', () => {
+			// -9.1% and +11.1% average to +1.0%; together they lost 800 of 10,800.
+			expect(summaryOf([one(9000, -900), one(1000, 100)], { brief: null })).toBe(
+				'Your portfolio fell 7.4% today.'
+			);
+		});
+
+		it('needs no recorded point before today', () => {
+			const performance = perf([{ date: today, value: 18100 }], day(0.012));
+			expect(summaryOf([one(10100, 100)], { performance, brief: null })).toBe(
+				'Your portfolio rose 1.0% today.'
+			);
+		});
+
+		it.each([
+			['a summary lacks the day change', [one(12000, -10), one(6000)]],
+			['the day change is null', [one(12000, null)]],
+			['there was nothing at the previous close', [one(100, 100)]],
+			['a holding has no price', [{ ...one(12000, -10), unpriced: ['BND'] }]]
+		])('leaves the sentence out when %s', (_, summaries) => {
+			expect(summaryOf(summaries)).toBe(brieflyOnly);
+			expect(buildTodayViewModel(withDay(0.012, today, { summaries }), opts).summary).toBeNull();
+		});
+
+		it('leaves the sentence out when the day is not today, and keeps the headline', () => {
+			const performance = perf(points, day(0.012, '2026-11-19'));
+			expect(summaryOf([one(18048.83, -227.5)], { performance })).toBe(brieflyOnly);
+		});
 	});
 
 	it('does not double a full stop', () => {

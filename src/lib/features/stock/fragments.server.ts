@@ -5,7 +5,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
-import { changeClass, formatCurrency, formatSignedPercent } from '#lib/format.js';
+import { changeClass } from '#lib/format.js';
+import { signedPercent } from '#lib/money.js';
 import {
 	fetchQuoteBatch,
 	formatShares,
@@ -13,6 +14,7 @@ import {
 	quoteRefreshStatusTime
 } from '#lib/features/portfolio/market.server.js';
 import { findPortfolioStock } from './detail.server.js';
+import { priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
 
@@ -29,7 +31,7 @@ export async function loadStockDetailQuote(
 		symbol,
 		hasPosition: false,
 		currentPrice: 'Pending',
-		changePercent: '-',
+		changePercent: '—',
 		changeClass: 'neutral',
 		positionValue: 'Pending',
 		costBasis: '-',
@@ -41,17 +43,18 @@ export async function loadStockDetailQuote(
 		console.warn('stock quote refresh position fetch failed', symbol, error);
 		return null;
 	}
-	if (position) {
-		vm.hasPosition = true;
-		vm.costBasis = formatCurrency(position.shares * position.buyPrice);
-		vm.positionValue = formatCurrency(position.shares * position.buyPrice);
-	}
 	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
+	const { locale } = event.locals;
+	const figures = priceFigures(q?.c ?? null, position, locale);
+	vm.currentPrice = figures.currentPrice;
+	if (figures.position) {
+		vm.hasPosition = true;
+		vm.costBasis = figures.position.costBasis;
+		vm.positionValue = figures.position.positionValue;
+	}
 	if (q) {
-		vm.currentPrice = formatCurrency(q.c);
-		if (position) vm.positionValue = formatCurrency(position.shares * q.c);
 		if (q.dp != null) {
-			vm.changePercent = formatSignedPercent(q.dp);
+			vm.changePercent = signedPercent(q.dp / 100, locale, 2);
 			vm.changeClass = changeClass(q.dp);
 		}
 	}

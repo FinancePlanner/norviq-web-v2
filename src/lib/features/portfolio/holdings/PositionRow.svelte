@@ -89,7 +89,10 @@
 		<div class="portfolio-row-spark overview-watchlist-spark">
 			{#if spark}<EChart {...spark} />{/if}
 		</div>
-		<PositionQuote row={quote ?? row} />
+		<!-- A row without a price at load stays so until reload: the poll has no
+		     summary, and would value what the total above leaves out. A refresh
+		     that brings no price shows the figures from page load. -->
+		<PositionQuote row={row.hasPrice && quote?.hasPrice ? quote : row} />
 		<div class="portfolio-row-menu" bind:this={menuRoot}>
 			<NativeButton
 				class="portfolio-row-menu-btn"

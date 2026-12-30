@@ -37,6 +37,12 @@ describe('stock price chart', () => {
 		expect(tab.labels).toEqual(['Nov 20', 'Nov 21']);
 	});
 
+	it('draws oldest first when the API sends the newest first', () => {
+		const tab = priceChartTab(bars.toReversed(), 'EUR');
+		expect(tab.labels).toEqual(['Nov 20', 'Nov 21']);
+		expect(tab.values).toEqual([10.5, 10.78]);
+	});
+
 	it('shows the series currency in the tooltip, never a dollar for a euro stock', () => {
 		const html = tooltip(priceChartSpec(priceChartTab(bars, 'EUR'), 'pt-PT')!);
 		expect(html).toBe('Nov 21<br/><strong>10,78 €</strong>');

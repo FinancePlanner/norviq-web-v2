@@ -12,6 +12,7 @@
 	import CadenceTab from './cadence/CadenceTab.svelte';
 	import PositionActionsMenu from './PositionActionsMenu.svelte';
 	import { panels } from './panels.svelte.js';
+	import { PRICE_CURRENCY } from './figures.js';
 	import { labelTitle } from './format.js';
 	import ChartTab from './tabs/ChartTab.svelte';
 	import CompareTab from './tabs/CompareTab.svelte';
@@ -70,7 +71,7 @@
 		<CadenceTab
 			vm={vm.cadence}
 			symbol={vm.symbol}
-			currency={vm.currency}
+			currency={PRICE_CURRENCY}
 			isHeld={vm.hasPosition}
 			{isPro}
 		/>
