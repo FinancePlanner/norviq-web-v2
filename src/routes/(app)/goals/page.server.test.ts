@@ -103,7 +103,7 @@ describe('goals bulk action', () => {
 			)
 		);
 		expect((await bulk(['goalId', 'g2'], ['status', 'active'])).get('error')).toBe(
-			'Free includes one active goal. Pause it before you activate another, or upgrade to Pro.'
+			'Free includes two active goals. Pause one before you activate another, or upgrade to Pro.'
 		);
 	});
 });
