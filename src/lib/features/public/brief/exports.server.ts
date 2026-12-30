@@ -7,6 +7,7 @@
 // only as a pair, exactly as received: a lone rev (the og:image case) stays in
 // the key and the backend gets an unversioned request, because the backend
 // answers 404 to any stale rev.
+import { waitUntil } from 'cloudflare:workers';
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiFetch } from '#lib/server/api.js';
 import type { Locale } from '#lib/i18n/index.js';
@@ -85,9 +86,12 @@ export function whitelisted(upstream: Response): Response {
 	return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-/** Workers' `caches.default`, which the DOM CacheStorage type does not declare. */
-function edgeCache(event: RequestEvent): Cache | null {
-	const storage: unknown = event.platform?.caches;
+/**
+ * Workers' `caches.default`, which the DOM CacheStorage type does not declare.
+ * From the runtime itself: the adapter passes no `event.platform` since its version 8.
+ */
+function edgeCache(): Cache | null {
+	const storage: unknown = globalThis.caches;
 	if (!storage || typeof storage !== 'object' || !('default' in storage)) return null;
 	const cache: unknown = storage.default;
 	return cache && typeof cache === 'object' && 'match' in cache && 'put' in cache
@@ -110,20 +114,24 @@ export async function cached(
 	key: string,
 	produce: () => Promise<Response>
 ): Promise<Response> {
-	const cache = edgeCache(event);
-	if (!cache || !event.platform) return tagged(await produce(), 'off');
+	const cache = edgeCache();
+	if (!cache) return tagged(await produce(), 'off');
 	const lookup = new Headers();
 	for (const name of ['If-None-Match', 'Range']) {
 		const value = event.request.headers.get(name);
 		if (value !== null) lookup.set(name, value);
 	}
-	const hit = await cache.match(new Request(key, { headers: lookup }));
+	// A resumed download names the version it has; it gets the whole file instead.
+	if (event.request.headers.has('If-Range')) lookup.delete('Range');
+	const hit = await cache.match(new Request(key, { headers: lookup })).catch((err: unknown) => {
+		console.warn('brief export cache match failed', key, err);
+	});
 	// workerd returns immutable headers; hooks.server.ts sets one on every response.
 	if (hit) return tagged(new Response(hit.body, hit), 'hit');
 	const response = await produce();
 	if (response.status !== 200) return tagged(response, 'skip');
 	// Store the copy before tagging, so a later hit never reads "miss".
-	event.platform.ctx.waitUntil(
+	waitUntil(
 		cache
 			.put(new Request(key), response.clone())
 			.catch((err: unknown) => console.warn('brief export cache put failed', key, err))
@@ -210,45 +218,42 @@ export function webManifest(
 	};
 }
 
+/** Not kept at the edge: it says which revision of the files is current. */
 export async function serveManifest(event: RequestEvent): Promise<Response> {
 	const permalink = parsePermalink(event.params.date ?? '', event.params.slot ?? '');
 	if (!permalink) return notFound();
 	const lang = urlLang(event.url);
-	const key =
-		event.url.origin + briefPath(permalink.date, permalink.slot) + '/exports.json?lang=' + lang;
-	return cached(event, key, async () => {
-		let upstream: Response;
-		try {
-			upstream = await apiFetch(event, 'GET', '/v1/market/brief/exports', null, {
-				auth: 'public',
-				query: { date: permalink.date, slot: permalink.slot, lang },
-				signal: AbortSignal.timeout(UPSTREAM_TIMEOUT)
-			});
-		} catch (err) {
-			console.warn('brief exports.json', err);
-			return upstreamError('network');
-		}
-		if (upstream.status !== 200) {
-			if (upstream.status !== 404) console.warn('brief export', 'exports.json', upstream.status);
-			await upstream.body?.cancel().catch(() => {});
-			return upstreamError(upstream.status);
-		}
-		let manifest: WebExportManifest | null = null;
-		try {
-			manifest = webManifest(await upstream.json(), permalink.date, permalink.slot, lang);
-		} catch {
-			/* not JSON: rejected below like any malformed body */
-		}
-		if (!manifest) {
-			console.warn('brief export', 'exports.json', upstream.status);
-			return upstreamError('network');
-		}
-		return new Response(JSON.stringify(manifest), {
-			headers: {
-				'Content-Type': 'application/json; charset=utf-8',
-				'Cache-Control': MANIFEST_CACHE_CONTROL,
-				'X-Content-Type-Options': 'nosniff'
-			}
+	let upstream: Response;
+	try {
+		upstream = await apiFetch(event, 'GET', '/v1/market/brief/exports', null, {
+			auth: 'public',
+			query: { date: permalink.date, slot: permalink.slot, lang },
+			signal: AbortSignal.timeout(UPSTREAM_TIMEOUT)
 		});
+	} catch (err) {
+		console.warn('brief exports.json', err);
+		return upstreamError('network');
+	}
+	if (upstream.status !== 200) {
+		if (upstream.status !== 404) console.warn('brief export', 'exports.json', upstream.status);
+		await upstream.body?.cancel().catch(() => {});
+		return upstreamError(upstream.status);
+	}
+	let manifest: WebExportManifest | null = null;
+	try {
+		manifest = webManifest(await upstream.json(), permalink.date, permalink.slot, lang);
+	} catch {
+		/* not JSON: rejected below like any malformed body */
+	}
+	if (!manifest) {
+		console.warn('brief export', 'exports.json', upstream.status);
+		return upstreamError('network');
+	}
+	return new Response(JSON.stringify(manifest), {
+		headers: {
+			'Content-Type': 'application/json; charset=utf-8',
+			'Cache-Control': MANIFEST_CACHE_CONTROL,
+			'X-Content-Type-Options': 'nosniff'
+		}
 	});
 }

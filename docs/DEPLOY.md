@@ -210,6 +210,15 @@ bunx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173 \
   --var BACKEND_URL:http://localhost:18080 --var SESSION_SECRET:dev --var COOKIE_SECURE:false --var GO_ENV:development
 ```
 
+## Public images in the edge cache
+
+The brief's images and PDF and the comparison images are kept in Cloudflare's
+cache: 5 minutes, or up to a year for brief files with `rev` and `v` in the
+address. Look at `x-norviq-edge-cache`: `hit`, `miss`, `skip` (an error, not
+kept) or `off`. To withdraw a brief or a file at once, also purge the cache in
+Cloudflare: everything, or by prefix for both www.norviq.org and norviq.org. A
+purge by URL does not reach these entries, because the Worker sets their key.
+
 ## Rollback
 
 Remove the custom-domain routes from the Worker (or re-point DNS) — the Go web

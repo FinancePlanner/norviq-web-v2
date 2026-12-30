@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock(
 	'$app/env/private',
@@ -35,6 +35,12 @@ function upstream(extra: Record<string, string> = {}, status = 200): Response {
 	});
 }
 
+/** Lets a store that the answer did not wait for finish. */
+const settled = () =>
+	new Promise((resolve) => {
+		setTimeout(resolve);
+	});
+
 function setup(
 	file: ExportFile,
 	query: string,
@@ -57,7 +63,6 @@ function setup(
 		// A stored response with its own headers property is the immutable-headers fake: hand it back as is.
 		return Promise.resolve(hit && Object.hasOwn(hit, 'headers') ? hit : hit?.clone());
 	});
-	const waits: Promise<unknown>[] = [];
 	const path = opts.path ?? `/brief/2026-11-20/evening/${file}`;
 	const url = new URL(`https://www.norviq.org${path}${query}`);
 	const parts = path.split('/');
@@ -65,26 +70,24 @@ function setup(
 		url,
 		request: new Request(url, { headers: opts.headers }),
 		params: { date: decodeURIComponent(parts[2]), slot: decodeURIComponent(parts[3]) },
-		locals: { session: { accessToken: opts.accessToken ?? '' } },
-		platform:
-			opts.caches === false
-				? undefined
-				: {
-						caches: { default: { match, put } },
-						ctx: { waitUntil: (p: Promise<unknown>) => waits.push(p) }
-					}
+		locals: { session: { accessToken: opts.accessToken ?? '' } }
 	} as unknown as RequestEvent;
-	return { event, store, put, match, matchRequests, waits, file };
+	// The runtime's own; the adapter passes no event.platform.
+	vi.stubGlobal('caches', opts.caches === false ? undefined : { default: { match, put } });
+	return { event, store, put, match, matchRequests, file };
 }
 
 async function run(s: ReturnType<typeof setup>) {
 	const res = await serveExport(s.event, s.file);
-	await Promise.all(s.waits);
+	await settled();
 	return res;
 }
 
 beforeEach(() => {
 	mockFetch.mockReset();
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
 });
 
 describe('serveExport', () => {
@@ -294,7 +297,26 @@ describe('serveExport', () => {
 		expect(fetchHeaders).not.toHaveProperty('Range');
 	});
 
-	it('works without platform caches', async () => {
+	it('sends a resumed download the whole file', async () => {
+		mockFetch.mockResolvedValue(upstream());
+		const s = setup('report.pdf', '', {
+			headers: { 'If-Range': '"old"', Range: 'bytes=4-' }
+		});
+		await run(s);
+		expect(s.matchRequests[0].headers.has('Range')).toBe(false);
+	});
+
+	it('asks the backend when the cache fails', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		mockFetch.mockResolvedValue(upstream());
+		const s = setup('og.png', '');
+		s.match.mockRejectedValueOnce(new Error('cache'));
+		expect((await run(s)).status).toBe(200);
+		expect(warn).toHaveBeenCalledOnce();
+		warn.mockRestore();
+	});
+
+	it('works without an edge cache', async () => {
 		mockFetch.mockResolvedValue(upstream());
 		const res = await run(setup('og.png', '', { caches: false }));
 		expect(res.status).toBe(200);
@@ -414,7 +436,7 @@ describe('serveManifest', () => {
 		mockFetch.mockResolvedValue(manifestResponse(BACKEND_MANIFEST));
 		const s = setup('og.png', '?lang=pt-PT', { path: '/brief/2026-11-20/evening/exports.json' });
 		const res = await serveManifest(s.event);
-		await Promise.all(s.waits);
+		await settled();
 		expect(mockFetch).toHaveBeenCalledWith(s.event, 'GET', '/v1/market/brief/exports', null, {
 			auth: 'public',
 			query: { date: '2026-11-20', slot: 'evening', lang: 'pt-PT' },
@@ -426,9 +448,8 @@ describe('serveManifest', () => {
 		expect(await res.json()).toEqual(
 			webManifest(BACKEND_MANIFEST, '2026-11-20', 'evening', 'pt-PT')
 		);
-		expect(
-			s.store.has('https://www.norviq.org/brief/2026-11-20/evening/exports.json?lang=pt-PT')
-		).toBe(true);
+		// A corrected brief must show its new revision at once.
+		expect(s.put).not.toHaveBeenCalled();
 	});
 
 	it('maps exports.json errors like the files', async () => {
@@ -445,7 +466,7 @@ describe('serveManifest', () => {
 		mockFetch.mockResolvedValue(manifestResponse({ nope: true }));
 		const s = setup('og.png', '', { path });
 		res = await serveManifest(s.event);
-		await Promise.all(s.waits);
+		await settled();
 		expect(res.status).toBe(503);
 		expect(s.put).not.toHaveBeenCalled();
 		expect(warn.mock.calls).toEqual([
