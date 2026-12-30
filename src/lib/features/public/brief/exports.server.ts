@@ -7,6 +7,7 @@
 // only as a pair, exactly as received: a lone rev (the og:image case) stays in
 // the key and the backend gets an unversioned request, because the backend
 // answers 404 to any stale rev.
+import { waitUntil } from 'cloudflare:workers';
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiFetch } from '#lib/server/api.js';
 import type { Locale } from '#lib/i18n/index.js';
@@ -85,9 +86,12 @@ export function whitelisted(upstream: Response): Response {
 	return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-/** Workers' `caches.default`, which the DOM CacheStorage type does not declare. */
-function edgeCache(event: RequestEvent): Cache | null {
-	const storage: unknown = event.platform?.caches;
+/**
+ * Workers' `caches.default`, which the DOM CacheStorage type does not declare.
+ * From the runtime itself: the adapter passes no `event.platform` since its version 8.
+ */
+function edgeCache(): Cache | null {
+	const storage: unknown = globalThis.caches;
 	if (!storage || typeof storage !== 'object' || !('default' in storage)) return null;
 	const cache: unknown = storage.default;
 	return cache && typeof cache === 'object' && 'match' in cache && 'put' in cache
@@ -110,8 +114,8 @@ export async function cached(
 	key: string,
 	produce: () => Promise<Response>
 ): Promise<Response> {
-	const cache = edgeCache(event);
-	if (!cache || !event.platform) return tagged(await produce(), 'off');
+	const cache = edgeCache();
+	if (!cache) return tagged(await produce(), 'off');
 	const lookup = new Headers();
 	for (const name of ['If-None-Match', 'Range']) {
 		const value = event.request.headers.get(name);
@@ -123,7 +127,7 @@ export async function cached(
 	const response = await produce();
 	if (response.status !== 200) return tagged(response, 'skip');
 	// Store the copy before tagging, so a later hit never reads "miss".
-	event.platform.ctx.waitUntil(
+	waitUntil(
 		cache
 			.put(new Request(key), response.clone())
 			.catch((err: unknown) => console.warn('brief export cache put failed', key, err))

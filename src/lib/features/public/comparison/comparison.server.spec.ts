@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock(
 	'$app/env/private',
@@ -47,14 +47,17 @@ function visit(path: string, store = new Map<string, Response>(), isAuthenticate
 		params: { slug: decodeURIComponent(url.pathname.split('/')[2]) },
 		request: new Request(url),
 		locals,
-		platform: { caches: { default: cache }, ctx: { waitUntil: () => {} } },
 		setHeaders: (h: Record<string, string>) => {
 			for (const [k, v] of Object.entries(h)) headers.set(k, v);
 		}
 	} as unknown as RequestEvent;
+	vi.stubGlobal('caches', { default: cache });
 	return { event, headers, locals, store };
 }
 
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 beforeEach(() => {
 	mockFetch
 		.mockReset()
