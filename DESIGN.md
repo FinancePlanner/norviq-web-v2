@@ -225,7 +225,7 @@ Separate from brand, defined per scope, each ≥4.5:1 as text on the page and on
 
 **The Tabular Rule.** Any number that can sit next to another number (prices, P&L, percentages, budgets, dates in a column) uses tabular figures and right alignment in tables. A changing value in a table is never animated.
 
-**The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections.
+**The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections. A module's code in the [Intelligence register](#intelligence-register) is an exception.
 
 **The Brief Masthead Exception.** Uppercase tracked labels are allowed only in the brief's masthead, its section headers and its exports (owner-approved 2026-11-24). Nowhere else in the product.
 
@@ -259,7 +259,7 @@ Flat by default. Depth comes from tonal steps on one hue axis (page → card →
 
 ### Named Rules
 
-**The Rule-Over-Card Rule.** If content is read rather than acted on, separate it with a hairline, not a card. Nested cards are never allowed.
+**The Rule-Over-Card Rule.** If content is read rather than acted on, separate it with a hairline, not a card. Nested cards are never allowed. A module in the [Intelligence register](#intelligence-register) is the exception to the first sentence.
 
 **The No-Glow Rule.** No glow, blur-as-decoration, mesh gradients or neon in either scope.
 
@@ -327,7 +327,7 @@ A second register for screens that are about market data: one bordered **module*
 
 - While loading, its header is already there and only the body is a placeholder.
 - A failure affects that module alone and offers its own retry; the rest of the page carries on.
-- Old data (including after a failed refresh) stays readable: the footer date takes the warning colour and the changes are withheld.
+- Old data (including after a failed refresh) stays readable: the source line adds the words "Out of date" after the date, both in the warning colour, and the changes are withheld.
 - Behind Pro, the reader gets the title and the benefit in a sentence before the gate, never made-up or blurred numbers.
 
 ### Inputs / Fields
@@ -478,7 +478,7 @@ Charts follow spec § 5.5; ECharts on web (slim bundle).
 - **Don't** use gold to mean profit, or green and red as decoration.
 - **Don't** put white text on champagne gold (1.96:1).
 - **Don't** add glow, neon, mesh gradients, gradient text or decorative circuitry.
-- **Don't** nest cards, or wrap every section in a card by default.
+- **Don't** nest cards, or wrap every section in a card by default (modules in the [Intelligence register](#intelligence-register) are the exception to the second).
 - **Don't** add shadows to resting surfaces beyond the Panel level.
 - **Don't** put uppercase tracked eyebrows above sections (outside the Brief Masthead Exception).
 - **Don't** set a number in Brygada 1918, or use the serif for controls, tables or body text.

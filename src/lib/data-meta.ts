@@ -1,4 +1,4 @@
-import { civilDateLabel } from '#lib/as-of.js';
+import { civil, civilDateLabel } from '#lib/as-of.js';
 import type { T } from '#lib/i18n/index.js';
 import type { AppLocale } from '#lib/money.js';
 
@@ -34,16 +34,34 @@ function cadenceLabel(cadence: string, t: T): string | null {
 	}
 }
 
-/** The three parts of a source line; `cadence` is null when it is not one we know. */
+// False for an empty, missing or unreadable value, and for a day such as 30 February.
+function isCivilDate(raw: string): boolean {
+	if (!raw) return false;
+	const { y, m, d } = civil(raw);
+	const day = new Date(Date.UTC(y, m - 1, d));
+	return day.getUTCMonth() === m - 1 && day.getUTCDate() === d;
+}
+
+/**
+ * The parts of a source line, in reading order. A null part is left out: `date`
+ * when asOf is not a date, `staleNote` when the data is fresh, `cadence` when it
+ * is not one we know.
+ */
 export function sourceParts(
 	meta: DataMeta,
 	t: T,
 	locale: AppLocale
-): { source: string; date: string; cadence: string | null } {
-	const date = civilDateLabel(meta.asOf, locale);
+): { source: string; date: string | null; staleNote: string | null; cadence: string | null } {
+	let date: string | null = null;
+	if (isCivilDate(meta.asOf)) {
+		const day = civilDateLabel(meta.asOf, locale);
+		date = meta.cadence === 'quarterly' ? t('Quarter to %@', day) : t('As of %@', day);
+	}
 	return {
 		source: meta.source,
-		date: meta.cadence === 'quarterly' ? t('Quarter to %@', date) : t('As of %@', date),
+		date,
+		// In words, because the warning colour alone does not reach every reader.
+		staleNote: meta.stale ? t('Out of date') : null,
 		cadence: cadenceLabel(meta.cadence, t)
 	};
 }

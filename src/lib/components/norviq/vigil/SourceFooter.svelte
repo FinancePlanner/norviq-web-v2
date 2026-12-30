@@ -13,8 +13,10 @@
 <div class="vigil-source">
 	<p>
 		{#if href}<a {href} rel="noreferrer">{parts.source}</a>{:else}<span>{parts.source}</span
-			>{/if}{' · '}<span class={['vigil-source-date', meta.stale && 'is-stale']}>{parts.date}</span
-		>{#if parts.cadence}{' · '}<span>{parts.cadence}</span>{/if}
+			>{/if}{#if parts.date}{' · '}<span class={['vigil-source-date', meta.stale && 'is-stale']}
+				>{parts.date}</span
+			>{/if}{#if parts.staleNote}{' · '}<span class="is-stale">{parts.staleNote}</span
+			>{/if}{#if parts.cadence}{' · '}<span>{parts.cadence}</span>{/if}
 	</p>
 	{#if meta.notice}<p>{meta.notice}</p>{/if}
 </div>

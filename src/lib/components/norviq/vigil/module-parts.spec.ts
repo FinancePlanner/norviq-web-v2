@@ -58,11 +58,35 @@ describe('SourceFooter', () => {
 		}
 	);
 
-	it('marks only the date as stale', () => {
-		expect(footer()).not.toContain('is-stale');
+	it('says stale data is out of date, straight after the date', () => {
+		expect(text(footer({ stale: true }))).toBe(
+			'SEC filings (13F) · Quarter to 30 Sep 2026 · Out of date · Quarterly'
+		);
+	});
+
+	it('says it in Portuguese too', () => {
+		state.page.data.locale = 'pt-PT';
+		expect(text(footer({ stale: true }))).toBe(
+			'SEC filings (13F) · Trimestre até 30 set. 2026 · Desatualizado · Trimestral'
+		);
+	});
+
+	it('gives the warning colour to the date and the words only', () => {
 		const out = footer({ stale: true });
-		expect(out.match(/is-stale/g)).toHaveLength(1);
+		expect(out.match(/is-stale/g)).toHaveLength(2);
 		expect(out).toMatch(/<span class="[^"]*is-stale[^"]*">Quarter to 30 Sep 2026<\/span>/);
+		expect(out).toMatch(/<span class="[^"]*is-stale[^"]*">Out of date<\/span>/);
+	});
+
+	it('adds nothing to fresh data', () => {
+		expect(footer()).not.toContain('is-stale');
+		expect(footer()).not.toContain('Out of date');
+	});
+
+	it.each(['', 'soon'])('leaves out the date and its separator for asOf "%s"', (asOf) => {
+		expect(text(footer({ asOf }))).toBe('SEC filings (13F) · Quarterly');
+		expect(text(footer({ asOf, cadence: 'weekly' }))).toBe('SEC filings (13F)');
+		expect(text(footer({ asOf, stale: true }))).toBe('SEC filings (13F) · Out of date · Quarterly');
 	});
 
 	it('prints the notice after the line', () => {

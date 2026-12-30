@@ -17,6 +17,7 @@ describe('sourceParts', () => {
 		expect(en()).toEqual({
 			source: 'SEC filings (13F)',
 			date: 'Quarter to 30 Sep 2026',
+			staleNote: null,
 			cadence: 'Quarterly'
 		});
 	});
@@ -25,6 +26,7 @@ describe('sourceParts', () => {
 		expect(en({ asOf: '2026-12-28', cadence: 'daily' })).toEqual({
 			source: 'SEC filings (13F)',
 			date: 'As of 28 Dec 2026',
+			staleNote: null,
 			cadence: 'Daily'
 		});
 	});
@@ -47,6 +49,7 @@ describe('sourceParts', () => {
 		expect(en({ cadence })).toEqual({
 			source: 'SEC filings (13F)',
 			date: 'As of 30 Sep 2026',
+			staleNote: null,
 			cadence: null
 		});
 	});
@@ -55,5 +58,27 @@ describe('sourceParts', () => {
 		const parts = sourceParts(meta, translator('pt-PT'), 'pt-PT');
 		expect(parts.date).toMatch(/^Trimestre até 30 .*2026$/);
 		expect(parts.cadence).toBe('Trimestral');
+	});
+
+	it('says in words that stale data is out of date', () => {
+		expect(en({ stale: true }).staleNote).toBe('Out of date');
+		expect(sourceParts({ ...meta, stale: true }, translator('pt-PT'), 'pt-PT').staleNote).toBe(
+			'Desatualizado'
+		);
+	});
+
+	it.each(['', undefined, null, 'soon', '2026-13-45', '2026-02-30'])(
+		'has no date when asOf is %j',
+		(asOf) => {
+			// The API is not type-checked at run time, so a missing value can arrive.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+			const over = { asOf: asOf as string };
+			expect(en(over).date).toBeNull();
+			expect(en({ ...over, cadence: 'daily' }).date).toBeNull();
+		}
+	);
+
+	it('reads an RFC 3339 asOf', () => {
+		expect(en({ asOf: '2026-09-30T23:30:00Z' }).date).toBe('Quarter to 30 Sep 2026');
 	});
 });
