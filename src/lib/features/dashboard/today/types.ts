@@ -40,8 +40,9 @@ export interface HeroVM {
 	label: string;
 	/**
 	 * The total is the live one, with the line ending at it; without it, the last
-	 * point. 'ok' with `stale: true` has `points: []`. 'error' covers a failed portfolios or performance fetch, or a mixed
-	 * account whose summaries failed; it may still carry the live total.
+	 * point. 'ok' with `stale: true` has `points: []`. 'error' covers a failed
+	 * portfolios or performance fetch, or a mixed account whose summaries failed;
+	 * it may still carry the live total.
 	 */
 	state: 'ok' | 'empty' | 'sparse' | 'error' | 'mixed';
 	total: { value: number; currency: string | null } | null;

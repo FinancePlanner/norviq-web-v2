@@ -49,14 +49,15 @@
 {/snippet}
 
 <vigil.Hero label={tLabel(hero.label)} {value} {delta}>
-	{#if hero.note}
-		<p class="text-caption text-muted-foreground">{hero.note}</p>
-	{/if}
 	{#if mixed}
 		<p class="text-caption text-muted-foreground">
 			{t('Not converted. A combined total needs exchange rates (coming).')}
 		</p>
-	{:else}
+	{/if}
+	{#if hero.note}
+		<p class="text-caption text-muted-foreground">{hero.note}</p>
+	{/if}
+	{#if !mixed}
 		{#if hero.asOf && hero.stale}
 			<p class="text-caption text-muted-foreground"><vigil.AsOf date={hero.asOf} /></p>
 		{/if}

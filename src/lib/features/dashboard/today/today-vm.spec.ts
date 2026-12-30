@@ -535,6 +535,44 @@ describe('summary (D13)', () => {
 		expect(buildTodayViewModel(stale, opts).summary).toBe('Technology leads sell-off.');
 	});
 
+	describe('beside a live total', () => {
+		const summaries = [
+			{ baseCurrency: 'EUR', totalValue: 12000.5 },
+			{ baseCurrency: 'EUR', totalValue: 6153.42 }
+		];
+		const history = [
+			{ date: '2026-10-20', value: 18881.4 },
+			{ date: '2026-11-03', value: 18500 },
+			{ date: '2026-11-19', value: 18247.37 }
+		];
+		const summaryOf = (pts: typeof history, over: Partial<TodayRaw> = {}, percent = 0.012) =>
+			buildTodayViewModel(
+				raw({ performance: perf(pts, day(percent)), summaries, brief, ...over }),
+				opts
+			).summary;
+
+		it('measures from the last point before today to the live total', () => {
+			const snapshot = [...history, { date: today, value: 18100 }];
+			expect(summaryOf(snapshot, { brief: null })).toBe('Your portfolio fell 0.5% today.');
+		});
+
+		it('says fell when the snapshot rose but the live total fell', () => {
+			const snapshot = [...history, { date: today, value: 18400 }];
+			expect(summaryOf(snapshot)).toBe(
+				'Your portfolio fell 0.5% today. Technology leads sell-off.'
+			);
+		});
+
+		it('leaves the sentence out while a holding has no price', () => {
+			const unpriced = [{ ...summaries[0], unpriced: ['BND'] }, summaries[1]];
+			expect(summaryOf(history, { summaries: unpriced })).toBe('Technology leads sell-off.');
+		});
+
+		it('leaves the sentence out with no recorded point before today', () => {
+			expect(summaryOf([{ date: today, value: 18100 }])).toBe('Technology leads sell-off.');
+		});
+	});
+
 	it('does not double a full stop', () => {
 		const vm = buildTodayViewModel(
 			withDay(0.012, today, { brief: { headline: 'Is it over?' } }),

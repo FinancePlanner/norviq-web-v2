@@ -15,6 +15,7 @@ import {
 	changeBasis,
 	changeSummary,
 	isStale,
+	pointsBefore,
 	rangeChange,
 	withLiveEnd,
 	type PerfRange
@@ -32,7 +33,7 @@ import type {
 
 export interface TodayOptions {
 	range: RangeKey;
-	/** 'yyyy-MM-dd', the user's date. */
+	/** 'yyyy-MM-dd', the UTC day of `now`: the day the recorded points are dated by. */
 	today: string;
 	now: Date;
 	t: T;
@@ -84,6 +85,25 @@ export function countedPortfolios<P extends ListedPortfolio>(
 	);
 }
 
+/**
+ * D12: the live total, the sum of the per-portfolio summaries, and the holdings it
+ * leaves out for want of a price. The value is null unless the account currency is
+ * known and every summary is in it: never a sum across currencies, never a 0 from
+ * dropped summaries.
+ */
+function liveFigure(raw: TodayRaw): { value: number | null; unpriced: string[] } {
+	const { currency } = accountCurrency(raw.portfolios);
+	const unpriced = [...new Set((raw.summaries ?? []).flatMap((s) => s.unpriced ?? []).map(code))];
+	const value =
+		currency &&
+		raw.summaries &&
+		raw.summaries.length > 0 &&
+		raw.summaries.every((s) => code(s.baseCurrency) === currency)
+			? raw.summaries.reduce((sum, s) => sum + s.totalValue, 0)
+			: null;
+	return { value, unpriced };
+}
+
 function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 	const hero: HeroVM = {
 		label: o.t('Portfolio value'),
@@ -100,7 +120,7 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 	if (raw.portfolios === null) return { ...hero, state: 'error' };
 
 	const account = accountCurrency(raw.portfolios);
-	const unpriced = [...new Set((raw.summaries ?? []).flatMap((s) => s.unpriced ?? []).map(code))];
+	const { value: live, unpriced } = liveFigure(raw);
 	if (account.mixed) {
 		hero.note = unpricedNote(unpriced, o.t);
 		const byCurrency = new Map<string, number>();
@@ -116,16 +136,6 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 		return hero;
 	}
 
-	// D12: the live total, the sum of the per-portfolio summaries. Only when the
-	// account currency is known and every summary is in it: never a sum across
-	// currencies, never a 0 from dropped summaries.
-	const live =
-		account.currency &&
-		raw.summaries &&
-		raw.summaries.length > 0 &&
-		raw.summaries.every((s) => code(s.baseCurrency) === account.currency)
-			? raw.summaries.reduce((sum, s) => sum + s.totalValue, 0)
-			: null;
 	const liveTotal = live === null ? null : { value: live, currency: account.currency };
 	// Only the live figure leaves unpriced holdings out; the recorded ones count them.
 	if (liveTotal) hero.note = unpricedNote(unpriced, o.t);
@@ -228,22 +238,35 @@ function buildGoals(raw: TodayRaw): GoalsTileVM {
 	};
 }
 
+/**
+ * Today's change as a fraction, or null for no sentence. Beside a live total it is
+ * measured from the last day recorded before today to that total; otherwise it is
+ * the backend's own day change.
+ */
+function dayFraction(raw: TodayRaw, hero: HeroVM, o: TodayOptions): number | null {
+	const day = raw.performance?.changes?.day;
+	if (day?.toDate !== o.today || hero.state === 'mixed' || hero.state === 'error' || hero.stale)
+		return null;
+	const live = liveFigure(raw);
+	if (live.value === null) return day.percent;
+	// The same rule as the hero: an unpriced holding would read as a loss.
+	if (live.unpriced.length > 0) return null;
+	const before = pointsBefore(raw.performance?.points ?? [], o.today);
+	if (before.length === 0) return null;
+	const last = before.reduce((a, b) => (b.date > a.date ? b : a));
+	return last.value > 0 ? (live.value - last.value) / last.value : null;
+}
+
 function buildSummary(raw: TodayRaw, hero: HeroVM, o: TodayOptions): string | null {
 	const parts: string[] = [];
-	const day = raw.performance?.changes?.day;
-	if (
-		day &&
-		day.toDate === o.today &&
-		hero.state !== 'mixed' &&
-		hero.state !== 'error' &&
-		!hero.stale
-	) {
-		const abs = Math.abs(day.percent);
+	const fraction = dayFraction(raw, hero, o);
+	if (fraction !== null) {
+		const abs = Math.abs(fraction);
 		if (Math.round(abs * 1000) === 0) parts.push(o.t('Your portfolio was flat today.'));
 		else {
 			const pct = signedPercent(abs, o.locale).replace(/^\+/, '');
 			parts.push(
-				day.percent > 0
+				fraction > 0
 					? o.t('Your portfolio rose %@ today.', pct)
 					: o.t('Your portfolio fell %@ today.', pct)
 			);

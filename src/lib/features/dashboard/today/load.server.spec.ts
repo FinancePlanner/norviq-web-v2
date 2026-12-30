@@ -600,7 +600,8 @@ describe('market brief', () => {
 		'drops only the brief clause when the brief fails (%s)',
 		async (failure) => {
 			const vm = await loadFresh({ '/v1/market/brief': failure });
-			expect(vm.summary).toBe('Your portfolio rose 0.4% today.');
+			// From the 9,500 recorded on 3 November to the live 10,500.50.
+			expect(vm.summary).toBe('Your portfolio rose 10.5% today.');
 			expect([vm.hero.state, vm.spending.state, vm.goals.state, vm.activity.state]).toEqual([
 				'ok',
 				'ok',

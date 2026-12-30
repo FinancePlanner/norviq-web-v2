@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { civilDateLabel } from '#lib/as-of.js';
 import { translator } from '#lib/i18n/index.js';
 import {
 	buildOnePageRows,
@@ -114,6 +115,15 @@ describe('the One page trend line with history', () => {
 	it('says why there is no change while a holding is unpriced', async () => {
 		const vm = await loadHoldingsViewModel(event, null, '');
 		expect(vm.trendLabel).toBe('Without BND: it has no price right now');
+	});
+
+	it('keeps the prices date for a stale history', async () => {
+		api.responses.set('/v1/portfolio/performance', {
+			baseCurrency: 'USD',
+			points: [12, 11, 10].map((n) => ({ date: daysAgo(n), value: 1000 }))
+		});
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.trendLabel).toBe(`Prices as of ${civilDateLabel(daysAgo(10), 'en')}`);
 	});
 
 	it('is unchanged when only the summary is missing', async () => {

@@ -97,6 +97,8 @@ describe('TodayHero', () => {
 		const line = new RegExp(`<p class="text-caption text-muted-foreground[^"]*">${note}<`);
 		expect(hero({ note, delta: null })).toMatch(line);
 		expect(hero({ note, state: 'mixed', total: null, delta: null, points: [] })).toMatch(line);
+		const mixed = hero({ note, state: 'mixed', total: null, delta: null, points: [] });
+		expect(mixed.indexOf(note)).toBeGreaterThan(mixed.indexOf('Not converted.'));
 		expect(hero({})).not.toContain('Without');
 	});
 
