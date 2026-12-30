@@ -99,6 +99,12 @@ function edgeCache(): Cache | null {
 		: null;
 }
 
+/**
+ * The answer's own Cache-Control, on the stored copy only: on a hit Cloudflare
+ * raises max-age to the zone's Browser Cache TTL, which is four hours.
+ */
+const LIFETIME_HEADER = 'X-Norviq-Lifetime';
+
 /** Reports how the edge cache answered; the Cache API sets no CF-Cache-Status. */
 function tagged(res: Response, state: 'hit' | 'miss' | 'skip' | 'off'): Response {
 	res.headers.set('X-Norviq-Edge-Cache', state);
@@ -126,14 +132,24 @@ export async function cached(
 	const hit = await cache.match(new Request(key, { headers: lookup })).catch((err: unknown) => {
 		console.warn('brief export cache match failed', key, err);
 	});
-	// workerd returns immutable headers; hooks.server.ts sets one on every response.
-	if (hit) return tagged(new Response(hit.body, hit), 'hit');
+	if (hit) {
+		// workerd returns immutable headers; hooks.server.ts sets one on every response.
+		const res = new Response(hit.body, hit);
+		const lifetime = res.headers.get(LIFETIME_HEADER);
+		if (lifetime !== null) res.headers.set('Cache-Control', lifetime);
+		res.headers.delete(LIFETIME_HEADER);
+		return tagged(res, 'hit');
+	}
 	const response = await produce();
 	if (response.status !== 200) return tagged(response, 'skip');
 	// Store the copy before tagging, so a later hit never reads "miss".
+	const copy = response.clone();
+	const stored = new Response(copy.body, copy);
+	const lifetime = response.headers.get('Cache-Control');
+	if (lifetime !== null) stored.headers.set(LIFETIME_HEADER, lifetime);
 	waitUntil(
 		cache
-			.put(new Request(key), response.clone())
+			.put(new Request(key), stored)
 			.catch((err: unknown) => console.warn('brief export cache put failed', key, err))
 	);
 	return tagged(response, 'miss');
