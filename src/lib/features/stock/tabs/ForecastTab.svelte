@@ -8,7 +8,7 @@
 	import type { ForecastTabVM } from '../detail.js';
 
 	let { vm }: { vm: ForecastTabVM } = $props();
-	// Projected share prices in the listing currency. A projection is not a
+	// Projected share prices, in the currency of the price. A projection is not a
 	// gain or loss, so the line stays ink.
 	const spec = $derived(
 		vm.chart

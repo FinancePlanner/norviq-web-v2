@@ -154,6 +154,33 @@ describe('stock page figures', () => {
 		}
 	});
 
+	it('draws the price history and the projected prices in dollars', async () => {
+		api.responses.set('/v1/market/history', descending20);
+		api.responses.set('/v1/stocks/ASML/insights', {
+			projectionScenarios: [
+				{
+					kind: 'base',
+					years: [
+						{
+							year: 2027,
+							revenue: 1,
+							revenueGrowth: 0,
+							eps: 1,
+							sharePriceLow: 1,
+							sharePriceHigh: 2
+						}
+					]
+				}
+			]
+		});
+		const chart = await loadStockDetailViewModel(event, 'ASML', 'chart', '', '', true);
+		expect(chart.chart.currency).toBe('USD');
+		const forecast = await loadStockDetailViewModel(event, 'ASML', 'forecast', '', '', true);
+		expect(forecast.forecast.currency).toBe('USD');
+		// The profile card still names the company's own.
+		expect(forecast.currency).toBe('EUR');
+	});
+
 	it('refreshes without asking for the company profile', async () => {
 		vi.mocked(apiJSON).mockClear();
 		await loadStockDetailQuote(event, 'ASML');

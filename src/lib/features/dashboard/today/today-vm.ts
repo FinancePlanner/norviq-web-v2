@@ -85,10 +85,10 @@ export function countedPortfolios<P extends ListedPortfolio>(
 }
 
 /**
- * D12: the live total, the sum of the per-portfolio summaries, with its change from
- * the previous close and the holdings it leaves out for want of a price. The value is null unless the account currency is
- * known and every summary is in it: never a sum across currencies, never a 0 from
- * dropped summaries.
+ * D12: the live total, the sum of the per-portfolio summaries, with its change
+ * from the previous close and the holdings it leaves out for want of a price. The
+ * value is null unless the account currency is known and every summary is in it:
+ * never a sum across currencies, never a 0 from dropped summaries.
  */
 function liveFigure(raw: TodayRaw): {
 	value: number | null;

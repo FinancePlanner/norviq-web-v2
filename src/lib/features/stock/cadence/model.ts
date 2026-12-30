@@ -132,7 +132,7 @@ function dayNumber(d: Day): number {
 // MARK: Prices
 
 /**
- * A price in the quote's currency, or a plain number when the currency is
+ * A price in the given currency, or a plain number when the currency is
  * unknown (never a guessed "$", and not money()'s missing-currency mark).
  */
 export function cadencePrice(

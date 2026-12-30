@@ -19,7 +19,13 @@ import {
 	sentimentPostCountLabel
 } from '#lib/components/norviq/sentiment.js';
 import { priceChartTab } from './price-chart.js';
-import { marketCapCurrency, marketCapText, newestFirst, priceFigures } from './figures.js';
+import {
+	marketCapCurrency,
+	marketCapText,
+	newestFirst,
+	PRICE_CURRENCY,
+	priceFigures
+} from './figures.js';
 import { signedPercent } from '#lib/money.js';
 import { formatShares } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
@@ -643,7 +649,7 @@ async function loadStockChartTab(event: RequestEvent, vm: DetailViewModel) {
 		vm.chart.error = 'No price history available for this period.';
 		return;
 	}
-	vm.chart = priceChartTab(bars, vm.currency);
+	vm.chart = priceChartTab(bars, PRICE_CURRENCY);
 }
 
 function formatStatementPeriod(
@@ -767,7 +773,7 @@ async function loadStockForecastTab(event: RequestEvent, vm: DetailViewModel) {
 			}))
 		})),
 		chart: null,
-		currency: vm.currency.trim() || null
+		currency: PRICE_CURRENCY
 	};
 	const base = scenarios.find((s) => String(s.kind) === 'base' && (s.years ?? []).length > 0);
 	if (base) {

@@ -5,7 +5,7 @@ import { compactMoney, money, type AppLocale } from '#lib/money.js';
 // Prices exist for US listings only, so a price is always in dollars. Neither the
 // profile's currency nor the quote's (a copy of it) is the trading currency: it
 // is the currency of the company's reports.
-const PRICE_CURRENCY = 'USD';
+export const PRICE_CURRENCY = 'USD';
 
 export interface Holding {
 	shares: number;

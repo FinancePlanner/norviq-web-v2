@@ -1,7 +1,6 @@
-// The stock price chart (Chart tab): the closes plus the listing currency from
-// the company profile, so the tooltip and axis print that currency (DS 2.0
-// money contract) instead of assuming dollars. Pure; detail.server.ts and
-// ChartTab.svelte share it.
+// The stock price chart (Chart tab): the closes plus the currency of the price,
+// which the tooltip and axis print (DS 2.0 money contract). Pure;
+// detail.server.ts and ChartTab.svelte share it.
 
 import { wealthLine, type ChartSpec } from '#lib/charts/index.js';
 import { goFormat } from '#lib/features/dashboard/shared.js';
