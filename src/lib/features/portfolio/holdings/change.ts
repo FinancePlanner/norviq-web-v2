@@ -15,7 +15,9 @@ type PerformancePoint = components['schemas']['PerformancePoint'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Labels "Jan 2", or "Jan 2, '06" when the series spans years. */
-export function performancePointSeries(points: PerformancePoint[] | null | undefined): {
+export function performancePointSeries(
+	points: Pick<PerformancePoint, 'date' | 'value'>[] | null | undefined
+): {
 	labels: string[];
 	values: number[];
 } {
@@ -38,6 +40,21 @@ export function performancePointSeries(points: PerformancePoint[] | null | undef
 // labelled with the range, never "vs previous close".
 
 export type PerfRange = Extract<RangeKey, '1W' | '1M' | '3M' | '1Y' | 'ALL'>;
+
+/** One day of a series: a recorded snapshot, or today's live value. */
+type Point = { date: string; value: number };
+
+/**
+ * The recorded series ending at the value on screen: `liveValue` as today's
+ * point, in place of one recorded today. A change measured over the result adds
+ * up with the figure beside it.
+ */
+export function withLiveEnd(points: Point[], liveValue: number, today: string): Point[] {
+	return [
+		...points.filter((p) => p.date.slice(0, 10) !== today),
+		{ date: today, value: liveValue }
+	];
+}
 
 export interface RangeChange {
 	absolute: number;

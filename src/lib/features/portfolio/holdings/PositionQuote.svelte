@@ -15,21 +15,27 @@
 </script>
 
 <div id={'position-quote-' + row.id} class="portfolio-row-quote text-right tabular-nums">
-	<p
-		class="portfolio-row-value"
-		data-direction={direction(row.changePositive)}
-		{@attach flashOnChange(() => row.marketValue, { direction: () => row.changePositive })}
-	>
-		{row.marketValue}
-	</p>
-	<p
-		class={changeClass(row.changePositive)}
-		data-direction={direction(row.changePositive)}
-		{@attach flashOnChange(() => row.todayGL + row.chgPct, { direction: () => row.changePositive })}
-	>
-		{t('Today: %@ (%@)', row.todayGL, row.chgPct)}
-	</p>
-	<p class={changeClass(row.totalPositive)}>
-		{t('Total: %@ (%@)', row.totalGL, row.totalGLPct)}
-	</p>
+	{#if row.hasPrice}
+		<p
+			class="portfolio-row-value"
+			data-direction={direction(row.changePositive)}
+			{@attach flashOnChange(() => row.marketValue, { direction: () => row.changePositive })}
+		>
+			{row.marketValue}
+		</p>
+		<p
+			class={changeClass(row.changePositive)}
+			data-direction={direction(row.changePositive)}
+			{@attach flashOnChange(() => row.todayGL + row.chgPct, {
+				direction: () => row.changePositive
+			})}
+		>
+			{t('Today: %@ (%@)', row.todayGL, row.chgPct)}
+		</p>
+		<p class={changeClass(row.totalPositive)}>
+			{t('Total: %@ (%@)', row.totalGL, row.totalGLPct)}
+		</p>
+	{:else}
+		<p class="portfolio-row-value">{t('No price')}</p>
+	{/if}
 </div>

@@ -173,7 +173,7 @@ describe('buildHoldingsHeroVM', () => {
 	});
 
 	it('labels the change with the range it was measured over', () => {
-		const vm = buildHoldingsHeroVM(input({ range: '1Y' }));
+		const vm = buildHoldingsHeroVM(input({ range: '1Y', summary: summary('USD', [], 96000) }));
 		expect(vm.delta).not.toBeNull();
 		expect(vm.delta!.basis).toBe('1 year');
 		expect(vm.delta!.basis).not.toContain('previous close');
@@ -181,7 +181,7 @@ describe('buildHoldingsHeroVM', () => {
 		expect(vm.delta!.text).toBe('+$16,000.00 (+20.0%)');
 		expect(vm.chartSummary).toBe('Portfolio up 20.0% over 1 year');
 		expect(vm.asOfCaption).toBeNull();
-		expect(vm.chart?.values).toEqual([80000, 90000, 96000]);
+		expect(vm.chart?.values).toEqual([80000, 90000, 96000, 96000]);
 	});
 
 	it('dates a change whose history is shorter than the range', () => {
@@ -191,7 +191,11 @@ describe('buildHoldingsHeroVM', () => {
 			{ date: '2026-11-23', value: 110 }
 		];
 		const vm = buildHoldingsHeroVM(
-			input({ range: '1Y', performance: performance('USD', tenDays) })
+			input({
+				range: '1Y',
+				performance: performance('USD', tenDays),
+				summary: summary('USD', [], 110)
+			})
 		);
 		expect(vm.delta!.basis).toBe('since 14 Nov 2026');
 		expect(vm.chartSummary).toBe('Portfolio up 10.0% since 14 Nov 2026');
@@ -199,7 +203,7 @@ describe('buildHoldingsHeroVM', () => {
 
 	it('draws no line and no change from fewer than 3 points', () => {
 		const vm = buildHoldingsHeroVM(
-			input({ performance: performance('USD', freshPoints.slice(1)) })
+			input({ performance: performance('USD', freshPoints.slice(2)) })
 		);
 		expect(vm.delta).toBeNull();
 		expect(vm.chart).toBeNull();
@@ -209,5 +213,77 @@ describe('buildHoldingsHeroVM', () => {
 	it('labels cost as cost when the summary is missing', () => {
 		const vm = buildHoldingsHeroVM(input({ summary: null }));
 		expect(vm.heroLabel).toBe('Portfolio value at cost');
+	});
+});
+
+describe('buildHoldingsHeroVM: change is measured to the value shown', () => {
+	const recorded = [
+		{ date: '2026-10-25', value: 18881.4 },
+		{ date: '2026-11-10', value: 18500 },
+		{ date: '2026-11-23', value: 18247.37 }
+	];
+	const live = (over: Partial<HoldingsHeroInput> = {}) =>
+		buildHoldingsHeroVM(
+			input({
+				performance: performance('USD', recorded),
+				summary: summary('USD', [], 18153.92),
+				...over
+			})
+		);
+
+	it('ends the line at the value shown and measures the change to it', () => {
+		const vm = live();
+		expect(vm.totalValue).toBe('$18,153.92');
+		expect(vm.delta?.text).toBe('\u2212$727.48 (\u22123.9%)');
+		expect(vm.delta?.direction).toBe('down');
+		expect(vm.chart?.values).toEqual([18881.4, 18500, 18247.37, 18153.92]);
+		expect(vm.chartSummary).toBe('Portfolio down 3.9% over 1 month');
+		expect(vm.unpricedNote).toBeNull();
+	});
+
+	it('replaces a point recorded today', () => {
+		const vm = live({
+			performance: performance('USD', [...recorded, { date: '2026-11-24', value: 17000 }])
+		});
+		expect(vm.chart?.values).toEqual([18881.4, 18500, 18247.37, 18153.92]);
+	});
+
+	it('draws a trend from two recorded points and today', () => {
+		const vm = live({ performance: performance('USD', recorded.slice(1)) });
+		expect(vm.chart?.values).toEqual([18500, 18247.37, 18153.92]);
+		expect(vm.historyNote).toBeNull();
+	});
+
+	it('does not let today make a stale history look fresh', () => {
+		const vm = live({ performance: performance('USD', stalePoints) });
+		expect(vm.delta).toBeNull();
+		expect(vm.chart).toBeNull();
+		expect(vm.asOfCaption).toBe('Prices as of 11 Nov 2026');
+	});
+
+	it('claims no change and adds no point without a summary', () => {
+		const vm = live({ summary: null });
+		expect(vm.heroLabel).toBe('Portfolio value at cost');
+		expect(vm.delta).toBeNull();
+		expect(vm.chartSummary).toBeNull();
+		expect(vm.chart?.values).toEqual([18881.4, 18500, 18247.37]);
+	});
+
+	it.each([
+		[['BND'], 'Without BND: it has no price right now'],
+		[['BND', 'VXUS'], 'Without BND and VXUS: they have no price right now'],
+		[['BND', 'VXUS', 'VST'], 'Without 3 holdings that have no price right now']
+	])('names what the total leaves out: %s', (unpriced, note) => {
+		expect(live({ summary: { ...summary('USD', []), unpriced } }).unpricedNote).toBe(note);
+	});
+
+	it('says so in Portuguese, and keeps the note when history is stale', () => {
+		const vm = live({
+			performance: performance('USD', stalePoints),
+			summary: { ...summary('USD', []), unpriced: ['BND'] },
+			t: translator('pt-PT'),
+			locale: 'pt-PT'
+		});
+		expect(vm.unpricedNote).toBe('Sem BND: não tem preço de momento');
 	});
 });

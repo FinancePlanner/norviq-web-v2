@@ -47,6 +47,9 @@
 	{#if hero?.mixedCaption}
 		<p class="text-caption text-muted-foreground">{tLabel(hero.mixedCaption)}</p>
 	{/if}
+	{#if hero?.unpricedNote}
+		<p class="text-caption text-muted-foreground">{hero.unpricedNote}</p>
+	{/if}
 	{#if hero?.asOfCaption}
 		<p class="text-caption text-muted-foreground">{tLabel(hero.asOfCaption)}</p>
 	{/if}

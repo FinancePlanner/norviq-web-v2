@@ -6,7 +6,8 @@ import {
 	civilDateLabel,
 	isStale,
 	rangeBasis,
-	rangeChange
+	rangeChange,
+	withLiveEnd
 } from './change.js';
 
 const en = translator('en');
@@ -121,5 +122,28 @@ describe('changeSummary', () => {
 		expect(changeSummary(0.032, '1 mês', false, pt, 'pt-PT')).toBe(
 			'Portefólio subiu 3,2% em 1 mês'
 		);
+	});
+});
+
+describe('withLiveEnd', () => {
+	const points = [
+		{ date: '2026-11-22', value: 100 },
+		{ date: '2026-11-23', value: 110 }
+	];
+
+	it('appends the live value as today', () => {
+		expect(withLiveEnd(points, 120, '2026-11-24')).toEqual([
+			...points,
+			{ date: '2026-11-24', value: 120 }
+		]);
+		expect(points).toHaveLength(2);
+	});
+
+	it('replaces a point dated today, timestamp or not', () => {
+		for (const date of ['2026-11-24', '2026-11-24T06:00:00Z'])
+			expect(withLiveEnd([...points, { date, value: 90 }], 120, '2026-11-24')).toEqual([
+				...points,
+				{ date: '2026-11-24', value: 120 }
+			]);
 	});
 });

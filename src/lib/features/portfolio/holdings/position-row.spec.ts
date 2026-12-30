@@ -66,7 +66,6 @@ describe('mapPositionRow (DS 2.0: one screen, one format)', () => {
 
 	it('falls back to the portfolio currency when the holding has no quote', () => {
 		const r = row(null, null, 'en');
-		expect(r.marketValue).toBe('$6,000.00');
 		expect(r.costBasis).toBe('$6,000.00');
 	});
 
@@ -75,6 +74,63 @@ describe('mapPositionRow (DS 2.0: one screen, one format)', () => {
 			currency: null,
 			locale: 'en'
 		});
-		expect(r.marketValue).toBe(`6,000.00${NBSP}—`);
+		expect(r.costBasis).toBe(`6,000.00${NBSP}—`);
+	});
+});
+
+describe('mapPositionRow without a price', () => {
+	const blank = {
+		hasPrice: false,
+		lastPrice: 'No price',
+		marketValue: '—',
+		netChg: '—',
+		chgPct: '—',
+		todayGL: '—',
+		totalGL: '—',
+		totalGLPct: '—',
+		weightPct: '—',
+		rawGain: 0,
+		rawWeight: 0,
+		changePositive: false,
+		totalPositive: false
+	};
+
+	it('has a price from a quote or from the P&L', () => {
+		expect(row(quote, null, 'en').hasPrice).toBe(true);
+		expect(row(null, pnl, 'en').hasPrice).toBe(true);
+	});
+
+	it('prints no value when nothing prices it, but keeps the cost', () => {
+		const r = row(null, null, 'en');
+		expect(r).toMatchObject(blank);
+		expect(r.costBasis).toBe('$6,000.00');
+	});
+
+	it('does not print the P&L cost fallback as a value', () => {
+		const costOnly = { ...pnl, currentPrice: undefined, marketValue: 6000 };
+		expect(row(null, costOnly, 'en')).toMatchObject(blank);
+	});
+
+	it('keeps the quote’s value over the P&L cost fallback', () => {
+		const costOnly = { ...pnl, currentPrice: undefined, marketValue: 6000 };
+		expect(row(quote, costOnly, 'en').marketValue).toBe('€6,505.00');
+	});
+
+	it('reads a zero quote as no price', () => {
+		expect(row({ ...quote, c: 0 }, null, 'en')).toMatchObject(blank);
+	});
+
+	it('takes the summary’s word that a holding is unpriced', () => {
+		const r = mapPositionRow(
+			stock,
+			null,
+			new Map([['ASML', quote]]),
+			new Map([['ASML', pnl]]),
+			null,
+			null,
+			0,
+			{ currency: 'USD', locale: 'en', unpriced: new Set(['ASML']) }
+		);
+		expect(r).toMatchObject(blank);
 	});
 });

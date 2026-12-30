@@ -22,11 +22,13 @@ import {
 } from '../market.server.js';
 import { buildSentimentRollup } from '../sentiment.js';
 import type { PerfRange } from './change.js';
+import { holdingsComparators } from './sort.js';
 import {
 	buildHoldingsHeroVM,
 	PERF_RANGES,
 	portfolioRedirectURLForPortfolio,
-	type HoldingValue
+	type HoldingValue,
+	type PortfolioSummary
 } from './hero-vm.js';
 import { loadAccountCurrency } from '../account-currency.server.js';
 import { money, percentPoints, signedMoney, signedPercent, type AppLocale } from '#lib/money.js';
@@ -92,6 +94,22 @@ function mapTargetAlertsBySymbol(
 	return out;
 }
 
+/** Every price-derived field of a row nothing prices. */
+const NO_PRICE = {
+	lastPrice: 'No price',
+	marketValue: '—',
+	netChg: '—',
+	chgPct: '—',
+	changePositive: false,
+	todayGL: '—',
+	totalGL: '—',
+	totalGLPct: '—',
+	totalPositive: false,
+	weightPct: '—',
+	rawGain: 0,
+	rawWeight: 0
+} satisfies Partial<PositionRowVM>;
+
 /**
  * mapPositionRow. sentiments may be null — the quote refresh re-renders price
  * fragments only, never the row that carries the badge.
@@ -104,7 +122,12 @@ export function mapPositionRow(
 	sparklines: Map<string, number[]> | null,
 	sentiments: Map<string, SymbolSentiment> | null,
 	index: number,
-	fmt: { currency: string | null; locale: AppLocale }
+	fmt: {
+		currency: string | null;
+		locale: AppLocale;
+		/** Symbols the summary could not price; the quote poll has no summary. */
+		unpriced?: Set<string>;
+	}
 ): PositionRowVM {
 	const symbol = stock.symbol.trim().toUpperCase();
 	const q = quotes.get(symbol);
@@ -135,7 +158,8 @@ export function mapPositionRow(
 		category: stock.category,
 		detailURL: '/portfolio/' + symbol.toLowerCase(),
 		chgPct: '-',
-		marketValue: cash(stock.shares * stock.buyPrice),
+		hasPrice: false,
+		marketValue: '—',
 		lastPrice: '-',
 		netChg: '-',
 		changePositive: false,
@@ -169,7 +193,8 @@ export function mapPositionRow(
 	if (p) {
 		if (p.costBasis != null) row.costBasis = cash(p.costBasis);
 		if (p.currentPrice != null) row.lastPrice = cash(p.currentPrice);
-		if (p.marketValue != null) row.marketValue = cash(p.marketValue);
+		// Without a current price this is the purchase cost, not a value.
+		if (p.currentPrice != null && p.marketValue != null) row.marketValue = cash(p.marketValue);
 		if (p.dayChange != null) {
 			row.todayGL = signedCash(p.dayChange);
 			row.changePositive = p.dayChange >= 0;
@@ -201,7 +226,9 @@ export function mapPositionRow(
 		row.targetAlertID = uuidString(alert.id);
 		row.targetAlertDirection = targetAlertDirection(alert.scenario);
 	}
-	return row;
+	row.hasPrice = !fmt.unpriced?.has(symbol) && ((q?.c ?? 0) > 0 || p?.currentPrice != null);
+	// What the blocks above derived without a price is the purchase cost or 0.
+	return row.hasPrice ? row : { ...row, ...NO_PRICE };
 }
 
 function emptyAddPosition(range: string): AddPositionFormVM {
@@ -283,7 +310,7 @@ export async function loadHoldingsViewModel(
 		apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks', undefined, { query: q }).catch(
 			fail('stocks')
 		),
-		apiJSON<Schemas['PortfolioSummaryResponse']>(event, 'GET', '/v1/portfolio/summary', undefined, {
+		apiJSON<PortfolioSummary>(event, 'GET', '/v1/portfolio/summary', undefined, {
 			query: q
 		}).catch(fail('summary')),
 		apiJSON<Schemas['PortfolioPerformanceResponse']>(
@@ -340,11 +367,15 @@ export async function loadHoldingsViewModel(
 	// range on screen, and honest stale / short / mixed-currency states. The
 	// quotes say which currency each holding is in (API B3: the summary's
 	// allocation rows all carry the base currency).
+	const unpriced = new Set((summary?.unpriced ?? []).map((s) => s.trim().toUpperCase()));
 	const hero = buildHoldingsHeroVM({
 		performance,
 		summary,
 		costBasis,
-		holdings: stocks.map((s) => holdingValue(s, quoteMap, pnl)),
+		// An unpriced holding has only its cost, which must not join a subtotal.
+		holdings: stocks
+			.filter((s) => !unpriced.has(s.symbol.trim().toUpperCase()))
+			.map((s) => holdingValue(s, quoteMap, pnl)),
 		accountCurrency: account,
 		scoped: listID != null,
 		range: selectedTimeRange,
@@ -374,7 +405,7 @@ export async function loadHoldingsViewModel(
 		? `${hero.delta.text} ${hero.delta.basis}`
 		: (hero.asOfCaption ?? hero.historyNote ?? t('No portfolio trend yet'));
 
-	const rowFmt = { currency: hero.baseCurrency, locale };
+	const rowFmt = { currency: hero.baseCurrency, locale, unpriced };
 	vm.positions = stocks.map((s, i) =>
 		mapPositionRow(s, targetsBySymbol, quoteMap, pnl, sparklines, sentiments, i, rowFmt)
 	);
@@ -667,7 +698,7 @@ export function buildOnePageRows(
 	rows: PositionRowVM[],
 	maxRows: number
 ): { rows: OnePageRowVM[]; other: string } {
-	const sorted = [...rows].sort((a, b) => b.rawWeight - a.rawWeight);
+	const sorted = [...rows].sort(holdingsComparators.weight);
 	const out: OnePageRowVM[] = [];
 	let rest = 0;
 	sorted.forEach((r, i) => {
@@ -677,6 +708,7 @@ export function buildOnePageRows(
 		}
 		out.push({
 			symbol: r.symbol,
+			hasPrice: r.hasPrice,
 			weight: r.weightPct,
 			marketValue: r.marketValue,
 			totalGLPct: r.totalGLPct,
