@@ -475,21 +475,6 @@ export function levelText(level: CadenceLevel, price: string): string {
 	return `${zoneStyle(level.kind).title} ${level.isUpper ? 'above' : 'below'} ${price}`;
 }
 
-/** The share card's levels: the three nearest the close, in ladder order. */
-export function nearestLevels(all: CadenceLevel[], close: number, max = 3): CadenceLevel[] {
-	const keep = new Set(
-		[...all].sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close)).slice(0, max)
-	);
-	return all.filter((l) => keep.has(l));
-}
-
-/** "RKLB · Monthly · 18 Dec 2026". */
-export function shareTitle(model: CadenceTabModel): string {
-	return [model.symbol, timeframeAdverb(model.timeframe), model.headline?.asOf ?? '']
-		.filter(Boolean)
-		.join(' · ');
-}
-
 // MARK: Chart geometry
 
 export interface Box {

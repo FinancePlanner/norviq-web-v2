@@ -5,9 +5,13 @@
 export type ShareImageResult = 'shared' | 'dismissed' | 'downloaded' | 'failed';
 
 /** The PNG at url as a file, or null when there is none. */
-export async function fetchImage(url: string, fileName: string): Promise<File | null> {
+export async function fetchImage(
+	url: string,
+	fileName: string,
+	signal?: AbortSignal
+): Promise<File | null> {
 	try {
-		const response = await fetch(url);
+		const response = await (signal ? fetch(url, { signal }) : fetch(url));
 		// A signed-out request is redirected to the login page, which is a 200:
 		// only a PNG counts.
 		const type = response.headers.get('content-type') ?? '';
@@ -16,6 +20,18 @@ export async function fetchImage(url: string, fileName: string): Promise<File | 
 	} catch {
 		return null;
 	}
+}
+
+export function downloadFile(file: File): void {
+	const objectURL = URL.createObjectURL(file);
+	const link = document.createElement('a');
+	link.href = objectURL;
+	link.download = file.name;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	// Safari may ask first, and reads the URL only after the answer.
+	setTimeout(() => URL.revokeObjectURL(objectURL), 40_000);
 }
 
 /**
@@ -39,15 +55,7 @@ export async function shareFile(
 			if (hold && name === 'NotAllowedError') return 'late';
 		}
 	}
-	const objectURL = URL.createObjectURL(file);
-	const link = document.createElement('a');
-	link.href = objectURL;
-	link.download = file.name;
-	document.body.appendChild(link);
-	link.click();
-	link.remove();
-	// Safari may ask first, and reads the URL only after the answer.
-	setTimeout(() => URL.revokeObjectURL(objectURL), 40_000);
+	downloadFile(file);
 	return 'downloaded';
 }
 

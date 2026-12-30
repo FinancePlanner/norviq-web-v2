@@ -7,7 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { SecondaryButton, SubmitButton } from '#lib/components/norviq/index.js';
-	import { shareImage } from '#lib/components/norviq/share-image.js';
+	import { shareHref } from '#lib/features/cadence/share/model.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import CadenceChart from './CadenceChart.svelte';
 	import CadenceZoneBadge from './CadenceZoneBadge.svelte';
@@ -15,7 +15,6 @@
 		cadenceCopy,
 		cadencePrice,
 		cadenceTabModel,
-		shareTitle,
 		TIMEFRAMES,
 		timeframeTitle
 	} from './model.js';
@@ -44,21 +43,6 @@
 	const price = (v: number) => cadencePrice(v, currency, locale());
 
 	let watchlist = $state<'idle' | 'adding' | 'added' | 'failed'>('idle');
-	let sharing = $state(false);
-	let shareFailed = $state(false);
-
-	async function share() {
-		if (!model || sharing) return;
-		sharing = true;
-		shareFailed = false;
-		const result = await shareImage({
-			url: `/portfolio/${encodeURIComponent(symbol.toLowerCase())}/cadence/card.png`,
-			fileName: `norviq-cadence-${symbol.toLowerCase()}.png`,
-			text: shareTitle(model)
-		});
-		shareFailed = result === 'failed';
-		sharing = false;
-	}
 </script>
 
 {#snippet message(title: string, body: string)}
@@ -97,19 +81,14 @@
 						{/if}
 					{/each}
 				</div>
-				<!-- The card is the monthly reading, the one every plan includes. -->
+				<!-- What is shared is the monthly reading, the one every plan includes. -->
 				{#if model.shareable && timeframe === 'M'}
-					<SecondaryButton onclick={share} disabled={sharing} aria-busy={sharing}>
+					<SecondaryButton href={shareHref([symbol])}>
 						<Share2 class="h-4 w-4" aria-hidden="true" data-lucide="icon" />
 						{t('Share')}
 					</SecondaryButton>
 				{/if}
 			</div>
-			{#if shareFailed}
-				<p class="text-sm text-muted-foreground" role="status">
-					{t("Couldn't make the share card. Try again.")}
-				</p>
-			{/if}
 		{/if}
 
 		<section

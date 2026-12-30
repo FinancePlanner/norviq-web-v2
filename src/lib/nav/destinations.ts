@@ -239,7 +239,8 @@ export const DESTINATIONS: readonly Destination[] = [
 		domain: 'wealth',
 		// A product name: shown as written in every language.
 		label: 'Cadence',
-		path: '/cadence'
+		path: '/cadence',
+		aliases: ['/cadence/*']
 	},
 
 	// Planning: "Where am I heading?"
