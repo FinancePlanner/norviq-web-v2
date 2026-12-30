@@ -76,20 +76,20 @@ export function buildShareLinks(input: ShareInput): ShareLinks {
 }
 
 /**
- * Composers that open with `text` and a link to the site, for a post that gets
- * an image by hand. LinkedIn's sharing link takes no text and shows a preview
+ * Composers that open with `text` and a link to `path` on the site, for a post
+ * that gets an image by hand. LinkedIn's sharing link takes no text and shows a preview
  * instead of the image, so this opens its own composer.
  */
-export function composerLinks(text: string): { name: string; href: string }[] {
-	const site = 'https://www.norviq.org/';
-	const links = buildShareLinks({ canonical: site, title: text });
+export function composerLinks(text: string, path: string): { name: string; href: string }[] {
+	const page = 'https://www.norviq.org' + path;
+	const links = buildShareLinks({ canonical: page, title: text });
 	return [
 		{ name: 'X', href: links.x },
 		{
 			name: 'LinkedIn',
 			href:
 				'https://www.linkedin.com/feed/?shareActive=true&text=' +
-				escapeSpaces(text + ' ' + shareTag(site, 'linkedin'))
+				escapeSpaces(text + ' ' + shareTag(page, 'linkedin'))
 		},
 		{
 			name: 'Reddit',
