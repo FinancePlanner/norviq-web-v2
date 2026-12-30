@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiJSON } from '#lib/server/api.js';
-import { compactMoney } from '#lib/money.js';
+import { compactMoney, money } from '#lib/money.js';
 import { emptyDetailViewModel, loadStockDetailViewModel } from './detail.server.js';
 import { marketCapText, newestFirst } from './figures.js';
 import { loadStockDetailQuote } from './fragments.server.js';
@@ -128,7 +128,22 @@ describe('stock page figures', () => {
 		}
 	});
 
-	it.each([null, '', 'USD', 'usd'])(
+	it.each([
+		['GBp', 250, '£2.50', '£25.00'],
+		['GBX', 250, '£2.50', '£25.00'],
+		['GBP', 2.5, '£2.50', '£25.00'],
+		['ZAc', 250, money(2.5, 'ZAR', 'en'), money(25, 'ZAR', 'en')],
+		['ILA', 250, money(2.5, 'ILS', 'en'), money(25, 'ILS', 'en')]
+	])('reads a holding in %s in the major unit', async (currency, buyPrice, price, cost) => {
+		holding({ symbol: 'ASML', currency, buyPrice });
+		const [vm, quote] = await bothPaths();
+		expect(vm).toMatchObject({ buyPrice: price });
+		for (const figures of [vm, quote]) {
+			expect(figures).toMatchObject({ costBasis: cost, positionValue: 'Pending' });
+		}
+	});
+
+	it.each([null, '', 'USD', 'usd', ' USD '])(
 		'takes a holding with currency %j as dollars',
 		async (currency) => {
 			holding({ symbol: 'ASML', currency });

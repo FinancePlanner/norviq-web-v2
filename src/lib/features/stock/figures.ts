@@ -14,16 +14,33 @@ export interface Holding {
 	currency?: string | null;
 }
 
+// Codes for a hundredth of a unit, as the API stores and reads them. Matched on the
+// code as entered: upper-cased, as money() does it, 'GBp' (pence) reads as pounds.
+const HUNDREDTHS = new Map([
+	['GBX', 'GBP'],
+	['GBp', 'GBP'],
+	['ZAc', 'ZAR'],
+	['ILA', 'ILS']
+]);
+
+/** A holding's currency code as its major unit, and how many of the code make one. */
+function majorUnit(code: string | null | undefined): { currency: string; per: number } {
+	const entered = code?.trim() ?? '';
+	const major = HUNDREDTHS.get(entered);
+	if (major) return { currency: major, per: 100 };
+	return { currency: entered.toUpperCase() || PRICE_CURRENCY, per: 1 };
+}
+
 /** The share price and the holding's money, for the page load and the quote refresh. */
 export function priceFigures(price: number | null, holding: Holding | null, locale: AppLocale) {
 	const currentPrice = price == null ? 'Pending' : money(price, PRICE_CURRENCY, locale);
 	if (!holding) return { currentPrice, position: null };
-	const paid = holding.currency?.trim().toUpperCase() || PRICE_CURRENCY;
+	const { currency: paid, per } = majorUnit(holding.currency);
 	return {
 		currentPrice,
 		position: {
-			buyPrice: money(holding.buyPrice, paid, locale),
-			costBasis: money(holding.shares * holding.buyPrice, paid, locale),
+			buyPrice: money(holding.buyPrice / per, paid, locale),
+			costBasis: money((holding.shares * holding.buyPrice) / per, paid, locale),
 			// Bought in another currency, it is a different listing, and its share
 			// count does not fit this price (one TSM receipt is five shares).
 			positionValue:
