@@ -32,7 +32,7 @@ export async function loadShareSet(
 ): Promise<ShareSetVM> {
 	if (symbols.length === 0) return { state: 'ok', set: none };
 	try {
-		const body = await apiJSON(event, 'GET', '/v1/cadence/share', null, {
+		const body = await apiJSON(event, 'GET', '/v1/cadence/share', undefined, {
 			query: { symbols: symbols.join(','), lang }
 		});
 		if (!isShareSet(body)) throw new Error('cadence share: unexpected body');

@@ -2,6 +2,7 @@
 	// The Cadence zones list for one scope: a section per zone, deepest first,
 	// then the symbols Cadence hasn't read yet. Mirrors iOS's CadenceZonesList.
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import Checkbox from '#lib/components/norviq/tui/Checkbox.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CadenceZoneBadge from '#lib/features/stock/cadence/CadenceZoneBadge.svelte';
 	import { cadenceCopy, cadencePrice } from '#lib/features/stock/cadence/model.js';
@@ -108,9 +109,7 @@
 										blocked ? 'opacity-60' : 'cursor-pointer hover:bg-muted/30'
 									]}
 								>
-									<input
-										type="checkbox"
-										class="h-5 w-5 shrink-0 accent-[var(--color-tint)]"
+									<Checkbox
 										checked={isPicked}
 										disabled={blocked}
 										onchange={() => toggle(row.symbol)}

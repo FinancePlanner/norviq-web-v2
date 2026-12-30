@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { snapshot } from '$app/navigation';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -8,7 +9,7 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { MAX_SHARE_STOCKS, shareHref } from '#lib/features/cadence/share/model.js';
-	import type { PageProps, Snapshot } from './$types';
+	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
@@ -18,13 +19,14 @@
 	let picked = $state<string[]>(data.pick);
 	// svelte-ignore state_referenced_locally
 	let picking = $state(data.pick.length > 0);
-	export const snapshot: Snapshot<string[]> = {
+	snapshot<string[]>({
+		id: 'cadence-picks',
 		capture: () => (picking ? $state.snapshot(picked) : []),
 		restore: (symbols) => {
 			picked = symbols;
 			picking = symbols.length > 0;
 		}
-	};
+	});
 	function stopPicking() {
 		picking = false;
 		picked = [];
@@ -109,7 +111,7 @@
 	{/await}
 	{#if picking}
 		<div
-			class="glass-card sticky bottom-20 z-10 mt-4 flex items-center justify-between gap-3 p-3 md:bottom-4"
+			class="glass-card sticky bottom-2 z-10 mt-4 flex items-center justify-between gap-3 p-3 md:bottom-4"
 			data-testid="share-bar"
 		>
 			<p class="text-sm" role="status">
