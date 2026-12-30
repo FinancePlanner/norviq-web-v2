@@ -1,5 +1,19 @@
-import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+// config() reads every key; a Proxy answers undefined (the default) for all but these.
+vi.mock(
+	'$app/env/private',
+	() =>
+		new Proxy<Record<string, string | undefined>>(
+			{ BACKEND_URL: 'http://api.test' },
+			{
+				has: () => true,
+				get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
+			}
+		)
+);
+
+import type { RequestEvent } from '@sveltejs/kit';
 import { loadShareSet } from './load.server.js';
 
 // The API client is the real one: a stub of it once hid a request that fetch refuses.

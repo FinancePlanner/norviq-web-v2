@@ -8,6 +8,13 @@ vi.mock('$app/state', () => ({
 	page: { url: new URL('http://localhost/cadence'), data: { locale: 'en' } }
 }));
 
+const navigation = vi.hoisted(() => ({ after: [] as ((n: unknown) => void)[] }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(),
+	invalidateAll: vi.fn(),
+	afterNavigate: (callback: (n: unknown) => void) => navigation.after.push(callback)
+}));
+
 const ready = (symbol: string, cappedZone = 'x3') => ({
 	symbol,
 	status: 'ready',
@@ -55,4 +62,20 @@ it('stops at 10, and still lets go of one', async () => {
 	await expect.element(screen.getByRole('checkbox', { name: /^K/ })).toBeDisabled();
 	await screen.getByRole('checkbox', { name: /^A/ }).click();
 	await expect.element(screen.getByRole('checkbox', { name: /^K/ })).toBeEnabled();
+});
+
+it('gets the picks back with the Back button, and only then', async () => {
+	const screen = await open(pageData([ready('A'), ready('B')]));
+	const from = {
+		route: { id: '/(app)/cadence/share' },
+		url: new URL('http://localhost/cadence/share?symbols=B,A')
+	};
+	const arrive = navigation.after.at(-1)!;
+	arrive({ type: 'link', from });
+	expect(screen.getByRole('checkbox').elements()).toHaveLength(0);
+	arrive({ type: 'popstate', from });
+	await expect.element(screen.getByTestId('share-bar')).toHaveTextContent('2 of 10 picked');
+	expect(screen.container.querySelector(next)?.getAttribute('href')).toBe(
+		'/cadence/share?symbols=B,A'
+	);
 });
