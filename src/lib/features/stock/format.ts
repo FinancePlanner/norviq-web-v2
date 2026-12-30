@@ -2,13 +2,8 @@
 // (stock_detail_data.go, stock_detail_tabs_data.go, app.go). Same names and
 // output; shared by every tab under features/stock.
 
-import {
-	formatCompactCurrency,
-	formatCurrency,
-	formatFloat,
-	formatSignedPercent,
-	changeClass
-} from '#lib/format.js';
+import { formatCompactCurrency, formatCurrency, formatFloat, changeClass } from '#lib/format.js';
+import { signedPercent, type AppLocale } from '#lib/money.js';
 import { shortDate } from '#lib/features/settings-admin/go-time.js';
 
 type Num = number | null | undefined;
@@ -46,9 +41,9 @@ export function formatOptionalRatioPercent(value: Num): string {
 }
 
 /** formatOptionalSignedPercent (stock_detail_data.go): ["—", ""] when missing. */
-export function formatOptionalSignedPercent(value: Num): [string, string] {
+export function formatOptionalSignedPercent(value: Num, locale: AppLocale): [string, string] {
 	if (value == null) return ['—', ''];
-	return [formatSignedPercent(value), changeClass(value)];
+	return [signedPercent(value / 100, locale, 2), changeClass(value)];
 }
 
 /** time.Format("Jan 2, 2006") of an RFC 3339 date or date-time (UTC, as Go). */

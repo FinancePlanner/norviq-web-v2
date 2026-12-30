@@ -62,7 +62,7 @@
 			{#if vm.positionLine !== ''}<p class="stock-hero-position">{tLabel(vm.positionLine)}</p>{/if}
 		</div>
 	</div>
-	<div id={'stock-hero-quote-' + vm.symbol} class="portfolio-metric-row mt-6">
+	<div id={'stock-hero-quote-' + vm.symbol} class="portfolio-metric-row hero-quote mt-6">
 		<HeroMetric label={t('Current price')} value={quote.currentPrice} />
 		<HeroMetric
 			label={t('Day change')}
@@ -108,3 +108,18 @@
 		</p>
 	{/if}
 </div>
+
+<style>
+	/* The card is too narrow for three columns on a phone, so a figure that does
+	   not fit beside the others takes the next line instead of being clipped. */
+	@media (max-width: 639px) {
+		.hero-quote {
+			display: flex;
+			flex-wrap: wrap;
+		}
+
+		.hero-quote > :global(*) {
+			flex: 1 0 auto;
+		}
+	}
+</style>

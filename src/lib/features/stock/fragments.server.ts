@@ -5,7 +5,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
-import { changeClass, formatCurrency, formatSignedPercent } from '#lib/format.js';
+import { changeClass } from '#lib/format.js';
+import { money, signedPercent } from '#lib/money.js';
 import {
 	fetchQuoteBatch,
 	formatShares,
@@ -18,6 +19,19 @@ import { formValue } from '#lib/form-value.js';
 
 type S = components['schemas'];
 const enc = encodeURIComponent;
+
+async function listingCurrency(event: RequestEvent, symbol: string): Promise<string | undefined> {
+	try {
+		const profile = await apiJSON<S['CompanyProfileResponse']>(
+			event,
+			'GET',
+			`/v1/market/profile/${enc(symbol)}`
+		);
+		return profile?.currency;
+	} catch {
+		return undefined;
+	}
+}
 
 /** LoadStockDetailQuoteViewModel: null where Go answered 404. */
 export async function loadStockDetailQuote(
@@ -41,17 +55,23 @@ export async function loadStockDetailQuote(
 		console.warn('stock quote refresh position fetch failed', symbol, error);
 		return null;
 	}
-	if (position) {
-		vm.hasPosition = true;
-		vm.costBasis = formatCurrency(position.shares * position.buyPrice);
-		vm.positionValue = formatCurrency(position.shares * position.buyPrice);
-	}
 	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
+	const { locale } = event.locals;
+	// A quote names its currency. A holding with no quote takes the listing
+	// currency, as the page load does, so a refresh never drops it.
+	let currency: string | undefined = q?.currency;
+	const cash = (value: number) => money(value, currency, locale);
+	if (position) {
+		if (!currency) currency = await listingCurrency(event, symbol);
+		vm.hasPosition = true;
+		vm.costBasis = cash(position.shares * position.buyPrice);
+		vm.positionValue = vm.costBasis;
+	}
 	if (q) {
-		vm.currentPrice = formatCurrency(q.c);
-		if (position) vm.positionValue = formatCurrency(position.shares * q.c);
+		vm.currentPrice = cash(q.c);
+		if (position) vm.positionValue = cash(position.shares * q.c);
 		if (q.dp != null) {
-			vm.changePercent = formatSignedPercent(q.dp);
+			vm.changePercent = signedPercent(q.dp / 100, locale, 2);
 			vm.changeClass = changeClass(q.dp);
 		}
 	}
