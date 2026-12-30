@@ -15,6 +15,7 @@
 	import {
 		COMPARISON_MAX,
 		COMPARISON_MIN,
+		comparisonHref,
 		comparisonSymbol,
 		fetchComparison,
 		type ComparisonImage
@@ -267,7 +268,11 @@
 				</PrimaryButton>
 				<!-- On a phone the share sheet has every app, and takes the image along. -->
 				<div class="mt-5 pointer-coarse:hidden">
-					<SocialShareRow file={image.file} text={symbols.map((s) => `$${s}`).join(' vs ')} />
+					<SocialShareRow
+						file={image.file}
+						text={symbols.map((s) => `$${s}`).join(' vs ')}
+						path={comparisonHref(symbols)}
+					/>
 				</div>
 			{:else if image?.state === 'failed'}
 				<SecondaryButton class="mt-4" onclick={retry}>{t('Try again')}</SecondaryButton>

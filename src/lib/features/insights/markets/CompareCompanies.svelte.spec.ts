@@ -68,7 +68,9 @@ it('copies the image, then opens the composer with the text', async () => {
 	await expect.element(screen.getByText('Image copied. Paste it into your post.')).toBeVisible();
 	await vi.waitFor(() => expect(order).toHaveLength(2));
 	expect(order[0]).toBe('copy');
-	expect(new URL(order[1]).searchParams.get('text')).toBe('$NVDA vs $BRK.B');
+	const composer = new URL(order[1]).searchParams;
+	expect(composer.get('text')).toBe('$NVDA vs $BRK.B');
+	expect(composer.get('url')).toContain('/markets/compare?symbols=NVDA,BRK.B&');
 	expect(write.mock.calls[0][0][0].types).toEqual(['image/png']);
 	write.mockRestore();
 	open.mockRestore();

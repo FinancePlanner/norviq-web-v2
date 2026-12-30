@@ -7,9 +7,10 @@
 	import { copyImage, downloadFile } from './share-image.js';
 	import { composerLinks } from './share-links.js';
 
-	let { file, text }: { file: File; text: string } = $props();
+	/** `path` is the page the post links to. */
+	let { file, text, path }: { file: File; text: string; path: string } = $props();
 
-	const links = $derived(composerLinks(text));
+	const links = $derived(composerLinks(text, path));
 	const cls = 'btn-secondary min-h-11 px-4 text-sm';
 	let done = $state<{ file: File; how: 'copied' | 'downloaded' }>();
 
