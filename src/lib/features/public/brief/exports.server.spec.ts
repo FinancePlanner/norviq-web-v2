@@ -297,6 +297,25 @@ describe('serveExport', () => {
 		expect(fetchHeaders).not.toHaveProperty('Range');
 	});
 
+	it('sends a resumed download the whole file', async () => {
+		mockFetch.mockResolvedValue(upstream());
+		const s = setup('report.pdf', '', {
+			headers: { 'If-Range': '"old"', Range: 'bytes=4-' }
+		});
+		await run(s);
+		expect(s.matchRequests[0].headers.has('Range')).toBe(false);
+	});
+
+	it('asks the backend when the cache fails', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		mockFetch.mockResolvedValue(upstream());
+		const s = setup('og.png', '');
+		s.match.mockRejectedValueOnce(new Error('cache'));
+		expect((await run(s)).status).toBe(200);
+		expect(warn).toHaveBeenCalledOnce();
+		warn.mockRestore();
+	});
+
 	it('works without an edge cache', async () => {
 		mockFetch.mockResolvedValue(upstream());
 		const res = await run(setup('og.png', '', { caches: false }));
@@ -429,9 +448,8 @@ describe('serveManifest', () => {
 		expect(await res.json()).toEqual(
 			webManifest(BACKEND_MANIFEST, '2026-11-20', 'evening', 'pt-PT')
 		);
-		expect(
-			s.store.has('https://www.norviq.org/brief/2026-11-20/evening/exports.json?lang=pt-PT')
-		).toBe(true);
+		// A corrected brief must show its new revision at once.
+		expect(s.put).not.toHaveBeenCalled();
 	});
 
 	it('maps exports.json errors like the files', async () => {
