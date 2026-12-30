@@ -10,16 +10,17 @@
 	import PinesSearchField from '#lib/components/norviq/PinesSearchField.svelte';
 	import SocialShareRow from '#lib/components/norviq/SocialShareRow.svelte';
 	import { canShareFile, shareFile } from '#lib/components/norviq/share-image.js';
+	import { siteURL } from '#lib/components/norviq/share-links.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import {
 		COMPARISON_MAX,
 		COMPARISON_MIN,
-		comparisonHref,
 		comparisonSymbol,
 		fetchComparison,
 		type ComparisonImage
 	} from './comparison.js';
+	import { publicComparisonPath } from './comparison-path.js';
 
 	let {
 		symbols,
@@ -120,11 +121,13 @@
 	});
 
 	const title = $derived(symbols.join(' vs '));
+	// Making the image has made this page: anyone can open it.
+	const publicPath = $derived(publicComparisonPath(symbols, lang));
 	let sharing = $state<'idle' | 'busy' | 'downloaded'>('idle');
 	async function share() {
 		if (image?.state !== 'ready' || sharing === 'busy') return;
 		sharing = 'busy';
-		const result = await shareFile(image.file, `${title} · Norviq`);
+		const result = await shareFile(image.file, `${title} · ${siteURL(publicPath)}`);
 		sharing = result === 'downloaded' ? 'downloaded' : 'idle';
 	}
 </script>
@@ -267,11 +270,11 @@
 					{/if}
 				</PrimaryButton>
 				<!-- On a phone the share sheet has every app, and takes the image along. -->
-				<div class="mt-5 pointer-coarse:hidden">
+				<div class={['mt-5', canShareFile(image.file) && 'pointer-coarse:hidden']}>
 					<SocialShareRow
 						file={image.file}
 						text={symbols.map((s) => `$${s}`).join(' vs ')}
-						path={comparisonHref(symbols)}
+						path={publicPath}
 					/>
 				</div>
 			{:else if image?.state === 'failed'}
