@@ -23,7 +23,11 @@ import {
 type Schemas = components['schemas'];
 
 /** `unpriced` (symbols left out of value, cost and gain) is not in schema.d.ts yet. */
-export type PortfolioSummary = Schemas['PortfolioSummaryResponse'] & { unpriced?: string[] };
+export type PortfolioSummary = Schemas['PortfolioSummaryResponse'] & {
+	unpriced?: string[];
+	/** From the previous close, in the base currency. */
+	dayChange?: number;
+};
 
 /** No "1D": history is recorded once a day; no YTD until API R4. */
 export const PERF_RANGES: readonly PerfRange[] = PORTFOLIO_RANGES;

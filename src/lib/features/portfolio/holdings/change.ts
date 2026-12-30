@@ -44,18 +44,16 @@ export type PerfRange = Extract<RangeKey, '1W' | '1M' | '3M' | '1Y' | 'ALL'>;
 /** One day of a series: a recorded snapshot, or today's live value. */
 type Point = { date: string; value: number };
 
-/** The recorded days before today: what a live value is compared with. */
-export function pointsBefore(points: Point[], today: string): Point[] {
-	return points.filter((p) => p.date.slice(0, 10) < today);
-}
-
 /**
  * The recorded series ending at the value on screen: `liveValue` as today's
  * point, in place of one recorded today. A change measured over the result adds
  * up with the figure beside it.
  */
 export function withLiveEnd(points: Point[], liveValue: number, today: string): Point[] {
-	return [...pointsBefore(points, today), { date: today, value: liveValue }];
+	return [
+		...points.filter((p) => p.date.slice(0, 10) !== today),
+		{ date: today, value: liveValue }
+	];
 }
 
 export interface RangeChange {

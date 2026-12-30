@@ -15,7 +15,6 @@ import {
 	changeBasis,
 	changeSummary,
 	isStale,
-	pointsBefore,
 	rangeChange,
 	withLiveEnd,
 	type PerfRange
@@ -86,12 +85,17 @@ export function countedPortfolios<P extends ListedPortfolio>(
 }
 
 /**
- * D12: the live total, the sum of the per-portfolio summaries, and the holdings it
- * leaves out for want of a price. The value is null unless the account currency is
+ * D12: the live total, the sum of the per-portfolio summaries, with its change from
+ * the previous close and the holdings it leaves out for want of a price. The value is null unless the account currency is
  * known and every summary is in it: never a sum across currencies, never a 0 from
  * dropped summaries.
  */
-function liveFigure(raw: TodayRaw): { value: number | null; unpriced: string[] } {
+function liveFigure(raw: TodayRaw): {
+	value: number | null;
+	/** Null when there is no live total, or a summary lacks it. */
+	dayChange: number | null;
+	unpriced: string[];
+} {
 	const { currency } = accountCurrency(raw.portfolios);
 	const unpriced = [...new Set((raw.summaries ?? []).flatMap((s) => s.unpriced ?? []).map(code))];
 	const value =
@@ -101,7 +105,12 @@ function liveFigure(raw: TodayRaw): { value: number | null; unpriced: string[] }
 		raw.summaries.every((s) => code(s.baseCurrency) === currency)
 			? raw.summaries.reduce((sum, s) => sum + s.totalValue, 0)
 			: null;
-	return { value, unpriced };
+	const changes = (raw.summaries ?? []).map((s) => s.dayChange);
+	const dayChange =
+		value !== null && changes.every((c) => typeof c === 'number')
+			? changes.reduce((sum, c) => sum + c, 0)
+			: null;
+	return { value, dayChange, unpriced };
 }
 
 function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
@@ -239,9 +248,10 @@ function buildGoals(raw: TodayRaw): GoalsTileVM {
 }
 
 /**
- * Today's change as a fraction, or null for no sentence. Beside a live total it is
- * measured from the last day recorded before today to that total; otherwise it is
- * the backend's own day change.
+ * Today's change as a fraction, or null for no sentence. Beside a live total it
+ * comes from the same live prices, against the previous close: a recorded day is
+ * written near the open, so measuring from one can span two sessions. Without a
+ * live total it is the backend's own day change.
  */
 function dayFraction(raw: TodayRaw, hero: HeroVM, o: TodayOptions): number | null {
 	const day = raw.performance?.changes?.day;
@@ -250,11 +260,9 @@ function dayFraction(raw: TodayRaw, hero: HeroVM, o: TodayOptions): number | nul
 	const live = liveFigure(raw);
 	if (live.value === null) return day.percent;
 	// The same rule as the hero: an unpriced holding would read as a loss.
-	if (live.unpriced.length > 0) return null;
-	const before = pointsBefore(raw.performance?.points ?? [], o.today);
-	if (before.length === 0) return null;
-	const last = before.reduce((a, b) => (b.date > a.date ? b : a));
-	return last.value > 0 ? (live.value - last.value) / last.value : null;
+	if (live.unpriced.length > 0 || live.dayChange === null) return null;
+	const previous = live.value - live.dayChange;
+	return previous > 0 ? live.dayChange / previous : null;
 }
 
 function buildSummary(raw: TodayRaw, hero: HeroVM, o: TodayOptions): string | null {

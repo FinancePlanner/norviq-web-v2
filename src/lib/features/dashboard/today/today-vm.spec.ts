@@ -536,40 +536,49 @@ describe('summary (D13)', () => {
 	});
 
 	describe('beside a live total', () => {
-		const summaries = [
-			{ baseCurrency: 'EUR', totalValue: 12000.5 },
-			{ baseCurrency: 'EUR', totalValue: 6153.42 }
-		];
-		const history = [
-			{ date: '2026-10-20', value: 18881.4 },
-			{ date: '2026-11-03', value: 18500 },
-			{ date: '2026-11-19', value: 18247.37 }
-		];
-		const summaryOf = (pts: typeof history, over: Partial<TodayRaw> = {}, percent = 0.012) =>
-			buildTodayViewModel(
-				raw({ performance: perf(pts, day(percent)), summaries, brief, ...over }),
-				opts
-			).summary;
-
-		it('measures from the last point before today to the live total', () => {
-			const snapshot = [...history, { date: today, value: 18100 }];
-			expect(summaryOf(snapshot, { brief: null })).toBe('Your portfolio fell 0.5% today.');
+		const one = (totalValue: number, dayChange?: number | null) => ({
+			baseCurrency: 'EUR',
+			totalValue,
+			dayChange
 		});
+		// The recorded day says it rose 1.2%: the live prices are what count.
+		const summaryOf = (summaries: TodayRaw['summaries'], over: Partial<TodayRaw> = {}) =>
+			buildTodayViewModel(withDay(0.012, today, { summaries, brief, ...over }), opts).summary;
+		const brieflyOnly = 'Technology leads sell-off.';
 
-		it('says fell when the snapshot rose but the live total fell', () => {
-			const snapshot = [...history, { date: today, value: 18400 }];
-			expect(summaryOf(snapshot)).toBe(
-				'Your portfolio fell 0.5% today. Technology leads sell-off.'
+		it('measures the day change of the live prices against the previous close', () => {
+			expect(summaryOf([one(18048.83, -227.5)], { brief: null })).toBe(
+				'Your portfolio fell 1.2% today.'
 			);
 		});
 
-		it('leaves the sentence out while a holding has no price', () => {
-			const unpriced = [{ ...summaries[0], unpriced: ['BND'] }, summaries[1]];
-			expect(summaryOf(history, { summaries: unpriced })).toBe('Technology leads sell-off.');
+		it('sums the portfolios instead of averaging their percentages', () => {
+			// -9.1% and +11.1% average to +1.0%; together they lost 800 of 10,800.
+			expect(summaryOf([one(9000, -900), one(1000, 100)], { brief: null })).toBe(
+				'Your portfolio fell 7.4% today.'
+			);
 		});
 
-		it('leaves the sentence out with no recorded point before today', () => {
-			expect(summaryOf([{ date: today, value: 18100 }])).toBe('Technology leads sell-off.');
+		it('needs no recorded point before today', () => {
+			const performance = perf([{ date: today, value: 18100 }], day(0.012));
+			expect(summaryOf([one(10100, 100)], { performance, brief: null })).toBe(
+				'Your portfolio rose 1.0% today.'
+			);
+		});
+
+		it.each([
+			['a summary lacks the day change', [one(12000, -10), one(6000)]],
+			['the day change is null', [one(12000, null)]],
+			['there was nothing at the previous close', [one(100, 100)]],
+			['a holding has no price', [{ ...one(12000, -10), unpriced: ['BND'] }]]
+		])('leaves the sentence out when %s', (_, summaries) => {
+			expect(summaryOf(summaries)).toBe(brieflyOnly);
+			expect(buildTodayViewModel(withDay(0.012, today, { summaries }), opts).summary).toBeNull();
+		});
+
+		it('leaves the sentence out when the day is not today, and keeps the headline', () => {
+			const performance = perf(points, day(0.012, '2026-11-19'));
+			expect(summaryOf([one(18048.83, -227.5)], { performance })).toBe(brieflyOnly);
 		});
 	});
 

@@ -59,6 +59,7 @@ function summary(baseCurrency: string, totalValue: number) {
 		totalCost: totalValue * 0.9,
 		totalGain: totalValue * 0.1,
 		totalGainPercent: 11.1,
+		dayChange: totalValue * 0.012,
 		realizedPnl: 0,
 		holdingsCount: 3,
 		allocation: [],
@@ -600,8 +601,8 @@ describe('market brief', () => {
 		'drops only the brief clause when the brief fails (%s)',
 		async (failure) => {
 			const vm = await loadFresh({ '/v1/market/brief': failure });
-			// From the 9,500 recorded on 3 November to the live 10,500.50.
-			expect(vm.summary).toBe('Your portfolio rose 10.5% today.');
+			// The summaries' 126 on 10,374.50 at the previous close, not the recorded 0.4%.
+			expect(vm.summary).toBe('Your portfolio rose 1.2% today.');
 			expect([vm.hero.state, vm.spending.state, vm.goals.state, vm.activity.state]).toEqual([
 				'ok',
 				'ok',

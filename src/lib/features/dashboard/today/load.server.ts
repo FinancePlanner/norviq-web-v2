@@ -117,6 +117,7 @@ export async function loadTodayViewModel(
 						{
 							baseCurrency: data.baseCurrency,
 							totalValue: data.totalValue,
+							dayChange: data.dayChange,
 							unpriced: data.unpriced
 						}
 					]

@@ -12,7 +12,9 @@ export interface TodayRaw {
 	/** Unscoped, ?range=<PerfRange>. Its baseCurrency is a backend default and is never read. */
 	performance: S['PortfolioPerformanceResponse'] | null;
 	/** GET /v1/portfolio/summary?portfolioListId= for each portfolio (at most 10): the live total and the mixed subtotals. */
-	summaries: { baseCurrency: string; totalValue: number; unpriced?: string[] }[] | null;
+	summaries:
+		| { baseCurrency: string; totalValue: number; dayChange?: number | null; unpriced?: string[] }[]
+		| null;
 	/** ?from=<first day of today's month>&to=<today>; only the summary of today's month is read. */
 	reports: S['ReportsOverviewResponse'] | null;
 	budgetCurrency: string | null;

@@ -145,11 +145,11 @@ describe('a polled quote on a page row', () => {
 		totalGL: '$0.00',
 		totalGLPct: '0.00%'
 	};
-	const rowBody = async (symbol: string) => {
+	const rowBody = async (symbol: string, quote = polled) => {
 		const vm = await loadHoldingsViewModel(event, null, '');
 		const row = vm.positions.find((p) => p.symbol === symbol)!;
 		return render(PositionRow, {
-			props: { row, quote: polled, isPro: false, rangeKey: '1M', onaction: () => {} }
+			props: { row, quote, isPro: false, rangeKey: '1M', onaction: () => {} }
 		}).body;
 	};
 
@@ -161,6 +161,12 @@ describe('a polled quote on a page row', () => {
 
 	it('refreshes a row that was priced at load', async () => {
 		expect(await rowBody('VTI')).toContain('$1,555.00');
+	});
+
+	it('keeps the last price when a refresh brings none', async () => {
+		const body = await rowBody('VTI', { ...polled, hasPrice: false, marketValue: '—' });
+		expect(body).toContain('$1,000.00');
+		expect(body).not.toContain('No price');
 	});
 });
 
