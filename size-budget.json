@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1675226,
+	"lazyTotalGzip": 1677205,
 	"routes": {
 		"/__dev/charts": 99719,
 		"/__dev/kit": 212007,
@@ -73,7 +73,7 @@
 		"/(app)/groups/discover": 219285,
 		"/(app)/groups/new": 219181,
 		"/(app)/markets": 231301,
-		"/(app)/markets/compare": 206635,
+		"/(app)/markets/compare": 207379,
 		"/(app)/markets/congress": 217721,
 		"/(app)/markets/earnings": 218149,
 		"/(app)/markets/sentiment": 218558,
@@ -161,8 +161,8 @@
 		"/(public)/articles/[slugcode]": 95810,
 		"/(public)/articles/ticker/[symbol]": 78970,
 		"/(public)/brief": 75653,
-		"/(public)/brief/[date]/[slot]": 97473,
-		"/(public)/compare/[slug]": 88791,
+		"/(public)/brief/[date]/[slot]": 97774,
+		"/(public)/compare/[slug]": 89065,
 		"/(public)/digest/unsubscribe": 91473,
 		"/(public)/facebook-data-deletion": 77778,
 		"/(public)/g/[code]": 90789,

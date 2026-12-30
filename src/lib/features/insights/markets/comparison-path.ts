@@ -9,7 +9,8 @@ export const publicComparisonPath = (symbols: string[], lang = 'en') =>
 /** The companies such a page's address names, or null when it names none. */
 export function parseComparisonSlug(slug: string): string[] | null {
 	if (slug.length > 60) return null;
-	const symbols = slug.toLowerCase().split(BETWEEN).map(comparisonSymbol);
+	// A link at the end of a sentence may bring its full stop along.
+	const symbols = slug.toLowerCase().replace(/\.$/, '').split(BETWEEN).map(comparisonSymbol);
 	const known = symbols.filter((s) => s !== null);
 	return known.length === symbols.length &&
 		known.length >= COMPARISON_MIN &&

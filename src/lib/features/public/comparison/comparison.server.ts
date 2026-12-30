@@ -20,7 +20,7 @@ import { config } from '#lib/server/env.js';
 
 const UPSTREAM_TIMEOUT = 10_000;
 
-/** The backend's answer, cached at the edge for as long as it allows. */
+/** The backend's answer. It reads one stored row, or an image it keeps. */
 async function upstream(
 	event: RequestEvent,
 	symbols: string[],
@@ -28,34 +28,30 @@ async function upstream(
 	rest: '' | '/image',
 	query: Record<string, string> = {}
 ): Promise<Response> {
-	const path = publicComparisonPath(symbols);
-	const key = `${event.url.origin}${path}${rest}?${new URLSearchParams({ lang, ...query })}`;
-	return cached(event, key, async () => {
-		let res: Response;
-		try {
-			res = await apiFetch(
-				event,
-				'GET',
-				`/v1/public/comparisons/${encodeURIComponent(symbols.join(','))}${rest}`,
-				null,
-				{
-					auth: 'none',
-					query: { lang, ...query },
-					headers: { Accept: '*/*' },
-					signal: AbortSignal.timeout(UPSTREAM_TIMEOUT)
-				}
-			);
-		} catch (err) {
-			console.warn('public comparison', rest, err);
-			return upstreamError('network');
-		}
-		if (res.status !== 200) {
-			if (res.status !== 404) console.warn('public comparison', rest, res.status);
-			await res.body?.cancel().catch(() => {});
-			return upstreamError(res.status);
-		}
-		return whitelisted(res);
-	});
+	let res: Response;
+	try {
+		res = await apiFetch(
+			event,
+			'GET',
+			`/v1/public/comparisons/${encodeURIComponent(symbols.join(','))}${rest}`,
+			null,
+			{
+				auth: 'none',
+				query: { lang, ...query },
+				headers: { Accept: '*/*' },
+				signal: AbortSignal.timeout(UPSTREAM_TIMEOUT)
+			}
+		);
+	} catch (err) {
+		console.warn('public comparison', rest, err);
+		return upstreamError('network');
+	}
+	if (res.status !== 200) {
+		if (res.status !== 404) console.warn('public comparison', rest, res.status);
+		await res.body?.cancel().catch(() => {});
+		return upstreamError(res.status);
+	}
+	return whitelisted(res);
 }
 
 /** GET /compare/{slug}/image.png and /og.png. */
@@ -65,7 +61,9 @@ export function serveComparisonImage(
 ): Promise<Response> | Response {
 	const symbols = parseComparisonSlug(event.params.slug ?? '');
 	if (!symbols) return upstreamError(404);
-	return upstream(event, symbols, urlLang(event.url), '/image', { format });
+	const lang = urlLang(event.url);
+	const key = `${event.url.origin}${publicComparisonPath(symbols)}/image?${new URLSearchParams({ lang, format })}`;
+	return cached(event, key, () => upstream(event, symbols, lang, '/image', { format }));
 }
 
 /** GET /v1/public/comparisons/{symbols}: the image in words. */
@@ -80,10 +78,13 @@ export async function loadComparisonPage(event: RequestEvent) {
 	// The page's language is its address's, so that everyone sees the same.
 	const lang = urlLang(event.url);
 	event.locals.locale = lang;
+	// The root layout writes a signed-in reader's name into the page.
+	const shared = (value: string) =>
+		event.locals.session.isAuthenticated ? 'private, no-store' : value;
 	const symbols = parseComparisonSlug(event.params.slug ?? '');
 	const res = symbols ? await upstream(event, symbols, lang, '') : null;
 	if (!symbols || !res || res.status === 404) {
-		event.setHeaders({ 'Cache-Control': MISSING_CACHE_CONTROL });
+		event.setHeaders({ 'Cache-Control': shared(MISSING_CACHE_CONTROL) });
 		error(404, 'comparison not found');
 	}
 	if (!res.ok) {
@@ -101,7 +102,7 @@ export async function loadComparisonPage(event: RequestEvent) {
 		const [page, query] = path.split('?');
 		return `${page}/${file}${query ? `?${query}` : ''}`;
 	};
-	event.setHeaders({ 'Cache-Control': PAGE_CACHE_CONTROL });
+	event.setHeaders({ 'Cache-Control': shared(PAGE_CACHE_CONTROL) });
 	return {
 		locale: lang,
 		title,

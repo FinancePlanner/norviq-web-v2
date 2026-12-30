@@ -68,6 +68,10 @@ it('copies the image, then opens the composer with the text', async () => {
 	await expect.element(screen.getByText('Image copied. Paste it into your post.')).toBeVisible();
 	await vi.waitFor(() => expect(order).toHaveLength(2));
 	expect(order[0]).toBe('copy');
+	// For a browser that blocks the window.
+	await expect
+		.element(screen.getByRole('link', { name: 'Open X' }))
+		.toHaveAttribute('href', order[1]);
 	const composer = new URL(order[1]).searchParams;
 	expect(composer.get('text')).toBe('$NVDA vs $BRK.B');
 	expect(composer.get('url')).toContain('https://www.norviq.org/compare/nvda-vs-brk.b?');
@@ -96,6 +100,17 @@ it('copies the address of the public page, in the language of the image', async 
 		.element(screen.getByText('Link copiado. Qualquer pessoa o pode abrir.'))
 		.toBeVisible();
 	expect(write).toHaveBeenCalledWith('https://www.norviq.org/compare/nvda-vs-amd?lang=pt-PT');
+	write.mockRestore();
+});
+
+it('shows the address where it cannot be copied', async () => {
+	const write = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+	const screen = await render(CompareCompanies, { symbols: ['NVDA', 'AMD'], onchange });
+	await screen.getByRole('button', { name: 'Copy link' }).click();
+	const address = 'https://www.norviq.org/compare/nvda-vs-amd';
+	await expect
+		.element(screen.getByRole('link', { name: address }))
+		.toHaveAttribute('href', address);
 	write.mockRestore();
 });
 

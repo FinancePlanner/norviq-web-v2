@@ -34,10 +34,10 @@ const answer = {
 	rows: [{ label: 'Revenue', values: ['$361.81B', '$380.00B'] }]
 };
 
-function visit(path: string, store = new Map<string, Response>()) {
+function visit(path: string, store = new Map<string, Response>(), isAuthenticated = false) {
 	const url = new URL('https://www.norviq.org' + path);
 	const headers = new Map<string, string>();
-	const locals: { locale?: string } = {};
+	const locals: { locale?: string; session: unknown } = { session: { isAuthenticated } };
 	const cache = {
 		match: (r: Request) => Promise.resolve(store.get(r.url)?.clone()),
 		put: (r: Request, res: Response) => Promise.resolve(void store.set(r.url, res))
@@ -73,6 +73,7 @@ describe('the address', () => {
 		])
 			expect(parseComparisonSlug(publicComparisonPath(symbols).split('/')[2])).toEqual(symbols);
 		expect(publicComparisonPath(['NVDA', 'AMD'], 'pt-PT')).toBe('/compare/nvda-vs-amd?lang=pt-PT');
+		expect(parseComparisonSlug('nvda-vs-brk.b.')).toEqual(['NVDA', 'BRK.B']);
 	});
 
 	it('refuses what is no comparison', () => {
@@ -83,6 +84,7 @@ describe('the address', () => {
 			'nvda-vs-nvda',
 			'a-vs-b-vs-c-vs-d',
 			'../x-vs-y',
+			'nvda-vs-amd..',
 			'x'.repeat(99)
 		])
 			expect(parseComparisonSlug(slug), slug).toBeNull();
@@ -90,8 +92,8 @@ describe('the address', () => {
 });
 
 describe('the page', () => {
-	it('asks once, without an account, and is the same for everyone', async () => {
-		const { event, headers, store } = visit('/compare/nvda-vs-brk.b?utm_source=x');
+	it('asks without an account', async () => {
+		const { event, headers } = visit('/compare/nvda-vs-brk.b?utm_source=x');
 		const vm = await loadComparisonPage(event);
 		expect(mockFetch.mock.calls[0][2]).toBe('/v1/public/comparisons/NVDA%2CBRK.B');
 		expect(mockFetch.mock.calls[0][4]).toMatchObject({ auth: 'none', query: { lang: 'en' } });
@@ -105,8 +107,15 @@ describe('the page', () => {
 				'NVIDIA, Berkshire Hathaway side by side: market value, revenue, profit and valuation. Close of 29 December 2026.'
 		});
 		expect(headers.get('Cache-Control')).toContain('s-maxage=300');
-		await loadComparisonPage(visit('/compare/NVDA-vs-BRK.B', store).event);
-		expect(mockFetch).toHaveBeenCalledOnce();
+	});
+
+	it('stays out of shared caches for a signed-in reader, whose name is in it', async () => {
+		const page = visit('/compare/nvda-vs-amd', undefined, true);
+		await loadComparisonPage(page.event);
+		expect(page.headers.get('Cache-Control')).toBe('private, no-store');
+		const missing = visit('/compare/nvda', undefined, true);
+		await expect(loadComparisonPage(missing.event)).rejects.toMatchObject({ status: 404 });
+		expect(missing.headers.get('Cache-Control')).toBe('private, no-store');
 	});
 
 	it('takes its language from the address', async () => {

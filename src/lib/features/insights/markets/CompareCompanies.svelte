@@ -270,7 +270,7 @@
 					{/if}
 				</PrimaryButton>
 				<!-- On a phone the share sheet has every app, and takes the image along. -->
-				<div class="mt-5 pointer-coarse:hidden">
+				<div class={['mt-5', canShareFile(image.file) && 'pointer-coarse:hidden']}>
 					<SocialShareRow
 						file={image.file}
 						text={symbols.map((s) => `$${s}`).join(' vs ')}

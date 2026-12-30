@@ -29,6 +29,7 @@
 		</div>
 		<a
 			href={vm.otherLanguage.href}
+			data-sveltekit-reload
 			hreflang={vm.otherLanguage.code}
 			lang={vm.otherLanguage.code}
 			class="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"

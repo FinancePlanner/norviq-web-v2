@@ -5083,5 +5083,10 @@
 	"Make your own": "Crie a sua",
 	"Free with a Norviq account. Choose any two or three US companies.": "Grátis com uma conta Norviq. Escolha duas ou três empresas dos EUA.",
 	"%@ side by side: market value, revenue, profit and valuation. %@.": "%@ lado a lado: valor de mercado, receita, lucro e avaliação. %@.",
-	"Link copied. Anyone can open it.": "Link copiado. Qualquer pessoa o pode abrir."
+	"Link copied. Anyone can open it.": "Link copiado. Qualquer pessoa o pode abrir.",
+	"Open %@": "Abrir %@",
+	"Couldn't copy the link:": "Não foi possível copiar o link:",
+	"This comparison isn't available": "Esta comparação não está disponível",
+	"Couldn't load this comparison": "Não foi possível carregar esta comparação",
+	"Nobody has made it yet, or the link may be wrong.": "Ainda ninguém a fez, ou o link pode estar errado."
 }
