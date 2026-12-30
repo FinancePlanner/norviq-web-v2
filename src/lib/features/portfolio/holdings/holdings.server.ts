@@ -94,6 +94,17 @@ function mapTargetAlertsBySymbol(
 	return out;
 }
 
+/** Whether the holding has a market value: the one test for rows and subtotals. */
+function hasPrice(
+	symbol: string,
+	quotes: Map<string, QuoteResponse>,
+	pnl: Map<string, PnlBySymbol> | null,
+	unpriced?: Set<string>
+): boolean {
+	if (unpriced?.has(symbol)) return false;
+	return (quotes.get(symbol)?.c ?? 0) > 0 || pnl?.get(symbol)?.currentPrice != null;
+}
+
 /** Every price-derived field of a row nothing prices. */
 const NO_PRICE = {
 	lastPrice: 'No price',
@@ -226,7 +237,7 @@ export function mapPositionRow(
 		row.targetAlertID = uuidString(alert.id);
 		row.targetAlertDirection = targetAlertDirection(alert.scenario);
 	}
-	row.hasPrice = !fmt.unpriced?.has(symbol) && ((q?.c ?? 0) > 0 || p?.currentPrice != null);
+	row.hasPrice = hasPrice(symbol, quotes, pnl, fmt.unpriced);
 	// What the blocks above derived without a price is the purchase cost or 0.
 	return row.hasPrice ? row : { ...row, ...NO_PRICE };
 }
@@ -372,9 +383,10 @@ export async function loadHoldingsViewModel(
 		performance,
 		summary,
 		costBasis,
-		// An unpriced holding has only its cost, which must not join a subtotal.
+		// A holding without a price has only its cost, which may join a figure
+		// labelled "at cost" (no summary) but never a value.
 		holdings: stocks
-			.filter((s) => !unpriced.has(s.symbol.trim().toUpperCase()))
+			.filter((s) => !summary || hasPrice(s.symbol.trim().toUpperCase(), quoteMap, pnl, unpriced))
 			.map((s) => holdingValue(s, quoteMap, pnl)),
 		accountCurrency: account,
 		scoped: listID != null,

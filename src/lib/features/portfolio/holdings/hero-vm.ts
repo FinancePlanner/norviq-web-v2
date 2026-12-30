@@ -62,7 +62,7 @@ export interface HoldingsHeroVM {
 	/** Shown in place of the chart when the series is too short to draw a trend. */
 	historyNote: string | null;
 	chart: { labels: string[]; values: number[] } | null;
-	/** The chart's accessible name: "Portfolio up 3.2% over 1 month". */
+	/** The chart's accessible name: "Portfolio up 3.2% over 1 month", or a neutral one. */
 	chartSummary: string | null;
 	/** The range on screen; the page's vigil.RangeControl links the others from the URL. */
 	range: PerfRange;
@@ -171,18 +171,23 @@ export function buildHoldingsHeroVM(input: HoldingsHeroInput): HoldingsHeroVM {
 		vm.asOfCaption = t('Prices as of %@', civilDateLabel(last.date, locale));
 		return vm;
 	}
-	// Without the summary there is no live value, and a change between recorded
-	// points would not add up with the cost shown above it.
-	const points = summary
-		? withLiveEnd(recorded, summary.totalValue, now.toISOString().slice(0, 10))
-		: recorded;
+	// A change needs a live value that compares with the recorded ones. Without the
+	// summary the figure is a cost; with a holding unpriced it leaves out what the
+	// recorded days counted, which would read as a loss.
+	const live = summary && !summary.unpriced?.length ? summary.totalValue : null;
+	const points =
+		live === null ? recorded : withLiveEnd(recorded, live, now.toISOString().slice(0, 10));
 	const change = rangeChange(points);
 	if (!change) {
 		vm.historyNote = t('Not enough history for a trend yet.');
 		return vm;
 	}
 	vm.chart = performancePointSeries(points);
-	if (!summary) return vm;
+	if (live === null) {
+		// The chart still needs a name, one that says nothing about a change.
+		vm.chartSummary = t('Portfolio performance');
+		return vm;
+	}
 	vm.delta = {
 		text: `${signedMoney(change.absolute, currency, locale)} (${signedPercent(change.fraction, locale)})`,
 		basis: changeBasis(range, change.fromDate, now, t, locale),

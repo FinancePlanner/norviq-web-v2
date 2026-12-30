@@ -265,8 +265,17 @@ describe('buildHoldingsHeroVM: change is measured to the value shown', () => {
 		const vm = live({ summary: null });
 		expect(vm.heroLabel).toBe('Portfolio value at cost');
 		expect(vm.delta).toBeNull();
-		expect(vm.chartSummary).toBeNull();
+		expect(vm.chartSummary).toBe('Portfolio performance');
 		expect(vm.chart?.values).toEqual([18881.4, 18500, 18247.37]);
+	});
+
+	it('claims no change while a holding has no price', () => {
+		const vm = live({ summary: { ...summary('USD', [], 18153.92), unpriced: ['BND'] } });
+		expect(vm.totalValue).toBe('$18,153.92');
+		expect(vm.unpricedNote).toBe('Without BND: it has no price right now');
+		expect(vm.delta).toBeNull();
+		expect(vm.chart?.values).toEqual([18881.4, 18500, 18247.37]);
+		expect(vm.chartSummary).toBe('Portfolio performance');
 	});
 
 	it.each([

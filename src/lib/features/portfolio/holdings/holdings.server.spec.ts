@@ -8,6 +8,7 @@ import {
 	loadHoldingsViewModel
 } from './holdings.server.js';
 import PositionQuote from './PositionQuote.svelte';
+import PositionRow from './PositionRow.svelte';
 
 const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
@@ -92,6 +93,43 @@ describe('loadHoldingsViewModel with a holding the server could not price', () =
 		const vm = await loadHoldingsViewModel(event, null, '');
 		// VTI 1,000 plus cash 100: BND's 1,400 purchase cost is not in it.
 		expect(vm.hero?.subtotals).toEqual(['€600.00', '$1,100.00']);
+
+		// The same for one nothing prices that the summary does not list.
+		api.responses.set('/v1/portfolio/summary', { ...summary, unpriced: undefined });
+		const unlisted = await loadHoldingsViewModel(event, null, '');
+		expect(unlisted.positions.find((p) => p.symbol === 'BND')?.hasPrice).toBe(false);
+		expect(unlisted.hero?.subtotals).toEqual(['€600.00', '$1,100.00']);
+	});
+});
+
+describe('a polled quote on a page row', () => {
+	const polled = {
+		id: '00000000-0000-0000-0000-000000000002',
+		hasPrice: true,
+		marketValue: '$1,555.00',
+		changePositive: true,
+		todayGL: '+$1.00',
+		chgPct: '+0.07%',
+		totalPositive: true,
+		totalGL: '$0.00',
+		totalGLPct: '0.00%'
+	};
+	const rowBody = async (symbol: string) => {
+		const vm = await loadHoldingsViewModel(event, null, '');
+		const row = vm.positions.find((p) => p.symbol === symbol)!;
+		return render(PositionRow, {
+			props: { row, quote: polled, isPro: false, rangeKey: '1M', onaction: () => {} }
+		}).body;
+	};
+
+	it('gives no value to a row the summary lists as unpriced', async () => {
+		const body = await rowBody('BND');
+		expect(body).toContain('No price');
+		expect(body).not.toContain('$1,555.00');
+	});
+
+	it('refreshes a row that was priced at load', async () => {
+		expect(await rowBody('VTI')).toContain('$1,555.00');
 	});
 });
 
