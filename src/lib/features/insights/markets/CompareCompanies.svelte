@@ -29,7 +29,9 @@
 	let matches = $state.raw<Match[]>([]);
 	let searchState = $state<'idle' | 'busy' | 'done' | 'failed'>('idle');
 
+	let searchAttempt = $state(0);
 	$effect(() => {
+		void searchAttempt;
 		const q = searched;
 		if (q === '') return;
 		const abort = new AbortController();
@@ -85,17 +87,25 @@
 	let image = $state.raw<ComparisonImage | null>(null);
 	let preview = $state('');
 	const chosen = $derived(symbols.join(','));
+	// Derived, so that new page data in the same language asks for nothing.
+	const lang = $derived(locale());
+	let imageTitle = $state<HTMLElement | null>(null);
+	function retry() {
+		// The button goes away while the image loads.
+		imageTitle?.focus();
+		attempt++;
+	}
 	$effect(() => {
 		void attempt;
 		const wanted = chosen.split(',');
-		const lang = locale();
+		const wantedLang = lang;
 		image = null;
 		preview = '';
 		sharing = 'idle';
 		if (wanted.length < COMPARISON_MIN) return;
 		const abort = new AbortController();
 		let objectURL = '';
-		void fetchComparison(wanted, lang, abort.signal).then((result) => {
+		void fetchComparison(wanted, wantedLang, abort.signal).then((result) => {
 			if (abort.signal.aborted) return;
 			if (result.state === 'ready') preview = objectURL = URL.createObjectURL(result.file);
 			image = result;
@@ -118,15 +128,24 @@
 
 {#snippet results()}
 	{#if query.trim() === ''}
-		<p class="pines-search-hint text-sm text-muted-foreground">{t('Type to search symbols')}</p>
+		<p class="px-4 py-3 text-sm text-muted-foreground">{t('Type to search symbols')}</p>
 	{:else if searchState === 'failed'}
-		<p class="pines-search-hint text-sm text-muted-foreground">
-			{t('Search is unavailable. Try again in a minute.')}
-		</p>
+		<div class="px-4 py-3 text-sm text-muted-foreground">
+			<p>{t('Search is unavailable. Try again in a minute.')}</p>
+			<NativeButton
+				class="btn-secondary mt-2 min-h-11 px-4 text-sm"
+				onclick={(e: MouseEvent) => {
+					// The results close on a click inside them.
+					e.stopPropagation();
+					picker?.querySelector('input')?.focus();
+					searchAttempt++;
+				}}>{t('Try again')}</NativeButton
+			>
+		</div>
 	{:else if searchState !== 'done' || searched !== query.trim()}
-		<p class="pines-search-hint text-sm text-muted-foreground">{t('Searching…')}</p>
+		<p class="px-4 py-3 text-sm text-muted-foreground">{t('Searching…')}</p>
 	{:else if offered.length === 0}
-		<p class="pines-search-hint text-sm text-muted-foreground">
+		<p class="px-4 py-3 text-sm text-muted-foreground">
 			{t('No matches for "%@"', searched)}
 		</p>
 	{:else}
@@ -189,23 +208,32 @@
 	</vigil.Panel>
 
 	<vigil.Panel class="p-5 md:p-6" titleID="compare-image-title">
-		<h2 id="compare-image-title" class="text-lg font-semibold">{title || t('Image')}</h2>
-		<div class="mt-4" aria-busy={symbols.length >= COMPARISON_MIN && !image}>
-			{#if symbols.length < COMPARISON_MIN}
-				<p class="text-sm text-muted-foreground">
-					{t('The comparison appears here once you have chosen two companies.')}
-				</p>
-			{:else if image?.state === 'ready'}
-				<img
-					src={preview}
-					alt={t('Comparison of %@', symbols.join(', '))}
-					width="1080"
-					height="1350"
-					class="h-auto w-full rounded-lg"
-				/>
-			{:else if !image}
-				<SkeletonBlock heightClass="aspect-[4/5] w-full rounded-lg" />
-			{/if}
+		<h2
+			id="compare-image-title"
+			class="text-lg font-semibold outline-none"
+			tabindex="-1"
+			bind:this={imageTitle}
+		>
+			{title || t('Image')}
+		</h2>
+		<div class="mt-4">
+			<div aria-busy={symbols.length >= COMPARISON_MIN && !image}>
+				{#if symbols.length < COMPARISON_MIN}
+					<p class="text-sm text-muted-foreground">
+						{t('The comparison appears here once you have chosen two companies.')}
+					</p>
+				{:else if image?.state === 'ready'}
+					<img
+						src={preview}
+						alt={t('Comparison of %@', symbols.join(', '))}
+						width="1080"
+						height="1350"
+						class="h-auto w-full rounded-lg"
+					/>
+				{:else if !image}
+					<SkeletonBlock heightClass="aspect-[4/5] w-full rounded-lg" />
+				{/if}
+			</div>
 			<!-- Always there, so a screen reader hears the text arrive. -->
 			<p class="text-sm text-muted-foreground" role="status">
 				{#if symbols.length >= COMPARISON_MIN && !image}
@@ -221,6 +249,8 @@
 					{t("Couldn't get the image. Try again in a minute.")}
 				{:else if sharing === 'downloaded'}
 					<span class="mt-3 block">{t('Image downloaded.')}</span>
+				{:else if image?.state === 'ready'}
+					<span class="sr-only">{t('The image is ready.')}</span>
 				{/if}
 			</p>
 			{#if image?.state === 'ready'}
@@ -229,7 +259,7 @@
 					{t('Share image')}
 				</PrimaryButton>
 			{:else if image?.state === 'failed'}
-				<SecondaryButton class="mt-4" onclick={() => attempt++}>{t('Try again')}</SecondaryButton>
+				<SecondaryButton class="mt-4" onclick={retry}>{t('Try again')}</SecondaryButton>
 			{/if}
 		</div>
 	</vigil.Panel>

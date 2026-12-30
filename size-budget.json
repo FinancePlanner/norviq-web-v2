@@ -73,6 +73,7 @@
 		"/(app)/groups/discover": 219285,
 		"/(app)/groups/new": 219181,
 		"/(app)/markets": 231301,
+		"/(app)/markets/compare": 206166,
 		"/(app)/markets/congress": 217721,
 		"/(app)/markets/earnings": 218149,
 		"/(app)/markets/sentiment": 218558,

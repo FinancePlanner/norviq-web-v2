@@ -105,6 +105,8 @@ it('tries again after a failure', async () => {
 	const screen = await render(CompareCompanies, { symbols: ['NVDA', 'AMD'], onchange });
 	await screen.getByRole('button', { name: 'Try again' }).click();
 	await expect.element(screen.getByRole('button', { name: 'Share image' })).toBeVisible();
+	await expect.element(screen.getByRole('status')).toHaveTextContent('The image is ready.');
+	await expect.element(screen.getByRole('heading', { name: 'NVDA vs AMD' })).toHaveFocus();
 	expect(image).toHaveBeenCalledTimes(2);
 });
 
@@ -113,6 +115,9 @@ it('says when the search is down', async () => {
 	const screen = await render(CompareCompanies, { symbols: [], onchange });
 	await screen.getByRole('searchbox').fill('micro');
 	await expect.element(screen.getByText('Search is unavailable.')).toBeVisible();
+	search.mockResolvedValue(Response.json([{ symbol: 'AMD', name: 'AMD' }]));
+	await screen.getByRole('button', { name: 'Try again' }).click();
+	await expect.element(screen.getByRole('button', { name: 'Add AMD' })).toBeVisible();
 });
 
 // An answer for companies that are no longer chosen must not be shown.
