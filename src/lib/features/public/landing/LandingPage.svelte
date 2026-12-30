@@ -367,7 +367,7 @@
 				[
 					'1 portfolio with 5 holdings, and 10 watchlist items',
 					'Manual entry, and 1 CSV import a month',
-					'1 active goal, and 5 Q requests a month',
+					'2 active goals, and 5 Q requests a month',
 					'Expense planning and recent spend',
 					'Reports overview'
 				],

@@ -82,7 +82,7 @@
 	{#if atGoalLimit(vm.overview)}
 		<p class="mt-4 text-sm text-muted-foreground">
 			{t(
-				'Free includes one active goal. Pro adds unlimited goals, bulk edits, exports, and linked budget or rebalancing drafts.'
+				'Free includes two active goals. Pro adds unlimited goals, bulk edits, exports, and linked budget or rebalancing drafts.'
 			)}
 		</p>
 	{/if}

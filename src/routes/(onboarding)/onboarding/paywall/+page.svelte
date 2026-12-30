@@ -77,7 +77,7 @@
 			>
 			<p class="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
 				{t(
-					'The free plan includes 1 portfolio, 5 holdings, 10 watchlist items, 1 CSV import a month, 1 active goal and 5 Q requests a month.'
+					'The free plan includes 1 portfolio, 5 holdings, 10 watchlist items, 1 CSV import a month, 2 active goals and 5 Q requests a month.'
 				)}
 			</p>
 		</form>

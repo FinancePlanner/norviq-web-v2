@@ -26,8 +26,8 @@ import { formValue } from '#lib/form-value.js';
 
 // Port of norviq-web internal/handlers/goal_planning.go.
 //
-// Soft-gated on purpose (server.go): goal planning is free up to one active
-// goal, so the page renders for everyone and the limit is enforced in-page
+// Soft-gated on purpose (server.go): goal planning is free up to two active
+// goals, so the page renders for everyone and the limit is enforced in-page
 // from PlanningGoalOverview.activeGoalLimit. No requireFeature here.
 
 const emptyOverview = (): PlanningGoalOverview => ({
@@ -121,7 +121,7 @@ export const actions: Actions = {
 			redirectFinancialGoals(
 				'',
 				isAPIError(err) && err.code === 'upgrade_required'
-					? 'Free includes one active goal. Pause it before you activate another, or upgrade to Pro.'
+					? 'Free includes two active goals. Pause one before you activate another, or upgrade to Pro.'
 					: portfolioAPIErrorMessage(err, 'Could not update the selected goals.')
 			);
 		}
