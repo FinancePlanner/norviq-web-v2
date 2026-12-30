@@ -1,19 +1,22 @@
 // The Today screen's figures (DS 2.0 P4.1), pure so they are unit tested;
-// load.server.ts feeds them. The portfolio series, change, basis and
-// staleness reuse the P1 helpers Holdings uses, so both measure a change the
-// same way. The currency is the account's (shared by its portfolios), never
-// the unscoped performance baseCurrency, which is a backend default.
+// load.server.ts feeds them. The portfolio series, change, basis, staleness
+// and unpriced note reuse the helpers Holdings uses, so both show the same
+// total and measure a change the same way. The currency is the account's
+// (shared by its portfolios), never the unscoped performance baseCurrency,
+// which is a backend default.
 
 import type { T } from '#lib/i18n/index.js';
 import { signedPercent, type AppLocale } from '#lib/money.js';
 import type { RangeKey } from '#lib/ranges.js';
 import { accountCurrency } from '#lib/features/portfolio/account-currency.js';
+import { unpricedNote } from '#lib/features/portfolio/holdings/hero-vm.js';
 import {
 	basisIsDated,
 	changeBasis,
 	changeSummary,
 	isStale,
 	rangeChange,
+	withLiveEnd,
 	type PerfRange
 } from '#lib/features/portfolio/holdings/change.js';
 import { mapActivities } from '../activity/mappers.js';
@@ -91,12 +94,15 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 		points: [],
 		asOf: null,
 		stale: false,
-		chartSummary: null
+		chartSummary: null,
+		note: null
 	};
 	if (raw.portfolios === null) return { ...hero, state: 'error' };
 
 	const account = accountCurrency(raw.portfolios);
+	const unpriced = [...new Set((raw.summaries ?? []).flatMap((s) => s.unpriced ?? []).map(code))];
 	if (account.mixed) {
+		hero.note = unpricedNote(unpriced, o.t);
 		const byCurrency = new Map<string, number>();
 		for (const s of raw.summaries ?? []) {
 			const c = code(s.baseCurrency);
@@ -121,6 +127,8 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 			? raw.summaries.reduce((sum, s) => sum + s.totalValue, 0)
 			: null;
 	const liveTotal = live === null ? null : { value: live, currency: account.currency };
+	// Only the live figure leaves unpriced holdings out; the recorded ones count them.
+	if (liveTotal) hero.note = unpricedNote(unpriced, o.t);
 
 	const points = [...(raw.performance?.points ?? [])].sort((a, b) =>
 		a.date < b.date ? -1 : a.date > b.date ? 1 : 0
@@ -142,12 +150,18 @@ function buildHero(raw: TodayRaw, o: TodayOptions): HeroVM {
 		return hero;
 	}
 
-	hero.total = { value: last.value, currency: account.currency };
-	hero.asOf = last.date;
-	hero.points = points.map((p) => ({ date: p.date, value: p.value }));
-	const change = rangeChange(points);
+	hero.total = liveTotal ?? { value: last.value, currency: account.currency };
+	hero.asOf = liveTotal ? o.today : last.date;
+	// With a holding unpriced, the live value leaves out what the recorded days
+	// counted: ending the line on it would read as a loss.
+	const comparable = live === null || unpriced.length === 0;
+	const line = live !== null && comparable ? withLiveEnd(points, live, o.today) : points;
+	hero.points = line.map((p) => ({ date: p.date, value: p.value }));
+	hero.state = line.length < 3 ? 'sparse' : 'ok';
+	const change = comparable ? rangeChange(line) : null;
 	if (!change) {
-		hero.state = points.length < 3 ? 'sparse' : 'ok';
+		// The chart still needs a name, one that says nothing about a change.
+		hero.chartSummary = o.t('Portfolio performance');
 		return hero;
 	}
 	const range = o.range as PerfRange;

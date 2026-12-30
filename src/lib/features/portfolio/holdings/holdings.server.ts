@@ -415,7 +415,11 @@ export async function loadHoldingsViewModel(
 	}
 	vm.trendLabel = hero.delta
 		? `${hero.delta.text} ${hero.delta.basis}`
-		: (hero.asOfCaption ?? hero.historyNote ?? t('No portfolio trend yet'));
+		: (hero.asOfCaption ??
+			hero.historyNote ??
+			// A line drawn without a change: a holding has no price, and the note says which.
+			(hero.chart ? hero.unpricedNote : null) ??
+			t('No portfolio trend yet'));
 
 	const rowFmt = { currency: hero.baseCurrency, locale, unpriced };
 	vm.positions = stocks.map((s, i) =>

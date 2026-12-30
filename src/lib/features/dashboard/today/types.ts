@@ -11,8 +11,8 @@ export interface TodayRaw {
 	portfolios: { id: string; name: string; baseCurrency?: string | null }[] | null;
 	/** Unscoped, ?range=<PerfRange>. Its baseCurrency is a backend default and is never read. */
 	performance: S['PortfolioPerformanceResponse'] | null;
-	/** GET /v1/portfolio/summary?portfolioListId= for each portfolio (at most 10): mixed subtotals and the D12 live fallback. */
-	summaries: { baseCurrency: string; totalValue: number }[] | null;
+	/** GET /v1/portfolio/summary?portfolioListId= for each portfolio (at most 10): the live total and the mixed subtotals. */
+	summaries: { baseCurrency: string; totalValue: number; unpriced?: string[] }[] | null;
 	/** ?from=<first day of today's month>&to=<today>; only the summary of today's month is read. */
 	reports: S['ReportsOverviewResponse'] | null;
 	budgetCurrency: string | null;
@@ -39,8 +39,8 @@ export interface TodayRaw {
 export interface HeroVM {
 	label: string;
 	/**
-	 * 'ok' with `stale: true` has `points: []` and the live total (else the last
-	 * point). 'error' covers a failed portfolios or performance fetch, or a mixed
+	 * The total is the live one, with the line ending at it; without it, the last
+	 * point. 'ok' with `stale: true` has `points: []`. 'error' covers a failed portfolios or performance fetch, or a mixed
 	 * account whose summaries failed; it may still carry the live total.
 	 */
 	state: 'ok' | 'empty' | 'sparse' | 'error' | 'mixed';
@@ -52,6 +52,8 @@ export interface HeroVM {
 	asOf: string | null;
 	stale: boolean;
 	chartSummary: string | null;
+	/** Which holdings the live figure leaves out for want of a price; null when none. */
+	note: string | null;
 }
 
 export interface SpendingVM {

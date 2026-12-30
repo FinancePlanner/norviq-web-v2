@@ -102,6 +102,27 @@ describe('loadHoldingsViewModel with a holding the server could not price', () =
 	});
 });
 
+describe('the One page trend line with history', () => {
+	const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+	beforeEach(() => {
+		api.responses.set('/v1/portfolio/performance', {
+			baseCurrency: 'USD',
+			points: [3, 2, 1].map((n) => ({ date: daysAgo(n), value: 1000 }))
+		});
+	});
+
+	it('says why there is no change while a holding is unpriced', async () => {
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.trendLabel).toBe('Without BND: it has no price right now');
+	});
+
+	it('is unchanged when only the summary is missing', async () => {
+		api.responses.delete('/v1/portfolio/summary');
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.trendLabel).toBe('No portfolio trend yet');
+	});
+});
+
 describe('a polled quote on a page row', () => {
 	const polled = {
 		id: '00000000-0000-0000-0000-000000000002',

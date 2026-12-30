@@ -26,7 +26,8 @@ const base: HeroVM = {
 	],
 	asOf: '2026-12-01',
 	stale: false,
-	chartSummary: 'Portfolio up 10.0% over 1 month'
+	chartSummary: 'Portfolio up 10.0% over 1 month',
+	note: null
 };
 const hero = (over: Partial<HeroVM>) =>
 	html(TodayHero, { hero: { ...base, ...over }, range: '1M', url });
@@ -89,6 +90,14 @@ describe('TodayHero', () => {
 		expect(out).toContain('Try again');
 		expect(out).not.toContain('today-hero-chart');
 		expect(hero({ state: 'error', delta: null, points: [] })).toContain('€110.00');
+	});
+
+	it('shows the note as one quiet line, also when mixed', () => {
+		const note = 'Without BND: it has no price right now';
+		const line = new RegExp(`<p class="text-caption text-muted-foreground[^"]*">${note}<`);
+		expect(hero({ note, delta: null })).toMatch(line);
+		expect(hero({ note, state: 'mixed', total: null, delta: null, points: [] })).toMatch(line);
+		expect(hero({})).not.toContain('Without');
 	});
 
 	it('stale: as-of caption, no delta, no chart line', () => {

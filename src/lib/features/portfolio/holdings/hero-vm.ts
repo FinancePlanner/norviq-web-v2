@@ -98,7 +98,8 @@ export interface HoldingsHeroInput {
 
 const code = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
 
-function unpricedNote(symbols: string[], t: T): string | null {
+/** Which holdings a live total leaves out for want of a price; null when none. */
+export function unpricedNote(symbols: string[], t: T): string | null {
 	const [first, second] = symbols;
 	if (symbols.length === 0) return null;
 	if (symbols.length === 1) return t('Without %@: it has no price right now', first);

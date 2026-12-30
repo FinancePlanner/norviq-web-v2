@@ -68,7 +68,7 @@ function summary(baseCurrency: string, totalValue: number) {
 
 interface Backend {
 	portfolios: ReturnType<typeof portfolio>[];
-	summaries: Record<string, ReturnType<typeof summary>>;
+	summaries: Record<string, ReturnType<typeof summary> & { unpriced?: string[] }>;
 }
 
 type Override = number | 'throw' | ((url: URL) => Response);
@@ -318,7 +318,20 @@ describe('portfolios (C1: /v1/portfolios is { items })', () => {
 		const vm = await load();
 		expect(summaryCalls()).toEqual(['P1', 'P2']);
 		expect(vm.hero.state).toBe('ok');
-		expect(vm.hero.total).toEqual({ value: 10000, currency: 'EUR' });
+		expect(vm.hero.total).toEqual({ value: 10500.5, currency: 'EUR' });
+	});
+
+	it('carries the symbols a summary could not price', async () => {
+		stubBackend({
+			...eurAccount,
+			summaries: {
+				...eurAccount.summaries,
+				P2: { ...summary('EUR', 4500.5), unpriced: ['BND'] }
+			}
+		});
+		const { hero } = await load();
+		expect(hero.note).toBe('Without BND: it has no price right now');
+		expect(hero.delta).toBeNull();
 	});
 
 	it('shows per-currency subtotals for an EUR + USD account', async () => {
