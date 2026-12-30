@@ -6,7 +6,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
 import { changeClass } from '#lib/format.js';
-import { money, signedPercent } from '#lib/money.js';
+import { signedPercent } from '#lib/money.js';
 import {
 	fetchQuoteBatch,
 	formatShares,
@@ -14,25 +14,12 @@ import {
 	quoteRefreshStatusTime
 } from '#lib/features/portfolio/market.server.js';
 import { findPortfolioStock } from './detail.server.js';
+import { priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
 
 type S = components['schemas'];
 const enc = encodeURIComponent;
-
-/** The currency the page load uses, so a refresh labels the same money the same way. */
-async function listingCurrency(event: RequestEvent, symbol: string): Promise<string | undefined> {
-	try {
-		const profile = await apiJSON<S['CompanyProfileResponse']>(
-			event,
-			'GET',
-			`/v1/market/profile/${enc(symbol)}`
-		);
-		return profile?.currency;
-	} catch {
-		return undefined;
-	}
-}
 
 /** LoadStockDetailQuoteViewModel: null where Go answered 404. */
 export async function loadStockDetailQuote(
@@ -56,22 +43,16 @@ export async function loadStockDetailQuote(
 		console.warn('stock quote refresh position fetch failed', symbol, error);
 		return null;
 	}
-	// Not the quote's currency: the backend fills an unknown one with a default.
-	const [quotes, currency] = await Promise.all([
-		fetchQuoteBatch(event, [symbol]),
-		listingCurrency(event, symbol)
-	]);
-	const q = quoteBySymbol(quotes).get(symbol);
+	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
 	const { locale } = event.locals;
-	const cash = (value: number) => money(value, currency, locale);
-	if (position) {
+	const figures = priceFigures(q?.c ?? null, position, locale);
+	vm.currentPrice = figures.currentPrice;
+	if (figures.position) {
 		vm.hasPosition = true;
-		vm.costBasis = cash(position.shares * position.buyPrice);
-		vm.positionValue = vm.costBasis;
+		vm.costBasis = figures.position.costBasis;
+		vm.positionValue = figures.position.positionValue;
 	}
 	if (q) {
-		vm.currentPrice = cash(q.c);
-		if (position) vm.positionValue = cash(position.shares * q.c);
 		if (q.dp != null) {
 			vm.changePercent = signedPercent(q.dp / 100, locale, 2);
 			vm.changeClass = changeClass(q.dp);

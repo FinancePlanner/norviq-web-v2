@@ -19,8 +19,8 @@ import {
 	sentimentPostCountLabel
 } from '#lib/components/norviq/sentiment.js';
 import { priceChartTab } from './price-chart.js';
-import { marketCapText, newestFirst } from './figures.js';
-import { money, signedPercent } from '#lib/money.js';
+import { marketCapCurrency, marketCapText, newestFirst, priceFigures } from './figures.js';
+import { signedPercent } from '#lib/money.js';
 import { formatShares } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
@@ -172,7 +172,8 @@ function emptySentiment(): SentimentTabVM {
 	};
 }
 
-export type StockListItem = S['StockListItem'];
+/** The API also sends the holding's currency, which the generated schema lacks. */
+export type StockListItem = S['StockListItem'] & { currency?: string | null };
 
 /** findPortfolioStock: a transport failure is an error; a non-200 answer is "not held". */
 export async function findPortfolioStock(
@@ -278,14 +279,10 @@ export async function loadStockDetailViewModel(
 		});
 	}
 
-	// The stock's own listing currency; without one the figures say so, never "$".
 	const { locale } = event.locals;
-	const currency = profile?.currency ?? null;
-	const cash = (value: number) => money(value, currency, locale);
-	if (position) {
-		vm.buyPrice = cash(position.buyPrice);
-		vm.costBasis = cash(position.shares * position.buyPrice);
-	}
+	const figures = priceFigures(market?.latestPrice ?? null, position, locale);
+	vm.currentPrice = figures.currentPrice;
+	Object.assign(vm, figures.position);
 
 	if (periodReturns) {
 		[vm.return3M, vm.return3MClass] = formatOptionalSignedPercent(periodReturns.threeMonth, locale);
@@ -299,10 +296,8 @@ export async function loadStockDetailViewModel(
 	await loadStockOverviewMarketDepth(event, vm);
 
 	if (market) {
-		vm.currentPrice = cash(market.latestPrice);
 		vm.changePercent = signedPercent(market.changePercent / 100, locale, 2);
 		vm.changeClass = changeClass(market.changePercent);
-		if (position) vm.positionValue = cash(position.shares * market.latestPrice);
 		if (vm.companyName === '' && market.company !== '') vm.companyName = market.company;
 		const cur = market.latestPrice;
 		for (const row of targetRows) {
@@ -322,9 +317,7 @@ export async function loadStockDetailViewModel(
 			}
 		}
 	} else {
-		vm.currentPrice = 'Pending';
 		vm.changePercent = '—';
-		if (vm.hasPosition) vm.positionValue = 'Pending';
 	}
 	vm.targets = targetRows;
 
@@ -338,7 +331,11 @@ export async function loadStockDetailViewModel(
 		vm.estimateCurrency = optionalString(profile.estimateCurrency);
 		vm.website = optionalString(profile.weburl);
 		vm.ipo = profile.ipo ? goDate(profile.ipo) : '-';
-		vm.marketCap = marketCapText(profile.marketCapitalization ?? null, currency, locale);
+		vm.marketCap = marketCapText(
+			profile.marketCapitalization ?? null,
+			marketCapCurrency(profile),
+			locale
+		);
 		if (profile.shareOutstanding != null)
 			vm.sharesOutstanding = formatCompactNumber(profile.shareOutstanding * 1_000_000);
 		vm.companyMeta = joinMeta(vm.exchange, vm.industry, vm.country);

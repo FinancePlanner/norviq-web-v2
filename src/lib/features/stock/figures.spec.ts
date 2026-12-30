@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiJSON } from '#lib/server/api.js';
 import { compactMoney } from '#lib/money.js';
 import { emptyDetailViewModel, loadStockDetailViewModel } from './detail.server.js';
 import { marketCapText, newestFirst } from './figures.js';
@@ -82,71 +83,118 @@ describe('newestFirst', () => {
 });
 
 describe('stock page figures', () => {
-	it('prints a euro stock in euros with a real minus sign', async () => {
+	const bothPaths = async (symbol = 'ASML') => [
+		await loadStockDetailViewModel(event, symbol, 'overview', '', '', false),
+		await loadStockDetailQuote(event, symbol)
+	];
+
+	const holding = (over: Record<string, unknown>) =>
+		api.responses.set('/v1/stocks', [
+			{ id: '00000000-0000-0000-0000-0000000000aa', shares: 10, buyPrice: 600, ...over }
+		]);
+
+	// The fixture's profile and quote both say EUR: that is the currency of the reports.
+	it('prints the price in dollars on load and on refresh, whatever the profile says', async () => {
+		for (const figures of await bothPaths()) {
+			expect(figures).toMatchObject({
+				currentPrice: '$650.50',
+				changePercent: `${MINUS}1.84%`,
+				changeClass: 'negative',
+				costBasis: '$6,000.00',
+				positionValue: '$6,505.00'
+			});
+		}
+	});
+
+	it('formats the other figures of the page', async () => {
 		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
-		expect(vm.currentPrice).toBe('€650.50');
-		expect(vm.changePercent).toBe(`${MINUS}1.84%`);
-		expect(vm.buyPrice).toBe('€600.00');
-		expect(vm.costBasis).toBe('€6,000.00');
-		expect(vm.positionValue).toBe('€6,505.00');
+		expect(vm.buyPrice).toBe('$600.00');
 		expect(vm.marketCap).toBe(compactMoney(3.40440015e12, 'EUR', 'en'));
 		expect(vm.return3M).toBe(`${MINUS}4.50%`);
 		expect(vm.return6M).toBe('+2.00%');
 		expect(vm.returnYTD).toBe('—');
 	});
 
-	it('formats the refreshed quote the same way', async () => {
-		const quote = await loadStockDetailQuote(event, 'ASML');
-		expect(quote).toMatchObject({
-			currentPrice: '€650.50',
-			changePercent: `${MINUS}1.84%`,
-			changeClass: 'negative',
-			costBasis: '€6,000.00',
-			positionValue: '€6,505.00'
-		});
+	it('gives a holding in another currency its cost in it, and no value', async () => {
+		holding({ symbol: 'ASML', currency: 'EUR' });
+		const [vm, quote] = await bothPaths();
+		expect(vm).toMatchObject({ buyPrice: '€600.00' });
+		for (const figures of [vm, quote]) {
+			expect(figures).toMatchObject({
+				currentPrice: '$650.50',
+				costBasis: '€6,000.00',
+				positionValue: 'Pending'
+			});
+		}
 	});
 
-	it('keeps the holding in euros when the refresh gets no quote', async () => {
+	it.each([null, '', 'USD', 'usd'])(
+		'takes a holding with currency %j as dollars',
+		async (currency) => {
+			holding({ symbol: 'ASML', currency });
+			for (const figures of await bothPaths()) {
+				expect(figures).toMatchObject({ costBasis: '$6,000.00', positionValue: '$6,505.00' });
+			}
+		}
+	);
+
+	it('takes a share class with a dot as dollars', async () => {
+		holding({ symbol: 'BRK.B' });
+		api.responses.set('/v1/market/details', {
+			symbol: 'BRK.B',
+			company: 'Berkshire',
+			latestPrice: 650.5,
+			changePercent: 0
+		});
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: [{ symbol: 'BRK.B', currency: 'USD', c: 650.5, dp: 0, t: 0 }]
+		});
+		for (const figures of await bothPaths('BRK.B')) {
+			expect(figures).toMatchObject({ currentPrice: '$650.50', positionValue: '$6,505.00' });
+		}
+	});
+
+	it('refreshes without asking for the company profile', async () => {
+		vi.mocked(apiJSON).mockClear();
+		await loadStockDetailQuote(event, 'ASML');
+		expect(vi.mocked(apiJSON).mock.calls.map((call) => call[2])).not.toContain(
+			'/v1/market/profile/ASML'
+		);
+	});
+
+	it('gives no value when the refresh gets no quote', async () => {
 		api.responses.delete('/v1/market/quote/batch');
 		const quote = await loadStockDetailQuote(event, 'ASML');
 		expect(quote).toMatchObject({
 			currentPrice: 'Pending',
-			costBasis: '€6,000.00',
-			positionValue: '€6,000.00'
+			costBasis: '$6,000.00',
+			positionValue: 'Pending'
 		});
 	});
 
-	const quoteInDollars = () =>
-		api.responses.set('/v1/market/quote/batch', {
-			quotes: [{ symbol: 'ASML', currency: 'USD', c: 650.5, dp: -1.84, t: 0 }]
+	it.each([
+		['NVDA', 'USD', 'NASDAQ NMS - GLOBAL MARKET', 3404400, 'USD'],
+		['BABA', 'CNY', 'NEW YORK STOCK EXCHANGE, INC.', 206240, 'USD'],
+		['PDD', 'CNY', 'NASDAQ NMS - GLOBAL MARKET', 127166, 'USD'],
+		['SPOT', 'EUR', 'NEW YORK STOCK EXCHANGE, INC.', 127546, 'USD'],
+		['TSM', 'TWD', 'TAIWAN STOCK EXCHANGE', 54976610, 'TWD'],
+		['ASML', 'EUR', 'NYSE EURONEXT - EURONEXT AMSTERDAM', 495816, 'EUR'],
+		['NVO', 'DKK', 'OMX NORDIC EXCHANGE COPENHAGEN A/S', 1255605, 'DKK'],
+		['ERIC', 'SEK', 'NASDAQ OMX NORDIC', 250000, 'SEK']
+	])('prints the market cap of %s (%s, %s)', async (symbol, currency, exchange, cap, shown) => {
+		api.responses.set(`/v1/market/profile/${symbol}`, {
+			currency,
+			exchange,
+			marketCapitalization: cap
 		});
-
-	const bothPaths = async () => [
-		await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false),
-		await loadStockDetailQuote(event, 'ASML')
-	];
-
-	it('labels page load and refresh with the listing currency, not the quote one', async () => {
-		quoteInDollars();
-		for (const figures of await bothPaths()) {
-			expect(figures).toMatchObject({
-				currentPrice: '€650.50',
-				positionValue: '€6,505.00',
-				costBasis: '€6,000.00'
-			});
-		}
+		const vm = await loadStockDetailViewModel(event, symbol, 'overview', '', '', false);
+		expect(vm.marketCap).toBe(compactMoney(cap * 1_000_000, shown, 'en'));
 	});
 
-	it('names no currency on either path when the profile has none', async () => {
-		quoteInDollars();
-		api.responses.set('/v1/market/profile/ASML', {});
-		for (const figures of await bothPaths()) {
-			expect(figures).toMatchObject({
-				currentPrice: '650.50\u00a0—',
-				positionValue: '6,505.00\u00a0—',
-				costBasis: '6,000.00\u00a0—'
-			});
-		}
+	it('names no market cap currency when none is known', async () => {
+		api.responses.set('/v1/market/profile/ASML', { marketCapitalization: 100 });
+		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		expect(vm.marketCap).toBe(compactMoney(100_000_000, null, 'en'));
 	});
 
 	it('shows a dash for a day change it does not have', async () => {

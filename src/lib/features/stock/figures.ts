@@ -1,8 +1,53 @@
 // Figures the stock page derives from raw API values. Pure.
 
-import { compactMoney, type AppLocale } from '#lib/money.js';
+import { compactMoney, money, type AppLocale } from '#lib/money.js';
 
-/** Market cap as the profile sends it, in millions of the listing currency. */
+// Prices exist for US listings only, so a price is always in dollars. Neither the
+// profile's currency nor the quote's (a copy of it) is the trading currency: it
+// is the currency of the company's reports.
+const PRICE_CURRENCY = 'USD';
+
+export interface Holding {
+	shares: number;
+	buyPrice: number;
+	/** What the buy price was entered in; missing or null when unset. */
+	currency?: string | null;
+}
+
+/** The share price and the holding's money, for the page load and the quote refresh. */
+export function priceFigures(price: number | null, holding: Holding | null, locale: AppLocale) {
+	const currentPrice = price == null ? 'Pending' : money(price, PRICE_CURRENCY, locale);
+	if (!holding) return { currentPrice, position: null };
+	const paid = holding.currency?.trim().toUpperCase() || PRICE_CURRENCY;
+	return {
+		currentPrice,
+		position: {
+			buyPrice: money(holding.buyPrice, paid, locale),
+			costBasis: money(holding.shares * holding.buyPrice, paid, locale),
+			// Bought in another currency, it is a different listing, and its share
+			// count does not fit this price (one TSM receipt is five shares).
+			positionValue:
+				price != null && paid === PRICE_CURRENCY
+					? money(holding.shares * price, PRICE_CURRENCY, locale)
+					: 'Pending'
+		}
+	};
+}
+
+// The names the profile gives US venues. 'NYSE EURONEXT' and 'NASDAQ OMX' are not.
+const US_EXCHANGE =
+	/^(NEW YORK STOCK EXCHANGE|NASDAQ (NMS|GLOBAL|CAPITAL)\b|NYSE (MKT|ARCA|AMERICAN)\b)/;
+
+/** A US listing has its market cap in dollars, any other in the profile's currency. */
+export function marketCapCurrency(profile: {
+	currency?: string | null;
+	exchange?: string | null;
+}): string | null {
+	const exchange = (profile.exchange ?? '').trim().toUpperCase();
+	return US_EXCHANGE.test(exchange) ? PRICE_CURRENCY : (profile.currency ?? null);
+}
+
+/** Market cap as the profile sends it, in millions. */
 export function marketCapText(
 	millions: number | null,
 	currency: string | null,
