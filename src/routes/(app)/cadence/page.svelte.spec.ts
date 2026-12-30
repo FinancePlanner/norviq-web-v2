@@ -10,8 +10,8 @@ vi.mock('$app/state', () => ({
 
 const navigation = vi.hoisted(() => ({ after: [] as ((n: unknown) => void)[] }));
 vi.mock('$app/navigation', () => ({
-	goto: vi.fn(),
-	invalidateAll: vi.fn(),
+	goto: vi.fn<() => Promise<void>>(),
+	invalidateAll: vi.fn<() => Promise<void>>(),
 	afterNavigate: (callback: (n: unknown) => void) => navigation.after.push(callback)
 }));
 
