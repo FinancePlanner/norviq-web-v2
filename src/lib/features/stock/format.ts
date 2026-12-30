@@ -1,6 +1,7 @@
 // Go helpers from internal/handlers used by the stock detail page
-// (stock_detail_data.go, stock_detail_tabs_data.go, app.go). Same names and
-// output; shared by every tab under features/stock.
+// (stock_detail_data.go, stock_detail_tabs_data.go, app.go). The names follow
+// Go, the output not always: signed percents use the app locale and U+2212.
+// Shared by every tab under features/stock.
 
 import { formatCompactCurrency, formatCurrency, formatFloat, changeClass } from '#lib/format.js';
 import { signedPercent, type AppLocale } from '#lib/money.js';

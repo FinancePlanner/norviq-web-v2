@@ -20,6 +20,7 @@ import { formValue } from '#lib/form-value.js';
 type S = components['schemas'];
 const enc = encodeURIComponent;
 
+/** The currency the page load uses, so a refresh labels the same money the same way. */
 async function listingCurrency(event: RequestEvent, symbol: string): Promise<string | undefined> {
 	try {
 		const profile = await apiJSON<S['CompanyProfileResponse']>(
@@ -43,7 +44,7 @@ export async function loadStockDetailQuote(
 		symbol,
 		hasPosition: false,
 		currentPrice: 'Pending',
-		changePercent: '-',
+		changePercent: '—',
 		changeClass: 'neutral',
 		positionValue: 'Pending',
 		costBasis: '-',
@@ -55,14 +56,15 @@ export async function loadStockDetailQuote(
 		console.warn('stock quote refresh position fetch failed', symbol, error);
 		return null;
 	}
-	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
+	// Not the quote's currency: the backend fills an unknown one with a default.
+	const [quotes, currency] = await Promise.all([
+		fetchQuoteBatch(event, [symbol]),
+		listingCurrency(event, symbol)
+	]);
+	const q = quoteBySymbol(quotes).get(symbol);
 	const { locale } = event.locals;
-	// A quote names its currency. A holding with no quote takes the listing
-	// currency, as the page load does, so a refresh never drops it.
-	let currency: string | undefined = q?.currency;
 	const cash = (value: number) => money(value, currency, locale);
 	if (position) {
-		if (!currency) currency = await listingCurrency(event, symbol);
 		vm.hasPosition = true;
 		vm.costBasis = cash(position.shares * position.buyPrice);
 		vm.positionValue = vm.costBasis;

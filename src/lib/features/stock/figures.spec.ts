@@ -1,9 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { compactMoney } from '#lib/money.js';
-import { loadStockDetailViewModel } from './detail.server.js';
+import { emptyDetailViewModel, loadStockDetailViewModel } from './detail.server.js';
 import { marketCapText, newestFirst } from './figures.js';
 import { loadStockDetailQuote } from './fragments.server.js';
+import HeroCard from './tabs/HeroCard.svelte';
 
 const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
@@ -14,6 +16,10 @@ vi.mock('#lib/server/api.js', () => ({
 	apiFetch: vi.fn<() => void>(),
 	isAPIError: () => false
 }));
+
+vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
+// The hero renders from the page's values; the poll is not under test here.
+vi.mock('@tanstack/svelte-query', () => ({ createQuery: () => ({ data: undefined }) }));
 
 const MINUS = '−';
 
@@ -108,6 +114,68 @@ describe('stock page figures', () => {
 			costBasis: '€6,000.00',
 			positionValue: '€6,000.00'
 		});
+	});
+
+	const quoteInDollars = () =>
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: [{ symbol: 'ASML', currency: 'USD', c: 650.5, dp: -1.84, t: 0 }]
+		});
+
+	const bothPaths = async () => [
+		await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false),
+		await loadStockDetailQuote(event, 'ASML')
+	];
+
+	it('labels page load and refresh with the listing currency, not the quote one', async () => {
+		quoteInDollars();
+		for (const figures of await bothPaths()) {
+			expect(figures).toMatchObject({
+				currentPrice: '€650.50',
+				positionValue: '€6,505.00',
+				costBasis: '€6,000.00'
+			});
+		}
+	});
+
+	it('names no currency on either path when the profile has none', async () => {
+		quoteInDollars();
+		api.responses.set('/v1/market/profile/ASML', {});
+		for (const figures of await bothPaths()) {
+			expect(figures).toMatchObject({
+				currentPrice: '650.50\u00a0—',
+				positionValue: '6,505.00\u00a0—',
+				costBasis: '6,000.00\u00a0—'
+			});
+		}
+	});
+
+	it('shows a dash for a day change it does not have', async () => {
+		api.responses.delete('/v1/market/details');
+		api.responses.delete('/v1/market/quote/batch');
+		for (const figures of await bothPaths()) expect(figures?.changePercent).toBe('—');
+	});
+
+	it('leaves an unchanged day uncoloured', () => {
+		const vm = { ...emptyDetailViewModel('ASML', ''), changePercent: '0.00%' };
+		const dayChange = (changeClass: string) =>
+			/aria-label="Day change[\s\S]*?<span class="(command-metric-value[^"]*)"/.exec(
+				render(HeroCard, { props: { vm: { ...vm, changeClass } } }).body
+			)?.[1];
+		expect(dayChange('neutral')).not.toMatch(/is-(positive|negative)/);
+		expect(dayChange('positive')).toContain('is-positive');
+		expect(dayChange('negative')).toContain('is-negative');
+	});
+
+	it('prints compared market caps compactly', async () => {
+		api.responses.set('/v1/stocks/ASML/insights', {
+			peers: [{ symbol: 'AMAT', companyName: 'Applied' }]
+		});
+		api.responses.set('/v1/market/compare', [
+			{ symbol: 'ASML', marketCap: 3.4e12 },
+			{ symbol: 'AMAT' }
+		]);
+		const vm = await loadStockDetailViewModel(event, 'ASML', 'compare', '', '', true);
+		expect(vm.compare.rows.find((row) => row.label === 'Market cap')?.primary).toBe('$3400.00B');
 	});
 
 	it('compares over the 14 newest days, drawn oldest first', async () => {

@@ -323,7 +323,7 @@ export async function loadStockDetailViewModel(
 		}
 	} else {
 		vm.currentPrice = 'Pending';
-		vm.changePercent = '-';
+		vm.changePercent = '—';
 		if (vm.hasPosition) vm.positionValue = 'Pending';
 	}
 	vm.targets = targetRows;
@@ -821,8 +821,8 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 		},
 		{
 			label: 'Market cap',
-			primary: formatOptionalCurrency(primary.marketCap),
-			peer: formatOptionalCurrency(peer.marketCap)
+			primary: formatOptionalCompactCurrency(primary.marketCap),
+			peer: formatOptionalCompactCurrency(peer.marketCap)
 		},
 		{
 			label: 'TTM P/E',
