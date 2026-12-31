@@ -5365,7 +5365,6 @@
 	"Log money": "Registar dinheiro",
 	"Note (optional)": "Nota (opcional)",
 	"Only what you pay above the smallest payment.": "Só o que paga acima do pagamento mínimo.",
-	"A record of what you put in. The goal is worth its share of the portfolio.": "Um registo do que investiu. O objetivo vale a sua parte do portefólio.",
 	"Last logged": "Últimos registos",
 	"The list could not be loaded.": "Não foi possível carregar a lista.",
 	"Nothing logged yet.": "Ainda não há registos.",
@@ -5382,5 +5381,11 @@
 	"Extending the target by 1 months preserves the current contribution trajectory.": "Adiar a data 1 mês mantém o ritmo atual das contribuições.",
 	"A scenario up to one percentage point above the conservative return assumption remains inside the configured guardrail. Review a rebalance draft before applying trades.": "Um cenário até um ponto percentual acima do retorno do perfil conservador continua dentro do limite definido. Reveja um rascunho de reequilíbrio antes de fazer transações.",
 	"A scenario up to one percentage point above the moderate return assumption remains inside the configured guardrail. Review a rebalance draft before applying trades.": "Um cenário até um ponto percentual acima do retorno do perfil moderado continua dentro do limite definido. Reveja um rascunho de reequilíbrio antes de fazer transações.",
-	"A scenario up to one percentage point above the aggressive return assumption remains inside the configured guardrail. Review a rebalance draft before applying trades.": "Um cenário até um ponto percentual acima do retorno do perfil agressivo continua dentro do limite definido. Reveja um rascunho de reequilíbrio antes de fazer transações."
+	"A scenario up to one percentage point above the aggressive return assumption remains inside the configured guardrail. Review a rebalance draft before applying trades.": "Um cenário até um ponto percentual acima do retorno do perfil agressivo continua dentro do limite definido. Reveja um rascunho de reequilíbrio antes de fazer transações.",
+	"This goal changed in the meantime. Here is what it is now.": "Este objetivo mudou entretanto. Aqui está como está agora.",
+	"Could not check that the draft is prepared. Try again only if the adjustment is still in the list.": "Não foi possível confirmar se o rascunho ficou preparado. Tente novamente só se o ajuste ainda estiver na lista.",
+	"The goal is worth its share of the portfolio. What you log sets the pace of the projection.": "O objetivo vale a sua parte do portefólio. O que registar define o ritmo da projeção.",
+	"It counts on what you put in on average over the last three months, not on what the plan has for it.": "Conta com o que investiu em média nos últimos três meses, e não com o que o plano lhe destina.",
+	"Paid off so far": "Pago até agora",
+	"What is saved could not be loaded.": "Não foi possível carregar o que está poupado."
 }

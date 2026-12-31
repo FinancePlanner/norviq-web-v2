@@ -9,6 +9,7 @@
 	import PlanSays from '#lib/features/dashboard/goals/components/PlanSays.svelte';
 	import Projection from '#lib/features/dashboard/goals/components/Projection.svelte';
 	import WhatIf from '#lib/features/dashboard/goals/components/WhatIf.svelte';
+	import { GOAL_TEXT } from '#lib/features/dashboard/goals/goal-form.js';
 	import { monthStarted } from '#lib/features/dashboard/goals/plan-state.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
@@ -41,8 +42,11 @@
 
 	/** The answers that are shown beside their form. Each is added before it becomes `form`. */
 	const beside = new WeakSet<object>();
-	/** The goal is saved so many times: its form starts again with what the server made of it. */
-	let saves = $state(0);
+	/** Counts up to start the form again with the goal as it is stored now. */
+	let starts = $state(0);
+	const startAgain = () => {
+		if (data.goal) starts += 1;
+	};
 	/** What a form here did: '' once another one is sent, null before the first. */
 	let said = $state<string | null>(null);
 	let line: HTMLElement | undefined;
@@ -80,7 +84,13 @@
 		<div role="status" tabindex="-1" bind:this={line}>
 			{#if done}<p class="done">{tLabel(done)}</p>{/if}
 		</div>
-		{#if problem}<div class="message"><FormErrorBanner message={problem} /></div>{/if}
+		{#if problem}
+			{#key form}
+				<div class="message" tabindex="-1" {@attach (node) => node.focus()}>
+					<FormErrorBanner message={problem} />
+				</div>
+			{/key}
+		{/if}
 
 		{#if !goal}
 			<vigil.ErrorRetry message={t('Could not load this goal.')} />
@@ -98,7 +108,7 @@
 					<PlanSays {goal} plan={last.plan} {onanswer} {onsaved} />
 					<vigil.Section title={t('Edit')}>
 						<div class="edit">
-							{#key saves}
+							{#key starts}
 								<GoalForm
 									{goal}
 									currency={null}
@@ -108,9 +118,14 @@
 									{closeFirst}
 									action="?/save"
 									submitLabel={t('Save changes')}
-									{onanswer}
+									onanswer={(answer) => {
+										// Said at the top: the form that would say it starts again.
+										if (!('problem' in answer) || answer.problem !== GOAL_TEXT.changed)
+											onanswer(answer);
+									}}
+									onchanged={startAgain}
 									onsaved={(answer) => {
-										if (data.goal) saves += 1;
+										startAgain();
 										void onsaved(answer);
 									}}
 								/>
@@ -127,13 +142,14 @@
 							{onanswer}
 							{onsaved}
 						/>
-						{#if data.projection}
-							{@const { progress, suggestions } = data.projection}
-							<Projection id={data.id} {kind} {progress} />
-							{#if kind === 'invest' && progress}
-								<WhatIf {progress} annualReturn={goal.expectedAnnualReturn} />
+						<Projection id={data.id} {kind} progress={data.progress} projects={data.projects} />
+						{#if data.projects}
+							{#if kind === 'invest' && data.progress}
+								{#key `${goal.monthlyContribution} ${goal.expectedAnnualReturn}`}
+									<WhatIf progress={data.progress} annualReturn={goal.expectedAnnualReturn} />
+								{/key}
 							{/if}
-							<Adjustments {suggestions} {onanswer} />
+							<Adjustments suggestions={data.suggestions} {onanswer} />
 						{/if}
 					{/if}
 				</div>
@@ -162,7 +178,8 @@
 	.edit {
 		margin-top: var(--space-4);
 	}
-	[role='status']:focus {
+	[role='status']:focus,
+	.message:focus {
 		outline: none;
 	}
 	.done {

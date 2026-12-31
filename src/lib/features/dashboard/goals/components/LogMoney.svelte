@@ -19,7 +19,7 @@
 		currency: string;
 		/** The day of the server, as 'YYYY-MM-DD'. */
 		today: string;
-		/** The latest first. Null when it could not be loaded. */
+		/** Null when it could not be loaded. */
 		logged: GoalContribution[] | null;
 		/** The list is from before: it could not be loaded again. */
 		old: boolean;
@@ -31,6 +31,11 @@
 	let { kind, currency, today, logged, old, onanswer, onsaved }: Props = $props();
 
 	const SHOWN = 5;
+
+	/** By when it was logged, not by its day: the last one is what a lost answer is about. */
+	const latest = $derived(
+		logged?.toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, SHOWN)
+	);
 
 	const id = $props.id();
 	let amount = $state<number | null>(null);
@@ -51,7 +56,9 @@
 		kind === 'debt'
 			? t('Only what you pay above the smallest payment.')
 			: kind === 'invest'
-				? t('A record of what you put in. The goal is worth its share of the portfolio.')
+				? t(
+						'The goal is worth its share of the portfolio. What you log sets the pace of the projection.'
+					)
 				: ''
 	);
 
@@ -80,6 +87,7 @@
 		use:enhance={send}
 		oninput={changed}
 	>
+		<input type="hidden" name="currency" value={currency} />
 		<FormRow
 			id="{id}-amount"
 			label={t('Amount')}
@@ -119,13 +127,13 @@
 
 	<div class="logged">
 		<h3 id="{id}-list">{t('Last logged')}</h3>
-		{#if !logged}
+		{#if !latest}
 			<p>{t('The list could not be loaded.')}</p>
-		{:else if logged.length === 0}
+		{:else if latest.length === 0}
 			<p>{t('Nothing logged yet.')}</p>
 		{:else}
 			<ul aria-labelledby="{id}-list">
-				{#each logged.slice(0, SHOWN) as entry (entry.id)}
+				{#each latest as entry (entry.id)}
 					<li>
 						<span>{dayLabel(entry.occurredAt)}{entry.note ? `, ${entry.note}` : ''}</span>
 						<strong>{exactAmount(entry.amount, currency)}</strong>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// What could bring a goal closer. Accepting one only prepares a draft.
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -16,12 +17,18 @@
 	let { suggestions, onanswer }: Props = $props();
 
 	const sender = createSender((answer) => onanswer(answer));
-	const send = sender.submit();
+	let alert: HTMLElement | undefined = $state();
+	const send = sender.submit({
+		// The adjustment and its button can be gone.
+		refused: () => void tick().then(() => alert?.focus())
+	});
 </script>
 
 <vigil.Section title={t('Adjustment options')}>
 	<p>{t('Accepting prepares a draft. It never changes a budget or places trades.')}</p>
-	{#if sender.problem}<p class="problem" role="alert">{tLabel(sender.problem)}</p>{/if}
+	{#if sender.problem}
+		<p class="problem" role="alert" tabindex="-1" bind:this={alert}>{tLabel(sender.problem)}</p>
+	{/if}
 	{#if !suggestions}
 		<p>{t('The options could not be loaded.')}</p>
 	{:else if suggestions.length === 0}
@@ -62,6 +69,9 @@
 		margin-top: var(--space-3);
 		color: var(--color-loss);
 		font-size: var(--text-subhead);
+	}
+	.problem:focus {
+		outline: none;
 	}
 	ul {
 		margin: var(--space-2) 0 0;

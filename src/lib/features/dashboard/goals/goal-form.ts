@@ -8,6 +8,7 @@ export const GOAL_TEXT = {
 	failed: 'Could not save the goal. Try again.',
 	unknown: 'Could not check that the goal is saved. Look at your goals before you try again.',
 	unsure: 'Could not check that the goal is saved. It is safe to save it again.',
+	changed: 'This goal changed in the meantime. Here is what it is now.',
 	full: 'Free has no room for another active goal. You can save this one as parked.',
 	name: 'Enter a name.',
 	price: 'Enter what it will cost.',

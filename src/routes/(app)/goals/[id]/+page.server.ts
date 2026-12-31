@@ -11,8 +11,9 @@ import {
 	planActions,
 	planOrNull,
 	portfoliosOrNull,
-	projectionOf,
+	progressOrNull,
 	saveGoal,
+	suggestionsOrNull,
 	whatIf
 } from '#lib/features/dashboard/goals/plan.server.js';
 import { currencyOptions } from '#lib/features/money/expenses/currencies.server.js';
@@ -33,8 +34,10 @@ export const load: PageServerLoad = async (event) => {
 		active &&
 		((goal.kind ?? 'invest') === 'invest' ||
 			(plan !== null && knowsMoney(plan) && planGoal(plan, id) !== null));
-	const [projection, logged] = await Promise.all([
-		projects ? projectionOf(event, id) : null,
+	const [progress, suggestions, logged] = await Promise.all([
+		// What is saved so far does not depend on the plan.
+		active ? progressOrNull(event, id) : null,
+		projects ? suggestionsOrNull(event, id) : null,
 		active ? loggedOrNull(event, id) : null
 	]);
 	return {
@@ -43,8 +46,10 @@ export const load: PageServerLoad = async (event) => {
 		goal,
 		plan,
 		portfolios,
-		/** Null when there is none to show. */
-		projection,
+		/** Whether the course and the suggestions can be shown. */
+		projects,
+		progress,
+		suggestions,
 		logged,
 		currencies: currencyOptions(
 			event.locals.locale,

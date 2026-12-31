@@ -14,6 +14,7 @@
 		yearLater,
 		type GoalField
 	} from '../goal-form.js';
+	import { allocationsOf } from '../plan-input.js';
 	import { monthNames } from '../plan-text.js';
 	import { createSender, type Answer } from '../sender.svelte.js';
 	import type { GoalPlan, PortfolioListSummary } from '../types.js';
@@ -48,6 +49,8 @@
 		onanswer: (answer: object) => void;
 		/** It is saved, and the page shows it. The place to move the focus. */
 		onsaved?: (answer: Answer) => void;
+		/** The goal is another one than the form started with, and the page shows it. */
+		onchanged?: () => void;
 	}
 	let {
 		goal,
@@ -61,17 +64,18 @@
 		action,
 		submitLabel,
 		onanswer,
-		onsaved
+		onsaved,
+		onchanged
 	}: Props = $props();
 
 	const id = $props.id();
 	const cents = (value: number) => Math.round(value * 100) / 100;
 
 	// What the form starts with. After that it belongs to the reader: a page that loads again
-	// changes nothing in it.
+	// changes nothing in it but a balance that was not touched.
 	const first = untrack(() => {
 		const kind = goal ? (goal.kind ?? 'invest') : (start.kind ?? 'savings');
-		const allocations = (kind === 'invest' && goal?.portfolioAllocations) || [];
+		const allocations = goal ? allocationsOf(goal) : [];
 		const [only] = allocations;
 		const portfolioId = only?.portfolioListId.toLowerCase();
 		return {
@@ -111,6 +115,15 @@
 	let risk = $state(untrack(() => goal?.riskProfile ?? 'moderate'));
 	/** An estimate that was not touched must not go back: it would count as a correction. */
 	let shownBalance = $state(amounts.targetAmount);
+	let sentBalance: number | null = null;
+	$effect.pre(() => {
+		if (!isDebt || goal?.debtBalance == null) return;
+		const loaded = cents(goal.debtBalance);
+		untrack(() => {
+			if (amounts.targetAmount === shownBalance) amounts.targetAmount = loaded;
+			shownBalance = loaded;
+		});
+	});
 
 	const passed = $derived(!!goal && date !== '' && date <= today);
 	const noCurrency = untrack(() => inCurrency === '');
@@ -143,21 +156,26 @@
 
 	const toField = () => form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
 	const send = sender.submit({
-		answered: () => (shownBalance = amounts.targetAmount),
+		answered: () => (shownBalance = sentBalance),
 		settled: (answer) => onsaved?.(answer),
-		refused: () =>
+		refused: () => {
+			if (sender.problem === GOAL_TEXT.changed) return onchanged?.();
 			void tick().then(() => {
 				if (wrong) toField();
 				// The button that was pressed can be gone.
 				else if (document.activeElement === document.body) alert?.focus();
-			})
+			});
+		}
 	});
 	const submit: SubmitFunction = (input) => {
 		if (!sender.busy)
 			unread = [...form.querySelectorAll('input')]
 				.filter((field) => field.type === 'number' && field.validity.badInput)
 				.map((field) => field.id);
-		if (unread.length === 0) return send(input);
+		if (unread.length === 0) {
+			if (!sender.busy) sentBalance = amounts.targetAmount;
+			return send(input);
+		}
 		input.cancel();
 		if (!offersParking(sender.problem)) sender.clear();
 		void tick().then(toField);
@@ -201,7 +219,11 @@
 
 <form bind:this={form} method="POST" {action} novalidate use:enhance={submit} oninput={changed}>
 	{#if parkedLimit !== null && !goal}<p>{tLabel(parkedNote(parkedLimit))}</p>{/if}
-	{#if !goal}<input type="hidden" name="goalType" value={start.goalType ?? 'custom'} />{/if}
+	{#if goal}
+		<input type="hidden" name="startedAs" value={first.kind} />
+	{:else}
+		<input type="hidden" name="goalType" value={start.goalType ?? 'custom'} />
+	{/if}
 
 	<FormRow id="{id}-name" label={t('Name')} problem={problemOf('name')}>
 		{#snippet control(attributes)}

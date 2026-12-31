@@ -19,7 +19,8 @@ export interface PlanningGoalExpenseCategoryLink {
 export interface GoalPlan {
 	id: string;
 	name: string;
-	portfolioListId: string;
+	/** Null or absent for a goal without a portfolio. */
+	portfolioListId?: string | null;
 	goalType: string;
 	targetAmount: number;
 	targetDate: string;
@@ -104,12 +105,6 @@ export interface PlanningGoalOverview {
 	activeGoalCount: number;
 	activeGoalLimit?: number | null;
 	isPro: boolean;
-}
-
-/** How a goal is doing. A part that did not load is null. */
-export interface GoalProjection {
-	progress: PlanningGoalProgress | null;
-	suggestions: PlanningGoalSuggestion[] | null;
 }
 
 export interface PlanningGoalWhatIfRequest {

@@ -1,7 +1,7 @@
 // What a save sends. Both endpoints replace what is stored, so each builds the
 // whole input from a fresh read and puts the change on top.
 import type { GoalKind, MoneyPlan, MoneyPlanSettingsInput } from './plan-types.js';
-import type { GoalPlan, GoalPlanInput } from './types.js';
+import type { GoalPlan, GoalPlanInput, PlanningGoalPortfolioAllocation } from './types.js';
 
 /** A key without a value is no change: it must not clear what is stored. */
 const given = <T extends object>(change: T): T =>
@@ -40,6 +40,20 @@ const RISK_RETURN: Record<string, number> = {
 const fits = (annualReturn: number, riskProfile: string) =>
 	Math.abs(annualReturn - (RISK_RETURN[riskProfile] ?? annualReturn)) < 0.010_001;
 
+/** The portfolios of a goal. An invested one without any row counts as all of its portfolio. */
+export const allocationsOf = (goal: GoalPlan): PlanningGoalPortfolioAllocation[] =>
+	goal.portfolioAllocations?.length
+		? goal.portfolioAllocations
+		: (goal.kind ?? 'invest') === 'invest' && goal.portfolioListId
+			? [
+					{
+						id: crypto.randomUUID(),
+						portfolioListId: goal.portfolioListId,
+						allocationPercentage: 100
+					}
+				]
+			: [];
+
 /** `debtBalance` is only ever in the answer when `change` has it. */
 export function goalUpdate(goal: GoalPlan, change: Partial<GoalPlanInput>): GoalPlanInput {
 	const was = goal.kind ?? 'invest';
@@ -61,7 +75,7 @@ export function goalUpdate(goal: GoalPlan, change: Partial<GoalPlanInput>): Goal
 		kind,
 		...(goal.debtAnnualRate != null && { debtAnnualRate: goal.debtAnnualRate }),
 		...(goal.debtMinimumPayment != null && { debtMinimumPayment: goal.debtMinimumPayment }),
-		portfolioAllocations: goal.portfolioAllocations ?? [],
+		portfolioAllocations: allocationsOf(goal),
 		expenseCategoryLinks: goal.expenseCategoryLinks ?? [],
 		...(kind !== was && notAsked(kind)),
 		...given(change)

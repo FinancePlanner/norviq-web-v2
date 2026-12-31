@@ -108,6 +108,7 @@
 
 <style>
 	.says {
+		container-type: inline-size;
 		display: grid;
 		gap: var(--space-2);
 		margin-top: var(--space-2);
@@ -115,18 +116,13 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.row {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
+		display: grid;
 		gap: var(--space-2) var(--space-6);
 	}
 	.row > div {
 		display: grid;
 		align-content: start;
 		gap: 0.125rem;
-	}
-	.finish {
-		text-align: end;
 	}
 	strong {
 		font-weight: 600;
@@ -154,5 +150,13 @@
 		min-height: 2.75rem;
 		font-weight: 600;
 		text-decoration: underline;
+	}
+	@container (min-width: 28rem) {
+		.row {
+			grid-template-columns: 1fr auto;
+		}
+		.finish {
+			text-align: end;
+		}
 	}
 </style>

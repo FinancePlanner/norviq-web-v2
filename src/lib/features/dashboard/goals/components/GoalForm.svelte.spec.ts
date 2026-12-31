@@ -1,6 +1,6 @@
 // A goal that exists already. The page of a new goal has its own tests.
 import { tick } from 'svelte';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, describe, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { GoalPlan } from '../types.js';
@@ -125,6 +125,7 @@ test('savings come back as they are, in their own currency', async () => {
 	const { text } = await show(savings);
 	expect(await save()).toEqual({
 		kind: 'savings',
+		startedAs: 'savings',
 		name: 'Summer in Japan',
 		targetAmount: '5000.5',
 		startingCapital: '250',
@@ -167,6 +168,7 @@ test('a debt has no kind, and its balance is sent only when it was changed', asy
 	expect(text()).not.toContain('Already paid this month?');
 	const unchanged = {
 		kind: 'debt',
+		startedAs: 'debt',
 		name: 'Credit card',
 		baseCurrency: 'USD',
 		targetDate: '2027-12-01',
@@ -184,10 +186,35 @@ test('a debt has no kind, and its balance is sent only when it was changed', asy
 	expect(await save()).toEqual(unchanged);
 });
 
-test('a balance follows no newer estimate, and an old one is not sent', async () => {
-	const { rerender } = await show(debt);
-	await rerender({ goal: { ...debt, debtBalance: 2190 } });
-	expect(await save()).not.toHaveProperty('debtBalance');
+describe('a balance, when the goal loads again', () => {
+	const now = (debtBalance: number) => ({ goal: { ...debt, debtBalance } });
+
+	test('that was not touched is the new one', async () => {
+		const { rerender } = await show(debt);
+		await rerender(now(2190));
+		await expect.element(field('Balance')).toHaveValue(2190);
+		expect(await save()).not.toHaveProperty('debtBalance');
+	});
+
+	test('that was typed stays, and is sent', async () => {
+		const { rerender } = await show(debt);
+		await field('Balance').fill('2100');
+		await rerender(now(2190));
+		await expect.element(field('Balance')).toHaveValue(2100);
+		expect(await save()).toMatchObject({ debtBalance: '2100' });
+	});
+
+	test('that was saved without an answer is not sent again', async () => {
+		const { rerender } = await show(debt);
+		await field('Balance').fill('2100');
+		expect(await save()).toMatchObject({ debtBalance: '2100' });
+		await rerender(now(2100));
+		await sent[0].answer({ type: 'failure', data: { problem: 'Lost' } });
+		// Money was logged after that.
+		await rerender(now(2050));
+		await expect.element(field('Balance')).toHaveValue(2050);
+		expect(await save()).not.toHaveProperty('debtBalance');
+	});
 });
 
 test('an open month is closed before the balance is corrected', async () => {
@@ -209,6 +236,7 @@ test('an invested goal shows its portfolio and what it sends', async () => {
 	await expect.element(field('Portfolio')).toHaveDisplayValue('Growth');
 	expect(await save()).toEqual({
 		kind: 'invest',
+		startedAs: 'invest',
 		name: 'Summer in Japan',
 		targetAmount: '5000.5',
 		startingCapital: '250',
@@ -241,6 +269,16 @@ test('savings moved to invested need a portfolio', async () => {
 	await sent[0].answer({ type: 'failure', data: { problem: 'Choose a portfolio.' } });
 	await expect.element(field('Portfolio')).toHaveFocus();
 });
+
+test.each([[[]], [null]])(
+	'an invested goal without rows starts from all of its portfolio: %o',
+	async (portfolioAllocations) => {
+		await show({ ...invested, portfolioAllocations });
+		await expect.element(field('Portfolio')).toHaveDisplayValue('Growth');
+		await expect.element(field('Portfolio share (%)')).toHaveValue(100);
+		expect(await save()).toMatchObject({ portfolioId: GROWTH, allocationPercentage: '100' });
+	}
+);
 
 test('several portfolios are shown and kept, unless another one is picked', async () => {
 	const { text } = await show({

@@ -166,7 +166,9 @@ describe('load', () => {
 			goal: savings,
 			plan: short,
 			portfolios: [{ id: PORTFOLIO, name: 'Growth' }],
-			projection: { progress: { goalId: ID }, suggestions: [{ id: OTHER }] },
+			progress: { goalId: ID },
+			suggestions: [{ id: OTHER }],
+			projects: true,
 			logged: [{ id: OTHER, amount: 5 }],
 			today: '2026-12-31',
 			notice: ''
@@ -205,20 +207,25 @@ describe('load', () => {
 
 	test('a goal that does not load is not a goal that does not exist', async () => {
 		answer({ [GOAL.get]: new FakeAPIError(503) });
-		expect(await loadPage()).toMatchObject({ goal: null, projection: null, logged: null });
+		expect(await loadPage()).toMatchObject({
+			goal: null,
+			progress: null,
+			projects: false,
+			logged: null
+		});
 	});
 
 	test.each([
-		['the plan', { [PLAN]: new FakeAPIError(503) }, { plan: null, projection: null }],
+		['the plan', { [PLAN]: new FakeAPIError(503) }, { plan: null, projects: false }],
 		[
 			'the progress',
 			{ [GOAL.progress]: new FakeAPIError(503) },
-			{ projection: { progress: null, suggestions: [{ id: OTHER }] } }
+			{ progress: null, suggestions: [{ id: OTHER }] }
 		],
 		[
 			'the suggestions',
 			{ [GOAL.suggestions]: new FakeAPIError(503) },
-			{ projection: { progress: { goalId: ID }, suggestions: null } }
+			{ progress: { goalId: ID }, suggestions: null }
 		],
 		['what was logged', { [GOAL.logged]: new FakeAPIError(503) }, { logged: null }],
 		['the portfolios', { [LISTS]: new FakeAPIError(503) }, { portfolios: null }]
@@ -231,24 +238,39 @@ describe('load', () => {
 		['the money is not known', numbers],
 		['the numbers were not checked', notSetUp],
 		['the plan leaves the goal out', leftOut]
-	])('savings have no projection while %s', async (_name, plan) => {
+	])('savings have no projection while %s, but what is saved', async (_name, plan) => {
 		const [goal] = plan.leftOut.length > 0 ? plan.leftOut : plan.goals;
 		const keys = goalKeys(goal.id.toLowerCase());
-		answer({ [PLAN]: plan, [keys.get]: { ...savings, id: goal.id }, [keys.logged]: [] });
-		expect(await loadPage(goal.id)).toMatchObject({ projection: null, logged: [] });
-		expect(calls()).not.toContain(keys.progress);
+		answer({
+			[PLAN]: plan,
+			[keys.get]: { ...savings, id: goal.id },
+			[keys.logged]: [],
+			[keys.progress]: { currentValue: 9 }
+		});
+		expect(await loadPage(goal.id)).toMatchObject({
+			projects: false,
+			progress: { currentValue: 9 },
+			suggestions: null,
+			logged: []
+		});
+		expect(calls()).not.toContain(keys.suggestions);
 	});
 
 	test('invested money has one of its own, whatever the plan knows', async () => {
 		answer({ [PLAN]: numbers, [GOAL.get]: { ...invested, kind: undefined } });
-		expect(await loadPage()).toMatchObject({ projection: { progress: { goalId: ID } } });
+		expect(await loadPage()).toMatchObject({ projects: true, progress: { goalId: ID } });
 		answer({ [PLAN]: new FakeAPIError(503), [GOAL.get]: invested });
-		expect(await loadPage()).toMatchObject({ projection: { progress: { goalId: ID } } });
+		expect(await loadPage()).toMatchObject({ projects: true, progress: { goalId: ID } });
 	});
 
 	test.each(['paused', 'completed', 'archived'])('a %s goal has only its form', async (status) => {
 		answer({ [GOAL.get]: { ...invested, status } });
-		expect(await loadPage()).toMatchObject({ goal: { status }, projection: null, logged: null });
+		expect(await loadPage()).toMatchObject({
+			goal: { status },
+			progress: null,
+			projects: false,
+			logged: null
+		});
 		expect(calls().toSorted()).toEqual([PLAN, LISTS, GOAL.get].toSorted());
 	});
 
@@ -288,6 +310,7 @@ const stored = {
 };
 const savingsForm = {
 	kind: 'savings',
+	startedAs: 'savings',
 	name: ' Japan ',
 	targetAmount: '5500.5',
 	startingCapital: '300',
@@ -297,6 +320,7 @@ const savingsForm = {
 };
 const investForm = {
 	kind: 'invest',
+	startedAs: 'invest',
 	name: 'Japan',
 	targetAmount: '6000',
 	startingCapital: '1500',
@@ -308,6 +332,7 @@ const investForm = {
 };
 const debtForm = {
 	kind: 'debt',
+	startedAs: 'debt',
 	name: 'Card',
 	baseCurrency: 'EUR',
 	targetDate: '2028-01-31',
@@ -320,6 +345,7 @@ const save = async (goal: object, fields: Record<string, string>) => {
 	return { result, body: bodies(GOAL.put)[0] as Record<string, unknown> };
 };
 const done = { done: 'The goal is saved.' };
+const CHANGED = 'This goal changed in the meantime. Here is what it is now.';
 
 describe('save sends', () => {
 	test('savings: what the form shows on top of what is stored now', async () => {
@@ -397,6 +423,7 @@ describe('save sends', () => {
 	])('invested money that becomes savings, with a rate of "%s"', async (interest, rate) => {
 		const { result, body } = await save(invested, {
 			...savingsForm,
+			startedAs: 'invest',
 			startingCapital: '900',
 			interest
 		});
@@ -415,6 +442,7 @@ describe('save sends', () => {
 	test('savings that become invested, as a new invested goal', async () => {
 		const { body } = await save(savings, {
 			...investForm,
+			startedAs: 'savings',
 			riskProfile: 'moderate',
 			portfolioId: PORTFOLIO,
 			allocationPercentage: '100'
@@ -466,10 +494,16 @@ describe('save sends nothing and says what is missing', () => {
 			'what is saved today',
 			invested,
 			savingsForm,
-			{ startingCapital: '' },
+			{ startingCapital: '', startedAs: 'invest' },
 			'Enter an amount, or 0.'
 		],
-		['a portfolio for savings', savings, investForm, {}, 'Choose a portfolio.'],
+		[
+			'a portfolio for savings',
+			savings,
+			investForm,
+			{ startedAs: 'savings' },
+			'Choose a portfolio.'
+		],
 		[
 			'a share',
 			invested,
@@ -483,6 +517,33 @@ describe('save sends nothing and says what is missing', () => {
 		expect(result).toEqual({ status: 400, problem });
 		expect(bodies(GOAL.put)).toEqual([]);
 	});
+});
+
+describe('a goal that became another kind in the meantime', () => {
+	test.each([
+		['savings', debt, savingsForm],
+		['invested', savings, investForm],
+		['without a kind to start from', invested, { ...savingsForm, startedAs: '' }]
+	])('is not turned back: %s', async (_name, goal, fields) => {
+		const { result, body } = await save(goal, fields);
+		expect(result).toEqual({ status: 409, problem: CHANGED, reload: true });
+		expect(body).toBeUndefined();
+	});
+
+	test('by this form: the answer was lost, and saving again is safe', async () => {
+		const { result } = await save(invested, { ...investForm, startedAs: 'savings' });
+		expect(result).toEqual(done);
+	});
+});
+
+test('an invested goal without rows is all of its portfolio', async () => {
+	const { result, body } = await save({ ...invested, portfolioAllocations: [] }, investForm);
+	expect(result).toEqual(done);
+	expect(body.portfolioAllocations).toMatchObject([
+		{ portfolioListId: PORTFOLIO, allocationPercentage: 100 }
+	]);
+	const none = { ...invested, portfolioAllocations: null, portfolioListId: null };
+	expect((await save(none, investForm)).result).toMatchObject({ problem: 'Choose a portfolio.' });
 });
 
 describe('after saving', () => {
@@ -531,11 +592,16 @@ describe('after saving', () => {
 });
 
 describe('log', () => {
-	const fields = { amount: '50.25', occurredAt: '2026-12-31', note: ' Sold the bike ' };
+	const fields = {
+		currency: 'EUR',
+		amount: '50.25',
+		occurredAt: '2026-12-31',
+		note: ' Sold the bike '
+	};
 
 	test('money, with a note', async () => {
 		expect(await act('log', fields)).toEqual({ done: 'The money is logged.' });
-		expect(calls()).toEqual([GOAL.log]);
+		expect(calls()).toEqual([GOAL.get, GOAL.log]);
 		expect(bodies(GOAL.log)).toEqual([
 			{ amount: 50.25, occurredAt: '2026-12-31', note: 'Sold the bike' }
 		]);
@@ -555,6 +621,24 @@ describe('log', () => {
 	])('asks for what is missing: %o', async (change, problem) => {
 		expect(await act('log', { ...fields, ...change })).toEqual({ status: 400, problem });
 		expect(apiJSON).not.toHaveBeenCalled();
+	});
+
+	test.each(['USD', ''])('money shown in another currency (%s) is not logged', async (currency) => {
+		expect(await act('log', { ...fields, currency })).toEqual({
+			status: 409,
+			problem: CHANGED,
+			reload: true
+		});
+		expect(bodies(GOAL.log)).toEqual([]);
+	});
+
+	test('money is not logged when the goal cannot be read first', async () => {
+		answer({ [GOAL.get]: new FakeAPIError(503) });
+		expect(await act('log', fields)).toEqual({
+			status: 502,
+			problem: 'Could not log the money. Try again.'
+		});
+		expect(bodies(GOAL.log)).toEqual([]);
 	});
 
 	test('a day that is still to come is for the server to refuse', async () => {
@@ -649,13 +733,22 @@ describe('accept', () => {
 		});
 	});
 
-	test.each([
-		['a failure', new FakeAPIError(500), OTHER, 502],
-		['something that is no id', null, 'x', 400]
-	])('%s', async (_name, failure, suggestionId, status) => {
-		answer({ [ACCEPT]: failure });
-		expect(await act('accept', { suggestionId })).toEqual({
-			status,
+	test.each([new TypeError('fetch failed'), new FakeAPIError(500)])(
+		'without an answer it may be prepared',
+		async (failure) => {
+			answer({ [ACCEPT]: failure });
+			expect(await act('accept', { suggestionId: OTHER })).toEqual({
+				status: 502,
+				problem:
+					'Could not check that the draft is prepared. Try again only if the adjustment is still in the list.',
+				reload: true
+			});
+		}
+	);
+
+	test('something that is no id', async () => {
+		expect(await act('accept', { suggestionId: 'x' })).toEqual({
+			status: 400,
 			problem: 'Could not prepare the adjustment draft.'
 		});
 	});
@@ -679,5 +772,5 @@ test('a debt has a projection when the plan has it', async () => {
 	const { id } = debts.goals[1];
 	const keys = goalKeys(id.toLowerCase());
 	answer({ [PLAN]: debts, [keys.get]: { ...debt, id }, [keys.progress]: { goalId: id } });
-	expect(await loadPage(id)).toMatchObject({ projection: { progress: { goalId: id } } });
+	expect(await loadPage(id)).toMatchObject({ projects: true, progress: { goalId: id } });
 });

@@ -156,7 +156,9 @@ const base = {
 	goal: savings,
 	plan: short,
 	portfolios: [{ id: PORTFOLIO, name: 'Growth' }],
-	projection: { progress, suggestions: [] },
+	projects: true,
+	progress,
+	suggestions: [],
 	logged: [entry('1', '2026-12-20', 50, 'Bonus 2026')],
 	currencies: [
 		{ value: 'EUR', label: 'Euro (EUR)' },
@@ -169,7 +171,7 @@ const aDebt = {
 	id: debt.id.toLowerCase(),
 	goal: debt,
 	plan: debts,
-	projection: { progress: { ...progress, goalId: debt.id }, suggestions: [] }
+	progress: { ...progress, goalId: debt.id }
 };
 
 const words = (element: Element | null) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -215,6 +217,17 @@ describe('what the plan says', () => {
 		expect(said(PLAN)).toContain('€5,000 by Dec 2027');
 		expect(said(PLAN)).toContain('€417 a month on its own');
 		expect(said(PLAN)).toContain('Oct 2027 2 months early');
+	});
+
+	test('on a phone the month it is reached starts below the price', async () => {
+		await page.viewport(390, 844);
+		await show();
+		const left = (text: string) =>
+			Math.round(
+				region(PLAN).getByText(text, { exact: true }).element().getBoundingClientRect().left
+			);
+		expect(left('Oct 2027')).toBe(left('€5,000 by Dec 2027'));
+		expect(left('2 months early')).toBe(left('€5,000 by Dec 2027'));
 	});
 
 	test('a late goal', async () => {
@@ -290,7 +303,8 @@ describe('what the plan says', () => {
 			id: id.toLowerCase(),
 			goal: { ...savings, id },
 			plan: numbers,
-			projection: null
+			projects: false,
+			suggestions: null
 		});
 		expect(said(PLAN)).toContain('€417 a month on its own');
 		expect(said(PLAN)).toContain(
@@ -301,7 +315,7 @@ describe('what the plan says', () => {
 	});
 
 	test('a plan that did not load leaves the form', async () => {
-		await show({ plan: null, projection: null });
+		await show({ plan: null, projects: false, suggestions: null });
 		expect(said(PLAN)).toContain('The plan could not be loaded.');
 		await expect.element(field('Price')).toHaveValue(5000);
 		expect(said(PLAN)).not.toContain('Norviq can tell');
@@ -313,7 +327,8 @@ describe('what the plan says', () => {
 			id: left.id.toLowerCase(),
 			goal: { ...savings, id: left.id },
 			plan: leftOut,
-			projection: null
+			projects: false,
+			suggestions: null
 		});
 		expect(said(PLAN)).toMatch(/Not counted, because/);
 	});
@@ -321,7 +336,9 @@ describe('what the plan says', () => {
 	test('a completed goal has its form and cannot be parked', async () => {
 		await show({
 			goal: { ...savings, status: 'completed' },
-			projection: null,
+			projects: false,
+			progress: null,
+			suggestions: null,
 			logged: null
 		});
 		expect(said(PLAN)).toContain('This goal is completed, so the plan does not count it.');
@@ -332,7 +349,13 @@ describe('what the plan says', () => {
 });
 
 describe('parking', () => {
-	const parked = { goal: { ...savings, status: 'paused' }, projection: null, logged: null };
+	const parked = {
+		goal: { ...savings, status: 'paused' },
+		projects: false,
+		progress: null,
+		suggestions: null,
+		logged: null
+	};
 
 	test('a parked goal has a form, and no projection', async () => {
 		await show(parked);
@@ -421,13 +444,39 @@ describe('the form', () => {
 		await button('Save changes').click();
 		const data = { problem: unsure, reload: true };
 		await sent[0].answer(refused(data), () =>
-			again({ goal: null, plan: null, projection: null, logged: null }, data)
+			again(
+				{
+					goal: null,
+					plan: null,
+					projects: false,
+					progress: null,
+					suggestions: null,
+					logged: null
+				},
+				data
+			)
 		);
 		await expect.element(page.getByText(unsure)).toBeVisible();
 		await expect.element(field('Price')).toHaveValue(6000);
 		await expect
 			.element(page.getByText('The new figures could not be loaded, so these are from before.'))
 			.toBeVisible();
+	});
+
+	test('a goal that became another kind starts a new form, and says so at the top', async () => {
+		const { again } = await show();
+		await field('Price').fill('6000');
+		await button('Save changes').click();
+		expect(sent[0].fields).toMatchObject({ startedAs: 'savings' });
+		const data = {
+			problem: 'This goal changed in the meantime. Here is what it is now.',
+			reload: true
+		};
+		await sent[0].answer(refused(data), () => again({ goal: invested }, data));
+		await expect.element(page.getByRole('alert')).toHaveTextContent(data.problem);
+		await expect.element(page.getByRole('radio', { name: 'Invested' })).toBeChecked();
+		await expect.element(field('Price')).toHaveValue(5000);
+		expect(document.activeElement?.textContent).toContain(data.problem);
 	});
 
 	test('no answer at all says the same', async () => {
@@ -464,7 +513,7 @@ describe('logging money', () => {
 		await button(LOG).click();
 		expect(sent[0]).toMatchObject({
 			action: '?/log',
-			fields: { amount: '50.25', occurredAt: '2026-12-31', note: 'Bonus' }
+			fields: { currency: 'EUR', amount: '50.25', occurredAt: '2026-12-31', note: 'Bonus' }
 		});
 		const data = { done: 'The money is logged.' };
 		await sent[0].answer(success(data), () =>
@@ -521,6 +570,28 @@ describe('logging money', () => {
 		expect(said(LOG)).toContain('Nothing logged yet.');
 	});
 
+	test('to an invested goal sets the pace of its projection', async () => {
+		await show({ goal: invested });
+		await expect
+			.element(field('Amount'))
+			.toHaveAccessibleDescription(
+				'EUR The goal is worth its share of the portfolio. What you log sets the pace of the projection.'
+			);
+	});
+
+	test('an entry with an old date is first when it was logged last', async () => {
+		const logged = [9, 8, 7, 6, 5, 4].map((day) => ({
+			...entry(`${day}`, `2026-12-0${day}`, day),
+			createdAt: `2026-12-0${day}T09:00:00Z`
+		}));
+		const late = { ...entry('late', '2026-10-01', 77), createdAt: '2026-12-31T09:00:00Z' };
+		await show({ logged: [...logged, late] });
+		await expect
+			.element(region(LOG).getByRole('listitem').first())
+			.toHaveTextContent('1 Oct 2026 €77');
+		expect(region(LOG).getByRole('listitem').elements()).toHaveLength(5);
+	});
+
 	test('shows the five latest', async () => {
 		const logged = [9, 8, 7, 6, 5, 4].map((day) => entry(`${day}`, `2026-12-0${day}`, day));
 		await show({ logged });
@@ -562,7 +633,7 @@ describe('the projection', () => {
 			date: `${2027 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-01`
 		}));
 		const { container } = await show({
-			projection: { progress: { ...progress, trajectory }, suggestions: [] }
+			progress: { ...progress, trajectory }
 		});
 		const rows = [...container.querySelectorAll('tbody tr')].map(words);
 		expect(rows.length).toBeLessThanOrEqual(25);
@@ -570,14 +641,44 @@ describe('the projection', () => {
 		expect(rows.at(-1)).toContain('Apr 2030');
 	});
 
+	test('says how much of it is saved, or what the investment is worth', async () => {
+		const { again } = await show();
+		expect(said(NAME)).toContain('Saved so far €90 of €5,000');
+		await again({ goal: invested });
+		expect(said(NAME)).toContain('Current value €90 of €5,000');
+	});
+
+	test('without the numbers of the plan there still is what is saved', async () => {
+		const { again } = await show({ projects: false, suggestions: null });
+		expect(said('Progress')).toContain('24%');
+		expect(said('Progress')).toContain('Saved so far €90 of €5,000');
+		expect(said('Progress')).not.toMatch(/by the date|PDF|table/);
+		await expect.element(region(NAME)).not.toBeInTheDocument();
+		await expect.element(region('Adjustment options')).not.toBeInTheDocument();
+		await again({ projects: false, progress: null, suggestions: null });
+		expect(said('Progress')).toContain('What is saved could not be loaded.');
+	});
+
+	test.each([
+		[
+			120,
+			'It counts on what you put in on average over the last three months, not on what the plan has for it.'
+		],
+		[0, 'It counts on the monthly contribution of this goal, not on what the plan has for it.']
+	])('of invested money says what it counts on: %d', async (observedMonthlyContribution, text) => {
+		await show({ goal: invested, progress: { ...progress, observedMonthlyContribution } });
+		expect(said(NAME)).toContain(text);
+	});
+
 	test('of a debt says what is paid off', async () => {
 		await show(aDebt);
+		expect(said(NAME)).toContain('Paid off so far €90 of €5,000');
 		expect(said(NAME)).toContain('Paid off by the date €4,000');
 	});
 
 	test.each([null, []])('without a course there is no chart: %o', async (trajectory) => {
 		const { container } = await show({
-			projection: { progress: { ...progress, trajectory }, suggestions: [] }
+			progress: { ...progress, trajectory }
 		});
 		expect(said(NAME)).toContain('24%');
 		expect(container.querySelector('polyline')).toBeNull();
@@ -585,7 +686,7 @@ describe('the projection', () => {
 	});
 
 	test('that did not load says so, and the rest is there', async () => {
-		await show({ projection: { progress: null, suggestions: null }, goal: invested });
+		await show({ progress: null, suggestions: null, goal: invested });
 		expect(said(NAME)).toContain('The projection could not be loaded.');
 		expect(said('Adjustment options')).toContain('The options could not be loaded.');
 		await expect.element(field('Price')).toBeVisible();
@@ -615,6 +716,22 @@ describe('what-if', () => {
 		expect(update).not.toHaveBeenCalled();
 	});
 
+	test('starts again when the goal has another contribution or return', async () => {
+		const { again } = await show({ goal: invested });
+		const form = region('What-if simulator');
+		await form.getByLabelText('Monthly contribution').fill('999');
+		await again({
+			goal: { ...invested, monthlyContribution: 175 },
+			progress: { ...progress, plannedMonthlyContribution: 175 }
+		});
+		await expect.element(form.getByLabelText('Monthly contribution')).toHaveValue(175);
+		await again({
+			goal: { ...invested, monthlyContribution: 175, expectedAnnualReturn: 0.07 },
+			progress: { ...progress, plannedMonthlyContribution: 175 }
+		});
+		await expect.element(form.getByLabelText('Expected annual return')).toHaveValue(7);
+	});
+
 	test('says why it did not work', async () => {
 		await show({ goal: invested });
 		await button('Run scenario').click();
@@ -628,8 +745,7 @@ describe('adjustments', () => {
 	const OPTIONS = 'Adjustment options';
 
 	test('one can be prepared, and the page says so after it comes back', async () => {
-		const projection = { progress, suggestions: [suggestion] };
-		const { again } = await show({ projection });
+		const { again } = await show({ suggestions: [suggestion] });
 		expect(said(OPTIONS)).toContain('Adding EUR 50 per month gets you there by your date.');
 		await button('Prepare review draft: Increase monthly contributions').click();
 		expect(sent[0]).toMatchObject({
@@ -645,12 +761,20 @@ describe('adjustments', () => {
 	});
 
 	test('a refusal is beside it', async () => {
-		await show({ projection: { progress, suggestions: [suggestion] } });
+		await show({ suggestions: [suggestion] });
 		await button('Prepare review draft: Increase monthly contributions').click();
 		await sent[0].answer(failure('This adjustment is part of Pro.'));
 		await expect
 			.element(region(OPTIONS).getByRole('alert'))
 			.toHaveTextContent('This adjustment is part of Pro.');
+	});
+
+	test('one that is gone leaves the focus on what is said about it', async () => {
+		const { again } = await show({ suggestions: [suggestion] });
+		await button('Prepare review draft: Increase monthly contributions').click();
+		const data = { problem: 'This adjustment is no longer open.', reload: true };
+		await sent[0].answer(refused(data), () => again({}, data));
+		await expect.element(region(OPTIONS).getByRole('alert')).toHaveFocus();
 	});
 
 	test('none', async () => {
@@ -660,7 +784,13 @@ describe('adjustments', () => {
 });
 
 test('a goal that did not load can be tried again', async () => {
-	const { text } = await show({ goal: null, projection: null, logged: null });
+	const { text } = await show({
+		goal: null,
+		projects: false,
+		progress: null,
+		suggestions: null,
+		logged: null
+	});
 	expect(text()).toContain('Could not load this goal.');
 	await button('Try again').click();
 	expect(navigation.retry).toHaveBeenCalled();
@@ -676,24 +806,31 @@ test('another goal starts a new form', async () => {
 });
 
 const everyPage: [string, object][] = [
-	['savings', { projection: { progress, suggestions } }],
+	['savings', { suggestions }],
 	['invested money', { goal: { ...invested, name: 'Pension' } }],
 	['a debt', aDebt],
-	['a parked goal', { goal: { ...savings, status: 'paused' }, projection: null, logged: null }],
+	[
+		'a parked goal',
+		{
+			goal: { ...savings, status: 'paused' },
+			projects: false,
+			progress: null,
+			suggestions: null,
+			logged: null
+		}
+	],
 	[
 		'no numbers',
 		{
 			id: numbers.goals[0].id.toLowerCase(),
 			goal: { ...savings, id: numbers.goals[0].id },
 			plan: numbers,
-			projection: null,
+			projects: false,
+			suggestions: null,
 			logged: []
 		}
 	],
-	[
-		'nothing that loaded',
-		{ plan: null, logged: null, projection: { progress: null, suggestions: null } }
-	]
+	['nothing that loaded', { plan: null, logged: null, progress: null, suggestions: null }]
 ];
 
 describe.each(everyPage)('%s', (_name, change) => {

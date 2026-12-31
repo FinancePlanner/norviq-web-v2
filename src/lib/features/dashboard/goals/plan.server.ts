@@ -26,7 +26,6 @@ import type {
 	GoalContribution,
 	GoalPlan,
 	GoalPlanInput,
-	GoalProjection,
 	PlanningGoalContributionInput,
 	PlanningGoalOverview,
 	PlanningGoalProgress,
@@ -81,6 +80,8 @@ export const PLAN_TEXT = {
 	acceptPro: 'This adjustment is part of Pro.',
 	acceptGone: 'This adjustment is no longer open.',
 	acceptFailed: 'Could not prepare the adjustment draft.',
+	acceptUnknown:
+		'Could not check that the draft is prepared. Try again only if the adjustment is still in the list.',
 	previewInvalid: 'Could not read the changes.',
 	previewTooLarge: 'Too many changes at once.',
 	previewFailed: 'Could not work out the new figures. Try again.'
@@ -113,6 +114,8 @@ export function planProblem(err: unknown, fallback: string): PlanProblem {
 }
 
 const answer = ({ status, ...data }: PlanProblem) => fail(status, data);
+/** The page showed another goal than the one that is stored now. */
+const goalChanged = () => answer({ status: 409, problem: GOAL_TEXT.changed, reload: true });
 const refuse = (err: unknown, fallback: string) => answer(planProblem(err, fallback));
 const invalid = (problem: string) => answer({ status: 400, problem });
 
@@ -149,14 +152,13 @@ export async function goalOrNull(event: RequestEvent, id: string): Promise<GoalP
 	return goal === 'missing' ? noSuchGoal(event) : goal;
 }
 
-/** How a goal is doing. Each part is null when it does not load. */
-export async function projectionOf(event: RequestEvent, id: string): Promise<GoalProjection> {
-	const [progress, suggestions] = await Promise.all([
-		orNull(event, apiJSON<PlanningGoalProgress>(event, 'GET', `${goalPath(id)}/progress`)),
-		orNull(event, apiJSON<PlanningGoalSuggestion[]>(event, 'GET', `${goalPath(id)}/suggestions`))
-	]);
-	return { progress, suggestions };
-}
+/** How a goal is doing. Null when it does not load. */
+export const progressOrNull = (event: RequestEvent, id: string) =>
+	orNull(event, apiJSON<PlanningGoalProgress>(event, 'GET', `${goalPath(id)}/progress`));
+
+/** Null when they do not load. */
+export const suggestionsOrNull = (event: RequestEvent, id: string) =>
+	orNull(event, apiJSON<PlanningGoalSuggestion[]>(event, 'GET', `${goalPath(id)}/suggestions`));
 
 /** The money logged to a goal. Null when it does not load. */
 export const loggedOrNull = (event: RequestEvent, id: string) =>
@@ -238,11 +240,16 @@ export async function createGoal(event: RequestEvent) {
 
 /** Saves the GoalForm of a goal that is there, on top of what is stored now. */
 export async function saveGoal(event: RequestEvent, id: string) {
-	const read = goalFields(await event.request.formData(), true);
+	const form = await event.request.formData();
+	const read = goalFields(form, true);
 	if ('problem' in read) return invalid(read.problem);
 	let sent = false;
 	try {
 		const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+		// An old page must not turn it back. A form that is sent again after a lost answer finds the
+		// kind it asked for.
+		const kind = goal.kind ?? 'invest';
+		if (kind !== formValue(form, 'startedAs') && kind !== read.fields.kind) return goalChanged();
 		const input = goalUpdate(goal, read.fields);
 		// The server would choose a portfolio itself.
 		if (input.kind === 'invest' && input.portfolioAllocations.length === 0)
@@ -283,13 +290,17 @@ export async function logMoney(event: RequestEvent, id: string) {
 	if (value === null) return invalid(GOAL_TEXT.logAmount);
 	if (!validISODate(occurredAt)) return invalid(GOAL_TEXT.date);
 	const input: PlanningGoalContributionInput = { amount: value, occurredAt, ...(note && { note }) };
+	let sent = false;
 	try {
+		const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+		if (goal.baseCurrency !== formValue(form, 'currency')) return goalChanged();
+		sent = true;
 		await apiJSON(event, 'POST', `${goalPath(id)}/contributions`, input);
 	} catch (err) {
 		const problem = planProblem(err, PLAN_TEXT.logFailed);
 		// Without an answer it may be logged, and a second try would count it twice.
 		return answer(
-			problem.status === 502
+			sent && problem.status === 502
 				? { status: 502, problem: GOAL_TEXT.logUnknown, reload: true }
 				: problem
 		);
@@ -330,7 +341,13 @@ export async function acceptSuggestion(event: RequestEvent, id: string) {
 			return answer({ status: 403, problem: PLAN_TEXT.acceptPro });
 		if (isAPIError(err) && (err.status === 404 || err.status === 409))
 			return answer({ status: 409, problem: PLAN_TEXT.acceptGone, reload: true });
-		return refuse(err, PLAN_TEXT.acceptFailed);
+		const problem = planProblem(err, PLAN_TEXT.acceptFailed);
+		// One that was accepted is not in the list any more.
+		return answer(
+			problem.status === 502
+				? { status: 502, problem: PLAN_TEXT.acceptUnknown, reload: true }
+				: problem
+		);
 	}
 	redirect(303, `/goals/${id}?${new URLSearchParams({ notice: PLAN_TEXT.accepted }).toString()}`);
 }

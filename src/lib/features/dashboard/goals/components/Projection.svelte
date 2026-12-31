@@ -13,8 +13,10 @@
 		kind: GoalKind;
 		/** Null when it could not be loaded. */
 		progress: PlanningGoalProgress | null;
+		/** Without it only what is there today is shown. */
+		projects: boolean;
 	}
-	let { id, kind, progress }: Props = $props();
+	let { id, kind, progress, projects }: Props = $props();
 
 	/** Savings and debts have no monthly amount of their own: the plan gives them one. */
 	const planned = $derived(kind === 'invest');
@@ -44,27 +46,48 @@
 	</div>
 {/snippet}
 
-<vigil.Section title={t('Projection')} action={report}>
+<vigil.Section
+	title={projects ? t('Projection') : t('Progress')}
+	action={projects ? report : undefined}
+>
 	{#if !progress}
-		<p>{t('The projection could not be loaded.')}</p>
+		<p>
+			{projects
+				? t('The projection could not be loaded.')
+				: t('What is saved could not be loaded.')}
+		</p>
 	{:else}
 		<dl>
 			{@render metric(t('Progress'), percent(progress.percentComplete))}
 			{@render metric(
-				kind === 'debt' ? t('Paid off by the date') : t('Projected by the date'),
-				cash(progress.projectedValueAtTarget)
+				{ debt: t('Paid off so far'), savings: t('Saved so far'), invest: t('Current value') }[
+					kind
+				],
+				t('%@ of %@', cash(progress.currentValue), cash(progress.targetAmount))
 			)}
-			{#if planned}
+			{#if projects}
+				{@render metric(
+					kind === 'debt' ? t('Paid off by the date') : t('Projected by the date'),
+					cash(progress.projectedValueAtTarget)
+				)}
+			{/if}
+			{#if projects && planned}
 				{@render metric(t('Planned / month'), cash(progress.plannedMonthlyContribution))}
 				{@render metric(t('Observed / month'), cash(progress.observedMonthlyContribution))}
 			{/if}
 		</dl>
-		{#if planned}
+		{#if projects && planned}
 			<p>
-				{t('It counts on the monthly contribution of this goal, not on what the plan has for it.')}
+				{progress.observedMonthlyContribution > 0
+					? t(
+							'It counts on what you put in on average over the last three months, not on what the plan has for it.'
+						)
+					: t(
+							'It counts on the monthly contribution of this goal, not on what the plan has for it.'
+						)}
 			</p>
 		{/if}
-		{#if course.length > 0}
+		{#if projects && course.length > 0}
 			<svg
 				viewBox="0 0 1000 280"
 				preserveAspectRatio="none"
@@ -133,7 +156,7 @@
 	}
 	dl {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
 		gap: var(--space-4);
 		margin: var(--space-2) 0 0;
 	}
