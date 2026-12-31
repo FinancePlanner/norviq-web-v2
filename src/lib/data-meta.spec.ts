@@ -32,7 +32,7 @@ describe('sourceParts', () => {
 	});
 
 	it.each([
-		['intraday', 'Intraday', 'Durante o dia'],
+		['intraday', 'May be delayed', 'Pode ter atraso'],
 		['daily', 'Daily', 'Diário'],
 		['twice-monthly', 'Twice a month', 'Duas vezes por mês'],
 		['monthly', 'Monthly', 'Mensal'],

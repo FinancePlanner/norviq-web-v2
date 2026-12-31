@@ -18,7 +18,7 @@ export interface DataMeta {
 function cadenceLabel(cadence: string, t: T): string | null {
 	switch (cadence) {
 		case 'intraday':
-			return t('Intraday');
+			return t('May be delayed');
 		case 'daily':
 			return t('Daily');
 		case 'twice-monthly':
