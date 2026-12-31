@@ -1,0 +1,272 @@
+import { describe, expect, it } from 'vitest';
+import belowZero from './__fixtures__/belowZero.json';
+import close from './__fixtures__/close.json';
+import debt from './__fixtures__/debt.json';
+import exact from './__fixtures__/exact.json';
+import fourMonths from './__fixtures__/four-months.json';
+import leftOut from './__fixtures__/left-out.json';
+import mixedCurrencies from './__fixtures__/mixed-currencies.json';
+import noGoals from './__fixtures__/noGoals.json';
+import notSetUpEmpty from './__fixtures__/not-set-up-empty.json';
+import notSetUpWithGoals from './__fixtures__/not-set-up-with-goals.json';
+import numbers from './__fixtures__/numbers.json';
+import short from './__fixtures__/short.json';
+import sideBySide from './__fixtures__/side-by-side.json';
+import spare from './__fixtures__/spare.json';
+import type { MoneyPlan, MoneyPlanClosedMonth, MoneyPlanGoal } from './plan-types.js';
+import {
+	countedMonths,
+	gap,
+	lastDay,
+	leftToLog,
+	monthLabel,
+	monthsBetween,
+	monthStarted,
+	planState,
+	timeline
+} from './plan-state.js';
+
+// The fixtures are real server answers for an invented user. JSON widens the
+// enums to string, so they are cast here once.
+const plan = (fixture: unknown) => structuredClone(fixture) as MoneyPlan;
+const closed = close as unknown as MoneyPlanClosedMonth;
+
+const fixtures = {
+	short,
+	spare,
+	exact,
+	belowZero,
+	numbers,
+	noGoals,
+	'not-set-up-with-goals': notSetUpWithGoals,
+	'not-set-up-empty': notSetUpEmpty,
+	'four-months': fourMonths,
+	debt,
+	'mixed-currencies': mixedCurrencies,
+	'left-out': leftOut,
+	'side-by-side': sideBySide,
+	close: closed.plan
+};
+
+/** The short plan with its first goals changed. */
+function shortWith(...goals: Partial<MoneyPlanGoal>[]): MoneyPlan {
+	const p = plan(short);
+	goals.forEach((change, i) => Object.assign(p.goals[i], change));
+	return p;
+}
+
+describe('planState', () => {
+	it.each([
+		['short', 'short'],
+		['spare', 'spare'],
+		['exact', 'exact'],
+		['belowZero', 'belowZero'],
+		['numbers', 'numbers'],
+		['noGoals', 'noGoals'],
+		['not-set-up-with-goals', 'setup'],
+		['not-set-up-empty', 'setup'],
+		['four-months', 'short'],
+		['debt', 'short'],
+		['mixed-currencies', 'spare'],
+		['left-out', 'spare'],
+		['side-by-side', 'short'],
+		['close', 'short']
+	] as const)('%s is %s', (name, state) => {
+		expect(planState(plan(fixtures[name]))).toBe(state);
+	});
+
+	it('takes the first match', () => {
+		const p = plan(belowZero);
+		p.isSetUp = false;
+		p.needs = ['income'];
+		expect(planState(p)).toBe('setup');
+		p.isSetUp = true;
+		expect(planState(p)).toBe('numbers');
+		p.needs = [];
+		p.need = null;
+		expect(planState(p)).toBe('belowZero');
+		p.available = 0;
+		expect(planState(p)).toBe('belowZero');
+	});
+});
+
+describe('gap', () => {
+	it('is the whole units short, to spare or below zero', () => {
+		expect(plan(short)).toMatchObject({
+			available: 514,
+			coveragePercent: 74,
+			extraToCover: 181
+		});
+		expect(Math.round(plan(short).need!)).toBe(694);
+		expect(gap(plan(short))).toBe(180);
+		expect(gap(plan(spare))).toBe(120);
+		expect(gap(plan(exact))).toBe(0);
+		expect(gap(plan(belowZero))).toBe(120);
+	});
+
+	it('is never 0 when short or below zero', () => {
+		const p = plan(short);
+		p.difference = -0.3;
+		expect(gap(p)).toBe(1);
+		const q = plan(belowZero);
+		q.available = 0;
+		expect(gap(q)).toBe(1);
+	});
+});
+
+describe('months', () => {
+	it('labels a month in the app locale', () => {
+		expect(monthLabel('2027-10', 'en')).toBe('Oct 2027');
+		expect(monthLabel('2027-10', 'pt-PT')).toBe('out. 2027');
+		expect(monthLabel('2028-01', 'en')).toBe('Jan 2028');
+	});
+
+	it('counts the months from one to another', () => {
+		expect(monthsBetween('2027-01', '2027-01')).toBe(0);
+		expect(monthsBetween('2027-11', '2028-02')).toBe(3);
+		expect(monthsBetween('2028-02', '2027-11')).toBe(-3);
+	});
+
+	it('finds the last day', () => {
+		expect(lastDay('2028-02')).toBe('2028-02-29');
+		expect(lastDay('2027-02')).toBe('2027-02-28');
+		expect(lastDay('2027-12')).toBe('2027-12-31');
+	});
+});
+
+describe('timeline', () => {
+	// The short plan opens in 2027-01: Japan is due 2027-12 and finishes
+	// 2027-10, the kitchen is due 2029-12 and finishes 2031-01.
+	it('starts the second goal where the first finishes', () => {
+		const { rows } = timeline(plan(short));
+		expect(rows).toEqual([
+			{
+				id: short.goals[0].id,
+				from: 0,
+				to: 10 / 60,
+				lateFrom: null,
+				date: 12 / 60,
+				never: false
+			},
+			{
+				id: short.goals[1].id,
+				from: 10 / 60,
+				to: 49 / 60,
+				lateFrom: 36 / 60,
+				date: 36 / 60,
+				never: false
+			}
+		]);
+	});
+
+	it('marks each January', () => {
+		expect(timeline(plan(short)).ticks).toEqual([
+			{ month: '2027-01', at: 0 },
+			{ month: '2028-01', at: 12 / 60 },
+			{ month: '2029-01', at: 24 / 60 },
+			{ month: '2030-01', at: 36 / 60 },
+			{ month: '2031-01', at: 48 / 60 }
+		]);
+		const p = plan(short);
+		p.openMonth = '2027-03';
+		expect(timeline(p).ticks[0]).toEqual({ month: '2028-01', at: 10 / 60 });
+	});
+
+	it('starts every goal at once side by side', () => {
+		expect(timeline(plan(sideBySide)).rows.map((r) => r.from)).toEqual([0, 0]);
+	});
+
+	it('starts a debt at once', () => {
+		const p = plan(debt);
+		const i = p.goals.findIndex((g) => g.kind === 'debt');
+		expect(i).toBeGreaterThan(0);
+		expect(timeline(p).rows[i].from).toBe(0);
+	});
+
+	it('draws a goal that never finishes to the end', () => {
+		const [, row] = timeline(shortWith({}, { finishMonth: null, late: true })).rows;
+		expect(row).toMatchObject({ never: true, from: 10 / 60, to: 1, lateFrom: 36 / 60 });
+	});
+
+	it('has no bar for a complete goal', () => {
+		const done = { complete: true, finishMonth: null, late: false, thisMonth: 0 };
+		const [first, second] = timeline(shortWith(done)).rows;
+		expect(first).toMatchObject({ from: 0, to: 0, lateFrom: null, never: false });
+		expect(second.from).toBe(0);
+	});
+
+	it('is late all along when the date is before the open month', () => {
+		const [row] = timeline(shortWith({ targetMonth: '2026-06', late: true })).rows;
+		expect(row).toMatchObject({ date: 0, lateFrom: 0 });
+	});
+
+	it('keeps at most 6 ticks for a goal 40 years away', () => {
+		const { ticks, rows } = timeline(shortWith({}, { targetMonth: '2066-12', late: false }));
+		expect(ticks.length).toBeLessThanOrEqual(6);
+		expect(ticks.length).toBeGreaterThan(1);
+		expect(rows[1].date).toBe(1);
+	});
+
+	it.each(Object.entries(fixtures))('stays between 0 and 1 for %s', (_, fixture) => {
+		const { ticks, rows } = timeline(plan(fixture));
+		const positions = [
+			...ticks.map((t) => t.at),
+			...rows.flatMap((r) => [r.from, r.to, r.date, r.lateFrom ?? 0])
+		];
+		for (const at of positions) {
+			expect(at).toBeGreaterThanOrEqual(0);
+			expect(at).toBeLessThanOrEqual(1);
+		}
+		for (const row of rows) expect(row.from).toBeLessThanOrEqual(row.to);
+	});
+});
+
+describe('countedMonths', () => {
+	it('counts the months used', () => {
+		expect(countedMonths(plan(short))).toBe(12);
+		expect(countedMonths(plan(fourMonths))).toBe(4);
+	});
+
+	it('is 12 when spending is entered or no month was used', () => {
+		expect(countedMonths(plan(belowZero))).toBe(12);
+		expect(countedMonths(plan(numbers))).toBe(12);
+		const p = plan(fourMonths);
+		p.realNumber.spendingSource = 'entered';
+		expect(countedMonths(p)).toBe(12);
+	});
+});
+
+describe('monthStarted', () => {
+	it('goes by the time of the answer', () => {
+		expect(monthStarted(plan(short))).toBe(false);
+		expect(monthStarted(closed.plan)).toBe(false);
+		const p = plan(short);
+		p.calculatedAt = '2027-01-01T00:00:00Z';
+		expect(monthStarted(p)).toBe(true);
+		p.calculatedAt = '2026-12-31T23:59:59Z';
+		expect(monthStarted(p)).toBe(false);
+		p.calculatedAt = '2027-02-03T12:00:00Z';
+		expect(monthStarted(p)).toBe(true);
+	});
+});
+
+describe('leftToLog', () => {
+	it('is what the goals still get this month', () => {
+		expect(leftToLog(plan(short))).toBe(514);
+		expect(leftToLog(shortWith({ loggedThisMonth: 300 }))).toBe(214);
+	});
+
+	it('is never below 0 for a goal', () => {
+		expect(leftToLog(shortWith({ loggedThisMonth: 900 }))).toBe(0);
+		expect(leftToLog(shortWith({}, { loggedThisMonth: 50 }))).toBe(514);
+	});
+
+	it('adds in cents', () => {
+		const p = shortWith({ thisMonth: 0.3, loggedThisMonth: 0.1 }, { thisMonth: 0.1 });
+		expect(leftToLog(p)).toBe(0.3);
+	});
+
+	it('is 0 while the money is unknown', () => {
+		expect(leftToLog(plan(numbers))).toBe(0);
+	});
+});
