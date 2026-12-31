@@ -1215,6 +1215,7 @@ describe('try a change', () => {
 			// It would show the error page.
 			expect(update).not.toHaveBeenCalled();
 			await expect.element(tries().getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+			expect(words(tries().element())).not.toContain('Nothing is saved yet.');
 			expect(says(MONEY)).toBe('€614');
 			await expect.element(dial(MONEY)).toBeEnabled();
 			await expect.element(button('Save changes')).toHaveFocus();
@@ -1660,12 +1661,16 @@ describe('the order', () => {
 
 		test('no connection stays on the page', async () => {
 			await change();
+			const left = () => order('Side by side').element().getBoundingClientRect().left;
+			const before = left();
 			const update = vi.fn<() => Promise<void>>();
 			await sent[0].answer({ type: 'error' }, update);
 			// It would show the error page.
 			expect(update).not.toHaveBeenCalled();
 			await expect.element(goals.getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
 			await expect.element(order('Side by side')).toHaveFocus();
+			// The sentence is longer than the switch is wide.
+			expect(left()).toBe(before);
 			// What was said before is over.
 			await expect.element(page.getByRole('status')).toHaveTextContent('');
 			await order('Side by side').click();

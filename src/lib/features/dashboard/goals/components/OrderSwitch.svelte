@@ -80,7 +80,9 @@
 		line-height: 1.125rem;
 	}
 	.problem {
-		max-width: 20rem;
+		/* As wide as the switch, which stays where it is. */
+		width: 0;
+		min-width: 100%;
 		color: var(--color-loss);
 	}
 	@media (min-width: 80rem) {

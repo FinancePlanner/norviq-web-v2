@@ -266,7 +266,7 @@
 		</div>
 		{#if trying}
 			<div class="bar" bind:this={bar}>
-				<p data-testid="try-result">{result}{t('Nothing is saved yet.')}</p>
+				<p data-testid="try-result">{result}{problem ? '' : t('Nothing is saved yet.')}</p>
 				<form method="POST" action="?/saveTry" use:enhance={save}>
 					<input type="hidden" name="currency" value={plan.currency} />
 					{#if touched.extra !== undefined}
