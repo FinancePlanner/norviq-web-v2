@@ -3,7 +3,16 @@
 import { fail, redirect, type Actions, type RequestEvent } from '@sveltejs/kit';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { formValue } from '#lib/form-value.js';
-import { parseBoundedFloat, parseUUID, readableReason, validISODate } from './form.server.js';
+import {
+	goalFields,
+	newGoal,
+	noteGuidedAction,
+	parseBoundedFloat,
+	parseUUID,
+	readableReason,
+	validISODate
+} from './form.server.js';
+import { GOAL_TEXT, parkedNote } from './goal-form.js';
 import { goalUpdate, settingsInput } from './plan-input.js';
 import type {
 	MoneyPlan,
@@ -12,7 +21,13 @@ import type {
 	MoneyPlanSettingsInput,
 	YearlyCostInput
 } from './plan-types.js';
-import type { GoalPlan, GoalPlanInput } from './types.js';
+import type {
+	GoalPlan,
+	GoalPlanInput,
+	PlanningGoalOverview,
+	PortfolioListSummary
+} from './types.js';
+import { atGoalLimit } from './view.js';
 
 export const PLAN_TEXT = {
 	planChanged: 'Your plan changed. Here are the new figures.',
@@ -83,6 +98,34 @@ export function loadPlan(event: RequestEvent): Promise<MoneyPlan> {
 	return apiJSON<MoneyPlan>(event, 'GET', '/v1/financial-goals/plan');
 }
 
+/** For a page that works without the plan: null when it does not load. */
+export function planOrNull(event: RequestEvent): Promise<MoneyPlan | null> {
+	return loadPlan(event).catch((err: unknown) => {
+		if (isAPIError(err) && err.status === 401) signInAgain(event);
+		return null;
+	});
+}
+
+/** Null when it does not load. */
+export function overviewOrNull(event: RequestEvent): Promise<PlanningGoalOverview | null> {
+	return apiJSON<PlanningGoalOverview>(event, 'GET', '/v1/financial-goals/overview').catch(
+		() => null
+	);
+}
+
+/** Null when they do not load. */
+export function portfoliosOrNull(event: RequestEvent): Promise<PortfolioListSummary[] | null> {
+	return apiJSON<PortfolioListSummary[]>(event, 'GET', '/v1/portfolio/lists').then(
+		// The ids of a goal's portfolios are compared with these.
+		(lists) => (lists ?? []).map(({ id, name }) => ({ id: id.toLowerCase(), name })),
+		() => null
+	);
+}
+
+/** The free limit when there is no room for another active goal, else null: also when unknown. */
+export const fullLimit = (overview: PlanningGoalOverview | null): number | null =>
+	overview && atGoalLimit(overview) ? (overview.activeGoalLimit ?? null) : null;
+
 /** The API refused the session: signs out and comes back here after signing in. */
 export function signInAgain(event: RequestEvent): never {
 	const { session } = event.locals;
@@ -115,6 +158,28 @@ async function updateGoal(
 	change: Partial<GoalPlanInput>
 ): Promise<void> {
 	await apiJSON(event, 'PUT', goalPath(goal.id), goalUpdate(goal, change));
+}
+
+/** Saves the goal of a GoalForm. */
+export async function createGoal(event: RequestEvent) {
+	const form = await event.request.formData();
+	const read = goalFields(form);
+	if ('problem' in read) return invalid(read.problem);
+	const parked = formValue(form, 'status') === 'paused';
+	const input = newGoal(read.fields, parked ? 'paused' : 'active');
+	try {
+		await apiJSON(event, 'POST', '/v1/financial-goals', input);
+	} catch (err) {
+		if (isAPIError(err) && err.code === 'upgrade_required')
+			return answer({ status: 403, problem: GOAL_TEXT.full });
+		const { status, problem } = planProblem(err, GOAL_TEXT.failed);
+		// Without an answer the goal may be saved, and a second try would add it twice.
+		return answer({ status, problem: status === 502 ? GOAL_TEXT.unknown : problem });
+	}
+	await noteGuidedAction(event, 'set_goal');
+	if (!parked) return { done: GOAL_TEXT.saved };
+	const limit = fullLimit(await overviewOrNull(event));
+	return { done: limit === null ? GOAL_TEXT.savedParked : parkedNote(limit) };
 }
 
 /** The server takes a goal only with a date after now, both read in UTC. */

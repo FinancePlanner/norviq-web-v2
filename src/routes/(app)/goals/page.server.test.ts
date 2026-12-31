@@ -139,7 +139,6 @@ describe('goals actions', () => {
 			'closeMonth',
 			'confirmIncome',
 			'correctBalance',
-			'create',
 			'deleteCost',
 			'order',
 			'saveCost',

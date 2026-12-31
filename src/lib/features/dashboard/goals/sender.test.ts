@@ -65,10 +65,10 @@ test('tells the form before the page loads again, and once it has', async () => 
 	onanswer.mockImplementation(() => void steps.push('page'));
 	const answer = await press(make(), {
 		answered: (data) => steps.push(`answered ${data.done as string}`),
-		settled: () => steps.push('settled')
+		settled: (data) => steps.push(`settled ${data.done as string}`)
 	});
 	await answer({ type: 'success', data: { done: 'x' } });
-	expect(steps).toEqual(['page', 'answered x', 'update', 'settled']);
+	expect(steps).toEqual(['page', 'answered x', 'update', 'settled x']);
 });
 
 test('a refusal is no success', async () => {
@@ -92,6 +92,14 @@ test('no answer at all stays on the page', async () => {
 	expect(onanswer).not.toHaveBeenCalled();
 	expect(sender.busy).toBe(false);
 	expect(classList.remove).toHaveBeenCalled();
+});
+
+test('no answer at all, in the words of the form', async () => {
+	const sender = createSender(onanswer, 'Look first.');
+	await (
+		await press(sender)
+	)({ type: 'error', error: { message: 'Failed to fetch' } });
+	expect(sender.problem).toBe('Look first.');
 });
 
 test('another page is followed', async () => {

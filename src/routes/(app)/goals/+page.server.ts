@@ -1,18 +1,19 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { apiJSON, isAPIError } from '#lib/server/api.js';
+import { apiJSON } from '#lib/server/api.js';
 import {
-	financialGoalInputFromForm,
-	noteGuidedAction,
 	parseBoundedFloat,
 	parseUUID,
 	portfolioAPIErrorMessage,
 	redirectFinancialGoals
 } from '#lib/features/dashboard/goals/form.server.js';
-import { loadPlan, planActions, signInAgain } from '#lib/features/dashboard/goals/plan.server.js';
+import {
+	overviewOrNull,
+	planActions,
+	planOrNull
+} from '#lib/features/dashboard/goals/plan.server.js';
 import type {
 	PlanningGoalAdjustmentDraft,
-	PlanningGoalOverview,
 	PlanningGoalWhatIfRequest,
 	PlanningGoalWhatIfResponse
 } from '#lib/features/dashboard/goals/types.js';
@@ -24,13 +25,7 @@ export const load: PageServerLoad = async (event) => {
 	const goal = parseUUID(query.get('goal'));
 	if (goal) redirect(303, `/goals/${goal}`);
 
-	const [plan, overview] = await Promise.all([
-		loadPlan(event).catch((err: unknown) => {
-			if (isAPIError(err) && err.status === 401) signInAgain(event);
-			return null;
-		}),
-		apiJSON<PlanningGoalOverview>(event, 'GET', '/v1/financial-goals/overview').catch(() => null)
-	]);
+	const [plan, overview] = await Promise.all([planOrNull(event), overviewOrNull(event)]);
 	return {
 		plan,
 		/** Null without a limit, and when it could not be loaded: isPro is null then too. */
@@ -44,23 +39,6 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions = {
 	...planActions,
-
-	// POST /goals → FinancialGoalCreate
-	create: async (event) => {
-		const form = await event.request.formData();
-		const parsed = financialGoalInputFromForm(form);
-		if (!('input' in parsed)) redirectFinancialGoals('', parsed.message);
-		try {
-			await apiJSON(event, 'POST', '/v1/financial-goals', parsed.input);
-		} catch (err) {
-			redirectFinancialGoals(
-				'',
-				portfolioAPIErrorMessage(err, 'Could not create the financial goal.')
-			);
-		}
-		await noteGuidedAction(event, 'set_goal');
-		redirectFinancialGoals('Financial goal created.', '');
-	},
 
 	// POST /goals/{id}/what-if → FinancialGoalWhatIf. Go answered with the
 	// WhatIfResult fragment (hx-target="#what-if-result"); here the action

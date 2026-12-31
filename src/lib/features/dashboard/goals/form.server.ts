@@ -1,10 +1,12 @@
 // Server-side helpers for the /goals handlers: the parts of
 // norviq-web internal/handlers/goal_planning.go that are not HTTP plumbing,
 // plus the small shared helpers it borrows from other handler files
-// (parseBoundedFloat, defaultString and formChoice from scenarios.go /
+// (parseBoundedFloat and formChoice from scenarios.go /
 // portfolio_workspace.go, portfolioAPIErrorMessage, session.NoteGuidedAction).
 import { redirect } from '@sveltejs/kit';
 import { isAPIError } from '#lib/server/api.js';
+import { fraction, GOAL_TEXT } from './goal-form.js';
+import type { GoalKind, GoalStatus } from './plan-types.js';
 import type { GoalPlanInput } from './types.js';
 import { formValue } from '#lib/form-value.js';
 
@@ -19,11 +21,6 @@ export function parseBoundedFloat(
 	const parsed = Number(text);
 	if (Number.isNaN(parsed) || parsed < minimum || parsed > maximum) return null;
 	return parsed;
-}
-
-export function defaultString(value: FormDataEntryValue | null, fallback: string): string {
-	const text = typeof value === 'string' ? value.trim() : '';
-	return text === '' ? fallback : text;
 }
 
 /** formChoice: the value when allowed, else the first allowed value. */
@@ -171,72 +168,100 @@ export function redirectFinancialGoals(notice: string, errorMessage: string): ne
 export { noteGuidedAction } from '../../auth-onboarding/guided-start/guided.server.js';
 
 const GOAL_TYPES = [
+	'custom',
+	'emergency_fund',
+	'financial_independence',
 	'retirement',
 	'home_purchase',
-	'financial_independence',
 	'education',
-	'emergency_fund',
-	'investment_target',
-	'custom'
+	'investment_target'
 ];
 
-/** financialGoalInputFromForm: the input, or a user-facing validation message. */
-export function financialGoalInputFromForm(
-	form: FormData
-): { input: GoalPlanInput; message: '' } | { message: string } {
+const MAX_AMOUNT = 1_000_000_000_000;
+
+/** What a goal form shows, ready to send, or the sentence about a field that is wrong. */
+export function goalFields(form: FormData): { fields: GoalFields } | { problem: string } {
+	const kind = formChoice(form.get('kind'), 'savings', 'invest', 'debt') as GoalKind;
+	const number = (name: string, minimum = 0, maximum = MAX_AMOUNT) =>
+		parseBoundedFloat(form.get(name), minimum, maximum);
+	const no = (problem: string) => ({ problem });
+
 	const name = formValue(form, 'name').trim();
-	const target = parseBoundedFloat(form.get('targetAmount'), 1, 1_000_000_000_000);
-	const starting = parseBoundedFloat(
-		defaultString(form.get('startingCapital'), '0'),
-		0,
-		1_000_000_000_000
-	);
-	const monthly = parseBoundedFloat(
-		defaultString(form.get('monthlyContribution'), '0'),
-		0,
-		1_000_000_000
-	);
-	const allocation = parseBoundedFloat(
-		defaultString(form.get('allocationPercentage'), '100'),
-		0,
-		100
-	);
-	const portfolioID = parseUUID(formValue(form, 'portfolioId'));
-	const date = form.get('targetDate');
-	const currency = formValue(form, 'baseCurrency').trim().toUpperCase();
-	if (
-		name === '' ||
-		target === null ||
-		starting === null ||
-		monthly === null ||
-		allocation === null ||
-		portfolioID === null ||
-		!validISODate(date) ||
-		// Go's len() counts bytes.
-		new TextEncoder().encode(currency).length !== 3
-	) {
+	if (name === '') return no(GOAL_TEXT.name);
+	const targetAmount = number('targetAmount');
+	if (!targetAmount) return no(kind === 'debt' ? GOAL_TEXT.balance : GOAL_TEXT.price);
+	const baseCurrency = formValue(form, 'baseCurrency');
+	if (!/^[A-Z]{3}$/.test(baseCurrency)) return no(GOAL_TEXT.currency);
+	const targetDate = form.get('targetDate');
+	if (!validISODate(targetDate)) return no(GOAL_TEXT.date);
+	const shown = {
+		kind,
+		name,
+		goalType: formChoice(form.get('goalType'), ...GOAL_TYPES),
+		targetAmount,
+		baseCurrency,
+		targetDate
+	};
+
+	if (kind === 'debt') {
+		const rate = number('interest', 0, 100);
+		if (rate === null) return no(GOAL_TEXT.debtRate);
+		const debtMinimumPayment = number('debtMinimumPayment');
+		if (debtMinimumPayment === null) return no(GOAL_TEXT.minimum);
 		return {
-			message: 'Complete the goal with a valid target, date, currency, contribution, and portfolio.'
+			fields: {
+				...shown,
+				startingCapital: 0,
+				debtAnnualRate: fraction(rate),
+				debtMinimumPayment
+			}
 		};
 	}
+	const startingCapital = number('startingCapital');
+	if (kind === 'savings') {
+		if (startingCapital === null) return no(GOAL_TEXT.saving);
+		const rate = formValue(form, 'interest').trim() === '' ? 0 : number('interest', 0, 10);
+		if (rate === null) return no(GOAL_TEXT.savingsRate);
+		return { fields: { ...shown, startingCapital, expectedAnnualReturn: fraction(rate) } };
+	}
+	const portfolioListId = parseUUID(formValue(form, 'portfolioId'));
+	if (!portfolioListId) return no(GOAL_TEXT.portfolio);
+	const allocationPercentage = number('allocationPercentage', 0, 100);
+	if (!allocationPercentage) return no(GOAL_TEXT.share);
+	const monthlyContribution = number('monthlyContribution');
+	if (monthlyContribution === null) return no(GOAL_TEXT.monthly);
+	if (startingCapital === null) return no(GOAL_TEXT.saving);
 	return {
-		message: '',
-		input: {
-			name,
-			goalType: formChoice(form.get('goalType'), ...GOAL_TYPES),
-			targetAmount: target,
-			targetDate: date,
-			baseCurrency: currency,
-			startingCapital: starting,
-			monthlyContribution: monthly,
-			annualContributionGrowth: 0,
-			inflationAssumption: 0.02,
-			riskProfile: formChoice(form.get('riskProfile'), 'conservative', 'moderate', 'aggressive'),
-			status: 'active',
-			portfolioAllocations: [
-				{ id: crypto.randomUUID(), portfolioListId: portfolioID, allocationPercentage: allocation }
-			],
-			expenseCategoryLinks: []
+		fields: {
+			...shown,
+			startingCapital,
+			portfolioAllocations: [{ id: crypto.randomUUID(), portfolioListId, allocationPercentage }],
+			riskProfile: formChoice(form.get('riskProfile'), 'moderate', 'conservative', 'aggressive'),
+			monthlyContribution
 		}
 	};
 }
+
+type GoalFields = Partial<GoalPlanInput> &
+	Pick<
+		GoalPlanInput,
+		| 'kind'
+		| 'name'
+		| 'goalType'
+		| 'targetAmount'
+		| 'startingCapital'
+		| 'baseCurrency'
+		| 'targetDate'
+	>;
+
+/** A new goal: what the form shows, and the values it does not ask for. */
+export const newGoal = (fields: GoalFields, status: GoalStatus): GoalPlanInput => ({
+	monthlyContribution: 0,
+	annualContributionGrowth: 0,
+	inflationAssumption: fields.kind === 'invest' ? 0.02 : 0,
+	riskProfile: 'moderate',
+	portfolioAllocations: [],
+	expenseCategoryLinks: [],
+	...fields,
+	status
+});
