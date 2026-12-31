@@ -1,0 +1,37 @@
+<script lang="ts">
+	// Real shells that sit between a page's blocks without taking room.
+	import PinesModalShell from '#lib/components/norviq/PinesModalShell.svelte';
+	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
+	import * as vigil from '#lib/components/norviq/vigil/index.js';
+
+	let { document = false }: { document?: boolean } = $props();
+</script>
+
+{#snippet shells(id: string)}
+	<PinesModalShell modalID="{id}-modal" title="Edit"><p>Body</p></PinesModalShell>
+	<dialog.Dialog id="{id}-dialog">
+		<dialog.Content><p>Body</p></dialog.Content>
+	</dialog.Dialog>
+	<div id="{id}-feedback"></div>
+	<div class="portfolio-modal fixed inset-0" style="display: none">Body</div>
+{/snippet}
+
+{#snippet blocks()}
+	{@render shells('top')}
+	<div data-block class="mt-4">One</div>
+	{@render shells('between')}
+	<div data-block class="mt-20 mb-8">Two</div>
+	<vigil.CommandDeck class="is-2col mt-6" />
+	<div data-block>Three</div>
+	<div class="fixed inset-0" data-overlay></div>
+{/snippet}
+
+{#if document}
+	<vigil.DocumentPage title="Profile" backHref="/settings" backLabel="Settings">
+		{@render blocks()}
+	</vigil.DocumentPage>
+{:else}
+	<vigil.ModernPage title="Holdings">
+		{@render blocks()}
+	</vigil.ModernPage>
+{/if}

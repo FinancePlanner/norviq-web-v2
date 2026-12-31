@@ -83,15 +83,18 @@
 		{:else}
 			{@render inflationBody()}
 		{/if}
-		{#if vm.notes}
-			<p class="mt-4 text-sm text-muted-foreground">{vm.notes}</p>
-		{/if}
-		{#if vm.asOf}
-			<MetaLine
-				class="mt-2 text-xs text-muted-foreground"
-				items={[t('As of %@', vm.asOf), vm.source, vm.updatedAt && t('Updated %@', vm.updatedAt)]}
-			/>
-		{/if}
+		<!-- One block: the date and source belong to the note above them. -->
+		<div>
+			{#if vm.notes}
+				<p class="text-sm text-muted-foreground">{vm.notes}</p>
+			{/if}
+			{#if vm.asOf}
+				<MetaLine
+					class="mt-2 text-xs text-muted-foreground"
+					items={[t('As of %@', vm.asOf), vm.source, vm.updatedAt && t('Updated %@', vm.updatedAt)]}
+				/>
+			{/if}
+		</div>
 	{/if}
 </div>
 

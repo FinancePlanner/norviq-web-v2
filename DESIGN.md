@@ -241,7 +241,22 @@ Three page grammars set the column width:
 - **Deck** (72rem): working pages with panels and tables; notifications, portfolio, expenses.
 - **Canvas / Overview** (up to 92rem from 1500px, 104rem from 1800px): the dashboard and markets.
 
-Spacing follows a 4px base (0.25, 0.5, 0.75, 1, 1.5, 2rem). Related items group tightly (0.25–0.75rem), distinct groups separate at 1.25–1.5rem, page sections at 1.5–2rem. Tables collapse into horizontal scroll inside their own wrapper on narrow screens; the page itself never scrolls sideways.
+Every signed-in page follows one spacing rule. The allowed steps are 4, 8, 12, 16, 20, 24 and 32px, from existing tokens.
+
+| What                                                                   | Value                                                                                                                       |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Gap between cards, which equals the padding inside them (`--card-gap`) | 16px on phones, 20px from 768px. The stock page stacks cards, so its blocks use this too. Intelligence modules: 12 and 16px |
+| Page title to content, and between page sections (`--page-gap`)        | 24px                                                                                                                        |
+| Inside a card: title to content, between groups, between lines         | 12, 16, 8px                                                                                                                 |
+| Card title                                                             | `vigil.PanelHeader`: title on the left, one control on the right. No other `h2` style in a card                             |
+| Cards side by side (`.card-row`)                                       | Same height and top edge; one column below 1024px                                                                           |
+| Numbers                                                                | Right-aligned and tabular; label above or to the left, never mixed in one card                                              |
+
+The space between a page's blocks is set once, on the direct children of `.app-page-content` (and of the settings shell inside it), in `shell.css`. It wins over `mt-*`, `mb-*` and `space-y-*`, so do not add them there. Things that belong closer together than 24px, such as a total and its caption, go in one wrapper element. A link that opens a page leads back and stays 8px above what follows. A wrapper that shows nothing must be empty with no class, or hidden, so that it takes no room.
+
+Full-height pages keep their own layout: the assistant (`.assistant-page`), the terminal (`.terminal-page`) and group chat (`.groups-page`).
+
+Tables collapse into horizontal scroll inside their own wrapper on narrow screens; the page itself never scrolls sideways.
 
 ### Named Rules
 
