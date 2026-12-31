@@ -2,7 +2,9 @@
 	// Example of a module whose data is streamed. One Module stays mounted and its `state`
 	// follows the promise. A Module in each branch of {#await} would be a new card for every
 	// promise: it loses the focus, says nothing to a screen reader and fades in again.
-	import type { Snippet } from 'svelte';
+	// `error` is for a module that has nothing to show. When a refresh fails while data is on
+	// screen, keep the data and set `meta.stale` instead.
+	import { untrack, type Snippet } from 'svelte';
 	import * as intelligence from '#lib/components/norviq/vigil/intelligence.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 
@@ -15,6 +17,12 @@
 
 	let view = $state<intelligence.ModuleState>({ kind: 'loading' });
 	let shown = $state<Row[]>([]);
+
+	// The effect below does not run on the server, where a rejection that nobody handles ends
+	// the process. {#await} has this guard built in, and SvelteKit guards the promises of a
+	// server `load`. The promises of a universal `load` or, as here, of the page itself have no
+	// guard. In a universal `load`, add it there: the promise can fail before this renders.
+	untrack(() => rows).catch(() => {});
 
 	$effect(() => {
 		let outdated = false;
