@@ -1,3 +1,4 @@
+import { axisTicks } from './change.js';
 import { describe, expect, it } from 'vitest';
 import type { components } from '#lib/api/schema.js';
 import { translator } from '#lib/i18n/index.js';
@@ -371,5 +372,28 @@ describe('the unpriced note in European Portuguese', () => {
 		expect(unpricedNote(['AAA', 'BBB', 'CCC'], t)).toBe(
 			'Sem 3 posições que não têm preço de momento'
 		);
+	});
+});
+
+describe('the chart’s date labels', () => {
+	it('follow the page language', () => {
+		const labels = (locale: 'en' | 'pt-PT') =>
+			buildHoldingsHeroVM(input({ locale, t: translator(locale) })).chart!.labels[0];
+		expect(labels('en')).toBe("Nov 24, '25");
+		expect(labels('pt-PT')).toBe("24 nov '25");
+	});
+});
+
+describe('the chart’s value axis', () => {
+	it.each([
+		[[13_836, 18_990], { min: 12_000, max: 20_000, interval: 2000 }],
+		[[17_100, 18_350], { min: 17_000, max: 18_500, interval: 500 }],
+		[[96, 104], { min: 96, max: 104, interval: 2 }]
+	])('takes about five grid lines for %j', (values, ticks) => {
+		expect(axisTicks(values)).toEqual(ticks);
+	});
+
+	it('leaves a flat line to the chart’s own axis', () => {
+		expect(axisTicks([50, 50])).toEqual({});
 	});
 });

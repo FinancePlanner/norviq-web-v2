@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { axisTicks } from './change.js';
 	// The top of Holdings, on the page surface: the portfolio figure and its
 	// change over the chart, one strip of figures, then the ways further in.
 	// DS 2.0 P1: the figure is in the data's currency, the change carries the
@@ -27,17 +28,48 @@
 		});
 		if (!spec) return null;
 		// The axis starts near the values, not at zero, so the line has no fill
-		// under it: an area on a cut axis would overstate the move.
+		// under it: an area on a cut axis would overstate the move. A few solid
+		// grid lines and dates, and a dot on the last point only.
 		const option = spec.option as {
 			series: Record<string, unknown>[];
+			xAxis: Record<string, unknown>[];
 			yAxis: Record<string, unknown>[];
 		};
+		const last = vm.chartValues.length - 1;
+		const dated = new Set([0, 1, 2, 3, 4].map((i) => Math.round((i * last) / 4)));
 		return {
 			...spec,
 			option: {
 				...option,
-				series: option.series.map((s) => ({ ...s, smooth: false, areaStyle: undefined })),
-				yAxis: option.yAxis.map((a) => ({ ...a, scale: true, position: 'right' }))
+				// The poll redraws it; nothing should move.
+				animation: false,
+				series: option.series.map((s) => ({
+					...s,
+					data: vm.chartValues.map((value, i) => ({ value, symbolSize: i === last ? 8 : 0 })),
+					smooth: false,
+					areaStyle: undefined,
+					symbol: 'circle',
+					showSymbol: true,
+					showAllSymbol: true
+				})),
+				xAxis: option.xAxis.map((a) => ({
+					...a,
+					boundaryGap: false,
+					axisLabel: {
+						...(a.axisLabel as object),
+						interval: (i: number) => dated.has(i),
+						alignMinLabel: 'left',
+						alignMaxLabel: 'right',
+						hideOverlap: true
+					}
+				})),
+				yAxis: option.yAxis.map((a) => ({
+					...a,
+					scale: true,
+					position: 'right',
+					...axisTicks(vm.chartValues),
+					splitLine: { show: true, lineStyle: { type: 'solid' } }
+				}))
 			} as EChartsOption
 		};
 	});
@@ -171,20 +203,22 @@
 								class="text-muted-foreground"
 								items={[sentiment.mostBullish, sentiment.mostBearish]}
 							/>
-							<!-- Coverage always goes with the score. -->
-							<span
-								class={[
-									'block text-footnote',
-									sentiment.coverageThin ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
-								]}
-							>
-								{sentiment.coverageThin
-									? t(
-											'Based on %@ — too thin to speak for the whole portfolio.',
-											tLabel(sentiment.coverageLabel)
-										)
-									: t('Based on %@.', tLabel(sentiment.coverageLabel))}
-							</span>
+							<!-- Coverage goes with the score whenever the score leaves some out. -->
+							{#if sentiment.coverageThin || !sentiment.coverageFull}
+								<span
+									class={[
+										'block text-footnote',
+										sentiment.coverageThin ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
+									]}
+								>
+									{sentiment.coverageThin
+										? t(
+												'Based on %@ — too thin to speak for the whole portfolio.',
+												tLabel(sentiment.coverageLabel)
+											)
+										: t('Based on %@.', tLabel(sentiment.coverageLabel))}
+								</span>
+							{/if}
 						</span>
 						<Icon name="chevron-right" class="size-4 shrink-0 text-muted-foreground" />
 					</a>

@@ -187,7 +187,7 @@ export function buildHoldingsHeroVM(input: HoldingsHeroInput): HoldingsHeroVM {
 		vm.historyNote = t('Not enough history for a trend yet.');
 		return vm;
 	}
-	vm.chart = performancePointSeries(points);
+	vm.chart = performancePointSeries(points, locale);
 	if (live === null) {
 		// The chart still needs a name, one that says nothing about a change.
 		vm.chartSummary = t('Portfolio performance');

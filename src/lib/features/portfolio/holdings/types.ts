@@ -59,10 +59,12 @@ export interface PositionRowVM {
 	detailURL: string;
 }
 
-/** The figures the quote poll refreshes in a row. */
+/** The figures the poll refreshes in a row. */
 export type PositionQuoteVM = Pick<
 	PositionRowVM,
 	| 'id'
+	| 'sharesRaw'
+	| 'costBasis'
 	| 'hasPrice'
 	| 'lastPrice'
 	| 'marketValue'
@@ -72,6 +74,9 @@ export type PositionQuoteVM = Pick<
 	| 'totalPositive'
 	| 'totalGL'
 	| 'totalGLPct'
+	| 'weightPct'
+	| 'rawGain'
+	| 'rawWeight'
 >;
 
 export interface AssetFilterVM {
@@ -80,6 +85,8 @@ export interface AssetFilterVM {
 }
 
 export interface HoldingsViewModel {
+	/** When the page load's requests started: a poll older than that is ignored. */
+	loadedAt: number;
 	sentiment: SentimentRollupVM;
 	portfolios: PortfolioOptionVM[];
 	selectedPortfolio: string;

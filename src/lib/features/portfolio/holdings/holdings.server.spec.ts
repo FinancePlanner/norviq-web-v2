@@ -3,21 +3,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { civilDateLabel } from '#lib/as-of.js';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { translator } from '#lib/i18n/index.js';
-import {
-	buildOnePageRows,
-	loadHoldingsQuoteRows,
-	loadHoldingsViewModel
-} from './holdings.server.js';
+import { buildOnePageRows, loadHoldingsPoll, loadHoldingsViewModel } from './holdings.server.js';
 
 const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
 vi.mock('#lib/server/api.js', () => ({
-	apiJSON: vi.fn<(event: unknown, method: string, path: string) => Promise<unknown>>(
-		(_event, _method, path) =>
-			api.responses.has(path)
-				? Promise.resolve(api.responses.get(path))
-				: Promise.reject(new Error(path))
-	),
+	apiJSON: vi.fn<
+		(
+			event: unknown,
+			method: string,
+			path: string,
+			body?: unknown,
+			options?: { query?: { portfolioListId?: string } }
+		) => Promise<unknown>
+	>((_event, _method, path, _body, options) => {
+		// A response can be one per portfolio: keyed "path?id".
+		const scoped = `${path}?${options?.query?.portfolioListId ?? ''}`;
+		const key = api.responses.has(scoped) ? scoped : path;
+		return api.responses.has(key)
+			? Promise.resolve(api.responses.get(key))
+			: Promise.reject(new Error(path));
+	}),
 	apiFetch: vi.fn<() => Promise<Response>>(() =>
 		Promise.resolve(Response.json({ items: [{ baseCurrency: 'USD' }] }))
 	),
@@ -129,21 +135,6 @@ describe('the One page trend line with history', () => {
 	});
 });
 
-describe('loadHoldingsQuoteRows', () => {
-	it('gives the poll no value for a row nothing prices', async () => {
-		const rows = await loadHoldingsQuoteRows(event);
-		expect(rows.find((p) => p.symbol === 'BND')).toMatchObject({
-			hasPrice: false,
-			marketValue: '—',
-			totalGL: '—'
-		});
-		expect(rows.find((p) => p.symbol === 'VTI')).toMatchObject({
-			marketValue: '$1,000.00',
-			lastPrice: '$100.00'
-		});
-	});
-});
-
 describe('loadHoldingsViewModel: unrealized gain and today', () => {
 	beforeEach(() => {
 		api.responses.set('/v1/portfolio/summary', { ...summary, dayChange: 10 });
@@ -172,5 +163,123 @@ describe('loadHoldingsViewModel: unrealized gain and today', () => {
 			String(c[2] ?? c[1])
 		);
 		expect(paths.filter((p) => /candle|history|spark/i.test(p))).toEqual([]);
+	});
+});
+
+describe('loadHoldingsPoll', () => {
+	const A = '11111111-1111-1111-1111-111111111111';
+	const B = '22222222-2222-2222-2222-222222222222';
+	const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+	const history = {
+		baseCurrency: 'USD',
+		points: [3, 2, 1].map((n) => ({ date: daysAgo(n), value: 900 }))
+	};
+	const one = (id: number, shares: number, currency: string) => {
+		const value = shares * 100;
+		return {
+			stocks: [stock(id, 'VTI', shares, 90)],
+			summary: {
+				...summary,
+				baseCurrency: currency,
+				totalValue: value,
+				totalCost: shares * 90,
+				unrealizedPnl: shares * 10,
+				cashBalance: 0,
+				dayChange: shares,
+				unpriced: []
+			},
+			pnl: {
+				items: [
+					{
+						symbol: 'VTI',
+						currency,
+						shares,
+						currentPrice: 100,
+						marketValue: value,
+						unrealizedPnl: shares * 10,
+						dayChange: shares,
+						weightPercent: 100
+					}
+				]
+			}
+		};
+	};
+
+	beforeEach(() => {
+		for (const [id, data] of [
+			[A, one(1, 10, 'EUR')],
+			[B, one(2, 5, 'USD')]
+		] as const) {
+			api.responses.set(`/v1/stocks?${id}`, data.stocks);
+			api.responses.set(`/v1/portfolio/summary?${id}`, data.summary);
+			api.responses.set(`/v1/pnl?${id}`, data.pnl);
+		}
+		api.responses.set('/v1/portfolio/performance', history);
+		api.responses.set('/v1/market/quote/batch', { quotes: [{ symbol: 'VTI', c: 100, t: 0 }] });
+	});
+
+	it('gives the chosen portfolio’s figures for a symbol held in two, in its currency', async () => {
+		const poll = (await loadHoldingsPoll(event, null, A))!;
+		expect(poll.rows).toHaveLength(1);
+		expect(poll.rows[0]).toMatchObject({
+			sharesRaw: '10',
+			marketValue: '€1,000.00',
+			todayGL: '+€10.00',
+			totalGL: '+€100.00'
+		});
+		expect(poll.figures).toMatchObject({
+			totalValue: '€1,000.00',
+			holdingsValue: '€1,000.00',
+			today: { amount: '+€10.00' },
+			unrealized: { amount: '+€100.00' }
+		});
+		expect((await loadHoldingsPoll(event, null, B))!.rows[0].sharesRaw).toBe('5');
+	});
+
+	it('answers with the same figures and rows as the page load', async () => {
+		const vm = await loadHoldingsViewModel(event, '1W', A);
+		const poll = (await loadHoldingsPoll(event, '1W', A))!;
+		for (const [key, value] of Object.entries(poll.figures))
+			expect({ [key]: value }).toEqual({ [key]: vm[key as keyof typeof poll.figures] });
+		expect(vm.positions[0]).toMatchObject(poll.rows[0]);
+		expect(poll.at).toBeGreaterThanOrEqual(vm.loadedAt);
+	});
+
+	it.each([
+		'/v1/stocks',
+		'/v1/portfolio/summary',
+		'/v1/portfolio/performance',
+		'/v1/pnl',
+		'/v1/market/quote/batch'
+	])('answers nothing when %s fails', async (path) => {
+		api.responses.delete(path);
+		api.responses.delete(`${path}?${A}`);
+		expect(await loadHoldingsPoll(event, null, A)).toBeNull();
+	});
+});
+
+describe('a zero change', () => {
+	it('is printed without a sign, so the row stays neutral', async () => {
+		const id = '33333333-3333-3333-3333-333333333333';
+		api.responses.set(`/v1/stocks?${id}`, [stock(3, 'FLAT', 1, 100)]);
+		api.responses.set(`/v1/portfolio/summary?${id}`, { ...summary, unpriced: [] });
+		api.responses.set(`/v1/pnl?${id}`, {
+			items: [
+				{
+					symbol: 'FLAT',
+					currency: 'USD',
+					shares: 1,
+					currentPrice: 100,
+					marketValue: 100,
+					unrealizedPnl: -0.001,
+					unrealizedPnlPercent: 0,
+					dayChange: 0,
+					dayChangePercent: -0
+				}
+			]
+		});
+		const [row] = (await loadHoldingsViewModel(event, null, id)).positions;
+		for (const value of [row.todayGL, row.chgPct, row.totalGL, row.totalGLPct])
+			expect(value).not.toMatch(/^[+−-]/);
 	});
 });

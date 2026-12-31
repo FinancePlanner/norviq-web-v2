@@ -17,8 +17,9 @@ vi.mock('$app/state', () => ({
 import '#lib/i18n/register-pt-PT.js';
 import HeroCard from './HeroCard.svelte';
 import HoldingsTable from './HoldingsTable.svelte';
+import source from './HoldingsTable.svelte?raw';
 import { HOLDINGS_SORT_KEY } from './sort.js';
-import type { HoldingsViewModel, PositionQuoteVM, PositionRowVM } from './types.js';
+import type { HoldingsViewModel, PositionRowVM } from './types.js';
 
 function row(symbol: string, over: Partial<PositionRowVM> = {}): PositionRowVM {
 	return {
@@ -88,7 +89,6 @@ function props(over: Record<string, unknown> = {}) {
 	return {
 		positions,
 		assetFilters,
-		quotes: new Map<string, PositionQuoteVM>(),
 		updatedAt: '',
 		isPro: true,
 		rangeKey: '1M',
@@ -233,37 +233,92 @@ describe('HoldingsTable on a desktop', () => {
 		confirm.mockRestore();
 	});
 
-	it('takes price, value, today and gain from the poll, but not for an unpriced row', async () => {
-		const polled = (id: string): PositionQuoteVM => ({
-			id,
-			hasPrice: true,
-			lastPrice: '$13.00',
-			marketValue: '$52.00',
-			changePositive: false,
-			todayGL: '−$1.00',
-			chgPct: '−0.50%',
-			totalPositive: true,
-			totalGL: '+$12.00',
-			totalGLPct: '+30.00%'
+	it('lets a click on the sentiment badge open the stock', async () => {
+		const badged = row('AAA', {
+			sentiment: { hasReading: true, label: 'Positive', scoreLabel: '+20' }
 		});
-		const quotes = new Map(['id-aaa', 'id-ccc'].map((id) => [id, polled(id)]));
-		await render(HoldingsTable, props({ quotes, updatedAt: '15:58:00' }));
-		expect(cells('AAA')[0]).toBe('$13.00');
-		expect(cells('AAA')[2]).toBe('$52.00');
-		expect(cells('AAA')[3]).toContain('−$1.00');
-		expect(cells('AAA')[4]).toContain('+$12.00');
-		expect(cells('CCC')[0]).toBe('No price');
-		await expect.element(page.getByText('Updated 15:58:00')).toBeVisible();
+		await render(HoldingsTable, props({ positions: [badged] }));
+		const badge = [...tableRow('AAA').querySelectorAll('span')].find(
+			(s) => s.textContent === 'Positive'
+		)!;
+		expect(hit(badge).closest('a')).toBe(tableRow('AAA').querySelector('a'));
 	});
 
-	it('keeps a priced row’s figures when a refresh brings no price', async () => {
-		const quotes = new Map([
-			['id-aaa', { ...positions[0], hasPrice: false, lastPrice: 'No price', marketValue: '—' }]
-		]);
-		await render(HoldingsTable, props({ quotes }));
-		expect(cells('AAA')[0]).toBe('$12.00');
-		expect(cells('AAA')[2]).toBe('$48.00');
-		expect(tableRow('AAA').textContent).not.toContain('No price');
+	it('leaves a zero change neutral', async () => {
+		const flat = row('AAA', {
+			todayGL: '$0.00',
+			chgPct: '0.00%',
+			totalGL: '$0.00',
+			totalGLPct: '0.00%'
+		});
+		await render(HoldingsTable, props({ positions: [flat] }));
+		for (const el of tableRow('AAA').querySelectorAll('td div'))
+			expect(el.className).not.toMatch(/color-(gain|loss)/);
+	});
+
+	it('gives the sort arrow a fallback without alternative text', () => {
+		// Browsers that do not know `content: … / ''` drop the whole declaration.
+		for (const arrow of ['2191', '2193'])
+			expect(source).toMatch(
+				new RegExp(`content: ' \\\\${arrow}';\\s+content: ' \\\\${arrow}' / '';`)
+			);
+	});
+
+	it('says in one line that a filter matches nothing', async () => {
+		const stocksOnly = [row('AAA')];
+		await render(HoldingsTable, props({ positions: stocksOnly }));
+		await userEvent.click(page.getByRole('button', { name: 'ETFs' }));
+		expect(document.querySelector('table')).toBeNull();
+		await expect.element(page.getByText('No holdings match this filter.')).toBeVisible();
+	});
+
+	it('says so in Portuguese too', async () => {
+		app.locale = 'pt-PT';
+		await render(HoldingsTable, props({ positions: [row('AAA')] }));
+		await userEvent.click(page.getByRole('button', { name: 'ETFs' }));
+		await expect
+			.element(page.getByText('Nenhuma posição corresponde a este filtro.'))
+			.toBeVisible();
+	});
+
+	it('closes the menu on Escape and gives the trigger the focus back', async () => {
+		await render(HoldingsTable, props());
+		const trigger = tableRow('AAA').querySelector('button')!;
+		const menu = () => tableRow('AAA').querySelector('dialog')!;
+		trigger.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(menu().open).toBe(true);
+		expect(menu().matches(':modal')).toBe(true);
+		expect(document.activeElement!.textContent!.trim()).toBe('Edit');
+		expect(menu().getAttribute('aria-labelledby')).toBe(trigger.id);
+		await userEvent.keyboard('{Escape}');
+		await vi.waitFor(() => expect(menu().open).toBe(false));
+		expect(document.activeElement).toBe(trigger);
+	});
+
+	it('keeps the menu on screen, and closes it on a backdrop click, scroll and resize', async () => {
+		await page.viewport(1280, 260);
+		await render(HoldingsTable, props());
+		const trigger = tableRow('CCC').querySelector('button')!;
+		const menu = tableRow('CCC').querySelector('dialog')!;
+		const open = async () => {
+			await userEvent.click(trigger);
+			expect(menu.open).toBe(true);
+		};
+		await open();
+		const box = menu.getBoundingClientRect();
+		expect(box.top).toBeGreaterThanOrEqual(0);
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+		expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+		menu.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: 1 }));
+		expect(menu.open).toBe(false);
+		await open();
+		window.dispatchEvent(new Event('resize'));
+		await vi.waitFor(() => expect(menu.open).toBe(false));
+		await open();
+		document.dispatchEvent(new Event('scroll'));
+		await vi.waitFor(() => expect(menu.open).toBe(false));
 	});
 
 	it('speaks European Portuguese', async () => {
@@ -338,6 +393,7 @@ describe('HeroCard', () => {
 				badge: { hasReading: true, label: 'Neutral', scoreLabel: '+15' },
 				coverageLabel: '2 of 3 positions (67%)',
 				coverageThin: false,
+				coverageFull: false,
 				mostBullish: 'Most bullish: AAA',
 				mostBearish: 'Most bearish: BBB',
 				asOf: ''
@@ -395,5 +451,33 @@ describe('HeroCard', () => {
 		const value = document.querySelector('.holdings-value')!.textContent.replace(/\s+/g, ' ');
 		expect(value).toContain('▼ −$1.00 (−0.50%) today');
 		expect(value).toContain('Without CCC: it has no price right now');
+	});
+
+	it('mentions coverage only when it is partial or thin', async () => {
+		const sentiment = (over: Record<string, unknown>) =>
+			vm({
+				sentiment: {
+					show: true,
+					badge: { hasReading: true, label: 'Neutral', scoreLabel: '+1' },
+					coverageLabel: '3 of 3 positions (100%)',
+					coverageThin: false,
+					coverageFull: true,
+					mostBullish: '',
+					mostBearish: '',
+					...over
+				}
+			});
+		const text = () => document.querySelector('a[href="/markets/sentiment"]')!.textContent!;
+		const full = await render(HeroCard, { vm: sentiment({}), showCadence: false });
+		expect(text()).not.toContain('Based on');
+		await full.unmount();
+		const thin = await render(HeroCard, {
+			vm: sentiment({ coverageThin: true }),
+			showCadence: false
+		});
+		expect(text()).toContain('too thin');
+		await thin.unmount();
+		await render(HeroCard, { vm: sentiment({ coverageFull: false }), showCadence: false });
+		expect(text()).toContain('Based on');
 	});
 });

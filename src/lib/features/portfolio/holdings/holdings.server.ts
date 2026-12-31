@@ -41,6 +41,7 @@ import type {
 	OnePageRowVM,
 	OtherShareLinkVM,
 	PortfolioOptionVM,
+	PositionQuoteVM,
 	PositionRowVM,
 	ShareLinkVM
 } from './types.js';
@@ -269,6 +270,7 @@ export async function loadHoldingsViewModel(
 ): Promise<HoldingsViewModel> {
 	const selectedTimeRange = normalizePortfolioTimeRange(timeRange);
 	const vm: HoldingsViewModel = {
+		loadedAt: Date.now(),
 		sentiment: buildSentimentRollup('', null, 0, 0, 0, 0, '', '', ''),
 		portfolios: [],
 		selectedPortfolio: '',
@@ -308,7 +310,55 @@ export async function loadHoldingsViewModel(
 	// Wave 1 (8824553): everything that needs only the portfolio. The sentiment
 	// roll-up is computed server-side from the portfolio, not from the symbols,
 	// so it starts here instead of waiting for the holdings.
-	const [stocksRes, summary, performance, pnl, targetsRes, rollup, account] = await Promise.all([
+	const [core, targetsRes, rollup] = await Promise.all([
+		fetchCore(event, q, selectedTimeRange, fail),
+		apiJSON<ScenarioTargetResponse[]>(event, 'GET', '/v1/targets').catch(fail('targets')),
+		loadPortfolioSentimentRollup(event, portfolioID)
+	]);
+
+	let stocks = core.stocks ?? [];
+	if (vm.loadErrors.stocks && stocks.length === 0) {
+		vm.hasLoadError = true;
+		vm.errorMessage = "We couldn't load your holdings. Check your connection and try again.";
+		return vm;
+	}
+
+	stocks = sortStocksBySymbol(stocks);
+	const symbols = stocks.map((s) => s.symbol);
+	// Wave 2: both need the symbols and nothing else, and each degrades on its
+	// own budget, so they run side by side rather than adding up.
+	const [quotes, sentiments] = await Promise.all([
+		fetchQuoteBatch(event, symbols, AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)),
+		fetchSentimentBySymbol(event, symbols)
+	]);
+	vm.sentiment = rollup;
+
+	const { figures, rows, totalValue, asOfTrend } = buildFigures(event, {
+		...core,
+		stocks,
+		quotes,
+		targets: mapTargetAlertsBySymbol(targetsRes ?? []),
+		sentiments,
+		range: selectedTimeRange,
+		portfolioID
+	});
+	Object.assign(vm, figures);
+	vm.heroSubtitle = `${stocks.length} positions`;
+	vm.trendLabel = asOfTrend;
+	vm.positions = rows;
+	vm.addPosition.currentPortfolioValue = totalValue;
+	vm.addPosition.range = vm.selectedTimeRange;
+	return vm;
+}
+
+/** What the figures and the rows are worked out from, apart from the quotes. */
+async function fetchCore(
+	event: RequestEvent,
+	q: { portfolioListId: string } | undefined,
+	range: PerfRange,
+	fail: (key: string) => (err: unknown) => null
+) {
+	const [stocks, summary, performance, pnl, account] = await Promise.all([
 		apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks', undefined, { query: q }).catch(
 			fail('stocks')
 		),
@@ -320,25 +370,57 @@ export async function loadHoldingsViewModel(
 			'GET',
 			'/v1/portfolio/performance',
 			undefined,
-			{
-				query: { ...q, range: selectedTimeRange }
-			}
+			{ query: { ...q, range } }
 		).catch(fail('performance')),
-		fetchPnlBySymbol(event, listID),
-		apiJSON<ScenarioTargetResponse[]>(event, 'GET', '/v1/targets').catch(fail('targets')),
-		loadPortfolioSentimentRollup(event, portfolioID),
+		fetchPnlBySymbol(event, q?.portfolioListId),
 		// Unscoped calls answer a default "USD"; the portfolios carry the real one.
 		loadAccountCurrency(event)
 	]);
+	return { stocks, summary, performance, pnl, account };
+}
 
-	let stocks = stocksRes ?? [];
-	if (vm.loadErrors.stocks && stocks.length === 0) {
-		vm.hasLoadError = true;
-		vm.errorMessage = "We couldn't load your holdings. Check your connection and try again.";
-		return vm;
+/** The figures over the chart and in the strip: what the poll replaces with the rows. */
+export type HoldingsFigures = Pick<
+	HoldingsViewModel,
+	| 'heroLabel'
+	| 'totalValue'
+	| 'hero'
+	| 'holdingsValue'
+	| 'cashBalance'
+	| 'costBasis'
+	| 'unrealized'
+	| 'today'
+	| 'chartLabels'
+	| 'chartValues'
+>;
+
+/** The one rule for the figures and the rows, for the page load and for the poll. */
+function buildFigures(
+	event: RequestEvent,
+	input: Awaited<ReturnType<typeof fetchCore>> & {
+		/** Sorted by symbol. */
+		stocks: StockListItem[];
+		quotes: Awaited<ReturnType<typeof fetchQuoteBatch>>;
+		targets: Map<string, ScenarioTargetResponse> | null;
+		sentiments: Map<string, SymbolSentiment> | null;
+		range: PerfRange;
+		portfolioID: string;
 	}
-
-	const targetsBySymbol = mapTargetAlertsBySymbol(targetsRes ?? []);
+) {
+	const { summary, performance, pnl, account, stocks, quotes, targets, sentiments } = input;
+	const { range, portfolioID } = input;
+	const out: HoldingsFigures = {
+		heroLabel: '',
+		totalValue: '',
+		hero: null,
+		holdingsValue: '',
+		cashBalance: '',
+		costBasis: '',
+		unrealized: null,
+		today: null,
+		chartLabels: [],
+		chartValues: []
+	};
 	let costBasis = 0;
 	for (const s of stocks) costBasis += s.shares * s.buyPrice;
 	const cashBalance = summary?.cashBalance ?? 0;
@@ -349,20 +431,8 @@ export async function loadHoldingsViewModel(
 	const atMarket = summary != null;
 	const totalValue = atMarket ? summary.totalValue : costBasis + cashBalance;
 	const holdingsValue = totalValue - cashBalance;
-	const positionCount = stocks.length;
 	const { locale, t } = event.locals;
-	vm.heroSubtitle = `${positionCount} positions`;
-	vm.addPosition.currentPortfolioValue = totalValue;
-
-	stocks = sortStocksBySymbol(stocks);
 	const symbols = stocks.map((s) => s.symbol);
-	// Wave 2: both need the symbols and nothing else, and each degrades on its
-	// own budget, so they run side by side rather than adding up.
-	const [quotes, sentiments] = await Promise.all([
-		fetchQuoteBatch(event, symbols, AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)),
-		fetchSentimentBySymbol(event, symbols)
-	]);
-	vm.sentiment = rollup;
 	const quoteMap = quoteBySymbol(quotes);
 
 	// DS 2.0 P1: the figure in the data's currency, the change measured over the
@@ -380,15 +450,15 @@ export async function loadHoldingsViewModel(
 			.filter((s) => !summary || hasPrice(s.symbol.trim().toUpperCase(), quoteMap, pnl, unpriced))
 			.map((s) => holdingValue(s, quoteMap, pnl)),
 		accountCurrency: account,
-		scoped: listID != null,
-		range: selectedTimeRange,
+		scoped: parseUUID(portfolioID) != null,
+		range,
 		portfolioID,
 		locale,
 		now: new Date(),
 		t
 	});
-	vm.hero = hero;
-	const figures = holdingsFigures({
+	out.hero = hero;
+	const gains = holdingsFigures({
 		summary,
 		currency: hero.currency,
 		mixed: hero.subtotals != null,
@@ -398,25 +468,25 @@ export async function loadHoldingsViewModel(
 		pnl,
 		locale
 	});
-	vm.unrealized = figures.unrealized;
-	vm.today = figures.today;
-	vm.heroLabel = hero.heroLabel;
-	vm.totalValue = hero.totalValue || (hero.subtotals ?? []).join(' + ');
+	out.unrealized = gains.unrealized;
+	out.today = gains.today;
+	out.heroLabel = hero.heroLabel;
+	out.totalValue = hero.totalValue || (hero.subtotals ?? []).join(' + ');
 	if (hero.subtotals) {
 		// A mixed-currency sum means nothing; cash is held in the base currency.
-		vm.holdingsValue = '—';
-		vm.costBasis = '—';
-		vm.cashBalance = money(cashBalance, hero.baseCurrency, locale);
+		out.holdingsValue = '—';
+		out.costBasis = '—';
+		out.cashBalance = money(cashBalance, hero.baseCurrency, locale);
 	} else {
-		vm.holdingsValue = money(holdingsValue, hero.currency, locale);
-		vm.costBasis = money(atMarket ? summary.totalCost : costBasis, hero.currency, locale);
-		vm.cashBalance = money(cashBalance, hero.currency, locale);
+		out.holdingsValue = money(holdingsValue, hero.currency, locale);
+		out.costBasis = money(atMarket ? summary.totalCost : costBasis, hero.currency, locale);
+		out.cashBalance = money(cashBalance, hero.currency, locale);
 	}
 	if (hero.chart) {
-		vm.chartLabels = hero.chart.labels;
-		vm.chartValues = hero.chart.values;
+		out.chartLabels = hero.chart.labels;
+		out.chartValues = hero.chart.values;
 	}
-	vm.trendLabel = hero.delta
+	const asOfTrend = hero.delta
 		? `${hero.delta.text} ${hero.delta.basis}`
 		: (hero.asOfCaption ??
 			hero.historyNote ??
@@ -425,33 +495,81 @@ export async function loadHoldingsViewModel(
 			t('No portfolio trend yet'));
 
 	const rowFmt = { currency: hero.baseCurrency, locale, unpriced };
-	vm.positions = stocks.map((s) =>
-		mapPositionRow(s, targetsBySymbol, quoteMap, pnl, sentiments, rowFmt)
-	);
-	vm.addPosition.range = vm.selectedTimeRange;
-	return vm;
+	const rows = stocks.map((s) => mapPositionRow(s, targets, quoteMap, pnl, sentiments, rowFmt));
+	return { figures: out, rows, totalValue, asOfTrend };
 }
 
-/** LoadHoldingsQuoteRows: every holding (not scoped to a portfolio, as in Go). */
-export async function loadHoldingsQuoteRows(event: RequestEvent): Promise<PositionRowVM[]> {
-	let stocks: StockListItem[];
-	try {
-		stocks = (await apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks')) ?? [];
-	} catch (err) {
-		console.warn('portfolio quote refresh stocks fetch failed', err);
-		return [];
-	}
-	stocks = sortStocksBySymbol(stocks);
-	const symbols = stockSymbols(stocks);
-	const [quotes, pnl, account] = await Promise.all([
-		fetchQuoteBatch(event, symbols),
-		fetchPnlBySymbol(event, null),
-		loadAccountCurrency(event)
-	]);
-	const quoteMap = quoteBySymbol(quotes);
-	// Same format as the page render: quote currency, else the account's.
-	const fmt = { currency: account.currency, locale: event.locals.locale };
-	return stocks.map((s) => mapPositionRow(s, null, quoteMap, pnl, null, fmt));
+/** A poll's answer: the rows and the figures over them, from one set of requests. */
+export interface HoldingsPoll {
+	/** When these requests started, to set against the page load's `loadedAt`. */
+	at: number;
+	figures: HoldingsFigures;
+	rows: PositionQuoteVM[];
+}
+
+/**
+ * The poll, for the portfolio and range on screen. Null when any of its requests
+ * fails: the page then keeps its last good answer whole, never half of a new one.
+ */
+export async function loadHoldingsPoll(
+	event: RequestEvent,
+	timeRange: string | null,
+	portfolioID: string
+): Promise<HoldingsPoll | null> {
+	const at = Date.now();
+	const range = normalizePortfolioTimeRange(timeRange);
+	const listID = parseUUID(portfolioID);
+	let failed = false;
+	const core = await fetchCore(
+		event,
+		listID ? { portfolioListId: listID } : undefined,
+		range,
+		(key) => (err) => {
+			failed = true;
+			console.warn(`portfolio poll ${key} fetch failed`, err);
+			return null;
+		}
+	);
+	// The account's currency decides an unscoped page only.
+	if (failed || !core.pnl || (!listID && core.account.currency === null && !core.account.mixed))
+		return null;
+	const stocks = sortStocksBySymbol(core.stocks ?? []);
+	const quotes = await fetchQuoteBatch(
+		event,
+		stockSymbols(stocks),
+		AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)
+	);
+	if (!quotes && stocks.length > 0) return null;
+	const { figures, rows } = buildFigures(event, {
+		...core,
+		stocks,
+		quotes,
+		targets: null,
+		sentiments: null,
+		range,
+		portfolioID
+	});
+	return {
+		at,
+		figures,
+		rows: rows.map((r) => ({
+			id: r.id,
+			sharesRaw: r.sharesRaw,
+			costBasis: r.costBasis,
+			hasPrice: r.hasPrice,
+			lastPrice: r.lastPrice,
+			marketValue: r.marketValue,
+			changePositive: r.changePositive,
+			todayGL: r.todayGL,
+			chgPct: r.chgPct,
+			totalPositive: r.totalPositive,
+			totalGL: r.totalGL,
+			totalGLPct: r.totalGLPct,
+			weightPct: r.weightPct,
+			rawGain: r.rawGain,
+			rawWeight: r.rawWeight
+		}))
+	};
 }
 
 /** GET /v1/portfolios (hand-written api.PortfolioPage). null on failure. */

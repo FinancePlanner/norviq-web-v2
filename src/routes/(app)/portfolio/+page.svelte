@@ -1,7 +1,7 @@
 <script lang="ts">
 	// pages/portfolio/holdings.templ HoldingsPage (+ scripts.js holdingsPage()).
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
@@ -15,13 +15,17 @@
 	import HeroCard from '#lib/features/portfolio/holdings/HeroCard.svelte';
 	import HoldingsTable from '#lib/features/portfolio/holdings/HoldingsTable.svelte';
 	import PositionActionPanel from '#lib/features/portfolio/holdings/PositionActionPanel.svelte';
-	import { positionAction } from '#lib/features/portfolio/holdings/client.js';
+	import {
+		holdingsChanged,
+		positionAction,
+		withPoll,
+		type HoldingsPollAnswer
+	} from '#lib/features/portfolio/holdings/client.js';
 	import { navContextFrom } from '#lib/nav/context.js';
 	import { visibleDestinations } from '#lib/nav/visible.js';
 	import type {
 		AddPositionFormVM,
-		PositionActionResult,
-		PositionQuoteVM
+		PositionActionResult
 	} from '#lib/features/portfolio/holdings/types.js';
 	import type { PageProps } from './$types';
 
@@ -33,20 +37,31 @@
 		visibleDestinations(navContextFrom(page.data)).some((d) => d.id === 'cadence')
 	);
 
-	// Quote poll: hx-trigger "load, every 20s [visible], visibilitychange [visible]".
-	const quotesQuery = createQuery(() => ({
-		queryKey: ['portfolio-holdings-quotes'],
-		queryFn: async (): Promise<{ quotes: PositionQuoteVM[]; updatedAt: string } | null> => {
-			const res = await fetch('/portfolio/quotes', { headers: { accept: 'application/json' } });
-			if (!res.ok) return null;
+	// Poll: hx-trigger "load, every 20s [visible], visibilitychange [visible]", for
+	// the portfolio and range on screen. A failed poll throws, so the query keeps
+	// its last good answer, whole.
+	const scope = $derived(page.url.searchParams.get('portfolio') ?? '');
+	const pollQuery = createQuery(() => ({
+		queryKey: ['portfolio-holdings-poll', scope, vm.selectedTimeRange],
+		queryFn: async (): Promise<HoldingsPollAnswer> => {
+			const query = new URLSearchParams({ portfolio: scope, range: vm.selectedTimeRange });
+			const res = await fetch('/portfolio/quotes?' + query, {
+				headers: { accept: 'application/json' }
+			});
+			if (!res.ok) throw new Error('portfolio poll ' + res.status);
 			return await res.json();
 		},
 		refetchInterval: 20_000,
 		refetchOnWindowFocus: true,
-		staleTime: 0
+		staleTime: 0,
+		retry: false
 	}));
-	const quotes = $derived(new Map((quotesQuery.data?.quotes ?? []).map((q) => [q.id, q])));
-	const updatedAt = $derived(quotesQuery.data?.updatedAt ?? '');
+	const poll = $derived(pollQuery.data ?? null);
+	const view = $derived(withPoll(vm, poll));
+	const updatedAt = $derived(view === vm ? '' : (poll?.updatedAt ?? ''));
+	$effect(() => {
+		if (holdingsChanged(vm, poll)) void invalidateAll();
+	});
 
 	// Dialogs. The add panel starts from the server form; a failed submit
 	// replaces it (hx-swap outerHTML). The action panel holds whatever the
@@ -74,7 +89,25 @@
 		else actionPanel = result;
 	}
 
+	/** The action dialog then holds the error instead of a panel. */
+	let deleteFailed = $state(false);
+
+	// A refused delete answers with the edit panel and the reason; anything else
+	// that did not work answers nothing.
+	async function remove(url: string) {
+		const result = await positionAction(url, 'DELETE');
+		if (!result) {
+			deleteFailed = true;
+			dialog.openDialog('position-action-dialog');
+			return;
+		}
+		deleteFailed = false;
+		if (!('redirect' in result)) dialog.openDialog('position-action-dialog');
+		await apply(result);
+	}
+
 	async function openAction(url: string) {
+		deleteFailed = false;
 		dialog.openDialog('position-action-dialog');
 		await apply(await positionAction(url));
 	}
@@ -128,9 +161,11 @@
 					/>
 				{/if}
 				<ActionMenu label={t('More actions')} class="btn-secondary size-11 !p-0">
-					{#each menuLinks as link (link.label)}
-						<a class="holdings-menu-item" href={link.href}>{t(link.label)}</a>
-					{/each}
+					{#snippet children(close)}
+						{#each menuLinks as link (link.label)}
+							<a class="holdings-menu-item" href={link.href} onclick={close}>{t(link.label)}</a>
+						{/each}
+					{/snippet}
 				</ActionMenu>
 			</div>
 			<PrimaryButton
@@ -144,18 +179,17 @@
 		{#if vm.followingPilot}
 			<PilotFollowingBanner vm={vm.followingPilot} />
 		{/if}
-		<HeroCard {vm} {showCadence} />
+		<HeroCard vm={view} {showCadence} />
 		<HoldingsTable
-			positions={vm.positions}
+			positions={view.positions}
 			assetFilters={vm.assetFilters}
-			{quotes}
 			{updatedAt}
 			isPro={vm.isPro}
 			rangeKey={vm.selectedTimeRange}
 			{importHref}
 			onadd={() => dialog.openDialog('add-position-dialog')}
 			onaction={openAction}
-			ondelete={async (url) => apply(await positionAction(url, 'DELETE'))}
+			ondelete={remove}
 		/>
 		<dialog.Dialog id="add-position-dialog" bind:open={addOpen}>
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
@@ -168,7 +202,11 @@
 		</dialog.Dialog>
 		<dialog.Dialog id="position-action-dialog">
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				{#if actionPanel}
+				{#if deleteFailed}
+					<p role="alert" class="p-4 pr-10 text-subhead">
+						{t("Couldn't delete the position. Try again.")}
+					</p>
+				{:else if actionPanel}
 					<PositionActionPanel
 						result={actionPanel}
 						onsubmit={async (form, method, url) => apply(await positionAction(url, method, form))}

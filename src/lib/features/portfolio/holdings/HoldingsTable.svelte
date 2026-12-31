@@ -16,12 +16,11 @@
 		parseHoldingsSort,
 		type HoldingsSort
 	} from './sort.js';
-	import type { AssetFilterVM, PositionQuoteVM, PositionRowVM } from './types.js';
+	import type { AssetFilterVM, PositionRowVM } from './types.js';
 
 	let {
 		positions,
 		assetFilters,
-		quotes,
 		updatedAt,
 		isPro,
 		rangeKey,
@@ -32,8 +31,6 @@
 	}: {
 		positions: PositionRowVM[];
 		assetFilters: AssetFilterVM[];
-		/** The latest polled quote per holding id. */
-		quotes: Map<string, PositionQuoteVM>;
 		updatedAt: string;
 		isPro: boolean;
 		rangeKey: string;
@@ -63,17 +60,8 @@
 		}
 	}
 
-	// A row without a price at load stays so until reload: the poll has no
-	// summary, and would value what the total above leaves out. A refresh that
-	// brings no price shows the figures from page load.
 	const rows = $derived(
-		positions
-			.filter((p) => categoryFilter(p.category, filter))
-			.toSorted(holdingsComparators[sort])
-			.map((p) => {
-				const quote = quotes.get(p.id);
-				return p.hasPrice && quote?.hasPrice ? { ...p, ...quote } : p;
-			})
+		positions.filter((p) => categoryFilter(p.category, filter)).toSorted(holdingsComparators[sort])
 	);
 
 	const columns: { label: string; sort?: HoldingsSort; order?: 'ascending' | 'descending' }[] = [
@@ -86,8 +74,13 @@
 		{ label: '% of portfolio', sort: 'weight', order: 'descending' }
 	];
 
-	const tone = (value: string, positive: boolean) =>
-		value === '—' ? '' : positive ? 'text-[var(--color-gain)]' : 'text-[var(--color-loss)]';
+	// By the printed sign, so a zero, which has none, is neutral as in the strip.
+	const tone = (value: string) =>
+		value.startsWith('+')
+			? 'text-[var(--color-gain)]'
+			: value.startsWith('−')
+				? 'text-[var(--color-loss)]'
+				: '';
 
 	function act(row: PositionRowVM, path: string) {
 		onaction(positionActionURL('/portfolio/positions/' + row.id + path, rangeKey));
@@ -138,7 +131,7 @@
 	<span class="flex flex-wrap items-center gap-2">
 		<a href={row.detailURL} class="font-semibold after:absolute after:inset-0">{row.symbol}</a>
 		{#if row.sentiment.hasReading}
-			<span class="relative z-10"><SentimentBadge vm={row.sentiment} /></span>
+			<SentimentBadge vm={row.sentiment} />
 		{/if}
 	</span>
 {/snippet}
@@ -211,115 +204,120 @@
 			<QuoteRefreshStatus id="portfolio-quotes-updated" {updatedAt} />
 		</div>
 
-		<div class="holdings-table mt-3 hidden overflow-x-auto md:block">
-			<table class="w-full border-collapse text-subhead">
-				<thead>
-					<tr class="text-caption text-muted-foreground">
-						{#each columns as column, i (column.label)}
-							<th
-								scope="col"
-								class={[
-									'py-2 font-normal',
-									i === 0 ? 'pr-2 text-left lg:pr-3' : 'px-2 text-right lg:px-3'
-								]}
-								aria-sort={column.sort === sort ? column.order : undefined}
-							>
-								{#if column.sort}
-									{@const key = column.sort}
-									<button
-										type="button"
-										class={[
-											'holdings-sort min-h-8 cursor-pointer',
-											sort === key && 'font-semibold text-foreground'
-										]}
-										onclick={() => sortBy(key)}>{t(column.label)}</button
-									>
-								{:else}
-									{t(column.label)}
-								{/if}
-							</th>
-						{/each}
-						<th scope="col" class="w-8"><span class="sr-only">{t('Actions')}</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each rows as row (row.id)}
-						<tr data-symbol={row.symbol} class="holdings-row border-t border-border align-top">
-							<th scope="row" class="py-3 pr-3 text-left font-normal">
-								{@render name(row)}
-								{@render extras(row)}
-							</th>
-							<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
-								{#if row.hasPrice}
-									{row.lastPrice}
-								{:else}
-									<span class="text-muted-foreground">{t('No price')}</span>
-								{/if}
-							</td>
-							<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
-								<div>{row.sharesRaw}</div>
-								<div class="holdings-cost text-footnote whitespace-nowrap text-muted-foreground">
-									{t('Cost %@', row.costBasis)}
-								</div>
-							</td>
-							<td class="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums lg:px-3"
-								>{row.marketValue}</td
-							>
-							<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
-								<div class={tone(row.todayGL, row.changePositive)}>{row.todayGL}</div>
-								{#if row.chgPct !== '—'}
-									<div class={['text-footnote', tone(row.chgPct, row.changePositive)]}>
-										{row.chgPct}
-									</div>
-								{/if}
-							</td>
-							<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
-								<div class={tone(row.totalGL, row.totalPositive)}>{row.totalGL}</div>
-								{#if row.totalGLPct !== '—'}
-									<div class={['text-footnote', tone(row.totalGLPct, row.totalPositive)]}>
-										{row.totalGLPct}
-									</div>
-								{/if}
-							</td>
-							<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3"
-								>{row.weightPct}</td
-							>
-							<td class="py-2 text-right">{@render menu(row)}</td>
+		{#if rows.length === 0}
+			<p class="mt-3 text-subhead text-muted-foreground">{t('No holdings match this filter.')}</p>
+		{:else}
+			<div class="holdings-table mt-3 hidden overflow-x-auto md:block">
+				<table class="w-full border-collapse text-subhead">
+					<thead>
+						<tr class="text-caption text-muted-foreground">
+							{#each columns as column, i (column.label)}
+								<th
+									scope="col"
+									class={[
+										'py-2 font-normal',
+										i === 0 ? 'pr-2 text-left lg:pr-3' : 'px-2 text-right lg:px-3'
+									]}
+									aria-sort={column.sort === sort ? column.order : undefined}
+								>
+									{#if column.sort}
+										{@const key = column.sort}
+										<button
+											type="button"
+											class={[
+												'holdings-sort min-h-8 cursor-pointer',
+												sort === key && 'font-semibold text-foreground'
+											]}
+											onclick={() => sortBy(key)}>{t(column.label)}</button
+										>
+									{:else}
+										{t(column.label)}
+									{/if}
+								</th>
+							{/each}
+							<th scope="col" class="w-8"><span class="sr-only">{t('Actions')}</span></th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+					</thead>
+					<tbody>
+						{#each rows as row (row.id)}
+							<tr data-symbol={row.symbol} class="holdings-row border-t border-border align-top">
+								<th scope="row" class="py-3 pr-3 text-left font-normal">
+									{@render name(row)}
+									{@render extras(row)}
+								</th>
+								<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
+									{#if row.hasPrice}
+										{row.lastPrice}
+									{:else}
+										<span class="text-muted-foreground">{t('No price')}</span>
+									{/if}
+								</td>
+								<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
+									<div>{row.sharesRaw}</div>
+									<div class="holdings-cost text-footnote whitespace-nowrap text-muted-foreground">
+										{t('Cost %@', row.costBasis)}
+									</div>
+								</td>
+								<td
+									class="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums lg:px-3"
+									>{row.marketValue}</td
+								>
+								<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
+									<div class={tone(row.todayGL)}>{row.todayGL}</div>
+									{#if row.chgPct !== '—'}
+										<div class={['text-footnote', tone(row.chgPct)]}>
+											{row.chgPct}
+										</div>
+									{/if}
+								</td>
+								<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3">
+									<div class={tone(row.totalGL)}>{row.totalGL}</div>
+									{#if row.totalGLPct !== '—'}
+										<div class={['text-footnote', tone(row.totalGLPct)]}>
+											{row.totalGLPct}
+										</div>
+									{/if}
+								</td>
+								<td class="px-2 py-3 text-right whitespace-nowrap tabular-nums lg:px-3"
+									>{row.weightPct}</td
+								>
+								<td class="py-2 text-right">{@render menu(row)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 
-		<ul class="holdings-list mt-3 md:hidden">
-			{#each rows as row (row.id)}
-				<li
-					data-symbol={row.symbol}
-					class="relative flex items-center gap-2 border-t border-border py-3"
-				>
-					<div class="min-w-0 flex-1 text-subhead">
-						{@render name(row)}
-						<span class="block text-footnote text-muted-foreground"
-							>{t('%@ shares', row.sharesRaw)}</span
-						>
-						{@render extras(row)}
-					</div>
-					<div class="holdings-figures shrink-0 text-right text-subhead tabular-nums">
-						{#if row.hasPrice}
-							<span class="block font-semibold">{row.marketValue}</span>
-							<span class={['block text-footnote', tone(row.todayGL, row.changePositive)]}
-								>{row.todayGL === '—' && row.chgPct === '—'
-									? '—'
-									: t('%@ (%@) today', row.todayGL, row.chgPct)}</span
+			<ul class="holdings-list mt-3 md:hidden">
+				{#each rows as row (row.id)}
+					<li
+						data-symbol={row.symbol}
+						class="relative flex items-center gap-2 border-t border-border py-3"
+					>
+						<div class="min-w-0 flex-1 text-subhead">
+							{@render name(row)}
+							<span class="block text-footnote text-muted-foreground"
+								>{t('%@ shares', row.sharesRaw)}</span
 							>
-						{:else}
-							<span class="block text-muted-foreground">{t('No price')}</span>
-						{/if}
-					</div>
-					{@render menu(row)}
-				</li>
-			{/each}
-		</ul>
+							{@render extras(row)}
+						</div>
+						<div class="holdings-figures shrink-0 text-right text-subhead tabular-nums">
+							{#if row.hasPrice}
+								<span class="block font-semibold">{row.marketValue}</span>
+								<span class={['block text-footnote', tone(row.todayGL)]}
+									>{row.todayGL === '—' && row.chgPct === '—'
+										? '—'
+										: t('%@ (%@) today', row.todayGL, row.chgPct)}</span
+								>
+							{:else}
+								<span class="block text-muted-foreground">{t('No price')}</span>
+							{/if}
+						</div>
+						{@render menu(row)}
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</section>
 {/if}
 
@@ -350,9 +348,11 @@
 		background: var(--accent);
 	}
 	th[aria-sort='ascending'] .holdings-sort::after {
+		content: ' \2191';
 		content: ' \2191' / '';
 	}
 	th[aria-sort='descending'] .holdings-sort::after {
+		content: ' \2193';
 		content: ' \2193' / '';
 	}
 </style>
