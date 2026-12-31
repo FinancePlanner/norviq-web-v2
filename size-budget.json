@@ -28,7 +28,7 @@
 		"/(app)/boards/p/[id]/delete": 209693,
 		"/(app)/boards/report": 209693,
 		"/(app)/cadence": 222787,
-		"/(app)/cadence/share": 210269,
+		"/(app)/cadence/share": 210538,
 		"/(app)/chart-builder": 211595,
 		"/(app)/crypto/[[tab]]": 239664,
 		"/(app)/crypto/coin/[symbol]": 227270,
