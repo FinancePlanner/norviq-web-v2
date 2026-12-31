@@ -159,7 +159,12 @@
 		<div class="portfolio-error glass-card" role="alert">
 			<p class="font-semibold">{t('Could not load portfolio')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
-			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">{t('Try again')}</a>
+			<!-- A full load: the same address again would not run the server's. -->
+			<a
+				href={'/portfolio' + page.url.search}
+				data-sveltekit-reload
+				class="portfolio-retry-btn mt-4 inline-block">{t('Try again')}</a
+			>
 		</div>
 	{:else}
 		<header class="holdings-header">
@@ -204,6 +209,7 @@
 			{stale}
 			isPro={vm.isPro}
 			rangeKey={vm.selectedTimeRange}
+			portfolioKey={page.url.searchParams.get('portfolio') ?? ''}
 			{importHref}
 			onadd={() => dialog.openDialog('add-position-dialog')}
 			onaction={openAction}

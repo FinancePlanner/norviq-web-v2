@@ -130,6 +130,8 @@ export interface EditPositionFormVM {
 	buyDate: string;
 	notes: string;
 	range: string;
+	/** The portfolio named in the address, else '' (the default). */
+	portfolioID: string;
 	error: string;
 }
 
@@ -141,6 +143,8 @@ export interface SellPositionFormVM {
 	sellPrice: string;
 	sellDate: string;
 	range: string;
+	/** The portfolio named in the address, else '' (the default). */
+	portfolioID: string;
 	error: string;
 }
 
@@ -151,6 +155,8 @@ export interface PriceAlertFormVM {
 	targetPrice: string;
 	direction: string;
 	range: string;
+	/** The portfolio named in the address, else '' (the default). */
+	portfolioID: string;
 	error: string;
 	showProGate: boolean;
 }

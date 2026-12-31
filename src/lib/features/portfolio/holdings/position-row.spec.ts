@@ -77,6 +77,22 @@ describe('mapPositionRow (DS 2.0: one screen, one format)', () => {
 });
 
 describe('mapPositionRow without a price', () => {
+	it.each([
+		['EUR', `€6,000.00`],
+		// Stored in pence, so are its costs.
+		['GBp', '£60.00']
+	])('prints the cost in the position’s own currency (%s)', (currency, cost) => {
+		const r = mapPositionRow(
+			{ ...stock, currency },
+			null,
+			new Map([['ASML', { ...quote, currency: 'USD' }]]),
+			new Map([['ASML', [{ ...pnl, currency: 'USD', currentPrice: undefined }]]]),
+			null,
+			{ currency: 'USD', locale: 'en', unpriced: new Set(['ASML']) }
+		);
+		expect(r).toMatchObject({ hasPrice: false, costBasis: cost });
+	});
+
 	const blank = {
 		hasPrice: false,
 		lastPrice: 'No price',

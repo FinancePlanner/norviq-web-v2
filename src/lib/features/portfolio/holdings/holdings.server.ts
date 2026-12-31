@@ -170,9 +170,18 @@ async function fetchPnl(event: RequestEvent, portfolioListId: string | undefined
 }
 
 const upper = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
+/** Codes for a hundredth of a currency, as stored on a holding. */
+const MINOR_UNITS: Record<string, string> = { GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR', ILA: 'ILS' };
 /** The unit a stored currency code is priced in by the P&L: pence in pounds. */
-const isoCurrency = (c: string | null | undefined) =>
-	({ GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR', ILA: 'ILS' })[(c ?? '').trim()] ?? upper(c);
+const isoCurrency = (c: string | null | undefined) => MINOR_UNITS[(c ?? '').trim()] ?? upper(c);
+
+/** An unpriced holding's cost in its own stored currency; nothing when it names none. */
+function ownCost(stock: HeldStock, locale: AppLocale) {
+	const currency = isoCurrency(stock.currency);
+	if (!currency) return {};
+	const unit = (stock.currency ?? '').trim() in MINOR_UNITS ? 0.01 : 1;
+	return { costBasis: money(stock.shares * stock.buyPrice * unit, currency, locale) };
+}
 
 /**
  * The P&L item of a position: the symbol's only one, else the one in the
@@ -372,7 +381,7 @@ export function mapPositionRow(
 	}
 	row.hasPrice = hasPrice(stock, quotes, pnl, fmt.unpriced);
 	// What the blocks above derived without a price is the purchase cost or 0.
-	return row.hasPrice ? row : { ...row, ...NO_PRICE };
+	return row.hasPrice ? row : { ...row, ...NO_PRICE, ...ownCost(stock, fmt.locale) };
 }
 
 function emptyAddPosition(range: string): AddPositionFormVM {
@@ -919,13 +928,6 @@ export function createTargetErrorMessage(res: RawResult): string {
 	return `Failed to save price alert (HTTP ${res.status}).`;
 }
 
-/** portfolioRedirectURL */
-export function portfolioRedirectURL(timeRange: string): string {
-	return timeRange !== '' && timeRange !== '1M'
-		? '/portfolio?range=' + encodeURIComponent(timeRange)
-		: '/portfolio';
-}
-
 export { portfolioRedirectURLForPortfolio };
 
 /** loadPositionForm: GET /v1/stocks/id/{id}. Throws a status for the caller to answer. */
@@ -957,6 +959,7 @@ export async function loadPositionForm(
 			buyDate: dateOnly(stock.buyDate),
 			notes: (stock.notes ?? '').trim(),
 			range: '',
+			portfolioID: '',
 			error: ''
 		}
 	};

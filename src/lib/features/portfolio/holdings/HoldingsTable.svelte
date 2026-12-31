@@ -25,6 +25,7 @@
 		stale = false,
 		isPro,
 		rangeKey,
+		portfolioKey = '',
 		importHref,
 		onadd,
 		onaction,
@@ -36,6 +37,8 @@
 		stale?: boolean;
 		isPro: boolean;
 		rangeKey: string;
+		/** The portfolio named in the address, for the row actions. */
+		portfolioKey?: string;
 		importHref: string;
 		onadd: () => void;
 		/** A row action that answers with a panel for the dialog. */
@@ -94,12 +97,12 @@
 				: '';
 
 	function act(row: PositionRowVM, path: string) {
-		onaction(positionActionURL('/portfolio/positions/' + row.id + path, rangeKey));
+		onaction(positionActionURL('/portfolio/positions/' + row.id + path, rangeKey, portfolioKey));
 	}
 
 	function remove(row: PositionRowVM) {
 		if (window.confirm(t('Delete this position from your portfolio?')))
-			ondelete(positionActionURL('/portfolio/positions/' + row.id, rangeKey));
+			ondelete(positionActionURL('/portfolio/positions/' + row.id, rangeKey, portfolioKey));
 	}
 </script>
 

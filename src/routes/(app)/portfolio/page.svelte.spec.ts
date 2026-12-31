@@ -235,7 +235,7 @@ describe('delete from the row menu', () => {
 		await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
 		await vi.waitFor(() =>
 			expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual([
-				'/portfolio/positions/id-aaa'
+				'/portfolio/positions/id-aaa?portfolio=p1'
 			])
 		);
 	};
@@ -284,6 +284,17 @@ describe('delete from the row menu', () => {
 		await remove();
 		await vi.waitFor(() => expect(nav.goto).toHaveBeenCalled());
 		expect(document.querySelector('[role="alert"]')).toBeNull();
+	});
+});
+
+describe('Try again after a load that failed', () => {
+	it.each(['', '?portfolio=p2&range=1Y'])('keeps what the address names (%s)', async (search) => {
+		app.url = 'http://x/portfolio' + search;
+		await mount({ hasLoadError: true, errorMessage: 'No.' });
+		const link = document.querySelector('a.portfolio-retry-btn')!;
+		expect(link.getAttribute('href')).toBe('/portfolio' + search);
+		// The same address again would not run the load: a full one does.
+		expect(link.hasAttribute('data-sveltekit-reload')).toBe(true);
 	});
 });
 

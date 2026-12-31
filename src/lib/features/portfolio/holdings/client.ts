@@ -31,14 +31,12 @@ export async function positionAction(
 	}
 }
 
-/** positionActionURL: ?range= only when it is not the 1M default. */
-export function positionActionURL(path: string, rangeKey: string): string {
-	return rangeKey === '' || rangeKey === '1M' ? path : `${path}?range=${rangeKey}`;
-}
-
-/** alertRangeQuery */
-export function alertRangeQuery(rangeKey: string): string {
-	return rangeKey === '' || rangeKey === '1M' ? '' : `?range=${rangeKey}`;
+/** positionActionURL: ?portfolio= when the address names one, ?range= unless 1M. */
+export function positionActionURL(path: string, rangeKey: string, portfolio = ''): string {
+	const query = new URLSearchParams();
+	if (portfolio !== '') query.set('portfolio', portfolio);
+	if (rangeKey !== '' && rangeKey !== '1M') query.set('range', rangeKey);
+	return query.size ? `${path}?${query}` : path;
 }
 
 export type HoldingsPollAnswer = HoldingsPoll & { updatedAt: string };

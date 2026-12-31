@@ -234,6 +234,22 @@ describe('HoldingsTable on a desktop', () => {
 		confirm.mockRestore();
 	});
 
+	it('asks with the portfolio named in the address', async () => {
+		const p = props({ rangeKey: '1Y', portfolioKey: 'p 2' });
+		await render(HoldingsTable, p);
+		const open = () => userEvent.click(tableRow('BBB').querySelector('button')!);
+		await open();
+		await userEvent.click(page.getByRole('button', { name: 'Sell' }));
+		expect(p.onaction).toHaveBeenCalledWith(
+			'/portfolio/positions/id-bbb/sell?portfolio=p+2&range=1Y'
+		);
+		const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+		await open();
+		await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
+		expect(p.ondelete).toHaveBeenCalledWith('/portfolio/positions/id-bbb?portfolio=p+2&range=1Y');
+		confirm.mockRestore();
+	});
+
 	it('lets a click on the sentiment badge open the stock', async () => {
 		const badged = row('AAA', {
 			sentiment: { hasReading: true, label: 'Positive', scoreLabel: '+20' }
