@@ -1097,6 +1097,119 @@ html .overview-modern-page .overview-title {
 	margin-bottom: var(--stack-gap);
 }
 
+/* A Metric's change and the note under its value. */
+.command-metric > .vigil-delta,
+.command-metric-caption {
+	font-size: 0.75rem;
+}
+
+.command-metric-caption {
+	color: var(--muted-foreground);
+}
+
+/* The strip inside an Intelligence module: no fill or space of its own, a
+ * hairline between values. The frame is what the column queries measure, so the
+ * count follows the strip's own width, not that of a grid or page around it.
+ * The limits are 240px and 560px at the default text size; in rem, so larger text
+ * gets fewer columns. */
+.vigil-metric-strip-frame {
+	container: metric-strip / inline-size;
+	width: 100%;
+}
+
+.vigil-metric-strip.is-module {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.75rem 0;
+	margin-bottom: 0;
+}
+
+.vigil-metric-strip.is-module .command-metric {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.vigil-metric-strip.is-module .command-metric-value {
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.vigil-metric-strip.is-module .command-metric-label {
+	font-size: 0.75rem;
+	font-weight: 400;
+}
+
+.vigil-metric-strip.is-module .vigil-delta {
+	font-weight: 600;
+}
+
+@container metric-strip (width < 15rem) {
+	.vigil-metric-strip.is-module .command-metric:nth-child(n + 2) {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--hairline);
+	}
+}
+
+/* No row gap here: the space is inside the figures, so their lines meet. */
+@container metric-strip (15rem <= width < 35rem) {
+	.vigil-metric-strip.is-module {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		row-gap: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(even) {
+		padding-left: 0.75rem;
+		border-left: 1px solid var(--hairline);
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(odd) {
+		padding-right: 0.75rem;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(n + 3) {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--hairline);
+	}
+
+	/* Every figure above the last row. */
+	.vigil-metric-strip.is-module .command-metric:nth-last-child(n + 3),
+	.vigil-metric-strip.is-module .command-metric:nth-child(even):not(:last-child) {
+		padding-bottom: 0.75rem;
+	}
+
+	/* An odd one out takes the whole row, and so does the line above it. */
+	.vigil-metric-strip.is-module .command-metric:nth-child(odd):last-child {
+		grid-column: 1 / -1;
+		padding-right: 0;
+	}
+}
+
+@container metric-strip (width >= 35rem) {
+	.vigil-metric-strip.is-module {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.vigil-metric-strip.is-module .command-metric {
+		padding-inline: 0.75rem;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(4n + 1) {
+		padding-left: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(4n) {
+		padding-right: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:not(:nth-child(4n + 1)) {
+		border-left: 1px solid var(--hairline);
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(n + 5) {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--hairline);
+	}
+}
+
 .vigil-list-region {
 	display: grid;
 	gap: 0;

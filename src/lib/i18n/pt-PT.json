@@ -5092,5 +5092,15 @@
 	"Couldn't copy the link:": "Não foi possível copiar o link:",
 	"This comparison isn't available": "Esta comparação não está disponível",
 	"Couldn't load this comparison": "Não foi possível carregar esta comparação",
-	"Nobody has made it yet, or the link may be wrong.": "Ainda ninguém a fez, ou o link pode estar errado."
+	"Nobody has made it yet, or the link may be wrong.": "Ainda ninguém a fez, ou o link pode estar errado.",
+	"May be delayed": "Pode ter atraso",
+	"Daily": "Diário",
+	"Twice a month": "Duas vezes por mês",
+	"Fixed": "Fixo",
+	"Quarter to %@": "Trimestre até %@",
+	"Out of date": "Desatualizado",
+	"Nothing matches": "Nada corresponde",
+	"Clear filters": "Limpar filtros",
+	"Open %@ full screen": "Abrir %@ em ecrã completo",
+	"Loaded": "Carregado"
 }
