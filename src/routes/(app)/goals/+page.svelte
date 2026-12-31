@@ -80,6 +80,7 @@
 		{#if !data.plan}
 			<div class="before">
 				<vigil.ErrorRetry
+					title=""
 					message={t('The new figures could not be loaded, so these are from before.')}
 				/>
 			</div>
@@ -128,6 +129,7 @@
 						currency={plan.currency}
 						month={planMonth(plan)}
 						notFound={costsNotFound(plan)}
+						old={!data.plan}
 						{onanswer}
 					/>
 				</div>

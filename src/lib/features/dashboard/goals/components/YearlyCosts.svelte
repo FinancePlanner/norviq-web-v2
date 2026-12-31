@@ -19,10 +19,12 @@
 		month: string;
 		/** What a year costs beyond the ones in the list, when that is known. */
 		notFound?: number;
+		/** The list is from before: it could not be loaded again. */
+		old?: boolean;
 		/** An answer that is shown here. */
 		onanswer: (answer: object) => void;
 	}
-	let { costs, currency, month, notFound = 0, onanswer }: Props = $props();
+	let { costs, currency, month, notFound = 0, old = false, onanswer }: Props = $props();
 
 	const id = $props.id();
 	const sender = createSender((answer) => onanswer(answer));
@@ -178,7 +180,10 @@
 			<li class="missing">{t('%@ a year not found yet', amount(notFound, currency))}</li>
 		{/if}
 	</ul>
-	<p class="done" aria-live="polite">{tLabel(done)}</p>
+	<div class="done" aria-live="polite">
+		{#if done}<p>{tLabel(done)}</p>{/if}
+		{#if old}<p>{t('This list is from before. It may lack your last change.')}</p>{/if}
+	</div>
 	{#if isOpen('edit', 'new')}
 		{@render fields()}
 	{:else}
@@ -244,12 +249,9 @@
 		padding-block: var(--space-3);
 		color: var(--color-warning);
 	}
-	.done {
-		margin: 0;
+	.done p {
+		margin: var(--space-3) 0 0;
 		font-size: var(--text-subhead);
-	}
-	.done:not(:empty) {
-		margin-top: var(--space-3);
 	}
 	form {
 		padding-block: var(--space-4);

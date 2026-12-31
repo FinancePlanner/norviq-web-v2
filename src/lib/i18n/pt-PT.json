@@ -5297,5 +5297,6 @@
 	"Choose a month": "Escolha um mês",
 	"Remove %@?": "Remover %@?",
 	"Keep it": "Manter",
-	"The new figures could not be loaded, so these are from before.": "Não foi possível carregar os novos valores, por isso estes são os anteriores."
+	"The new figures could not be loaded, so these are from before.": "Não foi possível carregar os novos valores, por isso estes são os anteriores.",
+	"This list is from before. It may lack your last change.": "Esta lista é a anterior. Pode faltar-lhe a sua última alteração."
 }

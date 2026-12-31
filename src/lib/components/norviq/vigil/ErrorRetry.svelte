@@ -10,6 +10,7 @@
 		retryLabel,
 		onRetry = invalidateAll
 	}: {
+		/** Empty for no title. */
 		title?: string;
 		message: string;
 		retryLabel?: string;
@@ -17,6 +18,7 @@
 	} = $props();
 
 	let pending = $state(false);
+	const heading = $derived(title ?? t('Something went wrong'));
 
 	async function retry() {
 		if (pending) return;
@@ -30,7 +32,7 @@
 </script>
 
 <div role="alert" class="vigil-error-retry">
-	<p class="vigil-error-retry-title">{title ?? t('Something went wrong')}</p>
+	{#if heading}<p class="vigil-error-retry-title">{heading}</p>{/if}
 	<p class="vigil-error-retry-message">{message}</p>
 	<SecondaryButton onclick={retry} loading={pending} disabled={pending}>
 		{retryLabel ?? t('Try again')}

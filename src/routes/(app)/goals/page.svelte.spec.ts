@@ -1776,6 +1776,7 @@ describe('yearly costs', () => {
 	const value = () => page.getByRole('spinbutton', { name: /^Amount in/ });
 	const month = () => page.getByRole('combobox', { name: 'Month' });
 	const ADD = 'Add a yearly cost';
+	const oldList = 'This list is from before. It may lack your last change.';
 
 	test('come in order, the next one first', async () => {
 		const first = await show(plan(short));
@@ -1991,9 +1992,30 @@ describe('yearly costs', () => {
 			await expect.element(value()).toHaveValue(240.5);
 			await expect.element(month()).toHaveValue('10');
 			await expect.element(oldFigures()).toBeVisible();
+			expect(said()).toContain(oldList);
 			await screen.rerender({ data: { plan: plan(short), notice: '', error: '' } } as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
+			expect(said()).not.toContain(oldList);
 			await expect.element(name()).toHaveValue('Tyres');
+		});
+
+		test('a saved one is not in the list when the plan does not load after it', async () => {
+			const screen = await add();
+			expect(said()).not.toContain(oldList);
+			await settle(screen, 0, saved, null);
+			expect(said()).toContain(`The yearly cost is saved. ${oldList}`);
+			expect(said()).not.toContain('Tyres');
+			const next = plan(short);
+			next.yearlyCosts.push({
+				id: 'tyres',
+				name: 'Tyres',
+				amount: 240.5,
+				currency: 'EUR',
+				month: 10
+			});
+			await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+			expect(said()).toContain('Tyres, October');
+			expect(said()).not.toContain(oldList);
 		});
 
 		test('two answers at once both stay out of the top of the page', async () => {
@@ -2216,11 +2238,14 @@ describe('messages', () => {
 		const screen = await show(plan(short));
 		await screen.rerender({ data: { plan: null, notice: '', error: '' } } as never);
 		await expect.element(answer('Faltam 180 € por mês')).toBeVisible();
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent(
-				'Não foi possível carregar os novos valores, por isso estes são os anteriores.'
-			);
+		const alert = page.getByRole('alert');
+		await expect.element(alert).toBeVisible();
+		expect(words(alert.element())).toBe(
+			'Não foi possível carregar os novos valores, por isso estes são os anteriores. Tentar novamente'
+		);
+		expect(screen.text()).toContain(
+			'Esta lista é a anterior. Pode faltar-lhe a sua última alteração.'
+		);
 	});
 
 	test('works without the limit', async () => {
