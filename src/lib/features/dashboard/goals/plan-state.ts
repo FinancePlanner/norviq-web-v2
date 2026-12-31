@@ -82,17 +82,30 @@ export interface Timeline {
 
 const MIN_YEARS = 5;
 const MAX_TICKS = 6;
+/** A finish further than this past the last date is drawn at the end of the scale. */
+const MAX_MONTHS_PAST_DATES = 120;
 
 /**
- * Places the goals on a scale of whole years from the open month, at least five.
+ * Places the goals on a scale of whole years from the open month, at least five,
+ * long enough for every date and for the finishes not too far past them.
  * A month ends where its payment is made: the open month ends at 1 / months.
  */
 export function timeline(plan: MoneyPlan): Timeline {
 	const payments = (month: string) => monthsBetween(plan.openMonth, month) + 1;
-	const last = plan.goals
-		.flatMap((goal) => [goal.targetMonth, goal.finishMonth])
-		.reduce((most, month) => (month ? Math.max(most, payments(month)) : most), 0);
-	const years = Math.max(MIN_YEARS, Math.ceil(last / 12));
+	const lastDate = Math.max(0, ...plan.goals.map((goal) => payments(goal.targetMonth)));
+	const last = plan.goals.reduce((most, goal) => {
+		const finish = goal.finishMonth ? payments(goal.finishMonth) : 0;
+		return finish - lastDate > MAX_MONTHS_PAST_DATES ? most : Math.max(most, finish);
+	}, lastDate);
+	let years = Math.max(MIN_YEARS, Math.ceil(last / 12));
+	// A goal that is late beyond the scale needs room after its date to show it.
+	const noRoom = plan.goals.some(
+		(goal) =>
+			goal.late &&
+			payments(goal.targetMonth) >= years * 12 &&
+			(!goal.finishMonth || payments(goal.finishMonth) > years * 12)
+	);
+	if (noRoom) years += 1;
 	const span = years * 12;
 	const at = (month: string) => Math.min(1, Math.max(0, payments(month) / span));
 
@@ -107,17 +120,25 @@ export function timeline(plan: MoneyPlan): Timeline {
 	let freed = 0;
 	const rows = plan.goals.map((goal): TimelineRow => {
 		const never = goal.finishMonth === null && goal.late === true;
+		// A debt's minimum payment, or a goal's growth, works without new money.
 		const atOnce =
-			goal.complete || plan.fundingOrder === 'side_by_side' || (goal.thisMonth ?? 0) > 0;
-		const from = atOnce ? 0 : freed;
-		const to = goal.finishMonth ? at(goal.finishMonth) : never ? 1 : from;
-		if (goal.finishMonth) freed = Math.max(freed, to);
+			plan.fundingOrder === 'side_by_side' ||
+			goal.complete ||
+			goal.kind === 'debt' ||
+			goal.monthlyNeed === 0 ||
+			(goal.thisMonth ?? 0) > 0;
+		const to = goal.finishMonth ? at(goal.finishMonth) : never ? 1 : null;
+		let from = atOnce ? 0 : freed;
+		// A bar that ends somewhere is at least the month of its last payment wide.
+		// Counted in months, so that the position is exact.
+		if (to !== null) from = Math.max(0, Math.min(from, (Math.round(to * span) - 1) / span));
+		if (goal.finishMonth) freed = Math.max(freed, at(goal.finishMonth));
 		const date = at(goal.targetMonth);
 		return {
 			id: goal.id,
-			from: Math.min(from, to),
-			to,
-			lateFrom: goal.late ? Math.min(to, Math.max(from, date)) : null,
+			from,
+			to: to ?? from,
+			lateFrom: goal.late && to !== null ? Math.min(to, Math.max(from, date)) : null,
 			date,
 			never
 		};
@@ -137,12 +158,15 @@ export function monthStarted(plan: MoneyPlan): boolean {
 	return new Date(plan.calculatedAt).toISOString().slice(0, 7) >= plan.openMonth;
 }
 
-/** What the goals get this month and is not logged yet, added in cents. */
-export function leftToLog(plan: MoneyPlan): number {
-	const cents = plan.goals.reduce(
-		(sum, goal) =>
-			sum + Math.max(0, Math.round(((goal.thisMonth ?? 0) - goal.loggedThisMonth) * 100)),
-		0
-	);
+/**
+ * What the goals get this month and is not logged yet, added in cents. Null
+ * while what an unfinished goal gets is unknown.
+ */
+export function leftToLog(plan: MoneyPlan): number | null {
+	let cents = 0;
+	for (const goal of plan.goals) {
+		if (goal.thisMonth === null && !goal.complete) return null;
+		cents += Math.max(0, Math.round(((goal.thisMonth ?? 0) - goal.loggedThisMonth) * 100));
+	}
 	return cents / 100;
 }

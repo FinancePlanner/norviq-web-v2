@@ -183,6 +183,58 @@ describe('timeline', () => {
 		expect(timeline(p).rows[i].from).toBe(0);
 	});
 
+	it.each([
+		['before', '2027-12', 12 / 60],
+		['after', '2028-06', 18 / 60]
+	])('starts a debt that gets nothing at once, finishing %s the goal ahead', (_, month, to) => {
+		const p = plan(debt);
+		Object.assign(p.goals[1], { thisMonth: 0, monthlyNeed: 0, finishMonth: month });
+		expect(p.goals[1].kind).toBe('debt');
+		expect(timeline(p).rows[1]).toMatchObject({ from: 0, to });
+	});
+
+	it('starts a goal that needs nothing a month at once', () => {
+		const [, row] = timeline(shortWith({}, { monthlyNeed: 0 })).rows;
+		expect(row).toMatchObject({ from: 0, to: 49 / 60 });
+	});
+
+	it.each([
+		['together with', '2027-10', 9 / 60, 10 / 60],
+		['before', '2027-06', 5 / 60, 6 / 60]
+	])('keeps a month of bar for a goal that finishes %s the one ahead', (_, month, from, to) => {
+		const [, row] = timeline(shortWith({}, { finishMonth: month, late: false })).rows;
+		expect(row).toMatchObject({ from, to });
+	});
+
+	it('does not stretch the scale for a finish far past every date', () => {
+		const { ticks, rows } = timeline(shortWith({}, { finishMonth: '2107-01' }));
+		expect(ticks.map((t) => t.at)).toEqual([0, 12 / 60, 24 / 60, 36 / 60, 48 / 60]);
+		expect(rows[1]).toMatchObject({ to: 1, lateFrom: 36 / 60, date: 36 / 60, never: false });
+	});
+
+	// The last date is 2029-12, payment 36: 120 months on is payment 156.
+	it.each([
+		['2039-12', 36 / 156],
+		['2040-01', 36 / 60]
+	])('follows a finish in %s up to 120 months past the last date', (month, date) => {
+		const [, row] = timeline(shortWith({}, { finishMonth: month })).rows;
+		expect(row).toMatchObject({ to: 1, date });
+	});
+
+	it.each([
+		['never finishes', '2036-12', null, 120 / 132],
+		['finishes far past the scale', '2031-12', '2107-01', 60 / 72]
+	])('adds a year when a goal due in the last month %s', (_, target, finish, date) => {
+		const change = { targetMonth: target, finishMonth: finish, late: true };
+		const [, row] = timeline(shortWith({}, change)).rows;
+		expect(row).toMatchObject({ to: 1, date, lateFrom: date });
+	});
+
+	it('keeps a month of bar for a goal that never finishes behind a full scale', () => {
+		const p = shortWith({ finishMonth: '2107-01' }, { finishMonth: null, late: true });
+		expect(timeline(p).rows[1]).toMatchObject({ from: 59 / 60, to: 1, never: true });
+	});
+
 	it('draws a goal that never finishes to the end', () => {
 		const [, row] = timeline(shortWith({}, { finishMonth: null, late: true })).rows;
 		expect(row).toMatchObject({ never: true, from: 10 / 60, to: 1, lateFrom: 36 / 60 });
@@ -266,7 +318,16 @@ describe('leftToLog', () => {
 		expect(leftToLog(p)).toBe(0.3);
 	});
 
-	it('is 0 while the money is unknown', () => {
-		expect(leftToLog(plan(numbers))).toBe(0);
+	it('is unknown while what a goal gets is unknown', () => {
+		expect(leftToLog(plan(numbers))).toBeNull();
+		expect(leftToLog(shortWith({}, { thisMonth: null }))).toBeNull();
+	});
+
+	it('does not wait for a complete goal', () => {
+		expect(leftToLog(shortWith({}, { thisMonth: null, complete: true }))).toBe(514);
+	});
+
+	it('is 0 without goals', () => {
+		expect(leftToLog(plan(noGoals))).toBe(0);
 	});
 });
