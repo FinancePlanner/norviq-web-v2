@@ -193,7 +193,9 @@ html[data-sidebar='collapsed'] .app-sidebar-group-panel {
  * unlayered, so they win over mt-*, mb-* and space-y-* on the blocks themselves.
  * Full-height pages keep their own layout. What takes no room (hidden, closed,
  * out of flow, or an empty wrapper waiting for content) gets no gap and does not
- * count as the block before. The :where() lists add no specificity. */
+ * count as the block before. The :where() lists add no specificity.
+ * CSS cannot name a selector list, so it is written three times below: change
+ * the three together (the last two also skip empty wrappers). */
 .app-page-content:not(.assistant-page, .terminal-page, .groups-page)
 	> :not(
 		:where(
@@ -251,7 +253,8 @@ html[data-sidebar='collapsed'] .app-sidebar-group-panel {
 	margin-top: var(--page-gap);
 }
 
-/* A link that opens a page leads back: it stays with what it is above. */
+/* A link that opens a page leads back: it stays with what it is above. When what
+ * follows the link is hidden, the next visible block gets the page gap instead. */
 .app-page-content:not(.assistant-page, .terminal-page, .groups-page) > a:first-child + * {
 	margin-top: var(--space-2);
 }

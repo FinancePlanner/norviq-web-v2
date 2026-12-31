@@ -6,18 +6,18 @@
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 
-	let { document = false }: { document?: boolean } = $props();
+	let { document = false, message = '' }: { document?: boolean; message?: string } = $props();
 </script>
 
-{#snippet shells(id: string)}
+{#snippet shells(id: string, said = '')}
 	<PinesModalShell modalID="{id}-modal" title="Edit"><p>Body</p></PinesModalShell>
 	<dialog.Dialog id="{id}-dialog">
 		<dialog.Content><p>Body</p></dialog.Content>
 	</dialog.Dialog>
 	<div id="{id}-feedback"></div>
-	<!-- As the settings pages write it: banners with nothing to say. -->
+	<!-- As the settings pages write it: banners, mostly with nothing to say. -->
 	<div id="{id}-banners" class="contents">
-		<ToastBanner message="" />
+		<ToastBanner message={said} />
 		<FormErrorBanner message="" />
 	</div>
 	<div class="portfolio-modal fixed inset-0" style="display: none">Body</div>
@@ -26,7 +26,7 @@
 {#snippet blocks()}
 	{@render shells('top')}
 	<div data-block class="mt-4">One</div>
-	{@render shells('between')}
+	{@render shells('between', message)}
 	<div data-block class="mt-20 mb-8">Two</div>
 	<vigil.CommandDeck class="is-2col mt-6" />
 	<div data-block>Three</div>

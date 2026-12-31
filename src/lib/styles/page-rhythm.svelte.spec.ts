@@ -71,6 +71,15 @@ describe('the blocks of a page', () => {
 		expect(rect(one('[data-overlay]')).top).toBe(0);
 	});
 
+	it('keep a settings message one gap from the blocks around it', async () => {
+		render(RhythmShells, { document: true, message: 'Saved' });
+		await expect.element(page.getByText('Saved')).toBeVisible();
+		const [before, after] = all('[data-block]').map(rect);
+		const banner = rect(one('.success-banner'));
+		expect(Math.round(banner.top - before.bottom)).toBe(24);
+		expect(Math.round(after.top - banner.bottom)).toBe(24);
+	});
+
 	it('keep a back link attached to the title under it', () => {
 		render(RhythmShells, { document: true });
 		const link = rect(one('.vigil-settings-back'));
