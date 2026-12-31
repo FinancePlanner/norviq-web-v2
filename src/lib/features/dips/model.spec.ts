@@ -65,7 +65,7 @@ describe('dipModel', () => {
 		gap.sma200 = null;
 		const items = [item('GAP', null, { distances: gap, sessions: 64 }), item('AAA', 0.1)];
 		const m = model(items);
-		expect(m.tooNew).toEqual([
+		expect(m.tooFew).toEqual([
 			{
 				symbol: 'GAP',
 				price: cadencePrice(110, 'USD', 'en'),
@@ -85,7 +85,7 @@ describe('dipModel', () => {
 			item('HALTED', -0.1, { status: 'halted' })
 		]);
 		expect(m.waiting).toEqual(['HALTED', 'NEXT', 'NOCLOSE', 'ODD']);
-		expect([...m.below, ...m.above, ...m.tooNew, ...m.old]).toEqual([]);
+		expect([...m.below, ...m.above, ...m.tooFew, ...m.old]).toEqual([]);
 		expect(m.isEmpty).toBe(false);
 	});
 
@@ -95,7 +95,7 @@ describe('dipModel', () => {
 			item('BBB', null, { currency: undefined }),
 			item('CCC', null, { currency: undefined, status: 'stale' })
 		]);
-		expect([m.below[0].price, m.tooNew[0].price, m.old[0].price]).toEqual([
+		expect([m.below[0].price, m.tooFew[0].price, m.old[0].price]).toEqual([
 			'110.00',
 			'110.00',
 			'110.00'
@@ -127,7 +127,7 @@ describe('dipModel', () => {
 		]);
 		expect(symbols(m.below)).toEqual(['AAA', 'ZZZ']);
 		expect(symbols(m.above)).toEqual(['BBB', 'YYY']);
-		expect(symbols(m.tooNew)).toEqual(['N1', 'N2']);
+		expect(symbols(m.tooFew)).toEqual(['N1', 'N2']);
 		expect(symbols(m.old)).toEqual(['O1', 'O2']);
 	});
 
@@ -156,6 +156,35 @@ describe('dipModel', () => {
 			barShare: 0.5,
 			zone: null
 		});
+	});
+
+	const [ten, four] = [percentPoints(10, 'en'), percentPoints(4, 'en')];
+	const [dez, quatro] = [percentPoints(10, 'pt-PT'), percentPoints(4, 'pt-PT')];
+
+	it.each([
+		['sma200', 'en', [`${ten} below`, 'level', `${four} above`]],
+		['high52w', 'en', [`${ten} below`, 'level', `${four} above`]],
+		['m1', 'en', [`down ${ten}`, 'unchanged', `up ${four}`]],
+		['sma200', 'pt-PT', [`${dez} abaixo`, 'ao mesmo nível', `${quatro} acima`]],
+		['m1', 'pt-PT', [`desceu ${dez}`, 'sem alteração', `subiu ${quatro}`]]
+	] as const)('says the distance for %s in %s', (ref, locale, spoken) => {
+		const m = model([item('A', -0.1), item('B', 0.0004), item('C', 0.04)], ref, locale);
+		expect([...m.below, ...m.above].map((r) => r.spoken)).toEqual(spoken);
+	});
+
+	it.each([-0.00049, -0.0004, -0.0000001, -0])('prints %s as zero, with no sign', (distance) => {
+		const [row] = model([item('A', distance)], 'm1').above;
+		expect(row.distance).toBe('0.0%');
+		expect(row.spoken).toBe('unchanged');
+	});
+
+	it('has no date when the server sends none', () => {
+		const list: DipListDTO = {
+			asOf: null,
+			items: [item('A', null, { status: 'waiting', asOf: undefined })]
+		};
+		const m = dipModel(list, 'sma200', 'en', translator('en'));
+		expect(m).toMatchObject({ asOf: null, summary: '', waiting: ['A'] });
 	});
 
 	it('gives no zone for one it does not know', () => {
@@ -192,7 +221,7 @@ describe('dipModel', () => {
 	});
 
 	it('is empty only for an answer without stocks', () => {
-		const m = dipModel({ items: [] }, 'sma200', 'en', translator('en'));
+		const m = dipModel({ asOf: null, items: [] }, 'sma200', 'en', translator('en'));
 		expect(m).toMatchObject({ isEmpty: true, asOf: null, summary: '' });
 	});
 
@@ -204,14 +233,15 @@ describe('dipModel', () => {
 		];
 		const m = model(items, 'sma200', 'pt-PT');
 		expect(m.summary).toBe('1 de 2 estão abaixo da média de 200 dias');
-		expect([m.belowTitle, m.aboveTitle]).toEqual(['Abaixo', 'Iguais ou acima']);
+		expect([m.belowTitle, m.aboveTitle]).toEqual(['Abaixo', 'Ao nível ou acima']);
 		expect(m.asOf).toBe('18 dez 2026');
 		expect(m.above[0].asOf).toBe('17 dez 2026');
-		expect(m.below[0].spoken).toBe(`${percentPoints(10, 'pt-PT')} abaixo`);
-		expect(m.above[0].spoken).toBe(`${percentPoints(10, 'pt-PT')} acima`);
-		expect(m.tooNew[0].note).toBe('64 dias de negociação');
+		expect(m.tooFew[0].note).toBe('64 dias de negociação');
 		const change = model(items, 'm1', 'pt-PT');
-		expect([change.belowTitle, change.aboveTitle]).toEqual(['Desceram', 'Iguais ou a subir']);
+		expect([change.belowTitle, change.aboveTitle]).toEqual([
+			'Desceram',
+			'Sem alteração ou a subir'
+		]);
 	});
 
 	it.each(REFS)('has a Portuguese summary for %s', (ref) => {

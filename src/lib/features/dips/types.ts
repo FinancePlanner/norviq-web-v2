@@ -1,6 +1,6 @@
 // GET /v1/dips?scope=holdings|watchlist, as the server returns it, and what the
 // Dip Finder page is given. Hand-written: the endpoint is not in schema.d.ts
-// yet. Optional keys are left out of the answer, never sent as null.
+// yet. An item's optional keys are left out of the answer, never sent as null.
 
 import type { CadenceZoneKind } from '#lib/features/stock/cadence/types.js';
 
@@ -30,8 +30,8 @@ export interface DipItemDTO {
 }
 
 export interface DipListDTO {
-	/** The newest day among the items. */
-	asOf?: string;
+	/** The newest day among the items; null when none is ready. */
+	asOf: string | null;
 	items: DipItemDTO[];
 }
 
@@ -46,7 +46,7 @@ export interface DipRow {
 	price: string;
 	/** Signed: "−15.6%". */
 	distance: string;
-	/** The distance in words, for a screen reader: "15.6% below". */
+	/** The distance in words, for a screen reader: "15.6% below", "down 12.3%". */
 	spoken: string;
 	/** The distance's size against the largest in the list, 0 to 1. */
 	barShare: number;
@@ -76,7 +76,7 @@ export interface DipModel {
 	below: DipRow[];
 	above: DipRow[];
 	/** No figure for the chosen comparison: a short history or missing days. */
-	tooNew: DipAside[];
+	tooFew: DipAside[];
 	/** No recent close. */
 	old: DipAside[];
 	waiting: string[];

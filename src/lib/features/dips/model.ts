@@ -25,7 +25,7 @@ const SUMMARIES: Record<DipRef, (t: Tr) => string> = {
 	y1: (t) => t('%@ of %@ fell over 1 year')
 };
 
-/** References that are an earlier close, so the groups say "Fell". */
+/** References that are an earlier close, worded as a change: "Fell", "down". */
 const CHANGES: ReadonlySet<DipRef> = new Set(['d1', 'w1', 'm1', 'm3', 'm6', 'y1']);
 
 /** A distance closer to zero than this prints as 0.0% and is not "below". */
@@ -42,10 +42,10 @@ const bySymbol = (a: { symbol: string }, b: { symbol: string }) =>
 	a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0;
 
 export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr): DipModel {
-	const day = (iso: string | undefined) => translateLabel(locale, formatDay(iso));
+	const day = (iso: string | null | undefined) => translateLabel(locale, formatDay(iso));
 	const listDay = day(list.asOf);
 	const ranked: { item: DipItemDTO; close: number; distance: number }[] = [];
-	const tooNew: DipAside[] = [];
+	const tooFew: DipAside[] = [];
 	const old: DipAside[] = [];
 	const waiting: string[] = [];
 
@@ -67,7 +67,7 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 		}
 		const distance = item.distances[ref];
 		if (distance === null || distance === undefined) {
-			tooNew.push(aside(format(t('%@ trading days'), item.sessions)));
+			tooFew.push(aside(format(t('%@ trading days'), item.sessions)));
 			continue;
 		}
 		ranked.push({ item, close, distance });
@@ -75,9 +75,18 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 
 	ranked.sort((a, b) => a.distance - b.distance || bySymbol(a.item, b.item));
 	const largest = Math.max(0, ...ranked.map((r) => Math.abs(r.distance)));
+	const change = CHANGES.has(ref);
+	const zero = signedPercent(0, locale);
+	// A figure that prints as zero has no direction.
+	const say = (distance: number, printed: string) => {
+		if (printed === zero) return change ? t('unchanged') : t('level');
+		const size = percentPoints(Math.abs(distance) * 100, locale);
+		if (change) return format(distance < 0 ? t('down %@') : t('up %@'), size);
+		return format(distance < 0 ? t('%@ below') : t('%@ above'), size);
+	};
 	const rows = ranked.map(({ item, close, distance }): DipRow => {
 		const below = distance < -LEVEL;
-		const size = percentPoints(Math.abs(distance) * 100, locale);
+		const printed = signedPercent(distance, locale);
 		const asOf = day(item.asOf);
 		const zone: CadenceZoneKind = zoneKind(item.cadenceZone);
 		const href = stockHref(item.symbol);
@@ -85,8 +94,8 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 			symbol: item.symbol,
 			name: item.name ?? '',
 			price: cadencePrice(close, item.currency, locale),
-			distance: signedPercent(distance, locale),
-			spoken: format(below ? t('%@ below') : t('%@ above'), size),
+			distance: printed,
+			spoken: say(distance, printed),
 			barShare: largest ? Math.abs(distance) / largest : 0,
 			below,
 			trend: item.trend,
@@ -97,7 +106,6 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 		};
 	});
 	const below = rows.filter((r) => r.below);
-	const change = CHANGES.has(ref);
 
 	return {
 		asOf: listDay || null,
@@ -106,7 +114,7 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 		aboveTitle: change ? t('Unchanged or up') : t('At or above'),
 		below,
 		above: rows.filter((r) => !r.below),
-		tooNew: tooNew.sort(bySymbol),
+		tooFew: tooFew.sort(bySymbol),
 		old: old.sort(bySymbol),
 		waiting: waiting.sort(),
 		isEmpty: list.items.length === 0

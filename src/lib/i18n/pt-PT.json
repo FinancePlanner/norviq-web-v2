@@ -1219,7 +1219,7 @@
 	"Not available": "Indisponível",
 	"up %@": "subiu %@",
 	"down %@": "desceu %@",
-	"unchanged": "inalterado",
+	"unchanged": "sem alteração",
 	"As of %@": "A %@",
 	"Try again": "Tentar novamente",
 	"Could not load your portfolio history.": "Não foi possível carregar o histórico do seu portefólio.",
@@ -5105,10 +5105,11 @@
 	"%@ of %@ fell over 6 months": "%@ de %@ desceram em 6 meses",
 	"%@ of %@ fell over 1 year": "%@ de %@ desceram em 1 ano",
 	"Below": "Abaixo",
-	"At or above": "Iguais ou acima",
+	"At or above": "Ao nível ou acima",
 	"Fell": "Desceram",
-	"Unchanged or up": "Iguais ou a subir",
+	"Unchanged or up": "Sem alteração ou a subir",
 	"%@ below": "%@ abaixo",
 	"%@ above": "%@ acima",
-	"%@ trading days": "%@ dias de negociação"
+	"%@ trading days": "%@ dias de negociação",
+	"level": "ao mesmo nível"
 }
