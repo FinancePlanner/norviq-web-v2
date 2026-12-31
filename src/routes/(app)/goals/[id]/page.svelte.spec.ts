@@ -233,6 +233,14 @@ describe('what the plan says', () => {
 		expect(said(PLAN)).toContain('Oct 2027 2 months early');
 	});
 
+	test('the name is not in the title of the page, which analytics reads', async () => {
+		await show();
+		await vi.waitFor(() => expect(document.title).toBe('Goal - Norviq'));
+		app.page.data.locale = 'pt-PT';
+		await show();
+		await vi.waitFor(() => expect(document.title).toBe('Objetivo - Norviq'));
+	});
+
 	test('on a phone the month it is reached starts below the price', async () => {
 		await page.viewport(390, 844);
 		await show();

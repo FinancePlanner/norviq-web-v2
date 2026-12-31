@@ -94,7 +94,8 @@
 </script>
 
 <svelte:head>
-	<title>{goal?.name ?? t('Goal')} - Norviq</title>
+	<!-- Not the name: analytics reads the title. -->
+	<title>{t('Goal')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
