@@ -4,11 +4,9 @@ vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
 vi.mock('#lib/server/env.js', () => ({ config: () => ({ backendURL: 'http://api.test' }) }));
 
 import { ExpenseFields } from '#lib/features/money/expenses/expense-fields.svelte.js';
-import { loadRecordExpenseFormVM } from '#lib/features/money/expenses/forms.server.js';
 import type { MonthBudget } from '#lib/features/money/expenses/types.js';
 import { answerBudgetQuestion, fillFromReceipt } from '#lib/features/money/receipt-fill.js';
-import { GET } from '../../dashboard/quick-expense/+server.js';
-import { POST } from './+server.js';
+import { GET, POST } from './+server.js';
 
 // A receipt scanned in December 2026, a month without a budget, against a stub
 // backend. It would create that month in the currency of the latest budget.
@@ -70,19 +68,16 @@ afterEach(() => {
 const event = (init?: RequestInit) =>
 	({
 		request: new Request('http://norviq.test/', init),
+		url: new URL('http://norviq.test/expenses/budget-currency?month=2026-12'),
 		locals: { locale: 'en', session: { accessToken: 't' } },
 		getClientAddress: () => '192.0.2.1'
 	}) as never;
 
-const quickAdd = async () => (await GET(event())).json<MonthBudget | null>();
-const recordSpend = async () => (await loadRecordExpenseFormVM(event(), '2026-12', '')).budget;
+const lookUp = async () => (await GET(event())).json<MonthBudget | null>();
 
 const change = (body: unknown) => POST(event({ method: 'POST', body: JSON.stringify(body) }));
 
-describe.each([
-	['Quick Add', quickAdd],
-	['Record spend', recordSpend]
-])('a receipt for a month without a budget, in %s', (_, lookUp) => {
+describe('a receipt for a month without a budget', () => {
 	async function scan(currency: string) {
 		const fields = new ExpenseFields({ pillar: 'fundamentals' });
 		const draft = { source: 'ocr' as const, total: 12, currency, date: '2026-12-20' };

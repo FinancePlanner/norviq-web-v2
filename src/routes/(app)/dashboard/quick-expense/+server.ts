@@ -7,14 +7,6 @@ import {
 	notesFromForm,
 	receiptMetadataFromForm
 } from '#lib/features/money/expenses/forms.server.js';
-import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
-import { getMonthBudget } from '#lib/features/money/expenses/planner.server.js';
-
-// GET /dashboard/quick-expense: the currency of this month's expenses (MonthBudget), null
-// when it could not be looked up. Quick Add opens on any page and no layout data carries it,
-// so it asks here when a receipt has been scanned.
-export const GET: RequestHandler = async (event) =>
-	Response.json(await getMonthBudget(event, parseExpensesMonth(null)));
 
 // POST /dashboard/quick-expense — AppHandler.DashboardQuickExpense. 204 on
 // success (the modal closes); errors answer 200 with { error }, the message

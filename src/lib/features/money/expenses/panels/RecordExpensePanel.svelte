@@ -12,6 +12,7 @@
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import TextareaField from '#lib/components/norviq/TextareaField.svelte';
+	import { lookUpMonthBudget } from '../../month-budget.js';
 	import { amountNoteClass, ExpenseFields } from '../expense-fields.svelte.js';
 	import { panelEnhance } from '../panel.js';
 	import {
@@ -27,8 +28,6 @@
 	let { vm: initial }: { vm: RecordExpenseFormVM } = $props();
 	let vm = $state(untrack(() => initial));
 	let gateError = $state('');
-	// Written when the user changes the budget's currency.
-	let budget = $derived(vm.budget);
 
 	// Kept apart from `vm`, so a failed save loses neither the date nor the scan.
 	const fields = untrack(
@@ -45,8 +44,11 @@
 		{#await scanChunk.load() then { default: ReceiptScanControls }}
 			<ReceiptScanControls
 				{fields}
-				context={() => ({ budget, categories: vm.categories })}
-				onbudget={(currency) => (budget = budget && { ...budget, currency })}
+				context={async (month) => ({
+					// Without a date the expense is saved in the open month.
+					budget: await lookUpMonthBudget(month || vm.monthQuery),
+					categories: vm.categories
+				})}
 				amountID="expense-amount"
 			/>
 		{:catch}

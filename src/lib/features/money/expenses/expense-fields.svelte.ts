@@ -70,10 +70,15 @@ export class ExpenseFields {
 		this.#pillar = key;
 	}
 
+	/** Whether the user typed or picked what the field holds. */
+	isUsers(field: keyof ExpenseValues): boolean {
+		const now = this[field];
+		return !!String(now ?? '').trim() && now !== this.#written[field];
+	}
+
 	/** Writes a scan's value over an empty field or one of its own, never over the user's. */
 	write(field: keyof ExpenseValues, value: string) {
-		const now = this[field];
-		if (String(now ?? '').trim() && now !== this.#written[field]) return;
+		if (this.isUsers(field)) return;
 		this[field] = this.#written[field] = value;
 	}
 }

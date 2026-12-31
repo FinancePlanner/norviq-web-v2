@@ -16,13 +16,11 @@
 		disabled: boolean;
 		/** The answer is being saved. */
 		saving: boolean;
-		/** Told the budget's new currency. */
-		onbudget?: (currency: string) => void;
 		/** The amount field, which gets the focus after an answer. */
 		amountID: string;
 	}
 
-	let { fields, question, disabled, saving = $bindable(), onbudget, amountID }: Props = $props();
+	let { fields, question, disabled, saving = $bindable(), amountID }: Props = $props();
 	let failed = $state(false);
 
 	/** "2027-05": "May 2027", "maio de 2027". Not digest's monthLabel: it would add to that page. */
@@ -61,7 +59,6 @@
 		}
 		fields.budgetUnsure = failed;
 		if (failed) return false;
-		onbudget?.(currency);
 		// The page behind the form still shows the old currency.
 		void refreshAll();
 		return true;

@@ -58,8 +58,8 @@ beforeEach(() => {
 			changed = init?.body;
 			return Promise.resolve(new Response(null, { status: 204 }));
 		}
+		if (url === '/expenses/budget-currency?month=2026-12') return Promise.resolve(budget(init));
 		if (url !== '/dashboard/quick-expense') throw new Error(`unexpected request to ${url}`);
-		if (init?.method !== 'POST') return Promise.resolve(budget(init));
 		posted = init.body as FormData;
 		return Promise.resolve(saveAnswer());
 	});
@@ -142,14 +142,14 @@ describe('Quick Add', () => {
 	});
 
 	it('changes the budget of the month it looked up, and puts the cursor in the amount', async () => {
-		budget = () => Response.json({ month: '2026-11', currency: 'USD' });
+		budget = () => Response.json({ month: '2026-12', currency: 'USD' });
 		render(QuickExpenseModal, { open: true });
 		await scan();
 		await page.getByRole('button', { name: 'Yes', exact: true }).click();
 		await expect.element(field('Amount')).toHaveValue('12.30');
 		await expect.element(field('Amount')).toHaveFocus();
 		await expect.element(field('Notes')).toHaveValue('2 × Milk 1.98\nBread 1.20');
-		expect(changed).toBe('{"month":"2026-11","currency":"EUR"}');
+		expect(changed).toBe('{"month":"2026-12","currency":"EUR"}');
 		expect(nav.refreshAll).toHaveBeenCalledOnce();
 	});
 

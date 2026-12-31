@@ -7,7 +7,7 @@ import { receiptNotes } from './receipt-notes.js';
 
 /** What a form knows when a scan answers. */
 export interface ReceiptContext {
-	/** The budget whose currency counts; null when it could not be looked up. */
+	/** The budget the expense will be saved in; null when it could not be looked up. */
 	budget: MonthBudget | null;
 	/** The categories the form offers. Without a picker, the suggestion's own name is shown. */
 	categories?: { id: string; pillarKey: string }[];
@@ -28,11 +28,20 @@ export function fillFromReceipt(
 	const unnamed = draft.taxId ? `${t('Receipt')} · ${draft.taxId}` : t('Receipt');
 	fields.write('title', draft.merchant || start.title || unnamed);
 	// Left empty, the server would save the expense on the 1st of the month.
-	fields.write('date', draft.date || localToday());
+	fields.write('date', receiptDate(draft));
 	fields.write('notes', receiptNotes(draft) || start.notes);
 	fillAmount(fields, draft, budget);
 	applySuggestion(fields, suggestion, categories);
 }
+
+const receiptDate = (draft: ReceiptDraft) => draft.date || localToday();
+
+/** The month ("2026-12") the form's expense is saved in, '' without a date. */
+export const formMonth = (fields: ExpenseFields) => fields.date.slice(0, 7);
+
+/** That month once the receipt is filled in: a date the user typed stays. */
+export const receiptMonth = (fields: ExpenseFields, draft: ReceiptDraft) =>
+	fields.isUsers('date') ? formMonth(fields) : receiptDate(draft).slice(0, 7);
 
 const code = (currency: string | null | undefined) => (currency ?? '').trim().toUpperCase();
 

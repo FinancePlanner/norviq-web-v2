@@ -7,26 +7,27 @@
 	import SecondaryButton from '#lib/components/norviq/SecondaryButton.svelte';
 	import type { ExpenseFields } from './expenses/expense-fields.svelte.js';
 	import BudgetCurrencyQuestion from './BudgetCurrencyQuestion.svelte';
-	import { fillFromReceipt, type ReceiptContext } from './receipt-fill.js';
+	import { fillFromReceipt, receiptMonth, type ReceiptContext } from './receipt-fill.js';
 	import { qrDetector } from './receipt-photo.js';
 	import { ReceiptScan } from './receipt-scan.svelte.js';
 
 	interface Props {
 		fields: ExpenseFields;
-		/** Asked when a receipt has been read. */
-		context: () => ReceiptContext | Promise<ReceiptContext>;
-		/** Told the new currency when the user changes the budget's. */
-		onbudget?: (currency: string) => void;
+		/**
+		 * Asked for the month the expense will be saved in ('' without a date), when a receipt
+		 * has been read.
+		 */
+		context: (month: string) => ReceiptContext | Promise<ReceiptContext>;
 		/** The form's amount field. */
 		amountID: string;
 	}
 
-	let { fields, context, onbudget, amountID }: Props = $props();
+	let { fields, context, amountID }: Props = $props();
 	let saving = $state(false);
 
 	const scan = new ReceiptScan({
 		onDraft: async (draft, suggestion, isCurrent) => {
-			const known = await context();
+			const known = await context(receiptMonth(fields, draft));
 			if (isCurrent()) fillFromReceipt(fields, draft, suggestion, known);
 		}
 	});
@@ -79,7 +80,6 @@
 			question={fields.budgetQuestion}
 			disabled={scan.busy || scan.open}
 			bind:saving
-			{onbudget}
 			{amountID}
 		/>
 	{/key}

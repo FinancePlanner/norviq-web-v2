@@ -14,9 +14,9 @@
 	import { resolvePillars } from '../pillars.js';
 	import ReceiptScanControls from '../ReceiptScanControls.svelte';
 	import { localToday } from '../local-today.js';
+	import { lookUpMonthBudget } from '../month-budget.js';
 	import { amountNoteClass, ExpenseFields } from './expense-fields.svelte.js';
 	import ReceiptHiddenFields from './ReceiptHiddenFields.svelte';
-	import type { MonthBudget } from './types.js';
 
 	let { onclose }: { onclose: () => void } = $props();
 
@@ -27,19 +27,6 @@
 	let busy = $state(false);
 
 	$effect(() => titleInput?.focus());
-
-	/** This month's budget; null when the lookup failed or took over 5 seconds. */
-	async function monthBudget(): Promise<MonthBudget | null> {
-		try {
-			const res = await fetch('/dashboard/quick-expense', {
-				headers: { accept: 'application/json' },
-				signal: AbortSignal.timeout(5000)
-			});
-			return res.ok ? await res.json<MonthBudget | null>() : null;
-		} catch {
-			return null;
-		}
-	}
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
@@ -71,7 +58,7 @@
 
 <ReceiptScanControls
 	{fields}
-	context={async () => ({ budget: await monthBudget() })}
+	context={async (month) => ({ budget: await lookUpMonthBudget(month) })}
 	amountID="quick-expense-amount"
 />
 <form
