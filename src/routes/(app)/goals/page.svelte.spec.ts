@@ -281,6 +281,16 @@ describe('the timeline', () => {
 		expect(words(rows().first().element())).toContain('€695 a month on its own');
 	});
 
+	test('one debt needs the same in its row as in the answer', async () => {
+		const p = plan(debt);
+		p.goals = [p.goals[1]];
+		p.goals[0].monthlyNeed = p.goals[0].debt!.newMoney = 160.3;
+		Object.assign(p, { available: 100.6, need: 160.3, difference: -59.7, coveragePercent: 62 });
+		const { text } = await show(p);
+		expect(text()).toContain('Your goal needs €161 a month. You really have €101.');
+		expect(words(rows().first().element())).toContain('€161 a month on top of the €60 you pay');
+	});
+
 	test('hides the drawing from screen readers', async () => {
 		const { container } = await show(plan(short));
 		const drawn = [...container.querySelectorAll('.track, .scale')];
@@ -490,7 +500,8 @@ describe('a typical month', () => {
 	});
 
 	test('stays whole when less than nothing is left', async () => {
-		const { container, text } = await show(plan(belowZero));
+		const p = realNumber({ monthlyIncome: 3260, monthlySpending: 3380 }, belowZero);
+		const { container, text } = await show(p);
 		await expect.element(page.getByText('Really left')).toBeVisible();
 		expect(figure('Really left')).toEqual(['−€120']);
 		expect(parts()).toEqual(['fundamentals', 'fun', 'gap']);
@@ -523,7 +534,49 @@ describe('a typical month', () => {
 		p.typicalMonth!.fun = 1564;
 		const { text } = await show(p);
 		expect(figure('Left')).toEqual(['−€50']);
-		expect(text()).toContain('Over the year less is missing: €20 a month, on average.');
+		expect(text()).toContain('Over the year you are €20 a month short, on average.');
+	});
+
+	test('a plan below zero in a year that breaks even', async () => {
+		const p = realNumber({ amount: 0.3 });
+		p.typicalMonth!.fun = 1564;
+		const { text } = await show(p);
+		expect(figure('Left')).toEqual(['−€50']);
+		expect(text()).toContain('Over the year you break even.');
+		expect(text()).not.toContain('keep more');
+	});
+
+	test('a match by the server is a match, also when rounding is 1 off', async () => {
+		const p = realNumber({ amount: 764.5 });
+		Object.assign(p.typicalMonth!, { takeHome: 3260.4, fundamentals: 1745.9, gap: 0 });
+		const { text } = await show(p);
+		expect(text()).toContain('A normal month matches the year.');
+		expect(figure('Really left')).toEqual(['€764']);
+		expect(figure('Yearly and unplanned costs')).toEqual([]);
+	});
+
+	test('a budget with another income than the year', async () => {
+		const { text } = await show(realNumber({ monthlyIncome: 3500 }));
+		expect(text()).toContain('Your budget counts on €3,260 a month. Your real number uses €3,500.');
+		expect(figure('Yearly and unplanned costs')).toEqual([]);
+		expect(figure('Really left')).toEqual([]);
+		expect(figure('Left')).toEqual(['€764']);
+		expect(parts()).toEqual(['fundamentals', 'fun', 'left']);
+		expect(text()).not.toMatch(/A normal month|Over the year/);
+	});
+
+	test('converted amounts carry ≈', async () => {
+		const p = plan(short);
+		p.approximate = true;
+		const first = await show(p);
+		expect(figure('A month, on average')).toEqual(['≈ €514']);
+		expect(figure('Really left')).toEqual(['≈ €514']);
+		expect(figure('Fun')).toEqual(['€750']);
+		await first.unmount();
+		p.realNumber.amount = 900;
+		const { text } = await show(p);
+		expect(figure('Left')).toEqual(['≈ €764']);
+		expect(text()).toContain('Over the year you keep more: ≈ €900 a month, on average.');
 	});
 
 	test('unknown, no section', async () => {
@@ -730,6 +783,7 @@ describe('Portuguese', () => {
 		['belowZero', belowZero],
 		['nothing left', { ...belowZero, available: 0 }],
 		['a better year', realNumber({ amount: 900 })],
+		['another income', realNumber({ monthlyIncome: 3500 })],
 		['numbers', numbers],
 		['noGoals', noGoals],
 		['debt', debt],
@@ -758,6 +812,19 @@ describe('Portuguese', () => {
 		expect(text()).toContain('74% coberto');
 		expect(text()).toContain('out. 2027');
 		expect(text()).toContain('13 meses de atraso');
+	});
+
+	test('says what is missing', async () => {
+		app.page.data.locale = 'pt-PT';
+		const missing = await show(
+			realNumber({ monthlyIncome: 3260, monthlySpending: 3380 }, belowZero)
+		);
+		expect(missing.text()).toContain('Em 12 meses, saíram mais 1440 € do que entraram.');
+		await missing.unmount();
+		const p = plan(belowZero);
+		p.available = 0;
+		await show(p);
+		await expect.element(answer('Não sobra nada por mês para objetivos')).toBeVisible();
 	});
 
 	test('a parked goal waits, in every message', async () => {

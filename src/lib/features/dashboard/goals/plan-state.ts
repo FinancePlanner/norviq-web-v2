@@ -1,7 +1,7 @@
 // What the goals page says about a money plan. The server does the maths; this
 // only picks the page's state, rounds, and places things on a time scale.
 import { intlLocale, type AppLocale } from '#lib/money.js';
-import type { MoneyPlan, MoneyPlanTypicalMonth } from './plan-types.js';
+import type { MoneyPlan, MoneyPlanGoal } from './plan-types.js';
 
 export type PlanState = 'setup' | 'numbers' | 'belowZero' | 'noGoals' | 'short' | 'exact' | 'spare';
 
@@ -48,8 +48,10 @@ export interface ShownMonth {
 	real: number;
 	/** planned less real. Below 0 the year keeps more than the plan. */
 	gap: number;
-	/** The last row: real, or planned when the gap is below 0. */
+	/** The last row: real, or planned when there is no gap to take off it. */
 	left: number;
+	/** The monthly income of the real number, when the budget counts on another one. */
+	otherIncome: number | null;
 }
 
 export interface ShownFigures {
@@ -109,17 +111,23 @@ export function shownFigures(plan: MoneyPlan): ShownFigures {
 		left: less(less(income, spent), yearly),
 		guess,
 		guessOff: less(real, guess),
-		month: plan.typicalMonth && real !== null ? shownMonth(plan.typicalMonth, real) : null
+		month: shownMonth(plan, real)
 	};
 }
 
-function shownMonth(month: MoneyPlanTypicalMonth, real: number): ShownMonth {
+function shownMonth(plan: MoneyPlan, real: number | null): ShownMonth | null {
+	const month = plan.typicalMonth;
+	if (!month || real === null) return null;
 	const takeHome = whole(month.takeHome);
 	const fundamentals = whole(month.fundamentals);
 	const fun = whole(month.fun);
 	const other = whole(month.other);
 	const planned = takeHome - fundamentals - fun - other;
-	const gapShown = planned - real;
+	// With two incomes the gap would mix income with costs.
+	const income = plan.realNumber.monthlyIncome;
+	const otherIncome =
+		income !== null && Math.abs(month.takeHome - income) > 1 ? whole(income) : null;
+	const gapShown = otherIncome !== null || month.gap === 0 ? 0 : planned - real;
 	return {
 		takeHome,
 		fundamentals,
@@ -128,7 +136,8 @@ function shownMonth(month: MoneyPlanTypicalMonth, real: number): ShownMonth {
 		planned,
 		real,
 		gap: gapShown,
-		left: gapShown < 0 ? planned : real
+		left: gapShown > 0 ? real : planned,
+		otherIncome
 	};
 }
 
@@ -217,9 +226,20 @@ export function timeline(plan: MoneyPlan): Timeline {
 		ticks.push({ month: addMonths(plan.openMonth, offset), at: offset / span });
 	}
 
+	// A goal gets money this month, or later from one that is finished by then. In turn, a savings
+	// goal that is never finished leaves nothing for the savings goals behind it.
+	const paidNow = (goal: MoneyPlanGoal) => (goal.thisMonth ?? 0) > 0;
+	const freesMoney = plan.goals.some((goal) => goal.finishMonth !== null && paidNow(goal));
+	const takesAll = (goal: MoneyPlanGoal) =>
+		goal.kind === 'savings' && !goal.complete && goal.finishMonth === null;
+	const getsMoney = (goal: MoneyPlanGoal, i: number) => {
+		const waits = plan.fundingOrder === 'nearest_first' && goal.kind === 'savings';
+		return paidNow(goal) || (freesMoney && !(waits && plan.goals.slice(0, i).some(takesAll)));
+	};
+
 	// Where the goals so far are finished: a goal that gets nothing yet starts there.
 	let freed = 0;
-	const rows = plan.goals.map((goal): TimelineRow => {
+	const rows = plan.goals.map((goal, i): TimelineRow => {
 		const never = goal.finishMonth === null && goal.late === true;
 		// A debt's minimum payment, or a goal's growth, works without new money.
 		const atOnce =
@@ -227,9 +247,9 @@ export function timeline(plan: MoneyPlan): Timeline {
 			goal.complete ||
 			goal.kind === 'debt' ||
 			goal.monthlyNeed === 0 ||
-			(goal.thisMonth ?? 0) > 0;
+			paidNow(goal);
 		// Without money there is no pace to draw.
-		const paid = (plan.available ?? 0) > 0;
+		const paid = (plan.available ?? 0) > 0 && getsMoney(goal, i);
 		const to = goal.finishMonth ? at(goal.finishMonth) : never && paid ? 1 : null;
 		let from = atOnce ? 0 : freed;
 		// A bar that ends somewhere is at least the month of its last payment wide.

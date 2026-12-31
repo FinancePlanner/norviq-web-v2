@@ -5236,12 +5236,14 @@
 	"Could not load your goals.": "Não foi possível carregar os seus objetivos.",
 	"General information, not financial advice.": "Informação geral, não é aconselhamento financeiro.",
 	"This money belongs in savings, because you need it within five years.": "Este dinheiro deve ficar em poupança, porque precisa dele em menos de cinco anos.",
-	"Nothing left for goals each month": "Não sobra nada para objetivos por mês",
-	"In 1 month, %@ more went out than came in.": "Num mês, saíram %@ a mais do que entraram.",
-	"Over %@ months, %@ more went out than came in.": "Em %@ meses, saíram %@ a mais do que entraram.",
+	"Nothing left for goals each month": "Não sobra nada por mês para objetivos",
+	"In 1 month, %@ more went out than came in.": "Num mês, saíram mais %@ do que entraram.",
+	"Over %@ months, %@ more went out than came in.": "Em %@ meses, saíram mais %@ do que entraram.",
 	"Over 1 month": "Ao longo de 1 mês",
 	"Over %@ months": "Ao longo de %@ meses",
 	"Where your money goes": "Para onde vai o seu dinheiro",
 	"Over the year you keep more: %@ a month, on average.": "Ao longo do ano fica com mais: %@ por mês, em média.",
-	"Over the year less is missing: %@ a month, on average.": "Ao longo do ano falta menos: %@ por mês, em média."
+	"Over the year you are %@ a month short, on average.": "Ao longo do ano faltam-lhe %@ por mês, em média.",
+	"Over the year you break even.": "Ao longo do ano não sobra nem falta nada.",
+	"Your budget counts on %@ a month. Your real number uses %@.": "O seu orçamento conta com %@ por mês. O seu valor real usa %@."
 }

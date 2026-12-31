@@ -78,7 +78,11 @@
 						<div class="sources">
 							<RealNumber {plan} />
 							{#if shown.month}
-								<TypicalMonth month={shown.month} currency={plan.currency} />
+								<TypicalMonth
+									month={shown.month}
+									currency={plan.currency}
+									approximate={plan.approximate}
+								/>
 							{/if}
 						</div>
 					</vigil.Section>

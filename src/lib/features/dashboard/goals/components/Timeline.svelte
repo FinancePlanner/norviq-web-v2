@@ -14,17 +14,11 @@
 
 	function need(goal: MoneyPlanGoal): string {
 		const cash = (value: number) => amount(value, plan.currency, goal.currency !== plan.currency);
+		// The only goal needs what the answer above says.
+		const own = goal.monthlyNeed === plan.need ? (shown.need ?? 0) : goal.monthlyNeed;
 		return goal.debt
-			? t(
-					'%@ a month on top of the %@ you pay',
-					cash(goal.debt.newMoney),
-					cash(goal.debt.minimumPayment)
-				)
-			: // The only goal needs what the answer above says.
-				t(
-					'%@ a month on its own',
-					cash(goal.monthlyNeed === plan.need ? (shown.need ?? 0) : goal.monthlyNeed)
-				);
+			? t('%@ a month on top of the %@ you pay', cash(own), cash(goal.debt.minimumPayment))
+			: t('%@ a month on its own', cash(own));
 	}
 
 	/** Next to the date the reader set. Empty while the money is unknown. */

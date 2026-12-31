@@ -264,6 +264,28 @@ describe('timeline', () => {
 		expect(debtRow).toMatchObject({ from: 0, to: 15 / 60 });
 	});
 
+	const paid = { finishMonth: null, late: true, thisMonth: 514 };
+	const unpaid = { finishMonth: null, late: true, thisMonth: 0 };
+
+	it('has no bar for a goal that never gets money while another one does', () => {
+		const p = shortWith(paid, unpaid);
+		const [first, second] = timeline(p).rows;
+		expect(first).toMatchObject({ from: 0, to: 1, never: true });
+		expect(second).toMatchObject({ lateFrom: null, date: 36 / 60, never: true });
+		expect(second.to).toBe(second.from);
+		p.fundingOrder = 'side_by_side';
+		expect(timeline(p).rows[1]).toMatchObject({ from: 0, to: 0, lateFrom: null });
+	});
+
+	it('has no bar behind a goal that takes everything, also when a debt is cleared', () => {
+		const p = shortWith({ ...paid, thisMonth: 400 }, unpaid);
+		const cleared = { kind: 'debt', finishMonth: '2027-10', late: false, thisMonth: 114 } as const;
+		p.goals.push({ ...p.goals[1], ...cleared, id: 'debt' });
+		const [, row, debtRow] = timeline(p).rows;
+		expect(row.to).toBe(row.from);
+		expect(debtRow).toMatchObject({ from: 0, to: 10 / 60 });
+	});
+
 	it('has no bar for a complete goal', () => {
 		const done = { complete: true, finishMonth: null, late: false, thisMonth: 0 };
 		const [first, second] = timeline(shortWith(done)).rows;
@@ -380,6 +402,37 @@ describe('shownFigures', () => {
 		expect(month.fundamentals + month.fun + month.other + Math.max(0, month.gap) + month.left).toBe(
 			month.takeHome
 		);
+	});
+
+	it('a gap of 0 from the server is no gap, whatever rounding makes of it', () => {
+		const p = real({ amount: 500.5, monthlyIncome: 1001.4 });
+		Object.assign(p.typicalMonth!, {
+			takeHome: 1001.4,
+			fundamentals: 500.9,
+			fun: 0,
+			other: 0,
+			gap: 0
+		});
+		expect(shownFigures(p).month).toMatchObject({ planned: 500, real: 501, gap: 0, left: 500 });
+	});
+
+	it.each([
+		[3261.5, 3262],
+		[3258.9, 3259]
+	])('has no gap when the year counts on another income: %s', (monthlyIncome, income) => {
+		expect(shownFigures(real({ monthlyIncome })).month).toMatchObject({
+			gap: 0,
+			left: 764,
+			otherIncome: income
+		});
+	});
+
+	it('an income within 1 of the take-home is the same', () => {
+		expect(shownFigures(real({ monthlyIncome: 3261 })).month).toMatchObject({
+			gap: 250,
+			left: 514,
+			otherIncome: null
+		});
 	});
 
 	it('nothing is 0, never minus 0', () => {

@@ -28,7 +28,7 @@
 			? [{ label: t('Yearly costs not in your spending'), value: shown.yearly }]
 			: []),
 		{ label: t('Left over'), value: shown.left },
-		{ label: t('A month, on average'), value: shown.real }
+		{ label: t('A month, on average'), value: shown.real, converted: plan.approximate }
 	]);
 
 	const guess = $derived.by(() => {
@@ -55,7 +55,7 @@
 		{#each rows as row (row.label)}
 			<div>
 				<dt>{row.label}</dt>
-				<dd>{cash(row.value)}</dd>
+				<dd>{amount(row.value ?? 0, plan.currency, row.converted)}</dd>
 			</div>
 		{/each}
 	</dl>

@@ -4,9 +4,15 @@
 	import { amount } from '../plan-text.js';
 	import type { ShownMonth } from '../plan-state.js';
 
-	let { month, currency }: { month: ShownMonth; currency: string } = $props();
+	let {
+		month,
+		currency,
+		approximate
+	}: { month: ShownMonth; currency: string; approximate: boolean } = $props();
 
 	const cash = (value: number) => amount(value, currency);
+	/** What is left carries the ≈ of a converted plan. */
+	const kept = (value: number) => amount(value, currency, approximate);
 
 	const parts = $derived([
 		{ key: 'fundamentals', label: t('Fundamentals'), value: month.fundamentals },
@@ -15,15 +21,27 @@
 		...(month.gap > 0
 			? [{ key: 'gap', label: t('Yearly and unplanned costs'), value: month.gap }]
 			: []),
-		{ key: 'left', label: month.gap < 0 ? t('Left') : t('Really left'), value: month.left }
+		{
+			key: 'left',
+			label: month.gap < 0 || month.otherIncome !== null ? t('Left') : t('Really left'),
+			value: month.left
+		}
 	]);
 
 	const note = $derived.by(() => {
+		if (month.otherIncome !== null)
+			return t(
+				'Your budget counts on %@ a month. Your real number uses %@.',
+				cash(month.takeHome),
+				cash(month.otherIncome)
+			);
 		if (month.gap === 0) return t('A normal month matches the year.');
-		if (month.gap < 0)
+		if (month.gap < 0) {
+			if (month.real === 0) return t('Over the year you break even.');
 			return month.real < 0
-				? t('Over the year less is missing: %@ a month, on average.', cash(-month.real))
-				: t('Over the year you keep more: %@ a month, on average.', cash(month.real));
+				? t('Over the year you are %@ a month short, on average.', kept(-month.real))
+				: t('Over the year you keep more: %@ a month, on average.', kept(month.real));
+		}
 		if (month.planned <= 0)
 			return t(
 				"A normal month leaves nothing. Costs that don't come every month come to %@.",
@@ -54,7 +72,7 @@
 		{#each parts as part (part.key)}
 			<div>
 				<dt><span class="swatch {part.key}" aria-hidden="true"></span>{part.label}</dt>
-				<dd>{cash(part.value)}</dd>
+				<dd>{part.key === 'left' ? kept(part.value) : cash(part.value)}</dd>
 			</div>
 		{/each}
 	</dl>
