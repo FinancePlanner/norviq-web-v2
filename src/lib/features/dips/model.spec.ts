@@ -2,41 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { translator } from '#lib/i18n/index.js';
 import { percentPoints, signedPercent } from '#lib/money.js';
 import { cadencePrice } from '#lib/features/stock/cadence/model.js';
-import { dipModel, parseRef, parseScope, trendPath } from './model.js';
+import { distances, item, REFS } from './fixtures.js';
+import { dipModel, dipsHref, parseRef, parseScope, trendPath } from './model.js';
 import type { DipItemDTO, DipListDTO, DipRef } from './types.js';
-
-const REFS: DipRef[] = [
-	'sma200',
-	'sma100',
-	'sma50',
-	'sma10',
-	'high52w',
-	'd1',
-	'w1',
-	'm1',
-	'm3',
-	'm6',
-	'y1'
-];
-
-const distances = (value: number | null): DipItemDTO['distances'] =>
-	Object.fromEntries(REFS.map((ref) => [ref, value])) as DipItemDTO['distances'];
-
-const item = (
-	symbol: string,
-	distance: number | null,
-	over: Partial<DipItemDTO> = {}
-): DipItemDTO => ({
-	symbol,
-	status: 'ready',
-	asOf: '2026-12-18',
-	close: 110,
-	currency: 'USD',
-	sessions: 260,
-	distances: distances(distance),
-	trend: [113.6, 113.9, 110],
-	...over
-});
 
 const model = (items: DipItemDTO[], ref: DipRef = 'sma200', locale: 'en' | 'pt-PT' = 'en') => {
 	const list: DipListDTO = { asOf: '2026-12-18', items };
@@ -194,6 +162,25 @@ describe('dipModel', () => {
 
 	it('draws no bar when every distance is zero', () => {
 		expect(model([item('A', 0)]).above[0].barShare).toBe(0);
+	});
+
+	it('never ranks an old price, even with a figure', () => {
+		const m = model([
+			item('SHEL', -0.3, { status: 'stale' }),
+			item('BP', 0.2, { status: 'stale' }),
+			item('AAA', -0.1)
+		]);
+		expect(symbols(m.old)).toEqual(['BP', 'SHEL']);
+		expect(symbols(m.below)).toEqual(['AAA']);
+		expect(m.above).toEqual([]);
+		expect(m.summary).toBe('1 of 1 is below its 200-day average');
+	});
+
+	it('counts none when every ranked stock is at or above', () => {
+		const m = model([item('A', 0), item('B', 0.1), item('C', 0.2)]);
+		expect(m.summary).toBe('0 of 3 are below their 200-day average');
+		expect(m.below).toEqual([]);
+		expect(symbols(m.above)).toEqual(['A', 'B', 'C']);
 	});
 
 	it('lists an old price apart with its date', () => {
@@ -385,5 +372,11 @@ describe('trendPath', () => {
 	it('draws nothing under two values', () => {
 		expect(trendPath([], 100, 40)).toBe('');
 		expect(trendPath([5], 100, 40)).toBe('');
+	});
+});
+
+describe('dipsHref', () => {
+	it('names the list and the comparison', () => {
+		expect(dipsHref('watchlist', 'high52w')).toBe('/dip-finder?scope=watchlist&ref=high52w');
 	});
 });

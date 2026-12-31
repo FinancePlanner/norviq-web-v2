@@ -6,7 +6,15 @@ import { format, translateLabel, type T as Tr } from '#lib/i18n/index.js';
 import { percentPoints, signedPercent, type AppLocale } from '#lib/money.js';
 import { cadencePrice, formatDay, zoneKind } from '#lib/features/stock/cadence/model.js';
 import type { CadenceZoneKind } from '#lib/features/stock/cadence/types.js';
-import type { DipAside, DipItemDTO, DipListDTO, DipModel, DipRef, DipRow } from './types.js';
+import type {
+	DipAside,
+	DipItemDTO,
+	DipListDTO,
+	DipModel,
+	DipRef,
+	DipRow,
+	DipScope
+} from './types.js';
 
 export { parseScope } from '#lib/features/cadence/zones/model.js';
 
@@ -52,6 +60,8 @@ export function parseRef(raw: string | null | undefined): DipRef {
 }
 
 const isRef = (raw: string): raw is DipRef => Object.hasOwn(SUMMARIES, raw);
+
+export const dipsHref = (scope: DipScope, ref: DipRef) => `/dip-finder?scope=${scope}&ref=${ref}`;
 
 const bySymbol = (a: { symbol: string }, b: { symbol: string }) =>
 	a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0;
@@ -141,7 +151,7 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 	};
 }
 
-const stockHref = (symbol: string) => `/portfolio/${encodeURIComponent(symbol)}`;
+export const stockHref = (symbol: string) => `/portfolio/${encodeURIComponent(symbol)}`;
 
 /** An SVG path across the box, the highest value at the top. */
 export function trendPath(values: number[], width: number, height: number): string {

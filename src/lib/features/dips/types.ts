@@ -22,8 +22,8 @@ export interface DipItemDTO {
 	currency?: string;
 	/** Trading days of prices behind the figures. */
 	sessions: number;
-	/** Fractions: -0.156 is 15.6% below. Null when there are not enough prices. */
-	distances: Record<DipRef, number | null>;
+	/** Fractions: -0.156 is 15.6% below. Null or missing when there are not enough prices. */
+	distances: Partial<Record<DipRef, number | null>>;
 	/** Closes of the last 6 months, oldest first. */
 	trend: number[];
 	cadenceZone?: string;
