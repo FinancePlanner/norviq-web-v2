@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1683003,
+	"lazyTotalGzip": 1735089,
 	"routes": {
 		"/__dev/charts": 99719,
 		"/__dev/kit": 217450,
@@ -65,7 +65,10 @@
 		"/(app)/friends/u/[userId]": 222968,
 		"/(app)/friends/u/[userId]/achievements": 219797,
 		"/(app)/friends/x/callback": 221074,
-		"/(app)/goals": 225458,
+		"/(app)/goals": 225991,
+		"/(app)/goals/[id]": 224102,
+		"/(app)/goals/new": 216077,
+		"/(app)/goals/setup": 230942,
 		"/(app)/groups": 220279,
 		"/(app)/groups/[groupID]": 212013,
 		"/(app)/groups/[groupID]/c/[channelID]": 218002,
