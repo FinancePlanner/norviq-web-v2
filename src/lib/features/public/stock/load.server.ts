@@ -63,8 +63,11 @@ function publicStockTitle(companyName: string, symbol: string): string {
 	return `${companyName} (${symbol}) stock analysis — Norviq`;
 }
 
-function publicStockDescription(companyName: string, symbol: string): string {
-	return `${companyName} (${symbol}) price, 12-month trend, earnings history, and social sentiment. Free stock analysis from Norviq.`;
+function publicStockDescription(vm: StockVM): string {
+	const contents = vm.sentiment.present
+		? 'price, 12-month trend, earnings history, and news sentiment'
+		: 'price, 12-month trend, and earnings history';
+	return `${vm.companyName} (${vm.symbol}) ${contents}. Free stock analysis from Norviq.`;
 }
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -169,7 +172,7 @@ export async function loadPublicStockViewModel(
 	}
 
 	vm.title = publicStockTitle(vm.companyName, symbol);
-	vm.metaDescription = publicStockDescription(vm.companyName, symbol);
+	vm.metaDescription = publicStockDescription(vm);
 	return vm;
 }
 
@@ -210,7 +213,8 @@ function applySparkline(vm: StockVM, history: HistoryResponse | null) {
 
 function applySentiment(vm: StockVM, sentiment: TickerSentimentResponse | null) {
 	const agg = sentiment?.aggregate;
-	if (!agg || !(agg.label ?? '').trim()) return;
+	// Without a single headline the API still answers "neutral": no verdict.
+	if (!agg || agg.postCount <= 0 || !(agg.label ?? '').trim()) return;
 	vm.sentiment = { present: true, label: agg.label, postCount: agg.postCount, score: '' };
 	if (agg.score != null)
 		vm.sentiment.score = (agg.score >= 0 ? '+' : '') + formatFloat(agg.score, 2);
