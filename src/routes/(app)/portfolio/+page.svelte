@@ -13,6 +13,7 @@
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import ActionMenu from '#lib/features/portfolio/holdings/ActionMenu.svelte';
 	import AddPositionPanel from '#lib/features/portfolio/holdings/AddPositionPanel.svelte';
+	import { defaultPortfolioID } from '#lib/features/portfolio/holdings/hero-vm.js';
 	import HeroCard from '#lib/features/portfolio/holdings/HeroCard.svelte';
 	import HoldingsTable from '#lib/features/portfolio/holdings/HoldingsTable.svelte';
 	import PositionActionPanel from '#lib/features/portfolio/holdings/PositionActionPanel.svelte';
@@ -42,6 +43,10 @@
 	// the portfolio and range on screen. A failed poll throws, so the query keeps
 	// its last good answer, whole.
 	const scope = $derived(page.url.searchParams.get('portfolio') || vm.selectedPortfolio);
+	// The stock page needs no name for the default portfolio. Ids differ in case.
+	const stockPortfolio = $derived(
+		scope.toLowerCase() === defaultPortfolioID(vm.portfolios).toLowerCase() ? '' : scope
+	);
 	const pollQuery = createQuery(() => ({
 		queryKey: ['portfolio-holdings-poll', scope, vm.selectedTimeRange],
 		queryFn: async (): Promise<HoldingsPollAnswer> => {
@@ -214,6 +219,7 @@
 			isPro={vm.isPro}
 			rangeKey={vm.selectedTimeRange}
 			portfolioKey={page.url.searchParams.get('portfolio') ?? ''}
+			{stockPortfolio}
 			{importHref}
 			onadd={() => dialog.openDialog('add-position-dialog')}
 			onaction={openAction}

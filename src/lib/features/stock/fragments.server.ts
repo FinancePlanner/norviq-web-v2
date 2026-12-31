@@ -10,7 +10,7 @@ import {
 	formatShares,
 	quoteBySymbol
 } from '#lib/features/portfolio/market.server.js';
-import { findPortfolioStock } from './detail.server.js';
+import { portfolioStock, type StockListItem } from './detail.server.js';
 import { changeOf, knownPrice, priceCurrency, priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
@@ -18,7 +18,10 @@ import { formValue } from '#lib/form-value.js';
 type S = components['schemas'];
 const enc = encodeURIComponent;
 
-/** LoadStockDetailQuoteViewModel: null where Go answered 404. */
+/**
+ * LoadStockDetailQuoteViewModel. Null when the holdings did not load, whatever the
+ * reason: "not held" would be a guess, and the page keeps its last good figures.
+ */
 export async function loadStockDetailQuote(
 	event: RequestEvent,
 	rawSymbol: string
@@ -33,12 +36,15 @@ export async function loadStockDetailQuote(
 		positionValue: '—',
 		positionGain: null,
 		positionToday: null,
+		shares: '',
 		costBasis: '—'
 	};
 	if (symbol === '') return null;
-	const { item: position, error } = await findPortfolioStock(event, symbol);
-	if (error) {
-		console.warn('stock quote refresh position fetch failed', symbol, error);
+	let position: StockListItem | null;
+	try {
+		position = await portfolioStock(event, symbol);
+	} catch (err) {
+		console.warn('stock quote refresh position fetch failed', symbol, err);
 		return null;
 	}
 	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
@@ -54,6 +60,7 @@ export async function loadStockDetailQuote(
 	vm.dayChange = changeOf(moved, percent, priceIn, locale);
 	if (position && figures.position) {
 		vm.hasPosition = true;
+		vm.shares = formatShares(position.shares);
 		vm.costBasis = figures.position.costBasis;
 		vm.positionValue = figures.position.positionValue;
 		vm.positionGain = figures.position.positionGain;

@@ -13,6 +13,9 @@
 
 	let { symbol }: { symbol: string } = $props();
 
+	/** "Dec 1, 2026", or the text as it came when it is no date. */
+	const day = (date: string) => (Date.parse(date) > 0 ? dayText(date, true) : date);
+
 	const query = createQuery(() => ({
 		queryKey: ['stock-pressure', symbol],
 		queryFn: async (): Promise<PressureVM | null> => {
@@ -54,7 +57,7 @@
 					aria-label={t(
 						'Pressure temperature %@ of 100, %@',
 						formatFloat(vm.temperature, 0),
-						vm.label
+						tLabel(vm.label)
 					)}
 				>
 					<span class="pressure-track-midtick" aria-hidden="true"></span>
@@ -65,7 +68,7 @@
 					></span>
 				</div>
 				<div class="mt-1 flex justify-between text-footnote font-semibold text-muted-foreground">
-					<span>{t('Selling')}</span><span>{t('Balanced')}</span><span>{t('Buying')}</span>
+					<span>{t('Selling')}</span><span>{t('Buying')}</span>
 				</div>
 			</div>
 		</div>
@@ -73,14 +76,7 @@
 		<div class="mt-5 grid grid-cols-2 gap-3 text-sm">
 			<div class="rounded-lg bg-current/5 px-3 py-3">
 				<p class="text-xs text-muted-foreground">{t('Rel. volume')}</p>
-				<p
-					class={[
-						'mt-1 font-semibold tabular-nums',
-						vm.relative >= 1.5 && 'text-[var(--color-tint)]'
-					]}
-				>
-					{formatFloat(vm.relative, 2)}×
-				</p>
+				<p class="mt-1 font-semibold tabular-nums">{formatFloat(vm.relative, 2)}×</p>
 			</div>
 			<div class="rounded-lg bg-current/5 px-3 py-3">
 				<p class="text-xs text-muted-foreground">{t('Today / 30d avg')}</p>
@@ -102,7 +98,7 @@
 						<span
 							class={['pressure-bar', pressureBarClass(bar.relative)]}
 							style={`height:${bar.heightPct}%`}
-							title={t('%@: %@× average', bar.date, formatFloat(bar.relative, 2))}
+							title={t('%@: %@× average', day(bar.date), formatFloat(bar.relative, 2))}
 						></span>
 					{/each}
 				</div>
@@ -131,7 +127,9 @@
 					</span>
 				</div>
 				<p class="mt-1 text-sm text-muted-foreground">
-					{t('%@ buys, %@ sells', insider.buys, insider.sells)}
+					{insider.buys === 1 ? t('1 buy') : t('%@ buys', insider.buys)}, {insider.sells === 1
+						? t('1 sell')
+						: t('%@ sells', insider.sells)}
 				</p>
 				{#if insider.notable.length > 0}
 					<ul class="mt-3 space-y-2" role="list">
@@ -150,7 +148,7 @@
 									{#if trade.role !== ''}<span class="ml-1 opacity-55">{trade.role}</span>{/if}
 								</span>
 								<span class="tabular-nums opacity-75">{t('%@ sh', trade.shares)}</span>
-								<span class="text-xs text-muted-foreground">{tLabel(trade.date)}</span>
+								<span class="text-xs text-muted-foreground">{tLabel(day(trade.date))}</span>
 							</li>
 						{/each}
 					</ul>

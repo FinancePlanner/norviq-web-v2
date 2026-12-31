@@ -2,10 +2,7 @@
 
 import type { DetailViewModel, QuoteVM } from './detail.js';
 
-/**
- * What a quote was worked out for. A changed holding is another key, so its value
- * is never the new share count beside the old total.
- */
+/** The stock and the holding, as the page has them, that a quote was asked for. */
 export const quoteKey = (vm: DetailViewModel): string =>
 	[vm.symbol, vm.positionID, vm.shares, vm.costBasis].join('|');
 
@@ -19,5 +16,13 @@ export const firstQuote = (vm: DetailViewModel): QuoteVM => ({
 	positionValue: vm.positionValue,
 	positionGain: vm.positionGain,
 	positionToday: null,
+	shares: vm.shares,
 	costBasis: vm.costBasis
 });
+
+/**
+ * Whether the holding was changed elsewhere since the page load: the quote's value
+ * is then not that of the shares and the cost on the page, which has to load again.
+ */
+export const holdingChanged = (vm: DetailViewModel, quote: QuoteVM): boolean =>
+	quote.shares !== vm.shares || (vm.hasPosition && quote.costBasis !== vm.costBasis);

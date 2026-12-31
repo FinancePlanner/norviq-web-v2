@@ -2,11 +2,22 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import { isActivePath, type StockTab } from '#lib/nav.js';
+	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
 
 	// activePath: Go's StockDetail passed "/portfolio/<lower symbol>[/tab]", so
 	// /portfolio/AAPL still marks its tab; defaults to the current path.
-	let { symbol, tabs, activePath }: { symbol: string; tabs: StockTab[]; activePath?: string } =
-		$props();
+	let {
+		symbol,
+		tabs,
+		activePath,
+		portfolio = ''
+	}: {
+		symbol: string;
+		tabs: StockTab[];
+		activePath?: string;
+		/** The portfolio in the address, which the links keep; '' for none. */
+		portfolio?: string;
+	} = $props();
 	const current = $derived(activePath ?? page.url.pathname);
 
 	let row = $state<HTMLElement>();
@@ -22,7 +33,10 @@
 
 <nav bind:this={row} aria-label={t('%@ sections', symbol)}>
 	{#each tabs as item (item.path)}
-		<a href={item.path} aria-current={isActivePath(current, item.path) ? 'page' : undefined}>
+		<a
+			href={positionActionURL(item.path, '', portfolio)}
+			aria-current={isActivePath(current, item.path) ? 'page' : undefined}
+		>
 			{tLabel(item.label)}
 			{#if item.showProBadge}<span class="stock-pro-badge">{t('Pro')}</span>{/if}
 		</a>

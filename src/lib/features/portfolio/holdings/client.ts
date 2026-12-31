@@ -31,6 +31,23 @@ export async function positionAction(
 	}
 }
 
+/**
+ * Runs `run` one at a time: a call while the last one is still waiting does nothing,
+ * so Enter pressed twice in a form sends it once.
+ */
+export function oneAtATime<A extends unknown[]>(run: (...args: A) => Promise<void> | void) {
+	let running = false;
+	return async (...args: A): Promise<void> => {
+		if (running) return;
+		running = true;
+		try {
+			await run(...args);
+		} finally {
+			running = false;
+		}
+	};
+}
+
 /** positionActionURL: ?portfolio= when the address names one, ?range= unless 1M. */
 export function positionActionURL(path: string, rangeKey: string, portfolio = ''): string {
 	const query = new URLSearchParams();

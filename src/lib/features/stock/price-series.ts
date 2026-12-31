@@ -3,7 +3,6 @@
 // range asks for nothing. Dates are civil days, compared in UTC.
 
 import { civil, DAY_MS } from '#lib/as-of.js';
-import { axisTicks } from '#lib/features/portfolio/holdings/change.js';
 
 export type StockRange = '1M' | '3M' | 'YTD' | '1Y' | '5Y';
 
@@ -85,6 +84,45 @@ export function yearRange(s: PriceSeries, today: string): { low: number; high: n
 	return { low: Math.min(...closes), high: Math.max(...closes) };
 }
 
+/** The most grid lines of a price chart, and how many it may take when those waste too much. */
+const MAX_LINES = 7;
+const MAX_LINES_TIGHT = 9;
+/** The part of the height that may stay empty before the axis takes more lines. */
+const MAX_WASTE = 0.25;
+
+/**
+ * The value axis of a price line: of 4 to 7 grid lines on round steps, those whose
+ * ends lie closest to the closes, and the fewest when that is a tie. {} when the
+ * closes are all one.
+ */
+export function priceAxis(
+	closes: readonly number[]
+): { min: number; max: number; interval: number } | Record<string, never> {
+	const low = Math.min(...closes);
+	const high = Math.max(...closes);
+	if (!(high > low)) return {};
+	// Rounded, because 7 × 0.1 is not 0.7.
+	const exact = (value: number) => Number(value.toPrecision(12));
+	const power = Math.floor(Math.log10(high - low));
+	let best = { min: 0, max: 0, interval: 0 };
+	let waste = 1;
+	for (const most of [MAX_LINES, MAX_LINES_TIGHT]) {
+		// From the widest step down, so that of two equal ones the fewest lines win.
+		for (const unit of [power, power - 1].map((p) => 10 ** p))
+			for (const step of [5, 2.5, 2, 1].map((m) => exact(m * unit))) {
+				const from = Math.floor(exact(low / step));
+				const to = Math.ceil(exact(high / step));
+				if (to - from < 3 || to - from >= most) continue;
+				const empty = 1 - exact((high - low) / ((to - from) * step));
+				if (empty >= waste) continue;
+				waste = empty;
+				best = { min: exact(from * step), max: exact(to * step), interval: step };
+			}
+		if (waste <= MAX_WASTE) break;
+	}
+	return best;
+}
+
 /**
  * The buy price when it fits on the scale the line has anyway. One far off it,
  * such as a price from before a split, would flatten the line, so it is left out.
@@ -93,6 +131,6 @@ export function buyMarker(points: PriceSeries['points'], buyPrice: number | null
 	if (buyPrice === null || points.length === 0) return null;
 	const closes = points.map((p) => p.close);
 	// A flat line has no scale of its own.
-	const { min, max } = { min: closes[0], max: closes[0], ...axisTicks(closes) };
+	const { min, max } = { min: closes[0], max: closes[0], ...priceAxis(closes) };
 	return buyPrice >= min && buyPrice <= max ? buyPrice : null;
 }

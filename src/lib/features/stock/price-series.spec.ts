@@ -3,6 +3,7 @@ import {
 	buyMarker,
 	coveredRanges,
 	cutSeries,
+	priceAxis,
 	yearRange,
 	type PriceSeries
 } from './price-series.js';
@@ -118,6 +119,38 @@ describe('yearRange', () => {
 		expect(yearRange(last(200), '2026-12-30')).not.toBeNull();
 		expect(yearRange(last(199), '2026-12-30')).toBeNull();
 		expect(yearRange(s, '2027-06-30')).toBeNull();
+	});
+});
+
+describe('priceAxis', () => {
+	it.each([
+		// No step gives 4 to 7 lines without a third of the height empty.
+		[[83, 403], { min: 50, max: 450, interval: 50 }],
+		[[11, 239], { min: 0, max: 250, interval: 50 }],
+		[[101, 149], { min: 100, max: 150, interval: 10 }],
+		[[0.4, 0.9], { min: 0.4, max: 0.9, interval: 0.1 }],
+		[[118, 243], { min: 100, max: 250, interval: 50 }],
+		[[100, 150], { min: 100, max: 150, interval: 10 }],
+		[[1003, 1029], { min: 1000, max: 1030, interval: 10 }]
+	])('around %j wastes the least', (values, axis) => {
+		expect(priceAxis(values)).toEqual(axis);
+	});
+
+	it('leaves a flat line to the chart’s own axis', () => {
+		expect(priceAxis([50, 50])).toEqual({});
+	});
+
+	it('holds every line of closes, on 4 to 9 grid lines', () => {
+		for (let low = 0.5; low < 900; low *= 1.37)
+			for (let span = 0.3; span < 900; span *= 1.61) {
+				const axis = priceAxis([low, low + span]) as Required<ReturnType<typeof priceAxis>>;
+				const { min, max, interval } = axis as { min: number; max: number; interval: number };
+				const lines = Math.round((max - min) / interval) + 1;
+				expect(min, `${low} ${span}`).toBeLessThanOrEqual(low + 1e-9);
+				expect(max, `${low} ${span}`).toBeGreaterThanOrEqual(low + span - 1e-9);
+				expect(lines, `${low} ${span}`).toBeGreaterThanOrEqual(4);
+				expect(lines, `${low} ${span}`).toBeLessThanOrEqual(9);
+			}
 	});
 });
 

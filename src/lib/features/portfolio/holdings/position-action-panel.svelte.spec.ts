@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import AddPositionPanel from './AddPositionPanel.svelte';
+import { positionAction } from './client.js';
 import PositionActionPanel from './PositionActionPanel.svelte';
 
 const form = {
@@ -50,5 +52,52 @@ describe('the panels of a portfolio named in the address', () => {
 		await userEvent.click(page.getByRole('button', { name: button }));
 		expect(onrequest).toHaveBeenCalledWith('DELETE', url);
 		confirm.mockRestore();
+	});
+});
+
+describe('a form submitted twice', () => {
+	const answers: ((res: Response) => void)[] = [];
+	const onsubmit = async (
+		element: HTMLFormElement,
+		method: 'POST' | 'PUT' | 'DELETE' = 'POST',
+		url = '/portfolio/positions'
+	) => {
+		await positionAction(url, method, element);
+	};
+
+	it.each(['edit', 'sell', 'alert', 'add'] as const)('%s is sent once', async (name) => {
+		answers.length = 0;
+		// Every request waits here: nothing may reach a server.
+		const fetched = vi.spyOn(window, 'fetch').mockImplementation(
+			() =>
+				new Promise<Response>((resolve) => {
+					answers.push(resolve);
+				})
+		);
+		try {
+			if (name === 'add')
+				await render(AddPositionPanel, {
+					form: { ...form, currentPortfolioValue: 0 },
+					onsubmit: (element) => onsubmit(element)
+				});
+			else
+				await render(PositionActionPanel, {
+					result: { panel: name, form },
+					onsubmit,
+					onrequest: vi.fn<() => void>()
+				});
+			const element = document.querySelector('form')!;
+			element.requestSubmit();
+			element.requestSubmit();
+			expect(fetched).toHaveBeenCalledTimes(1);
+			// One that failed can be sent again.
+			answers[0](new Response(null, { status: 502 }));
+			await vi.waitFor(() => {
+				element.requestSubmit();
+				expect(fetched).toHaveBeenCalledTimes(2);
+			});
+		} finally {
+			fetched.mockRestore();
+		}
 	});
 });

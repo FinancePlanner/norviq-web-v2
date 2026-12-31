@@ -257,6 +257,8 @@ export interface QuoteVM {
 	positionGain: ChangeVM | null;
 	/** What the day change makes of the holding. */
 	positionToday: ChangeVM | null;
+	/** The holding's share count as the page prints it; '' when the stock is not held. */
+	shares: string;
 	costBasis: string;
 }
 

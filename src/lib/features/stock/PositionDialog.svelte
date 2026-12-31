@@ -4,8 +4,11 @@
 
 <script lang="ts">
 	// The dialog of the holding's actions: the panels of the Holdings page
-	// (GET /portfolio/positions/{id}/edit|sell|alert), by way of `run`.
+	// (GET /portfolio/positions/{id}/edit|sell|alert), by way of `run`. One dialog
+	// is for one holding: the page makes a new one for the next.
+	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
+	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import PositionActionPanel from '#lib/features/portfolio/holdings/PositionActionPanel.svelte';
 	import { positionAction, positionActionURL } from '#lib/features/portfolio/holdings/client.js';
@@ -24,30 +27,44 @@
 		null
 	);
 
-	async function apply(result: PositionActionResult | null) {
-		if (!result) return;
+	/** The dialog then holds this error instead of a panel. */
+	let error = $state('');
+	// The latest request: a form that answers an earlier one is dropped, and all of
+	// them once another holding is on screen.
+	let latest = 0;
+	let gone = false;
+	onDestroy(() => (gone = true));
+
+	async function send(...request: Parameters<typeof positionAction>) {
+		const number = ++latest;
+		const result = await positionAction(...request);
+		if (gone || !result) return !gone && number === latest;
 		if ('redirect' in result) {
 			dialog.closeDialog('position-action-dialog');
 			await goto(result.redirect, { invalidateAll: true });
-			return;
-		}
-		if (result.panel !== 'add') panel = result;
+		} else if (number === latest && result.panel !== 'add') panel = result;
+		return false;
 	}
 
 	export async function run(kind: PositionActionKind) {
+		panel = null;
+		error = '';
 		dialog.openDialog('position-action-dialog');
 		const url = `/portfolio/positions/${positionID}/${kind}`;
-		await apply(await positionAction(positionActionURL(url, '', portfolio)));
+		const failed = await send(positionActionURL(url, '', portfolio));
+		if (failed) error = "Couldn't load the form. Try again.";
 	}
 </script>
 
 <dialog.Dialog id="position-action-dialog">
 	<dialog.Content class="glass-card vigil-modal-panel border-0 p-6 sm:max-w-2xl md:p-8">
-		{#if panel}
+		{#if error}
+			<div class="pr-8"><FormErrorBanner message={error} /></div>
+		{:else if panel}
 			<PositionActionPanel
 				result={panel}
-				onsubmit={async (form, method, url) => apply(await positionAction(url, method, form))}
-				onrequest={async (method, url) => apply(await positionAction(url, method))}
+				onsubmit={async (form, method, url) => void (await send(url, method, form))}
+				onrequest={async (method, url) => void (await send(url, method))}
 			/>
 		{:else}
 			<div id="position-action-panel"></div>

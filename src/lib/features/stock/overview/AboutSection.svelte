@@ -40,7 +40,7 @@
 </script>
 
 {#if card && vm.hasProfile}
-	<vigil.Panel class="stock-card" titleID="stock-about-title">
+	<vigil.Panel class="stock-card stock-about-card" titleID="stock-about-title">
 		<vigil.PanelHeader id="stock-about-title" {title} />
 		<FigureRows rows={facts} />
 	</vigil.Panel>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The stock page: toolbar and header over the active tab, and the page's dialogs.
+	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
@@ -26,7 +27,7 @@
 	import TranscriptPanel from './tabs/TranscriptPanel.svelte';
 	import ValuationPanel from './tabs/ValuationPanel.svelte';
 	import type { PriceSeries } from './price-series.js';
-	import { firstQuote, quoteKey } from './quote.js';
+	import { firstQuote, holdingChanged, quoteKey } from './quote.js';
 	import type { DetailViewModel, QuoteVM } from './detail.js';
 
 	let {
@@ -53,7 +54,9 @@
 	// then, and on the tabs that do not load them.
 	let arrived = $state.raw<{ from: unknown; closes: PriceSeries | null }>();
 	async function receive(from: Promise<PriceSeries | null>) {
-		arrived = { from, closes: await from.catch(() => null) };
+		const answer = await from.catch(() => null);
+		// Those of the stock before can come after those of this one.
+		if (from === series) arrived = { from, closes: answer };
 	}
 	$effect(() => {
 		if (series instanceof Promise) void receive(series);
@@ -67,9 +70,17 @@
 	// The last quote with a price. One without keeps what is on screen, and one for
 	// another stock or another state of the holding is not of this page.
 	let polled = $state.raw<{ key: string; quote: QuoteVM }>();
-	const quote = $derived(polled?.key === quoteKey(vm) ? polled.quote : firstQuote(vm));
-	function onquote(next: QuoteVM, key: string) {
-		if (next.price !== null && next.symbol === vm.symbol) polled = { key, quote: next };
+	const key = $derived(quoteKey(vm));
+	const quote = $derived(polled?.key === key ? polled.quote : firstQuote(vm));
+	// Back on a stock, its page load is newer than what it was left with.
+	$effect(() => {
+		void key;
+		return () => (polled = undefined);
+	});
+	function onquote(next: QuoteVM, asked: string) {
+		if (asked !== key || next.symbol !== vm.symbol) return;
+		if (holdingChanged(vm, next)) void invalidateAll();
+		else if (next.price !== null) polled = { key, quote: next };
 	}
 
 	function tabFeatureName(tab: string): string {
@@ -167,7 +178,10 @@
 		{/if}
 	{/if}
 	{#if vm.positionID !== ''}
-		<PositionDialog bind:this={position} positionID={vm.positionID} {portfolio} />
+		<!-- Another holding is another dialog: nothing of the last one stays in it. -->
+		{#key vm.positionID}
+			<PositionDialog bind:this={position} positionID={vm.positionID} {portfolio} />
+		{/key}
 	{/if}
 	<dialog.Dialog id="transcript-dialog">
 		<dialog.Content

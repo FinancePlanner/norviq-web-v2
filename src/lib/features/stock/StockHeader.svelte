@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Which stock this is and where its price stands. It polls the quote, once for
 	// the page: the position card shows the same answer.
+	import { untrack } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
@@ -44,11 +45,15 @@
 			refetchInterval: 20_000,
 			refetchOnWindowFocus: true,
 			staleTime: 0,
+			// Back on a stock, the page load is newer than its last quote.
+			gcTime: 0,
 			retry: false
 		};
 	});
 	$effect(() => {
-		if (poll.data) onquote(poll.data.quote, poll.data.key);
+		const answer = poll.data;
+		// Once per answer: the page load it can ask for is not a new one.
+		if (answer) untrack(() => onquote(answer.quote, answer.key));
 	});
 
 	/** The address of a logo that did not load: its stock shows its initial. */
@@ -83,54 +88,61 @@
 </script>
 
 <header class="glass-card stock-header">
-	<div class="who">
-		<div class="logo" data-testid="logo" aria-hidden="true">
-			{#if vm.logo && vm.logo !== broken}
-				<img
-					src={vm.logo}
-					alt=""
-					width="48"
-					height="48"
-					referrerpolicy="no-referrer"
-					onerror={() => (broken = vm.logo)}
-				/>
-			{:else}{vm.symbolInitial}{/if}
+	<div class="row">
+		<div class="who">
+			<div class="logo" data-testid="logo" aria-hidden="true">
+				{#if vm.logo && vm.logo !== broken}
+					<img
+						src={vm.logo}
+						alt=""
+						width="48"
+						height="48"
+						referrerpolicy="no-referrer"
+						onerror={() => (broken = vm.logo)}
+					/>
+				{:else}{vm.symbolInitial}{/if}
+			</div>
+			<div class="min-w-0">
+				<h1>{vm.companyName}</h1>
+				<p class="meta">
+					{#each meta as part, i (i)}<span class:ticker={part === vm.symbol}>{part}</span>{/each}
+				</p>
+			</div>
 		</div>
-		<div class="min-w-0">
-			<h1>{vm.companyName}</h1>
-			<p class="meta">
-				{#each meta as part, i (i)}<span class:ticker={part === vm.symbol}>{part}</span>{/each}
+		<div class="price">
+			<p class="value">{quote.currentPrice}</p>
+			<p class="text-subhead" data-testid="day-change">
+				<Change change={quote.dayChange} basis={t('vs previous close')} />
 			</p>
 		</div>
-	</div>
-	<div class="price">
-		<p class="value">{quote.currentPrice}</p>
-		<p class="text-subhead" data-testid="day-change">
-			<Change change={quote.dayChange} basis={t('vs previous close')} />
-		</p>
-	</div>
-	{#if range}
-		<div class="range" data-testid="year-range">
-			<p class="text-muted-foreground">{range.label}</p>
-			<div
-				class="track"
-				role="img"
-				aria-label={t('%@: %@ to %@', range.label, price(range.low), price(range.high))}
-			>
-				{#if now !== null}<span style:left="{now}%" data-testid="year-range-now"></span>{/if}
+		{#if range}
+			<div class="range" data-testid="year-range">
+				<p class="text-muted-foreground">{range.label}</p>
+				<div
+					class="track"
+					role="img"
+					aria-label={t('%@: %@ to %@', range.label, price(range.low), price(range.high))}
+				>
+					{#if now !== null}<span style:left="{now}%" data-testid="year-range-now"></span>{/if}
+				</div>
+				<p class="ends"><span>{price(range.low)}</span><span>{price(range.high)}</span></p>
 			</div>
-			<p class="ends"><span>{price(range.low)}</span><span>{price(range.high)}</span></p>
-		</div>
-	{:else if pending}
-		<div class="range wait"></div>
-	{/if}
+		{:else if pending}
+			<div class="range wait"></div>
+		{/if}
+	</div>
 </header>
 
 <style>
+	/* Laid out by the width of the card: a window with the sidebar has less room than
+	   a smaller one without it. */
 	.stock-header {
+		container-type: inline-size;
+		padding: var(--card-pad);
+	}
+	.row {
 		display: grid;
 		gap: var(--space-4);
-		padding: var(--card-pad);
 	}
 	.who {
 		display: flex;
@@ -213,23 +225,31 @@
 		gap: var(--space-4);
 		font-variant-numeric: tabular-nums;
 	}
-	@media (min-width: 768px) {
-		.stock-header {
-			display: flex;
+	/* The name beside the price, and the range under them. */
+	@container (min-width: 36rem) {
+		.row {
+			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
-			gap: var(--space-8);
-		}
-		.who {
-			flex: 1;
-		}
-		/* Read after the name, drawn between it and the price. */
-		.range {
-			order: 1;
-			flex: 0 1 16.25rem;
+			column-gap: var(--space-8);
 		}
 		.price {
-			order: 2;
 			text-align: right;
+		}
+		.range {
+			grid-column: 1 / -1;
+		}
+	}
+	/* Read after the name, drawn between it and the price. */
+	@container (min-width: 56rem) {
+		.row {
+			grid-template-columns: minmax(0, 1fr) 16.25rem auto;
+		}
+		.range {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.price {
+			grid-column: 3;
 		}
 	}
 </style>

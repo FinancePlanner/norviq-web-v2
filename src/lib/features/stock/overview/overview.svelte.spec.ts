@@ -18,6 +18,12 @@ vi.mock('$app/state', () => ({
 	}
 }));
 
+const nav = vi.hoisted(() => ({
+	goto: vi.fn<() => Promise<void>>(),
+	invalidateAll: vi.fn<() => Promise<void>>()
+}));
+vi.mock('$app/navigation', () => nav);
+
 // SvelteKit's client is not running here: post the form and hand on the answer.
 vi.mock('$app/forms', () => ({
 	enhance: (form: HTMLFormElement, submit: () => (answer: { result: unknown }) => void) => {
@@ -34,9 +40,10 @@ vi.mock('$app/forms', () => ({
 
 // oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
 import '#lib/i18n/register-pt-PT.js';
+import { translate } from '#lib/i18n/index.js';
 import QueryHarness from '#lib/features/dashboard/today/__fixtures__/QueryHarness.svelte';
 import DetailPage from '../DetailPage.svelte';
-import type { DetailViewModel } from '../detail.js';
+import type { DetailViewModel, QuoteVM } from '../detail.js';
 import type { PriceSeries } from '../price-series.js';
 import { closes, detail, held, pro, quote, TODAY } from './__fixtures__/detail.js';
 
@@ -52,6 +59,8 @@ beforeEach(async () => {
 	address.url = new URL('http://x/portfolio/acme');
 	app.locale = 'en';
 	answers = { '/portfolio/ACME/quote': quote() };
+	nav.goto.mockReset();
+	nav.invalidateAll.mockReset();
 	asked = [];
 	const real = window.fetch;
 	vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
@@ -60,19 +69,55 @@ beforeEach(async () => {
 		if (!url.startsWith('/')) return real(input, init);
 		asked.push({ method: init?.method ?? 'GET', url });
 		const answer = answers[url.split('?')[0]];
-		return Promise.resolve(
-			answer === undefined ? new Response(null, { status: 404 }) : Response.json(answer)
-		);
+		const reply = (body: unknown) =>
+			body === undefined ? new Response(null, { status: 404 }) : Response.json(body);
+		return answer instanceof Promise ? answer.then(reply) : Promise.resolve(reply(answer));
 	});
 });
 afterEach(() => vi.restoreAllMocks());
 
 type Extra = { series?: PriceSeries | null | Promise<PriceSeries | null>; shareURL?: string };
 
+const QUOTE = '/portfolio/ACME/quote';
+
+/** What the server says of a stock that is not held. */
+const flat = {
+	hasPosition: false,
+	positionValue: '—',
+	positionGain: null,
+	positionToday: null,
+	shares: '',
+	costBasis: '—'
+};
+
+/** An answer the test gives when it wants. */
+function later<T>() {
+	let give!: (value: T) => void;
+	const promise = new Promise<T>((resolve) => {
+		give = resolve;
+	});
+	return { promise, give };
+}
+
+const settle = () =>
+	new Promise((done) => {
+		setTimeout(done, 50);
+	});
+
 function open(over: Partial<DetailViewModel> = {}, extra: Extra = {}) {
-	const vm = detail(over);
-	const props = { vm, isPro: vm.isPro, series: closes(), today: TODAY, shareURL: '', ...extra };
-	const screen = render(QueryHarness, { props: { Page: DetailPage, props } });
+	const build = (o: Partial<DetailViewModel>, e: Extra) => {
+		const vm = detail(o);
+		return { vm, isPro: vm.isPro, series: closes(), today: TODAY, shareURL: '', ...e };
+	};
+	const quoted = answers[QUOTE] as QuoteVM | undefined;
+	if (!over.hasPosition && quoted?.shares === '20') answers[QUOTE] = { ...quoted, ...flat };
+	const screen = render(QueryHarness, {
+		props: { Page: DetailPage, props: build(over, extra) }
+	});
+	/** The same page with another load, as SvelteKit shows the next stock. */
+	const show = (next: Partial<DetailViewModel>, e: Extra = {}) =>
+		// `rerender` unwraps one `props`; the harness has its own.
+		screen.rerender({ props: { props: build(next, e) } });
 	const root = screen.container;
 	const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
 	const one = (selector: string) => {
@@ -86,7 +131,7 @@ function open(over: Partial<DetailViewModel> = {}, extra: Extra = {}) {
 		return heading?.closest<HTMLElement>('section') ?? null;
 	};
 	const { getByRole, unmount } = screen;
-	return { getByRole, unmount, root, all, one, card, text: () => root.innerText };
+	return { getByRole, unmount, show, root, all, one, card, text: () => root.innerText };
 }
 
 const count = (text: string, part: string) => text.split(part).length - 1;
@@ -111,6 +156,15 @@ describe('a stock that is held', () => {
 		const chart = box(card('Price')!.querySelector('[data-testid="price-plot"]'));
 		// The chart fills the card down to its padding.
 		expect(price.bottom - chart.bottom).toBeLessThan(28);
+	});
+
+	it('has the first side title on the line of Price, and no extra space over the second', async () => {
+		const { card } = open(held);
+		await vi.waitFor(() => expect(card('Your position')).not.toBeNull());
+		const OTHER = 'Analysts and price targets';
+		const top = (title: string) => Number.parseFloat(getComputedStyle(card(title)!).paddingTop);
+		expect(top('Your position')).toBeGreaterThan(top(OTHER));
+		expect(top('Key figures')).toBe(top(OTHER));
 	});
 
 	it('shows the holding: value, gain, today, shares, cost and day', async () => {
@@ -197,12 +251,146 @@ describe('a stock that is not held', () => {
 	});
 });
 
+describe('watching', () => {
+	const watch = (page: ReturnType<typeof open>) =>
+		page.getByRole('button', { name: 'Watch stock' }).click();
+
+	it.each([
+		['Added to watchlist', { type: 'success' }],
+		['Failed to add symbol', undefined]
+	])('says “%s” of the stock it was asked for only', async (words, answer) => {
+		answers['/portfolio/watchlist'] = answer;
+		const page = open();
+		await watch(page);
+		await vi.waitFor(() => expect(page.text()).toContain(words));
+		await page.show({ symbol: 'OTHER' });
+		expect(page.text()).not.toContain(words);
+		await expect.element(page.getByRole('button', { name: 'Watch stock' })).toBeEnabled();
+	});
+
+	it('leaves the next stock alone when the answer comes late', async () => {
+		const slow = later<unknown>();
+		answers['/portfolio/watchlist'] = slow.promise;
+		const page = open();
+		await watch(page);
+		await page.show({ symbol: 'OTHER' });
+		slow.give({ type: 'success' });
+		await settle();
+		expect(page.text()).not.toContain('Added to watchlist');
+		await expect.element(page.getByRole('button', { name: 'Watch stock' })).toBeEnabled();
+	});
+});
+
+describe('the dialog of the holding', () => {
+	const EDIT = '/portfolio/positions/position-1/edit';
+	const SELL = '/portfolio/positions/position-1/sell';
+	const form = (symbol: string, over = {}) => ({
+		id: 'position-1',
+		symbol,
+		category: 'stock',
+		shares: '20',
+		maxShares: '20',
+		buyPrice: '210',
+		sellPrice: '151',
+		buyDate: '2025-10-20',
+		sellDate: '2026-12-30',
+		notes: '',
+		portfolioID: '',
+		range: '1M',
+		error: '',
+		...over
+	});
+	const dialog = () => document.querySelector<HTMLElement>('#position-action-dialog dialog')!;
+	const isOpen = () => (dialog() as HTMLDialogElement).open;
+	const editNotes = (page: ReturnType<typeof open>) =>
+		page.card('Your notes')!.querySelector('button')!.click();
+	const sell = async (page: ReturnType<typeof open>) => {
+		await page.getByRole('button', { name: 'Manage position' }).click();
+		await page
+			.getByRole('dialog', { name: 'Manage position' })
+			.getByRole('button', { name: 'Sell' })
+			.click();
+	};
+	const close = async () => {
+		dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(isOpen()).toBe(false));
+	};
+	/** The edit form was open and is closed again. */
+	async function edited() {
+		answers[EDIT] = { panel: 'edit', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		await close();
+		return page;
+	}
+
+	it('is empty while the next form is on the way', async () => {
+		const page = await edited();
+		const slow = later<unknown>();
+		answers[SELL] = slow.promise;
+		await sell(page);
+		await vi.waitFor(() => expect(isOpen()).toBe(true));
+		expect(dialog().querySelector('form')).toBeNull();
+		slow.give({ panel: 'sell', form: form('ACME') });
+		await vi.waitFor(() => expect(dialog().innerText).toContain('Sell ACME'));
+	});
+
+	it('shows an error, not the form of the one before, when the answer fails', async () => {
+		const page = await edited();
+		await sell(page);
+		await vi.waitFor(() =>
+			expect(dialog().innerText).toContain("Couldn't load the form. Try again.")
+		);
+		expect(dialog().querySelector('form')).toBeNull();
+	});
+
+	it('drops an answer to an earlier request', async () => {
+		const slow = later<unknown>();
+		answers[EDIT] = slow.promise;
+		answers[SELL] = { panel: 'sell', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await close();
+		await sell(page);
+		await vi.waitFor(() => expect(dialog().innerText).toContain('Sell ACME'));
+		slow.give({ panel: 'edit', form: form('ACME') });
+		await settle();
+		expect(dialog().innerText).toContain('Sell ACME');
+	});
+
+	it('shows nothing of the holding before', async () => {
+		const page = await edited();
+		answers['/portfolio/positions/position-2/edit'] = later<unknown>().promise;
+		await page.show({ ...held, symbol: 'OTHER', positionID: 'position-2' });
+		editNotes(page);
+		await vi.waitFor(() => expect(isOpen()).toBe(true));
+		expect(dialog().querySelector('form')).toBeNull();
+	});
+
+	it.each([
+		['a form', { panel: 'edit', form: form('ACME') }],
+		['a redirect', { redirect: '/portfolio' }]
+	])('drops %s that comes when another holding is on screen', async (_name, answer) => {
+		const slow = later<unknown>();
+		answers[EDIT] = slow.promise;
+		const page = open(held);
+		editNotes(page);
+		await page.show({ ...held, symbol: 'OTHER', positionID: 'position-2' });
+		slow.give(answer);
+		await settle();
+		expect(dialog().querySelector('form')).toBeNull();
+		expect(nav.goto).not.toHaveBeenCalled();
+	});
+});
+
 describe('the header', () => {
 	it('has no day change until the quote is there', async () => {
 		delete answers['/portfolio/ACME/quote'];
 		const { one, text } = open(held);
 		await vi.waitFor(() => expect(asked.some((a) => a.url.endsWith('/quote'))).toBe(true));
 		expect(one('[data-testid="day-change"]').innerText).toMatch(/^—/);
+		expect(one('[data-testid="day-change"]').innerText).not.toContain('vs previous close');
 		expect(text()).not.toMatch(/\D0\.00%/);
 		expect(text()).toContain('$150.00');
 	});
@@ -299,6 +487,96 @@ describe('the header', () => {
 		expect(one('[data-testid="logo"]').textContent.trim()).toBe('A');
 	});
 
+	// The width of the card in the app at that window width: the sidebar is there from 1024.
+	it.each([
+		[768, 721, 'en'],
+		[768, 721, 'pt-PT'],
+		[1024, 713, 'en'],
+		[1024, 713, 'pt-PT'],
+		[1280, 969, 'en'],
+		[1280, 969, 'pt-PT']
+	] as const)('breaks no word of the name at %i px (card %i, %s)', async (width, card, locale) => {
+		await browser.viewport(width, 900);
+		app.locale = locale;
+		answers['/portfolio/ACME/quote'] = quote({
+			currentPrice: '$1,234.56',
+			dayChange: { text: '−$112.58 (−11.68%)', direction: 'down' }
+		});
+		const { root, one, text } = open({
+			...held,
+			companyName: 'Taiwan Semiconductor Manufacturing Co Ltd'
+		});
+		root.style.width = `${card}px`;
+		await vi.waitFor(() => expect(text()).toContain('−$112.58'));
+		const node = one('h1').firstChild!;
+		for (const word of node.textContent!.matchAll(/\S+/g)) {
+			const range = document.createRange();
+			range.setStart(node, word.index);
+			range.setEnd(node, word.index + word[0].length);
+			expect(range.getClientRects(), word[0]).toHaveLength(1);
+		}
+		const header = one('header');
+		expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+	});
+
+	it('shows the fresh page load, not a quote from the last visit', async () => {
+		const page = open(held);
+		await vi.waitFor(() => expect(page.text()).toContain('$151.00'));
+		answers['/portfolio/OTHER/quote'] = quote({ symbol: 'OTHER', ...flat, currentPrice: '$9.99' });
+		await page.show({ symbol: 'OTHER' });
+		await vi.waitFor(() => expect(page.text()).toContain('$9.99'));
+		const slow = later<QuoteVM>();
+		answers['/portfolio/ACME/quote'] = slow.promise;
+		await page.show({ ...held, currentPrice: '$160.00', price: 160 });
+		await settle();
+		expect(page.text()).toContain('$160.00');
+		expect(page.text()).not.toContain('$151.00');
+	});
+
+	it('nor one from before a stock that had no quote', async () => {
+		const page = open(held);
+		await vi.waitFor(() => expect(page.text()).toContain('$151.00'));
+		await page.show({ symbol: 'OTHER' });
+		await settle();
+		delete answers['/portfolio/ACME/quote'];
+		await page.show({ ...held, currentPrice: '$160.00', price: 160 });
+		await settle();
+		expect(page.text()).toContain('$160.00');
+		expect(page.text()).not.toContain('$151.00');
+	});
+
+	it('loads the page again when the holding changed elsewhere, and mixes nothing', async () => {
+		answers['/portfolio/ACME/quote'] = quote({
+			shares: '30',
+			positionValue: '$4,530.00',
+			costBasis: '$6,300.00'
+		});
+		const { card, text } = open(held);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		expect(text()).not.toContain('$4,530.00');
+		expect(card('Your position')!.innerText).toContain('$3,000.00');
+		await settle();
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		['bought', {}, quote({ shares: '5' })],
+		['sold', held, quote(flat)],
+		['given another buy price', held, quote({ costBasis: '$4,000.00' })]
+	])('loads the page again when it was %s elsewhere', async (_name, over, answer) => {
+		answers[QUOTE] = answer;
+		open(over);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+	});
+
+	it('does not ask for the page again while nothing changed', async () => {
+		const page = open(held);
+		await vi.waitFor(() => expect(page.text()).toContain('$151.00'));
+		await page.show(held);
+		await settle();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+	});
+
 	it('stands over every tab', () => {
 		const { one } = open(
 			{ activeTab: 'news', news: { hasData: false, articles: [] } },
@@ -353,6 +631,18 @@ describe('the chart', () => {
 		send(closes());
 		await vi.waitFor(() => expect(card('Price')!.querySelector('nav')).not.toBeNull());
 		expect(box(card('Price')).height).toBeCloseTo(before, 0);
+	});
+
+	it('keeps the closes of the stock on screen when those of the last one come later', async () => {
+		const [first, second] = [later<PriceSeries | null>(), later<PriceSeries | null>()];
+		const page = open(held, { series: first.promise });
+		await page.show({ symbol: 'OTHER' }, { series: second.promise });
+		second.give(closes());
+		await vi.waitFor(() => expect(page.card('Price')!.querySelector('canvas')).not.toBeNull());
+		first.give(null);
+		await settle();
+		expect(page.card('Price')!.querySelector('canvas')).not.toBeNull();
+		expect(page.one('[data-testid="year-range"]').innerText).toContain('from daily closes');
 	});
 
 	it('draws the range in the address and names the change it measures', async () => {
@@ -458,6 +748,63 @@ describe('technicals and trading pressure', () => {
 		expect(card('Trading pressure')).toBeNull();
 	});
 
+	it('has the pressure card in the page’s language, without gold', async () => {
+		app.locale = 'pt-PT';
+		answers['/api/v1/market/pressure/ACME'] = {
+			...pressure,
+			volume: { ...pressure.volume, relative: 2.4 },
+			history: [
+				{ date: '2026-12-28', relativeVolume: 1 },
+				{ date: '2026-12-29T00:00:00Z', relativeVolume: 2.4 }
+			],
+			insider: {
+				windowDays: 90,
+				buyCount: 1,
+				sellCount: 2,
+				netShares: -5e4,
+				notable: [
+					{ name: 'A. Person', side: 'sell', shares: 5e4, date: '2026-12-01' },
+					{ name: 'B. Person', side: 'buy', shares: 5e4, date: 'soon' }
+				]
+			}
+		};
+		const { card } = open(held);
+		await vi.waitFor(() => expect(card('Pressão de negociação')).not.toBeNull());
+		const root = card('Pressão de negociação')!;
+		const names = [...root.querySelectorAll('[role="img"]')].map((e) =>
+			e.getAttribute('aria-label')
+		);
+		expect(names[0]).toBe('Temperatura da pressão 48 de 100, equilibrada');
+		expect(root.innerText.match(/equilibrada/gi)).toHaveLength(1);
+		expect(root.innerText).toContain('1 compra, 2 vendas');
+		expect(root.innerText).toContain('1 dez 2026');
+		expect(root.innerText).toContain('soon');
+		expect(root.innerHTML).not.toContain('2026-12-');
+		const bars = [...root.querySelectorAll<HTMLElement>('.pressure-bar')];
+		expect(bars[1].title).toBe('29 dez 2026: 2.40× a média');
+		const probe = document.createElement('i');
+		probe.style.color = 'var(--color-tint)';
+		root.appendChild(probe);
+		const gold = getComputedStyle(probe).color;
+		probe.remove();
+		expect(getComputedStyle(bars[1]).backgroundColor).not.toBe(gold);
+		expect(getComputedStyle(bars[1]).backgroundColor).not.toBe(
+			getComputedStyle(bars[0]).backgroundColor
+		);
+		const relative = [...root.querySelectorAll('p')].find((p) => p.innerText.trim() === '2.40×')!;
+		expect(getComputedStyle(relative).color).not.toBe(gold);
+	});
+
+	it('counts one trade as one', async () => {
+		answers['/api/v1/market/pressure/ACME'] = {
+			...pressure,
+			insider: { windowDays: 90, buyCount: 2, sellCount: 1, netShares: 5e4, notable: [] }
+		};
+		const { card } = open(held);
+		await vi.waitFor(() => expect(card('Trading pressure')?.innerText).toContain('2 buys, 1 sell'));
+		expect(card('Trading pressure')!.innerText).not.toContain('1 sells');
+	});
+
 	it('are cards when their requests answer, and leave the year to the header', async () => {
 		answers['/api/v1/market/pressure/ACME'] = pressure;
 		const { card, text } = open({ ...held, ...pro });
@@ -495,6 +842,18 @@ describe('on a phone', () => {
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
 	});
 
+	it.each([
+		['with', true],
+		['without', false]
+	])('ends with the company, else keeps its order (%s a profile)', (_name, hasProfile) => {
+		const { all } = open({ hasProfile });
+		const titles = all('.stock-overview h2')
+			.toSorted((a, b) => box(a).top - box(b).top)
+			.map((h) => h.textContent.trim());
+		expect(titles.slice(0, 3)).toEqual(['Price', 'Key figures', 'Analysts and price targets']);
+		expect(titles.at(-1) === 'About Acme Corp').toBe(hasProfile);
+	});
+
 	it('scrolls the tabs inside their row, with the active one in view', async () => {
 		const { one } = open(
 			{ activeTab: 'news', news: { hasData: false, articles: [] } },
@@ -528,6 +887,44 @@ describe('the toolbar', () => {
 		} finally {
 			Reflect.deleteProperty(navigator, 'share');
 		}
+	});
+
+	it('keeps the portfolio in the address on every tab, and still marks the open one', () => {
+		address.url = new URL('http://x/portfolio/acme/news?portfolio=p2');
+		const { one } = open({ activeTab: 'news', news: { hasData: false, articles: [] } });
+		const tabs = [...one('nav[aria-label="ACME sections"]').querySelectorAll('a')];
+		expect(tabs.length).toBeGreaterThan(5);
+		for (const tab of tabs) expect(tab.getAttribute('href')).toMatch(/^[^?]+\?portfolio=p2$/);
+		expect(tabs.filter((tab) => tab.ariaCurrent === 'page').map((tab) => tab.innerText)).toEqual([
+			'News'
+		]);
+	});
+
+	it('adds nothing to the tabs without one', () => {
+		const { one } = open();
+		const tabs = [...one('nav[aria-label="ACME sections"]').querySelectorAll('a')];
+		expect(tabs.map((tab) => tab.getAttribute('href')).join()).not.toContain('?');
+	});
+
+	// The width of the bar in the app at that window width.
+	it.each([
+		[640, 593],
+		[660, 613],
+		[700, 653],
+		[768, 721],
+		[1024, 713]
+	])('leaves room to type in Portuguese at %i px, also after a failure', async (width, bar) => {
+		await browser.viewport(width, 900);
+		app.locale = 'pt-PT';
+		const { root, one, getByRole, text } = open({}, { shareURL: 'https://site.example/s/ACME' });
+		root.style.width = `${bar}px`;
+		const field = () => box(one('input[type="search"]')).width;
+		expect(field()).toBeGreaterThanOrEqual(190);
+		await getByRole('button', { name: translate('pt-PT', 'Watch stock') }).click();
+		await vi.waitFor(() => expect(text()).toContain(translate('pt-PT', 'Failed to add symbol')));
+		expect(field()).toBeGreaterThanOrEqual(190);
+		const row = one('.stock-toolbar .row');
+		expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
 	});
 
 	it('finds another stock', async () => {

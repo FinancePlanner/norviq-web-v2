@@ -38,7 +38,7 @@
 <div class="stock-overview">
 	<div class="card-row main">
 		<PriceCard {vm} {series} {today} />
-		<div class="side" class:unheld={!vm.hasPosition}>
+		<div class="side">
 			{#if vm.hasPosition}<PositionCard {vm} {quote} />{/if}
 			<KeyFiguresCard {vm} {isPro} />
 			{#if !vm.hasPosition}<AboutSection {vm} card />{/if}
@@ -77,7 +77,7 @@
 		.more {
 			display: contents;
 		}
-		.unheld > :global(:last-child) {
+		.side > :global(.stock-about-card) {
 			order: 1;
 		}
 	}
@@ -90,7 +90,7 @@
 			grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
 		}
 		/* On one line with the price's title, which has the range buttons beside it. */
-		.side > :global(.stock-card) {
+		.side > :global(.stock-card:first-child) {
 			padding-top: calc(var(--card-pad) + var(--space-2));
 		}
 		/* A card without a neighbour takes the row. */

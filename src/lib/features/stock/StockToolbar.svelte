@@ -63,11 +63,14 @@
 				<div class="actions">
 					{#if shareURL}<ShareButton url={shareURL} title={vm.companyName} />{/if}
 					{#if !vm.hasPosition}
-						<div class="hidden items-center gap-3 sm:flex"><WatchButton symbol={vm.symbol} /></div>
+						<!-- What it says is of one stock, so the next one has its own. -->
+						<div class="hidden items-center gap-3 sm:flex">
+							{#key vm.symbol}<WatchButton symbol={vm.symbol} />{/key}
+						</div>
 						<PrimaryButton href={addHref} class="stock-button" aria-label={t('Add to holdings')}>
 							<Plus class="size-4" aria-hidden="true" data-lucide="icon" />
-							<span class="sm:hidden">{t('Add')}</span>
-							<span class="hidden sm:inline">{t('Add to holdings')}</span>
+							<span class="xl:hidden">{t('Add')}</span>
+							<span class="hidden xl:inline">{t('Add to holdings')}</span>
 						</PrimaryButton>
 					{:else if vm.positionID !== ''}
 						<PositionActionsMenu {isPro} {onaction} />
@@ -79,6 +82,7 @@
 			symbol={vm.symbol}
 			tabs={stockDetailTabs(lower)}
 			activePath={'/portfolio/' + lower + (vm.activeTab !== '' ? '/' + vm.activeTab : '')}
+			{portfolio}
 		/>
 	</div>
 </div>
@@ -176,8 +180,10 @@
 			--pad: var(--card-pad);
 			--control: 2.5rem;
 		}
+		/* What does not fit beside a field one can type in goes under it. */
 		.row {
-			gap: var(--space-4);
+			flex-wrap: wrap;
+			gap: var(--space-2) var(--space-4);
 		}
 		.back.above {
 			display: none;
@@ -186,7 +192,8 @@
 			display: inline-flex;
 		}
 		.picker {
-			flex: 0 1 16.25rem;
+			flex-basis: 12rem;
+			min-width: 12rem;
 		}
 		.picker :global(.pines-search) {
 			position: relative;
@@ -197,12 +204,20 @@
 			width: 24rem;
 		}
 		.actions {
+			flex-shrink: 1;
+			flex-wrap: wrap;
+			justify-content: flex-end;
 			margin-left: auto;
 		}
 		.actions :global(:is(.stock-button, .stock-manage)) {
 			width: auto;
 			padding-inline: var(--space-4);
 			font-size: var(--text-subhead);
+		}
+	}
+	@media (min-width: 768px) {
+		.picker {
+			max-width: 16.25rem;
 		}
 	}
 </style>

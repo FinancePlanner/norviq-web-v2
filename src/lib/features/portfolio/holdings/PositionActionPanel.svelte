@@ -15,7 +15,7 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
-	import { positionActionURL } from './client.js';
+	import { oneAtATime, positionActionURL } from './client.js';
 	import type { PositionActionResult } from './types.js';
 
 	type Panel = Exclude<PositionActionResult, { redirect: string } | { panel: 'add' }>;
@@ -27,21 +27,25 @@
 		onrequest
 	}: {
 		result: Panel;
-		onsubmit: (form: HTMLFormElement, method: Method, url: string) => void;
-		onrequest: (method: Method, url: string) => void;
+		/** Both settle once the answer is applied: until then neither runs again. */
+		onsubmit: (form: HTMLFormElement, method: Method, url: string) => Promise<void> | void;
+		onrequest: (method: Method, url: string) => Promise<void> | void;
 	} = $props();
+
+	const send = oneAtATime((action: () => Promise<void> | void) => action());
 
 	const close = () => closeDialog('position-action-dialog');
 
 	function submitWith(method: Method, url: string) {
 		return (e: SubmitEvent) => {
 			e.preventDefault();
-			onsubmit(e.currentTarget as HTMLFormElement, method, url);
+			const form = e.currentTarget as HTMLFormElement;
+			void send(() => onsubmit(form, method, url));
 		};
 	}
 
 	function confirmed(message: string, method: Method, url: string) {
-		if (window.confirm(message)) onrequest(method, url);
+		if (window.confirm(message)) void send(() => onrequest(method, url));
 	}
 </script>
 

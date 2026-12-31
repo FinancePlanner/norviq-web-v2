@@ -103,6 +103,35 @@ describe('priceChartSpec', () => {
 		expect(yAxis[0]).toMatchObject({ scale: true, min: 100, max: 250 });
 	});
 
+	it('names every grid line exactly', () => {
+		const labels = (closes: number[], locale: 'en' | 'pt-PT' = 'en') => {
+			const line = closes.map((close, i) => ({ date: `2026-12-0${i + 1}`, close }));
+			const spec = priceChartSpec(line, { ...opts, locale })!;
+			const { yAxis } = themedOptionPatch(spec.option, spec.id, {
+				...env,
+				currency: spec.currency,
+				locale
+			}) as unknown as {
+				yAxis: {
+					min: number;
+					max: number;
+					interval: number;
+					axisLabel: { formatter: (value: number) => string };
+				}[];
+			};
+			const { min, max, interval, axisLabel } = yAxis[0];
+			const lines = Math.round((max - min) / interval) + 1;
+			return Array.from({ length: lines }, (_, i) => axisLabel.formatter(min + i * interval));
+		};
+		expect(labels([101, 149])).toEqual(['$100', '$110', '$120', '$130', '$140', '$150']);
+		expect(labels([0.4, 0.9])).toEqual(['$0.4', '$0.5', '$0.6', '$0.7', '$0.8', '$0.9']);
+		// "$1.01K" would stand for both 1,005 and 1,010.
+		expect(labels([1001, 1014])).toEqual(['$1,000', '$1,005', '$1,010', '$1,015']);
+		expect(labels([1001, 1014], 'pt-PT')[1]).toMatch(/^1\s?005\sUS\$$/);
+		expect(labels([0.0126, 0.0199])).toEqual(['$0.0125', '$0.0150', '$0.0175', '$0.0200']);
+		expect(labels([12_100, 19_900])).toEqual(['$12K', '$14K', '$16K', '$18K', '$20K']);
+	});
+
 	it('writes the year when the range crosses New Year', () => {
 		const labels = (p: typeof points, locale: 'en' | 'pt-PT') =>
 			drawn(priceChartSpec(p, { ...opts, locale })!).xAxis[0].data;
@@ -198,9 +227,14 @@ describe('priceChartSpec', () => {
 		expect(buy.data[0]).toMatchObject({ symbolSize: 1, label: { formatter: 'Bought at $210.00' } });
 	});
 
-	it('marks a purchase after the last close on that close', () => {
+	it('names a purchase after the last close at the edge, without a mark on a day', () => {
 		const [, buy] = boughtOn('2026-12-05').series;
 		expect(buy.data.map((d) => d.value)).toEqual([null, null, 210]);
+		expect(buy.data[2]).toMatchObject({
+			symbol: 'circle',
+			symbolSize: 1,
+			label: { formatter: 'Bought at $210.00' }
+		});
 	});
 
 	it('leaves out a buy price off the scale, and does not stretch for it', () => {

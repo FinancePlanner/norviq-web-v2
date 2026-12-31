@@ -1320,7 +1320,7 @@ html .muse-composer textarea:focus-visible {
 }
 
 .pressure-bar-hot {
-  background: var(--color-tint);
+  background: var(--foreground);
 }
 
 .pressure-bar-mid {

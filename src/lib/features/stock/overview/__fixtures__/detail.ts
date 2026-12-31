@@ -166,6 +166,7 @@ export function quote(over: Partial<QuoteVM> = {}): QuoteVM {
 		positionValue: '$3,020.00',
 		positionGain: { text: '−$1,180.00 (−28.10%)', direction: 'down' },
 		positionToday: { text: '−$51.60', direction: 'down' },
+		shares: '20',
 		costBasis: '$4,200.00',
 		...over
 	};

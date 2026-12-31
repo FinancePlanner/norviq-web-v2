@@ -186,15 +186,22 @@ function emptySentiment(): SentimentTabVM {
 /** The API also sends the holding's currency, which the generated schema lacks. */
 export type StockListItem = S['StockListItem'] & { currency?: string | null };
 
+/** The holding of a stock, null when it is not held; rejects when that is not known. */
+export async function portfolioStock(
+	event: RequestEvent,
+	symbol: string
+): Promise<StockListItem | null> {
+	const items = await apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks');
+	return (items ?? []).find((i) => i.symbol.trim().toUpperCase() === symbol) ?? null;
+}
+
 /** findPortfolioStock: a transport failure is an error; a non-200 answer is "not held". */
-export async function findPortfolioStock(
+async function findPortfolioStock(
 	event: RequestEvent,
 	symbol: string
 ): Promise<{ item: StockListItem | null; error: unknown }> {
 	try {
-		const items = await apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks');
-		const item = (items ?? []).find((i) => i.symbol.trim().toUpperCase() === symbol) ?? null;
-		return { item, error: null };
+		return { item: await portfolioStock(event, symbol), error: null };
 	} catch (err) {
 		if (isAPIError(err)) return { item: null, error: null };
 		return { item: null, error: err };

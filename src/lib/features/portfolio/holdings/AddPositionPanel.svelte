@@ -13,10 +13,17 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
+	import { oneAtATime } from './client.js';
 	import type { AddPositionFormVM } from './types.js';
 
-	let { form, onsubmit }: { form: AddPositionFormVM; onsubmit: (form: HTMLFormElement) => void } =
-		$props();
+	let {
+		form,
+		onsubmit
+	}: {
+		form: AddPositionFormVM;
+		/** Settles once the answer is applied: until then the form is not sent again. */
+		onsubmit: (form: HTMLFormElement) => Promise<void> | void;
+	} = $props();
 
 	// addPositionPreviewData (the Alpine x-data)
 	// svelte-ignore state_referenced_locally
@@ -35,9 +42,10 @@
 	const projected = $derived(form.currentPortfolioValue + addition);
 	const weight = $derived(projected > 0 ? (addition / projected) * 100 : 0);
 
+	const send = oneAtATime((element: HTMLFormElement) => onsubmit(element));
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
-		onsubmit(e.currentTarget as HTMLFormElement);
+		void send(e.currentTarget as HTMLFormElement);
 	}
 </script>
 

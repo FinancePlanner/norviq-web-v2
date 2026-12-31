@@ -3,11 +3,10 @@
 
 import type { EChartsOption } from 'echarts';
 import { colorCyan, wealthLine, type ChartSpec } from '#lib/charts/index.js';
-import { axisTicks } from '#lib/features/portfolio/holdings/change.js';
 import { translate, translateLabel, translator } from '#lib/i18n/index.js';
-import { money, type AppLocale } from '#lib/money.js';
+import { intlLocale, money, normalise, type AppLocale } from '#lib/money.js';
 import { newestFirst } from './figures.js';
-import { buyMarker, type PriceSeries } from './price-series.js';
+import { buyMarker, priceAxis, type PriceSeries } from './price-series.js';
 import type { ChartTabVM } from './detail.js';
 
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -102,6 +101,7 @@ export function priceChartSpec(
 		yAxis: Record<string, unknown>[];
 	};
 	const last = closes.length - 1;
+	const axis = priceAxis(closes);
 	const under = axisLabels(points, locale);
 	const bought = opts.bought && buyMarker(points, opts.bought.price) !== null ? opts.bought : null;
 	return {
@@ -145,11 +145,38 @@ export function priceChartSpec(
 				...a,
 				scale: true,
 				position: 'right',
-				...axisTicks(closes),
+				...axis,
+				axisLabel: { ...(a.axisLabel as object), print: linePrinter(axis, currency, locale) },
 				splitLine: { show: true, lineStyle: { type: 'solid' } }
 			}))
 		} as EChartsOption
 	};
+}
+
+/**
+ * How the grid lines are printed when compact money, with its two decimals, would
+ * round one of them: 1,005 as "$1.01K". Undefined when it names them all exactly.
+ */
+function linePrinter(
+	{ min, max, interval }: ReturnType<typeof priceAxis>,
+	currency: string | null,
+	locale: AppLocale
+): ((value: number) => string) | undefined {
+	if (interval === undefined || !/^[a-z]{3}$/i.test(currency ?? '')) return undefined;
+	const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
+	const lines = Array.from({ length: Math.round((max - min) / interval) + 1 }, (_, i) => {
+		const value = min + i * interval;
+		return value / 1000 ** Math.max(0, Math.floor(Math.log10(value || 1) / 3));
+	});
+	if (lines.every((line) => whole(line * 100))) return undefined;
+	const digits = [0, 2, 3, 4].find((d) => whole(interval * 10 ** d)) ?? 5;
+	const format = new Intl.NumberFormat(intlLocale(locale), {
+		style: 'currency',
+		currency: currency!,
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits
+	});
+	return (value) => normalise(format.format(value));
 }
 
 /** An open circle. ECharts fills its own with white, also on a dark card. */
@@ -181,8 +208,8 @@ function labelPlace(closes: number[], start: number, price: number, text: string
 
 /**
  * A second line, because the slim ECharts bundle draws no markLine. It starts with
- * an open circle on the first close from the purchase on; a purchase from before the
- * range has no day here, so its line starts at the edge without one.
+ * an open circle on the first close from the purchase on. A purchase from before the
+ * range, or after its last close, has no day here: it stands at that edge without one.
  */
 function buyLine(
 	points: PriceSeries['points'],
@@ -193,7 +220,7 @@ function buyLine(
 	const last = points.length - 1;
 	const after = points.findIndex((p) => p.date >= bought.date);
 	const start = after === -1 ? last : after;
-	const inRange = bought.date >= points[0].date;
+	const inRange = after !== -1 && bought.date >= points[0].date;
 	const text = translator(locale)('Bought at %@', money(bought.price, currency, locale));
 	const label = {
 		show: true,

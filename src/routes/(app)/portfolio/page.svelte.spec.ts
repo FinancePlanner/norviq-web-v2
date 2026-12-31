@@ -490,3 +490,28 @@ describe('opening a second holding’s action', () => {
 		expect(action().querySelector('form')).toBeNull();
 	});
 });
+
+describe('the way from a holding to its stock', () => {
+	const portfolios = [
+		{ id: 'P1', name: 'Main', mode: 'actual' },
+		{ id: 'p2', name: 'Second', mode: 'actual', isDefault: true }
+	];
+	const link = () =>
+		document
+			.querySelector('tr[data-symbol="AAA"] a, li[data-symbol="AAA"] a')!
+			.getAttribute('href');
+
+	it.each([
+		['', 'p2', '/portfolio/aaa'],
+		['?portfolio=P2', 'P2', '/portfolio/aaa'],
+		['?portfolio=p1', 'p1', '/portfolio/aaa?portfolio=p1']
+	])('names the portfolio when it is not the default one (%s)', async (search, id, href) => {
+		app.url = 'http://x/portfolio' + search;
+		server.poll = () => Response.json(good);
+		await mount({ portfolios, selectedPortfolio: id });
+		expect(link()).toBe(href);
+		// Also in the rows a poll has laid over the page.
+		await expect.element(page.getByText('$9.00').first()).toBeInTheDocument();
+		expect(link()).toBe(href);
+	});
+});

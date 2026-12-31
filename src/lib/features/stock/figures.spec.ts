@@ -221,6 +221,24 @@ describe('stock page figures', () => {
 		);
 	});
 
+	it('sends the share count with the quote, as the page prints it', async () => {
+		holding({ symbol: 'ASML', shares: 10.5 });
+		const [page, quote] = await bothPaths();
+		expect(quote).toMatchObject({ hasPosition: true, shares: '10.50' });
+		expect(page?.shares).toBe('10.50');
+		expect(page?.costBasis).toBe(quote?.costBasis);
+		api.responses.set('/v1/stocks', []);
+		expect(await loadStockDetailQuote(event, 'ASML')).toMatchObject({
+			hasPosition: false,
+			shares: ''
+		});
+	});
+
+	it.each([500, 503, 429])('is no quote when the holdings answer %i', async (status) => {
+		api.responses.set('/v1/stocks', refused(status));
+		expect(await loadStockDetailQuote(event, 'ASML')).toBeNull();
+	});
+
 	it('gives no value when the refresh gets no quote', async () => {
 		api.responses.delete('/v1/market/quote/batch');
 		const quote = await loadStockDetailQuote(event, 'ASML');
