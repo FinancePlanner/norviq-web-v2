@@ -488,7 +488,14 @@ describe('the header', () => {
 	});
 
 	// The width of the card in the app at that window width: the sidebar is there from 1024.
+	// The name has the least room just over the widths where the layout changes.
 	it.each([
+		[640, 593, 'en'],
+		[640, 593, 'pt-PT'],
+		[660, 613, 'pt-PT'],
+		[1210, 932, 'en'],
+		[1210, 932, 'pt-PT'],
+		[1240, 940, 'pt-PT'],
 		[768, 721, 'en'],
 		[768, 721, 'pt-PT'],
 		[1024, 713, 'en'],

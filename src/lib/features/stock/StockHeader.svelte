@@ -225,10 +225,11 @@
 		gap: var(--space-4);
 		font-variant-numeric: tabular-nums;
 	}
-	/* The name beside the price, and the range under them. */
+	/* The name beside the price, and the range under them. The name keeps room for a
+	   long word, and what the change is measured from wraps first. */
 	@container (min-width: 36rem) {
 		.row {
-			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-columns: minmax(15rem, 1fr) auto;
 			align-items: center;
 			column-gap: var(--space-8);
 		}
@@ -242,7 +243,7 @@
 	/* Read after the name, drawn between it and the price. */
 	@container (min-width: 56rem) {
 		.row {
-			grid-template-columns: minmax(0, 1fr) 16.25rem auto;
+			grid-template-columns: minmax(15rem, 1fr) 16.25rem auto;
 		}
 		.range {
 			grid-column: 2;
