@@ -14,7 +14,8 @@
 
 	// headerMeta: exchange and currency, whichever is present.
 	const headerMeta = $derived([vm.exchange, vm.currency].filter(Boolean).join(' • '));
-	const postCountLabel = (count: number) => (count === 1 ? 'from 1 post' : `from ${count} posts`);
+	const headlineCountLabel = (count: number) =>
+		count === 1 ? 'from 1 headline' : `from ${count} headlines`;
 </script>
 
 <svelte:head>
@@ -79,13 +80,15 @@
 
 	{#if vm.sentiment.present}
 		<section class="public-stock-section mt-10" data-public-section="sentiment">
-			<h2 class="text-xl font-semibold">Social sentiment</h2>
+			<h2 class="text-xl font-semibold">News sentiment</h2>
 			<p class="mt-3 flex flex-wrap items-center gap-3">
 				<span class="rounded-full border px-3 py-1 text-sm font-medium">{vm.sentiment.label}</span>
 				{#if vm.sentiment.score}
 					<span class="text-sm text-muted-foreground tabular-nums">{vm.sentiment.score}</span>
 				{/if}
-				<span class="text-sm text-muted-foreground">{postCountLabel(vm.sentiment.postCount)}</span>
+				<span class="text-sm text-muted-foreground"
+					>{headlineCountLabel(vm.sentiment.postCount)}</span
+				>
 			</p>
 			{@render gate()}
 		</section>
