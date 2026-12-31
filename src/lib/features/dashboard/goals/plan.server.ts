@@ -14,7 +14,8 @@ import {
 	readableReason,
 	validISODate
 } from './form.server.js';
-import { fraction, fullNote, GOAL_TEXT, parkedNote, upgradeNote } from './goal-form.js';
+import { fraction, fullNote, GOAL_TEXT, MAX_NAME, parkedNote, upgradeNote } from './goal-form.js';
+import { MAX_AMOUNT } from './plan-state.js';
 import { goalUpdate, settingsInput } from './plan-input.js';
 import type {
 	MoneyPlan,
@@ -92,6 +93,21 @@ export const PLAN_TEXT = {
 	previewTooLarge: 'Too many changes at once.',
 	previewFailed: 'Could not work out the new figures. Try again.'
 } as const;
+
+const NOTICES = new Set<string>([
+	GOAL_TEXT.saved,
+	GOAL_TEXT.savedParked,
+	PLAN_TEXT.numbersSaved,
+	PLAN_TEXT.accepted
+]);
+
+/** What another page did, from the address. Anybody can write one, so only our own sentences. */
+export function shownNotice(query: URLSearchParams): string {
+	const notice = query.get('notice') ?? '';
+	const limit = /\d+/.exec(notice);
+	const isOurs = NOTICES.has(notice) || (limit && notice === parkedNote(Number(limit[0])));
+	return isOurs ? notice : '';
+}
 
 export interface PlanProblem {
 	status: number;
@@ -356,7 +372,6 @@ export async function toSavings(event: RequestEvent) {
 /** The server takes a goal only with a date after now, both read in UTC. */
 const datePassed = (goal: GoalPlan) => !(Date.parse(goal.targetDate) > Date.now());
 
-const MAX_AMOUNT = 1_000_000_000_000;
 const amount = (value: FormDataEntryValue | null) => parseBoundedFloat(value, 0, MAX_AMOUNT);
 const positive = (value: FormDataEntryValue | null) => {
 	const parsed = amount(value);
@@ -514,6 +529,7 @@ export const planActions = {
 		if (changesGoal && id) {
 			try {
 				const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+				if (goal.baseCurrency !== formValue(form, 'startedIn')) return goalChanged();
 				if (goal.kind === 'debt' && change.targetAmount !== undefined)
 					return answer({ status: 422, problem: PLAN_TEXT.debtTarget });
 				// A date the reader chose is for the server to judge.
@@ -564,7 +580,7 @@ export const planActions = {
 		if (
 			(rawID !== '' && !id) ||
 			name === '' ||
-			Array.from(name).length > 80 ||
+			Array.from(name).length > MAX_NAME ||
 			value === null ||
 			!currency ||
 			!Number.isInteger(month) ||

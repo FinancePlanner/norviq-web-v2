@@ -6,6 +6,7 @@
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { MAX_NAME } from '../goal-form.js';
 	import { costsFrom } from '../plan-state.js';
 	import { amount, exactAmount, problemText, yearMonth } from '../plan-text.js';
 	import type { YearlyCost } from '../plan-types.js';
@@ -95,7 +96,7 @@
 					id="{id}-name"
 					class="form-input"
 					name="name"
-					maxlength="80"
+					maxlength={MAX_NAME}
 					autocomplete="off"
 					value={cost?.name ?? ''}
 				/>

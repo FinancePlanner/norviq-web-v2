@@ -364,7 +364,8 @@ export function leftToLog(plan: MoneyPlan): number | null {
 	return cents / 100;
 }
 
-const MAX_AMOUNT = 1_000_000_000_000;
+/** The largest amount the server takes. */
+export const MAX_AMOUNT = 1_000_000_000_000;
 
 /** An amount from a number field, null when it is empty, below 0 or finer than cents. */
 export function typedAmount(text: string): number | null {

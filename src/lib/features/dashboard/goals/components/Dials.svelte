@@ -274,6 +274,7 @@
 					{/if}
 					{#if touched.price !== undefined || touched.months !== undefined}
 						<input type="hidden" name="goalId" value={goal.id} />
+						<input type="hidden" name="startedIn" value={goal.currency} />
 					{/if}
 					{#if touched.price !== undefined}
 						<input type="hidden" name="targetAmount" value={touched.price} />

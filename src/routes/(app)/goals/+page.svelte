@@ -12,6 +12,7 @@
 	import Timeline from '#lib/features/dashboard/goals/components/Timeline.svelte';
 	import TypicalMonth from '#lib/features/dashboard/goals/components/TypicalMonth.svelte';
 	import YearlyCosts from '#lib/features/dashboard/goals/components/YearlyCosts.svelte';
+	import { goalProblem } from '#lib/features/dashboard/goals/goal-form.js';
 	import {
 		costsNotFound,
 		planMonth,
@@ -42,11 +43,8 @@
 	const isOver = $derived(before !== null && before.form === form);
 	const said = $derived(isOver || (form && beside.has(form)) ? null : form);
 	// What an action just said replaces what the address says.
-	const fromAddress = $derived(!form && !isOver);
-	const done = $derived(fromAddress ? data.notice : said && 'done' in said ? said.done : '');
-	const problem = $derived(
-		fromAddress ? data.error : said && 'problem' in said ? said.problem : ''
-	);
+	const done = $derived(!form && !isOver ? data.notice : said && 'done' in said ? said.done : '');
+	const problem = $derived(said && 'problem' in said ? said.problem : '');
 	const shown = $derived(plan && shownFigures(plan));
 	const answered = $derived(view === 'short' || view === 'exact' || view === 'spare');
 	const unfinished = $derived(plan?.goals.filter((goal) => !goal.complete).length ?? 0);
@@ -79,7 +77,9 @@
 	{#if problem}
 		{#key form}
 			<div class="problem" {@attach reveal}>
-				<FormErrorBanner message={problemText(problem, data.plan !== null)} />
+				<FormErrorBanner
+					message={problemText(goalProblem(problem, data.plan !== null), data.plan !== null)}
+				/>
 			</div>
 		{/key}
 	{/if}

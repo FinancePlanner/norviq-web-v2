@@ -8,7 +8,7 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { GOAL_TEXT, goalProblem } from '../goal-form.js';
 	import { monthLabel } from '../plan-state.js';
-	import { exactAmount } from '../plan-text.js';
+	import { exactAmount, monthNames } from '../plan-text.js';
 	import type { GoalKind } from '../plan-types.js';
 	import { createSender, type Answer } from '../sender.svelte.js';
 	import type { GoalContribution } from '../types.js';
@@ -19,6 +19,8 @@
 		currency: string;
 		/** The day of the server, as 'YYYY-MM-DD'. */
 		today: string;
+		/** Last month as 'YYYY-MM', while closing it still logs something to this goal. Else null. */
+		lastMonth: string | null;
 		/** Null when it could not be loaded. */
 		logged: GoalContribution[] | null;
 		/** The list is from before: it could not be loaded again. */
@@ -32,8 +34,18 @@
 		/** The goal has another currency than was shown here. */
 		onchanged: () => void;
 	}
-	let { kind, currency, today, logged, old, loaded, onanswer, onsaved, onchanged }: Props =
-		$props();
+	let {
+		kind,
+		currency,
+		today,
+		lastMonth,
+		logged,
+		old,
+		loaded,
+		onanswer,
+		onsaved,
+		onchanged
+	}: Props = $props();
 
 	const SHOWN = 5;
 
@@ -100,6 +112,7 @@
 			label={t('Amount')}
 			unit={currency}
 			{hint}
+			more={lastMonth ? `${id}-close` : ''}
 			problem={problemOf('amount')}
 		>
 			{#snippet control(attributes)}
@@ -114,6 +127,18 @@
 				/>
 			{/snippet}
 		</FormRow>
+		{#if lastMonth}
+			{@const month = monthNames([lastMonth])}
+			<p class="small">
+				<span id="{id}-close"
+					>{t(
+						'%@ is still open. Close it on your goals page first, so nothing counts twice.',
+						month
+					)}</span
+				>
+				<a href="/goals">{t('Close %@', month)}</a>
+			</p>
+		{/if}
 		<FormRow id="{id}-day" label={t('Date')} problem={problemOf('day')}>
 			{#snippet control(attributes)}
 				<input {...attributes} type="date" name="occurredAt" bind:value={day} />
@@ -183,6 +208,14 @@
 		margin-top: var(--space-2);
 		color: var(--muted-foreground);
 		font-size: var(--text-footnote);
+	}
+	.small {
+		color: var(--muted-foreground);
+		font-size: var(--text-footnote);
+	}
+	.small a {
+		color: var(--color-tint);
+		font-weight: 600;
 	}
 	form .problem {
 		color: var(--color-loss);

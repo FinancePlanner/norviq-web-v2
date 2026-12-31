@@ -634,6 +634,44 @@ describe('logging money', () => {
 		await expect.element(field('Amount')).toHaveAccessibleDescription('EUR');
 	});
 
+	describe('while last month is open', () => {
+		const january = { ...short, openMonth: '2026-12', calculatedAt: '2027-01-03T10:00:00Z' };
+		const first =
+			'December is still open. Close it on your goals page first, so nothing counts twice.';
+
+		test('it is closed first', async () => {
+			await show({ plan: january });
+			await expect.element(field('Amount')).toHaveAccessibleDescription(`EUR ${first}`);
+			await expect
+				.element(region(LOG).getByRole('link', { name: 'Close December', exact: true }))
+				.toHaveAttribute('href', '/goals');
+		});
+
+		test('in Portuguese, for a debt too', async () => {
+			app.page.data.locale = 'pt-PT';
+			const plan = { ...debts, openMonth: '2026-12', calculatedAt: '2027-01-03T10:00:00Z' };
+			const { text } = await show({ ...aDebt, plan });
+			expect(text()).toContain(
+				'O mês de dezembro ainda está aberto. Feche-o primeiro na página dos objetivos, para que nada conte duas vezes.'
+			);
+		});
+
+		test.each<[string, object]>([
+			['the open month is this one', { ...january, openMonth: '2027-01' }],
+			['this month was closed early', { ...january, openMonth: '2027-02' }],
+			['the plan is not set up', { ...january, isSetUp: false }],
+			['closing logs nothing to a goal the plan does not count', { ...january, goals: [] }],
+			[
+				'closing logs nothing to a goal that is done',
+				{ ...january, goals: january.goals.map((goal) => ({ ...goal, complete: true })) }
+			]
+		])('not when %s', async (_, plan) => {
+			await show({ plan });
+			await expect.element(field('Amount')).toHaveAccessibleDescription('EUR');
+			expect(said(LOG)).not.toContain('still open');
+		});
+	});
+
 	test('a day to come is refused by the date', async () => {
 		await show();
 		await field('Amount').fill('50');

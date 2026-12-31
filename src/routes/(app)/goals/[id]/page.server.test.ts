@@ -183,8 +183,11 @@ describe('load', () => {
 		expect(calls()).toContain(GOAL.get);
 	});
 
-	test('passes on what an action said', async () => {
-		expect(await loadPage(ID, '?notice=Hello')).toMatchObject({ notice: 'Hello' });
+	test('passes on what an action said, and nothing else', async () => {
+		const notice = 'Review draft created. No budget or portfolio changes were applied.';
+		const query = new URLSearchParams({ notice }).toString();
+		expect(await loadPage(ID, `?${query}`)).toMatchObject({ notice });
+		expect(await loadPage(ID, '?notice=Hello')).toMatchObject({ notice: '' });
 	});
 
 	test("the goal's own currency is in the list, after that of the plan", async () => {

@@ -226,10 +226,21 @@ describe('without an answer nobody knows whether a change is saved', () => {
 		['order', order, `GET ${PLAN}`, unsure],
 		['confirmIncome', { currency: 'EUR', monthlyIncome: '1' }, `PUT ${SETTINGS}`, unsure],
 		['saveTry', { currency: 'EUR', extraPerMonth: '40' }, `PUT ${SETTINGS}`, unsure],
-		['saveTry', { currency: 'EUR', goalId: GOAL, targetDate: '2099-01-01' }, PUT_GOAL, unsure],
 		[
 			'saveTry',
-			{ currency: 'EUR', goalId: GOAL, targetDate: '2099-01-01', extraPerMonth: '40' },
+			{ currency: 'EUR', goalId: GOAL, startedIn: 'EUR', targetDate: '2099-01-01' },
+			PUT_GOAL,
+			unsure
+		],
+		[
+			'saveTry',
+			{
+				currency: 'EUR',
+				goalId: GOAL,
+				startedIn: 'EUR',
+				targetDate: '2099-01-01',
+				extraPerMonth: '40'
+			},
 			`PUT ${SETTINGS}`,
 			half
 		],
@@ -252,7 +263,13 @@ describe('without an answer nobody knows whether a change is saved', () => {
 });
 
 describe('saveTry', () => {
-	const both = { currency: 'EUR', goalId: GOAL, targetAmount: '2000', extraPerMonth: '40' };
+	const both = {
+		currency: 'EUR',
+		goalId: GOAL,
+		startedIn: 'EUR',
+		targetAmount: '2000',
+		extraPerMonth: '40'
+	};
 	const answerSavings = (answers: Answers = {}) => answer({ [GET_GOAL]: savings, ...answers });
 
 	test('saves the goal, then the monthly amount', async () => {
@@ -278,6 +295,7 @@ describe('saveTry', () => {
 		await act('saveTry', {
 			currency: 'EUR',
 			goalId: GOAL,
+			startedIn: 'EUR',
 			targetDate: '2028-06-01',
 			targetAmount: ''
 		});
@@ -307,6 +325,18 @@ describe('saveTry', () => {
 		});
 	});
 
+	test('a goal that is in another currency by now keeps its price', async () => {
+		answerSavings({ [GET_GOAL]: { ...savings, baseCurrency: 'USD' } });
+		expect(await act('saveTry', both)).toMatchObject({
+			status: 409,
+			data: {
+				problem: 'This goal changed in the meantime. Here is what it is now.',
+				reload: true
+			}
+		});
+		expect(calls()).toEqual([GET_GOAL]);
+	});
+
 	test('a debt takes no target amount', async () => {
 		answer();
 		const result = await act('saveTry', both);
@@ -330,7 +360,12 @@ describe('saveTry', () => {
 	])('on 31 December in UTC, the date %s answers %s', async (targetDate, status) => {
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T00:00:00Z') });
 		answer({ [GET_GOAL]: { ...savings, targetDate } });
-		const result = await act('saveTry', { currency: 'EUR', goalId: GOAL, targetAmount: '10' });
+		const result = await act('saveTry', {
+			currency: 'EUR',
+			goalId: GOAL,
+			startedIn: 'EUR',
+			targetAmount: '10'
+		});
 		vi.useRealTimers();
 		expect(result.status).toBe(status);
 	});
@@ -394,7 +429,13 @@ describe('a session that ended', () => {
 
 	test('is said also when the goal was saved before it ended', async () => {
 		answer({ [GET_GOAL]: savings, [`PUT ${SETTINGS}`]: gone });
-		const fields = { currency: 'EUR', goalId: GOAL, targetAmount: '10', extraPerMonth: '1' };
+		const fields = {
+			currency: 'EUR',
+			goalId: GOAL,
+			startedIn: 'EUR',
+			targetAmount: '10',
+			extraPerMonth: '1'
+		};
 		expect((await act('saveTry', fields)).data).toEqual({ problem: expired });
 	});
 });

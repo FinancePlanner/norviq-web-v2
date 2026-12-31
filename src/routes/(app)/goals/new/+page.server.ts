@@ -31,6 +31,6 @@ export const load: PageServerLoad = async (event) => {
 export const actions = {
 	create: async (event) => {
 		const saved = await createGoal(event);
-		return 'done' in saved ? redirectFinancialGoals(saved.done, '') : saved;
+		return 'done' in saved ? redirectFinancialGoals(saved.done) : saved;
 	}
 } satisfies Actions;

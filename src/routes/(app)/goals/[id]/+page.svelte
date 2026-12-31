@@ -10,7 +10,7 @@
 	import Projection from '#lib/features/dashboard/goals/components/Projection.svelte';
 	import WhatIf from '#lib/features/dashboard/goals/components/WhatIf.svelte';
 	import { GOAL_TEXT, goalProblem } from '#lib/features/dashboard/goals/goal-form.js';
-	import { monthStarted } from '#lib/features/dashboard/goals/plan-state.js';
+	import { monthStarted, openGoals, planMonth } from '#lib/features/dashboard/goals/plan-state.js';
 	import { problemText } from '#lib/features/dashboard/goals/plan-text.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
@@ -46,6 +46,15 @@
 	/** What was paid in a month that began counts first. */
 	const closeFirst = $derived(
 		active && kind === 'debt' && last.plan?.isSetUp && monthStarted(last.plan)
+			? last.plan.openMonth
+			: null
+	);
+
+	/** What was put aside last month, logged by hand now, would be logged again by closing it. */
+	const lastMonth = $derived(
+		last.plan?.isSetUp &&
+			last.plan.openMonth < planMonth(last.plan) &&
+			openGoals(last.plan).some((one) => one.id.toLowerCase() === data.id)
 			? last.plan.openMonth
 			: null
 	);
@@ -163,6 +172,7 @@
 							{kind}
 							currency={goal.baseCurrency}
 							today={data.today}
+							{lastMonth}
 							logged={last.logged}
 							old={!data.logged}
 							loaded={data.goal !== null}

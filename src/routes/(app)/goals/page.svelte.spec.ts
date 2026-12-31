@@ -78,10 +78,7 @@ function typicalMonth(change: Partial<MoneyPlanTypicalMonth>): MoneyPlan {
 
 async function show(
 	shown: MoneyPlan | null,
-	{
-		form = null,
-		...data
-	}: { form?: unknown; notice?: string; error?: string; earning?: string[] | null } = {}
+	{ form = null, ...data }: { form?: unknown; notice?: string; earning?: string[] | null } = {}
 ) {
 	const screen = await render(Page, {
 		data: {
@@ -89,7 +86,6 @@ async function show(
 			activeGoalLimit: 2,
 			isPro: false,
 			notice: '',
-			error: '',
 			earning: [],
 			...data
 		},
@@ -1445,6 +1441,7 @@ describe('try a change', () => {
 		expect(posted?.fields).toEqual([
 			['currency', 'EUR'],
 			['goalId', KITCHEN],
+			['startedIn', 'EUR'],
 			['targetDate', '2031-01-31']
 		]);
 		await move('New kitchen: Price', 15_000);
@@ -1452,6 +1449,7 @@ describe('try a change', () => {
 		expect(posted?.fields).toEqual([
 			['currency', 'EUR'],
 			['goalId', KITCHEN],
+			['startedIn', 'EUR'],
 			['targetAmount', '15000'],
 			['targetDate', '2031-01-31']
 		]);
@@ -1465,7 +1463,7 @@ describe('try a change', () => {
 		const saved = covered();
 		saved.goals[0].name = 'Winter in Japan';
 		(button('Save changes').element() as HTMLElement).focus();
-		await rerender({ data: { plan: saved, notice: '', error: '', earning: [] } } as never);
+		await rerender({ data: { plan: saved, notice: '', earning: [] } } as never);
 		await expect.element(link('Winter in Japan')).toBeVisible();
 		await expect.element(button('Save changes')).not.toBeInTheDocument();
 		await expect.element(dial(MONEY)).toHaveValue('181');
@@ -1713,7 +1711,7 @@ async function settle(
 ) {
 	await sent[at].answer(result, async () => {
 		if (next !== undefined)
-			await screen.rerender({ data: { plan: next, notice: '', error: '', earning: [] } } as never);
+			await screen.rerender({ data: { plan: next, notice: '', earning: [] } } as never);
 		await screen.rerender({ form: result.data } as never);
 		if (result.type === 'success') (document.activeElement as HTMLElement | null)?.blur();
 	});
@@ -1895,11 +1893,11 @@ describe('the money date', () => {
 			const screen = await show(january());
 			const next = january();
 			next.goals[0].thisMonth = 400;
-			await screen.rerender({ data: { plan: next, notice: '', error: '', earning: [] } } as never);
+			await screen.rerender({ data: { plan: next, notice: '', earning: [] } } as never);
 			await expect.element(amountField()).toHaveValue(400);
 			await amountField().fill('250');
 			await screen.rerender({
-				data: { plan: january(), notice: '', error: '', earning: [] }
+				data: { plan: january(), notice: '', earning: [] }
 			} as never);
 			await expect.element(button('Log €250')).toBeVisible();
 			await expect.element(amountField()).toHaveValue(250);
@@ -2014,7 +2012,7 @@ describe('the money date', () => {
 			const later = closed().plan;
 			later.goals = [later.goals[1]];
 			await screen.rerender({
-				data: { plan: later, notice: '', error: '', earning: [] },
+				data: { plan: later, notice: '', earning: [] },
 				form: { done: 'The order is saved.' }
 			} as never);
 			await expect.element(page.getByRole('status')).toHaveTextContent('The order is saved.');
@@ -2035,7 +2033,7 @@ describe('the money date', () => {
 			expect(said()).toContain('January is closed Summer in Japan €514');
 			await expect.element(button(/^Log/)).not.toBeInTheDocument();
 			await screen.rerender({
-				data: { plan: closed().plan, notice: '', error: '', earning: [] }
+				data: { plan: closed().plan, notice: '', earning: [] }
 			} as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
 			expect(said()).toContain('Next one: 1 February. January is closed');
@@ -2056,7 +2054,7 @@ describe('the money date', () => {
 			await expect.element(button('Try again')).toBeVisible();
 			await expect.element(answer('€180 a month short')).toBeVisible();
 			await screen.rerender({
-				data: { plan: january(), notice: '', error: '', earning: [] }
+				data: { plan: january(), notice: '', earning: [] }
 			} as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
 			expect(said()).toContain(lost);
@@ -2071,7 +2069,7 @@ describe('the money date', () => {
 			const alert = section().getByRole('alert');
 			await expect.element(alert.getByText('Your plan changed.', { exact: true })).toBeVisible();
 			await screen.rerender({
-				data: { plan: january(), notice: '', error: '', earning: [] }
+				data: { plan: january(), notice: '', earning: [] }
 			} as never);
 			await expect.element(alert).toHaveTextContent(changed);
 		});
@@ -2482,7 +2480,7 @@ describe('yearly costs', () => {
 			await expect.element(oldFigures()).toBeVisible();
 			expect(said()).toContain(oldList);
 			await screen.rerender({
-				data: { plan: plan(short), notice: '', error: '', earning: [] }
+				data: { plan: plan(short), notice: '', earning: [] }
 			} as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
 			expect(said()).not.toContain(oldList);
@@ -2503,7 +2501,7 @@ describe('yearly costs', () => {
 				currency: 'EUR',
 				month: 10
 			});
-			await screen.rerender({ data: { plan: next, notice: '', error: '', earning: [] } } as never);
+			await screen.rerender({ data: { plan: next, notice: '', earning: [] } } as never);
 			expect(said()).toContain('Tyres, October');
 			expect(said()).not.toContain(oldList);
 		});
@@ -2742,7 +2740,7 @@ describe('messages', () => {
 	test('a plan that did not load again stays, and says so in Portuguese', async () => {
 		app.page.data.locale = 'pt-PT';
 		const screen = await show(plan(short));
-		await screen.rerender({ data: { plan: null, notice: '', error: '', earning: [] } } as never);
+		await screen.rerender({ data: { plan: null, notice: '', earning: [] } } as never);
 		await expect.element(answer('Faltam 180 € por mês')).toBeVisible();
 		const alert = page.getByRole('alert');
 		await expect.element(alert).toBeVisible();
@@ -2758,16 +2756,26 @@ describe('messages', () => {
 		const form = { problem: 'Your plan changed. Here are the new figures.', reload: true };
 		const screen = await show(plan(short));
 		await screen.rerender({
-			data: { plan: null, notice: '', error: '', earning: [] },
+			data: { plan: null, notice: '', earning: [] },
 			form
 		} as never);
 		await expect.element(page.getByText('Your plan changed.', { exact: true })).toBeVisible();
 		await expect.element(button('Try again')).toBeVisible();
 		await screen.rerender({
-			data: { plan: plan(short), notice: '', error: '', earning: [] },
+			data: { plan: plan(short), notice: '', earning: [] },
 			form
 		} as never);
 		await expect.element(page.getByText(form.problem)).toBeVisible();
+	});
+
+	test('there is a new goal only when it is there', async () => {
+		const form = { problem: 'This goal changed in the meantime. Here is what it is now.' };
+		const screen = await show(plan(short), { form });
+		await expect.element(page.getByText(form.problem)).toBeVisible();
+		await screen.rerender({ data: { plan: null, notice: '', earning: [] }, form } as never);
+		await expect
+			.element(page.getByText('This goal changed in the meantime.', { exact: true }))
+			.toBeVisible();
 	});
 
 	test('works without the limit', async () => {
@@ -2777,7 +2785,6 @@ describe('messages', () => {
 				activeGoalLimit: null,
 				isPro: null,
 				notice: '',
-				error: '',
 				earning: []
 			},
 			form: null
@@ -2791,22 +2798,17 @@ describe('messages', () => {
 		await done.unmount();
 		await show(plan(short), {
 			form: { problem: 'Could not change the goal. Try again.' },
-			notice: 'Contribution recorded.'
+			notice: 'The goal is saved.'
 		});
 		await expect
 			.element(page.getByRole('alert'))
 			.toHaveTextContent('Could not change the goal. Try again.');
-		await expect.element(page.getByText('Contribution recorded.')).not.toBeInTheDocument();
+		await expect.element(page.getByText('The goal is saved.')).not.toBeInTheDocument();
 	});
 
 	test('what another endpoint said', async () => {
-		const said = await show(plan(short), { notice: 'Contribution recorded.' });
-		await expect.element(page.getByRole('status')).toHaveTextContent('Contribution recorded.');
-		await said.unmount();
-		await show(plan(short), { error: 'Enter a positive contribution.' });
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent('Enter a positive contribution.');
+		await show(plan(short), { notice: 'The goal is saved.' });
+		await expect.element(page.getByRole('status')).toHaveTextContent('The goal is saved.');
 	});
 });
 

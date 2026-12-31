@@ -6,6 +6,7 @@
 import { redirect } from '@sveltejs/kit';
 import { isAPIError } from '#lib/server/api.js';
 import { fraction, GOAL_TEXT } from './goal-form.js';
+import { MAX_AMOUNT } from './plan-state.js';
 import { notAsked } from './plan-input.js';
 import type { GoalKind, GoalStatus } from './plan-types.js';
 import type { GoalPlanInput } from './types.js';
@@ -158,13 +159,9 @@ export function readableReason(err: unknown): string | null {
 		: null;
 }
 
-/** redirectFinancialGoals: 303 to /goals?notice=…|error=… */
-export function redirectFinancialGoals(notice: string, errorMessage: string): never {
-	const query = new URLSearchParams();
-	if (errorMessage) query.set('error', errorMessage);
-	if (notice) query.set('notice', notice);
-	const encoded = query.toString();
-	redirect(303, '/goals' + (encoded ? '?' + encoded : ''));
+/** Goes to the goals, which say what was done: see shownNotice(). */
+export function redirectFinancialGoals(notice: string): never {
+	redirect(303, `/goals?${new URLSearchParams({ notice }).toString()}`);
 }
 
 export { noteGuidedAction } from '../../auth-onboarding/guided-start/guided.server.js';
@@ -178,8 +175,6 @@ const GOAL_TYPES = [
 	'education',
 	'investment_target'
 ];
-
-const MAX_AMOUNT = 1_000_000_000_000;
 
 type Problem = { problem: string };
 type Shown = 'kind' | 'name' | 'baseCurrency' | 'targetDate';

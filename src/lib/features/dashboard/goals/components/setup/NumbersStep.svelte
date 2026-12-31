@@ -14,7 +14,7 @@
 		type NumberKey,
 		type TypedNumbers
 	} from '../../numbers.js';
-	import { countedMonths, shownFigures } from '../../plan-state.js';
+	import { countedMonths, MAX_AMOUNT, shownFigures } from '../../plan-state.js';
 	import { amount, monthNames } from '../../plan-text.js';
 	import type { MoneyPlan } from '../../plan-types.js';
 	import { createPreview, sendPreview } from '../../preview.svelte.js';
@@ -37,7 +37,6 @@
 	let { plan, old, typed = $bindable(), currencies, onanswer, onsaved }: Props = $props();
 
 	const KEYS: NumberKey[] = ['guess', 'income', 'spending'];
-	const MAX_AMOUNT = 1_000_000_000_000;
 
 	const id = $props.id();
 	const preview = createPreview(sendPreview);

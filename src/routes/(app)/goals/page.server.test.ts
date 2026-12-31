@@ -1,5 +1,6 @@
 import { isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { parkedNote } from '#lib/features/dashboard/goals/goal-form.js';
 import short from '#lib/features/dashboard/goals/__fixtures__/short.json';
 
 class FakeAPIError extends Error {
@@ -66,8 +67,7 @@ describe('goals load', () => {
 			activeGoalLimit: 2,
 			isPro: false,
 			earning: [],
-			notice: '',
-			error: ''
+			notice: ''
 		});
 		expect(apiJSON.mock.calls.map((call) => call[2])).toEqual([
 			'/v1/financial-goals/plan',
@@ -109,13 +109,26 @@ describe('goals load', () => {
 		expect(await loadPage()).toMatchObject({ earning: null });
 	});
 
-	test('passes on what another endpoint said', async () => {
-		expect(await loadPage('?notice=Contribution+recorded.')).toMatchObject({
-			notice: 'Contribution recorded.'
-		});
-		expect(await loadPage('?error=Enter+a+positive+contribution.')).toMatchObject({
-			error: 'Enter a positive contribution.'
-		});
+	test.each([
+		'The goal is saved.',
+		'The goal is saved as parked.',
+		'Your numbers are saved.',
+		parkedNote(1),
+		parkedNote(5)
+	])('passes on what another page did: %s', async (notice) => {
+		const query = new URLSearchParams({ notice }).toString();
+		expect(await loadPage(`?${query}`)).toMatchObject({ notice });
+	});
+
+	test.each([
+		'?notice=Your+account+is+locked.+Call+us.',
+		'?notice=The+goal+is+saved.+Call+us.',
+		`?${new URLSearchParams({ notice: `${parkedNote(1)} Call 555.` }).toString()}`,
+		'?error=Your+account+is+locked.'
+	])('says nothing that somebody else wrote: %s', async (query) => {
+		const data = await loadPage(query);
+		expect(data).toMatchObject({ notice: '' });
+		expect(data).not.toHaveProperty('error');
 	});
 
 	test('sends an old link to the page of its goal', async () => {

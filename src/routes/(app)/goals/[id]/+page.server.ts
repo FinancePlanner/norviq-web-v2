@@ -14,6 +14,7 @@ import {
 	portfoliosOrNull,
 	progressOrNull,
 	saveGoal,
+	shownNotice,
 	suggestionsOrNull,
 	whatIf
 } from '#lib/features/dashboard/goals/plan.server.js';
@@ -53,7 +54,7 @@ export const load: PageServerLoad = async (event) => {
 		logged,
 		currencies: planCurrencies(event, plan?.currency ?? '', goal?.baseCurrency ?? ''),
 		today: new Date().toISOString().slice(0, 10),
-		notice: event.url.searchParams.get('notice') ?? ''
+		notice: shownNotice(event.url.searchParams)
 	};
 };
 
