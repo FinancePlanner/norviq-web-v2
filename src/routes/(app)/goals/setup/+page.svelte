@@ -28,12 +28,15 @@
 	const step = $derived(STEPS.includes(asked) ? asked : STEPS[0]);
 	const at = $derived(STEPS.indexOf(step));
 
-	const cameForNumbers = untrack(() => page.url.searchParams.get('step') === '2');
-	let before: boolean | null = null;
-	/** Of when the page was opened: the first save sets a plan up. */
-	const setUpBefore = $derived((before ??= plan?.isSetUp ?? null));
-	/** Someone who only came to correct the numbers. */
-	const onlyNumbers = $derived(cameForNumbers && setUpBefore === true);
+	/** Of the first plan that loaded: the first save sets a plan up. */
+	let setUpBefore = $state(untrack(() => data.plan?.isSetUp));
+	$effect.pre(() => {
+		setUpBefore ??= data.plan?.isSetUp;
+	});
+	/** Someone who only came from the goals to correct the numbers. */
+	const onlyNumbers = $derived(
+		step === 2 && page.url.searchParams.get('from') === 'goals' && setUpBefore === true
+	);
 
 	let typed = $state.raw<TypedNumbers>({});
 
@@ -114,6 +117,7 @@
 					{#if step === 2}
 						<NumbersStep
 							{plan}
+							old={!data.plan}
 							bind:typed
 							currencies={data.currencies}
 							{onanswer}

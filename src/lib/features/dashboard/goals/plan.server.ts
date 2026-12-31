@@ -4,6 +4,7 @@ import { error, fail, redirect, type Actions, type RequestEvent } from '@sveltej
 import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { formValue } from '#lib/form-value.js';
 import { translate } from '#lib/i18n/index.js';
+import { currencyOptions } from '#lib/features/money/expenses/currencies.server.js';
 import {
 	goalFields,
 	newGoal,
@@ -136,6 +137,18 @@ const orNull = <T>(event: RequestEvent, loading: Promise<T>): Promise<T | null> 
 /** For a page that works without the plan: null when it does not load. */
 export const planOrNull = (event: RequestEvent): Promise<MoneyPlan | null> =>
 	orNull(event, loadPlan(event));
+
+// What the API takes for a plan: the euro and the reference rates of the ECB.
+const PLAN_CURRENCIES =
+	'EUR USD JPY CZK DKK GBP HUF PLN RON SEK CHF ISK NOK TRY AUD BRL CAD CNY HKD IDR ILS INR KRW MXN MYR NZD PHP SGD THB ZAR'.split(
+		' '
+	);
+
+/** The choice for a plan. Its own currency comes first, also when it is another one. */
+export const planCurrencies = (event: RequestEvent, own = '') =>
+	currencyOptions(event.locals.locale, own).filter(
+		({ value }) => value === own || PLAN_CURRENCIES.includes(value)
+	);
 
 const goalPath = (id: string) => `/v1/financial-goals/${encodeURIComponent(id)}`;
 

@@ -1,10 +1,14 @@
 import type { Actions, PageServerLoad } from './$types';
-import { planActions, planOrNull, saveNumbers } from '#lib/features/dashboard/goals/plan.server.js';
-import { currencyOptions } from '#lib/features/money/expenses/currencies.server.js';
+import {
+	planActions,
+	planCurrencies,
+	planOrNull,
+	saveNumbers
+} from '#lib/features/dashboard/goals/plan.server.js';
 
 export const load: PageServerLoad = async (event) => {
 	const plan = await planOrNull(event);
-	return { plan, currencies: currencyOptions(event.locals.locale, plan?.currency ?? '') };
+	return { plan, currencies: planCurrencies(event, plan?.currency) };
 };
 
 export const actions = {

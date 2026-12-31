@@ -30,8 +30,16 @@ describe('askedMonths', () => {
 describe('storedNumbers', () => {
 	it('multiplies by the months, in cents', () => {
 		expect(storedNumbers(plan(short), 12)).toEqual({ guess: 700, income: 39120, spending: 32952 });
-		const p = plan(short, { monthlyIncome: 100.01 / 3, guess: null });
-		expect(storedNumbers(p, 3)).toMatchObject({ guess: null, income: 100.01 });
+		const p = plan(short, { monthlyIncome: 100.4 / 3, guess: null });
+		expect(storedNumbers(p, 3)).toMatchObject({ guess: null, income: 100.4 });
+	});
+
+	it('shows the whole total that a monthly amount in cents was made of', () => {
+		const p = (monthlyIncome: number) => plan(short, { monthlyIncome });
+		expect(storedNumbers(p(3333.33), 12).income).toBe(40000);
+		expect(storedNumbers(p(0.13), 8).income).toBe(1);
+		expect(storedNumbers(p(3333.34), 12).income).toBe(40000.08);
+		expect(storedNumbers(p(3333.33), 1).income).toBe(3333.33);
 	});
 
 	it('leaves what is unknown empty', () => {
@@ -60,8 +68,14 @@ describe('hasRest', () => {
 	const noMonth = (p: MoneyPlan) => ({ ...p, typicalMonth: null });
 	it.each([
 		['a typical month', plan(notSetUp), true],
-		['fewer than 12 months', noMonth(plan(fourMonths)), true],
-		['no counted month', plan(numbers), true],
+		['a typical month with entered spending', plan(short, { spendingSource: 'entered' }), true],
+		['a log of fewer than 12 months', noMonth(plan(fourMonths)), true],
+		[
+			'entered spending, which has the yearly costs in it',
+			noMonth(plan(fourMonths, { spendingSource: 'entered' })),
+			false
+		],
+		['no counted month', plan(numbers), false],
 		['12 months and no typical month', noMonth(plan(short)), false]
 	])('%s', (_name, p, rest) => expect(hasRest(p)).toBe(rest));
 });

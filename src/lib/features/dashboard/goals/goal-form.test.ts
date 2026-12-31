@@ -107,7 +107,9 @@ test.each(Object.values(GOAL_TEXT))('has Portuguese for: %s', (text) => {
 });
 
 test('every sentence it looks for is one that can be shown', () => {
-	const known = [...Object.values(GOAL_TEXT), ...SHOWN_REASONS, ...SHOWN_PATTERNS];
+	const known = [
+		...new Set<string>([...Object.values(GOAL_TEXT), ...SHOWN_REASONS, ...SHOWN_PATTERNS])
+	];
 	expect(known.filter((text) => problemField(text) === 'baseCurrency')).toHaveLength(4);
 	expect(known.filter((text) => problemField(text) === 'portfolioId')).toHaveLength(4);
 	expect(known.filter((text) => problemField(text) === 'allocationPercentage')).toHaveLength(2);

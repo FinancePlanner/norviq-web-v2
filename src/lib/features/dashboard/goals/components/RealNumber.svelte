@@ -87,7 +87,7 @@
 			<input type="hidden" name="monthlyIncome" value={real.monthlyIncome} />
 			<div class="choices">
 				<NorviqButton kind="secondary" submit>{t("Yes, it's right")}</NorviqButton>
-				<a href="/goals/setup?step=2">{t('Change')}</a>
+				<a href="/goals/setup?step=2&from=goals">{t('Change')}</a>
 			</div>
 		</form>
 	{/if}

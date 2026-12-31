@@ -186,7 +186,9 @@ describe('the answer', () => {
 	test('numbers missing', async () => {
 		const { text } = await show(plan(numbers));
 		await expect.element(answer('Tell us two numbers')).toBeVisible();
-		await expect.element(link('Enter them now')).toHaveAttribute('href', '/goals/setup?step=2');
+		await expect
+			.element(link('Enter them now'))
+			.toHaveAttribute('href', '/goals/setup?step=2&from=goals');
 		// The timeline stays, without a finish.
 		await expect.element(rows().first()).toHaveTextContent('Summer in Japan');
 		expect(words(rows().first().element())).toBe(
@@ -466,7 +468,7 @@ describe('where the money comes from', () => {
 	test('asks whether the salary of the budget is right', async () => {
 		const { text } = await show(plan(short));
 		expect(text()).toContain('Your income comes from the salary in your budget. Is it right?');
-		await expect.element(link('Change')).toHaveAttribute('href', '/goals/setup?step=2');
+		await expect.element(link('Change')).toHaveAttribute('href', '/goals/setup?step=2&from=goals');
 		await page.getByRole('button', { name: "Yes, it's right" }).click();
 		expect(posted).toEqual({
 			action: '?/confirmIncome',

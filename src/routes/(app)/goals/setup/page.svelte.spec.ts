@@ -384,14 +384,33 @@ describe('the numbers', () => {
 		expect(result()).toBe('You really have €514 a month');
 	});
 
+	const SHARE = 'Include a share of what comes once a year, such as insurance.';
+	test('a total for fewer months than a year asks for a share of the yearly costs', async () => {
+		const four = await show(plan(fourMonths));
+		const spent = field('What you spent, 4 months');
+		await expect.element(spent).toHaveAccessibleDescription(/^EUR From your spending log/);
+		await spent.fill('8000');
+		await expect.element(spent).toHaveAccessibleDescription(`EUR ${SHARE}`);
+		await spent.fill('');
+		await expect.element(spent).toHaveAccessibleDescription(/Left empty/);
+		await four.unmount();
+		const entered = { spendingSource: 'entered', monthlySpending: 2000 } as const;
+		const one = await show(plan(empty, entered));
+		await expect
+			.element(field('What you spend, a month'))
+			.toHaveAccessibleDescription(`EUR ${SHARE}`);
+		await one.unmount();
+		await show(plan(belowZero));
+		await field(OUT).fill('1');
+		await expect.element(field(OUT)).toHaveAccessibleDescription('EUR');
+	});
+
 	test('no figure for a field that clears what was entered: the preview keeps it', async () => {
 		await show(plan(belowZero));
 		await field(OUT).fill('');
 		await waited();
 		expect(asked).toEqual([]);
-		expect(result()).toBe(
-			'An empty field clears what you entered before. Save to see what you have then.'
-		);
+		expect(result()).toBe('An empty field clears what you entered before.');
 		await button('Save').click();
 		expect(sent[0].fields).toMatchObject({ monthlySpending: '' });
 	});
@@ -475,15 +494,23 @@ describe('the numbers', () => {
 			expect(navigation.goto.mock.calls).toEqual([['/goals']]);
 		});
 
-		test('goes back to the goals for someone who came to correct them', async () => {
+		test('a reload in a first walk still goes on, though the plan is set up now', async () => {
 			const screen = await show(plan(short), '?step=2');
+			await expect.element(page.getByRole('progressbar')).toBeVisible();
+			await save(screen, plan(short));
+			await expect.element(heading(REST)).toBeVisible();
+		});
+
+		test('goes back to the goals for someone who came to correct them', async () => {
+			const screen = await show(null, '?step=2&from=goals');
+			await screen.again(plan(short));
 			await expect.element(page.getByRole('progressbar')).not.toBeInTheDocument();
 			await save(screen, plan(short));
 			expect(navigation.goto.mock.calls).toEqual([['/goals?notice=Your%20numbers%20are%20saved.']]);
 		});
 
-		test('goes on for someone whose first save this is, also from ?step=2', async () => {
-			await save(await show(plan(notSetUp), '?step=2'), plan(short));
+		test('goes on for someone whose first save this is, also from the goals', async () => {
+			await save(await show(plan(notSetUp), '?step=2&from=goals'), plan(short));
 			await expect.element(heading(REST)).toBeVisible();
 		});
 
@@ -528,7 +555,10 @@ describe('the numbers', () => {
 	});
 
 	describe('the currency', () => {
-		const moved = 'Your plan uses your display currency. What you typed is not converted.';
+		const isIn = (code: string) => `Your plan is in ${code}. That can't be changed here.`;
+		const moved = "Your plan is in %@. That can't be changed here.";
+		const asks = (code: string) => `What you typed is not converted. Is it in ${code}?`;
+		const unsupported = 'This currency is not supported';
 		const dollars = () =>
 			plan(
 				{ ...structuredClone(notSetUp), currency: 'USD', approximate: true },
@@ -562,6 +592,30 @@ describe('the numbers', () => {
 			expect(sent[0].fields).toEqual({ currency: 'USD', guess: '700', monthlyIncome: '3500' });
 		});
 
+		test('Save before the server answered: the income it would show is not sent', async () => {
+			await show(plan(notSetUp));
+			await field(GUESS).fill('700');
+			await field('Currency').selectOptions('USD');
+			await button('Save').click();
+			expect(sent[0].fields).toEqual({ currency: 'USD', guess: '700' });
+		});
+
+		test('one that the server does not know is refused at its field, before and after saving', async () => {
+			await show(plan(notSetUp));
+			await field('Currency').selectOptions('USD');
+			await waited();
+			await asked[0].answer({ problem: unsupported }, 422);
+			await expect.element(field('Currency')).toHaveAccessibleDescription(unsupported);
+			expect(result()).toBe('');
+			await button('Save').click();
+			await sent[0].answer(refused({ problem: unsupported }));
+			await expect.element(field('Currency')).toHaveFocus();
+			await expect.element(field('Currency')).toHaveAccessibleDescription(unsupported);
+			expect(page.getByText(unsupported).elements()).toHaveLength(1);
+			await field('Currency').selectOptions('EUR');
+			await expect.element(field('Currency')).not.toHaveAttribute('aria-invalid');
+		});
+
 		test('one that the plan does not take is refused before saving', async () => {
 			const { again } = await show(plan(notSetUp));
 			await field(IN).fill('40000');
@@ -569,41 +623,99 @@ describe('the numbers', () => {
 			await waited();
 			await asked[0].answer({ problem: 'x' }, 409);
 			await expect.element(field('Currency')).toHaveValue('EUR');
-			await expect.element(page.getByText(moved)).toBeVisible();
+			await expect.element(field('Currency')).toHaveAccessibleDescription(isIn('EUR'));
 			await expect.element(field(IN)).toHaveValue(40000);
 			expect(navigation.retry).toHaveBeenCalledOnce();
 			await again(plan(notSetUp));
 			await waited();
-			expect(asked.at(-1)!.settings).toEqual({ currency: 'EUR', monthlyIncome: 3333.33 });
-			await expect.element(page.getByText(moved)).toBeVisible();
+			// It could be an amount in dollars.
+			expect(asked).toHaveLength(1);
+			expect(result()).toBe(asks('EUR'));
+			await button('Yes, it is in EUR').click();
+			expect(sent).toEqual([]);
+			await waited();
+			expect(asked[1].settings).toEqual({ currency: 'EUR', monthlyIncome: 3333.33 });
+			await button('Save').click();
+			expect(sent[0].fields).toMatchObject({ currency: 'EUR', monthlyIncome: '3333.33' });
 		});
 
-		test.each([
-			['the plan has another one now', () => dollars(), 'USD'],
-			['the plan does not load', () => null, 'EUR']
-		])('a refusal while saving, when %s', async (_name, next, unit) => {
+		test('a refusal while saving, when the plan has another one now', async () => {
+			const { again } = await show(plan(notSetUp));
+			await field(GUESS).fill('700');
+			await field(IN).fill('40000');
+			await button('Save').click();
+			const data = { problem: moved, reload: true };
+			await sent[0].answer(refused(data), () => again(dollars(), data));
+			await expect.element(field('Currency')).toHaveValue('USD');
+			await expect.element(field('Currency')).toHaveAccessibleDescription(isIn('USD'));
+			await expect.element(field(IN)).toHaveValue(40000);
+			await expect.element(field(IN)).toHaveAccessibleDescription('USD');
+			expect(result()).toBe(asks('USD'));
+			await expect.element(button('Yes, it is in USD')).toHaveFocus();
+			await waited();
+			// One of them typed again says nothing about the other.
+			await field(IN).fill('44000');
+			await waited();
+			// Also not in the old one, which was on its way.
+			expect(asked).toEqual([]);
+			expect(result()).toBe(asks('USD'));
+			await field(GUESS).fill('770');
+			await expect.element(button('Save')).toBeVisible();
+			await waited();
+			expect(asked.at(-1)!.settings).toEqual({
+				currency: 'USD',
+				guess: 770,
+				monthlyIncome: 3666.67
+			});
+		});
+
+		test('a plan that comes back in another one, without a refusal', async () => {
+			const { again } = await show(plan(short));
+			await field(IN).fill('40000');
+			await waited();
+			await asked[0].answer(plan(short, { amount: 587 }));
+			await again({ ...dollars(), isSetUp: true });
+			await waited();
+			expect(asked).toHaveLength(1);
+			expect(result()).toBe(asks('USD'));
+			await button('Yes, it is in USD').click();
+			expect(sent).toEqual([]);
+		});
+
+		test('a refusal while saving, when the plan does not load', async () => {
 			const { again } = await show(plan(notSetUp));
 			await field(IN).fill('40000');
 			await button('Save').click();
 			const data = { problem: moved, reload: true };
-			await sent[0].answer(refused(data), () => again(next(), data));
-			await expect.element(page.getByText(moved)).toBeVisible();
-			await expect.element(field('Currency')).toHaveValue(unit);
+			await sent[0].answer(refused(data), () => again(null, data));
+			await expect.element(field('Currency')).toHaveAccessibleDescription('Your plan changed.');
 			await expect.element(field(IN)).toHaveValue(40000);
-			await expect.element(field(IN)).toHaveAccessibleDescription(unit);
 			await expect.element(button('Save')).toHaveFocus();
+		});
+
+		test('no figure of before beside what was typed, and it does not ask again by itself', async () => {
+			const { again } = await show(plan(short));
+			await field(IN).fill('40000');
+			await waited();
+			await asked[0].answer({ problem: 'x' }, 409);
+			await again(null);
+			await expect.element(page.getByText('Your plan changed.')).toBeVisible();
+			expect(result()).toBe('');
+			await expect.element(button('Save')).toBeVisible();
+			await waited();
+			expect(asked).toHaveLength(1);
 		});
 	});
 
-	test('a session that is over can sign in again', async () => {
-		await show(plan(notSetUp));
+	test('a session that is over can sign in again, and comes back to this address', async () => {
+		await show(plan(short), '?step=2&from=goals');
 		await field(IN).fill('1');
 		await waited();
 		await asked[0].answer({ problem: 'x' }, 401);
 		expect(result()).toContain('Your session expired. Sign in and try again.');
 		await expect
 			.element(link('Sign in'))
-			.toHaveAttribute('href', '/login?next=%2Fgoals%2Fsetup%3Fstep%3D2');
+			.toHaveAttribute('href', '/login?next=%2Fgoals%2Fsetup%3Fstep%3D2%26from%3Dgoals');
 	});
 });
 
@@ -628,6 +740,17 @@ describe('the rest', () => {
 		await expect.element(costs).toHaveTextContent('€1,300 a year not found yet');
 		await expect.element(link('See my plan')).toHaveAttribute('href', '/goals');
 	});
+
+	test.each([0, 4, 12])(
+		'spending entered with %i months in the log says nothing about a year',
+		async (months) => {
+			const p = plan(short, { spendingSource: 'entered' });
+			p.realNumber.monthsUsed.length = months;
+			const { text } = await show(p, '?step=3');
+			expect(text()).toContain('A typical month');
+			expect(text()).not.toContain('over a year you keep');
+		}
+	);
 
 	test.each([
 		[
@@ -679,7 +802,8 @@ const pages: [string, () => MoneyPlan, string][] = [
 	['no numbers', () => plan(empty), ''],
 	['below zero', () => plan(belowZero), ''],
 	['the rest', () => plan(short), '?step=3'],
-	['only costs', () => plan(numbers), '?step=3']
+	['only costs', () => plan(numbers), '?step=3'],
+	['one entered month', () => plan(empty, { spendingSource: 'entered', monthlySpending: 2000 }), '']
 ];
 describe.each(pages)('%s', (_name, shown, address) => {
 	test('fits on a phone, with room for a finger', async () => {

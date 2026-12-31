@@ -5418,7 +5418,8 @@
 	"%@ more than you guessed": "Mais %@ do que o seu palpite",
 	"Just what you guessed": "Exatamente o seu palpite",
 	"This counts %@ a month of yearly costs that are not in your spending.": "Este valor conta com %@ por mês de custos anuais que não estão nos seus gastos.",
-	"An empty field clears what you entered before. Save to see what you have then.": "Um campo vazio apaga o que indicou antes. Guarde para ver com quanto fica.",
+	"An empty field clears what you entered before.": "Um campo vazio apaga o que indicou antes.",
+	"Include a share of what comes once a year, such as insurance.": "Inclua uma parte do que surge uma vez por ano, como os seguros.",
 	"Could not work that out. You can still save your numbers.": "Não foi possível fazer o cálculo. Pode guardar os seus valores na mesma.",
 	"Use %@": "Usar %@",
 	"A normal month seems to leave %@, but over a year you keep %@. Yearly costs usually explain it.": "Um mês normal parece deixar %@, mas ao longo de um ano só fica com %@. Os custos anuais costumam explicar a diferença.",
@@ -5426,5 +5427,7 @@
 	"Could not read your numbers. Enter them again.": "Não foi possível ler os seus valores. Introduza-os novamente.",
 	"Could not save your numbers. Try again.": "Não foi possível guardar os seus valores. Tente novamente.",
 	"Could not check that your numbers are saved. It is safe to save them again.": "Não foi possível confirmar se os seus valores ficaram guardados. Pode guardá-los novamente sem risco.",
-	"Your plan uses your display currency. What you typed is not converted.": "O seu plano usa a moeda em que vê os seus valores. O que escreveu não é convertido."
+	"Your plan is in %@. That can't be changed here.": "O seu plano está em %@. Não é possível alterar isso aqui.",
+	"What you typed is not converted. Is it in %@?": "O que escreveu não é convertido. Está em %@?",
+	"Yes, it is in %@": "Sim, está em %@"
 }

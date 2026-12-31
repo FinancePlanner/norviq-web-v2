@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import short from './__fixtures__/short.json';
 import spare from './__fixtures__/spare.json';
 import type { MoneyPlan, MoneyPlanPreviewInput } from './plan-types.js';
-import { createPreview, PlanChanged, sendPreview, SessionExpired } from './preview.svelte.js';
+import {
+	createPreview,
+	PlanChanged,
+	sendPreview,
+	SessionExpired,
+	UnsupportedCurrency
+} from './preview.svelte.js';
 
 const plans = { short: short as unknown as MoneyPlan, spare: spare as unknown as MoneyPlan };
 const extra = (extraPerMonth: number): MoneyPlanPreviewInput => ({ settings: { extraPerMonth } });
@@ -95,6 +101,11 @@ describe('createPreview', () => {
 		calls[3].refuse(new PlanChanged());
 		await settled();
 		expect(preview.problem).toBe('changed');
+		preview.ask(extra(50));
+		vi.advanceTimersByTime(250);
+		calls[4].refuse(new UnsupportedCurrency());
+		await settled();
+		expect(preview.problem).toBe('currency');
 	});
 
 	it('stop forgets everything, also what is on its way', async () => {
@@ -149,6 +160,11 @@ describe('sendPreview', () => {
 	it('a plan in another currency is not a failure', async () => {
 		answers('{"problem":"x"}', { status: 409 });
 		await expect(sendPreview({}, signal)).rejects.toBeInstanceOf(PlanChanged);
+	});
+
+	it('a currency that the server does not take is not a failure', async () => {
+		answers('{"problem":"This currency is not supported"}', { status: 422 });
+		await expect(sendPreview({}, signal)).rejects.toBeInstanceOf(UnsupportedCurrency);
 	});
 
 	it.each<[string, string, ResponseInit & { type?: string }]>([

@@ -3,11 +3,18 @@
 	import { tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import type { Option } from '#lib/components/norviq/types.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { GOAL_TEXT } from '../../goal-form.js';
-	import { askedMonths, storedNumbers, typedSettings, type TypedNumbers } from '../../numbers.js';
+	import {
+		askedMonths,
+		storedNumbers,
+		typedSettings,
+		type NumberKey,
+		type TypedNumbers
+	} from '../../numbers.js';
 	import { shownFigures } from '../../plan-state.js';
 	import { amount, monthNames } from '../../plan-text.js';
 	import type { MoneyPlan } from '../../plan-types.js';
@@ -18,6 +25,8 @@
 	interface Props {
 		/** As saved. */
 		plan: MoneyPlan;
+		/** The plan is from before: it could not be loaded again. */
+		old: boolean;
 		/** The page keeps it, for when the reader comes back. */
 		typed: TypedNumbers;
 		currencies: Option[];
@@ -26,10 +35,9 @@
 		/** It is saved, and the page shows it. */
 		onsaved: (answer: Answer) => void;
 	}
-	let { plan, typed = $bindable(), currencies, onanswer, onsaved }: Props = $props();
+	let { plan, old, typed = $bindable(), currencies, onanswer, onsaved }: Props = $props();
 
-	type Key = 'guess' | 'income' | 'spending';
-	const KEYS: Key[] = ['guess', 'income', 'spending'];
+	const KEYS: NumberKey[] = ['guess', 'income', 'spending'];
 	const MAX_AMOUNT = 1_000_000_000_000;
 
 	const id = $props.id();
@@ -37,7 +45,13 @@
 	const sender = createSender((answer) => onanswer(answer), GOAL_TEXT.numbersUnsure);
 	let form: HTMLFormElement;
 
-	const currency = $derived(typed.currency ?? plan.currency);
+	/** A choice only while nothing is saved. */
+	const chosen = $derived(plan.isSetUp ? undefined : typed.currency);
+	const currency = $derived(chosen ?? plan.currency);
+	/** Amounts were typed in another currency. They are not in this one until the reader says so. */
+	const unsure = $derived(
+		KEYS.some((key) => typeof typed[key] === 'number' && typed.amountsIn?.[key] !== currency)
+	);
 	/** The plan in that currency, for the fields that were not touched. */
 	const source = $derived.by(() => {
 		if (currency === plan.currency) return plan;
@@ -45,14 +59,14 @@
 	});
 	const months = $derived(typed.months ?? askedMonths(source ?? plan));
 	const stored = $derived(source && storedNumbers(source, months));
-	const value = (key: Key) => {
+	const value = (key: NumberKey) => {
 		const own = typed[key];
 		return own === undefined ? (stored?.[key] ?? null) : own;
 	};
 
 	/** The numbers that the browser cannot read. It gives them as nothing. */
-	let unread = $state<Key[]>([]);
-	const problemOf = (key: Key) => {
+	let unread = $state<NumberKey[]>([]);
+	const problemOf = (key: NumberKey) => {
 		if (unread.includes(key)) return GOAL_TEXT.unread;
 		const number = value(key);
 		return number !== null && (number < 0 || number > MAX_AMOUNT)
@@ -61,10 +75,10 @@
 	};
 	const wrong = $derived(KEYS.filter((key) => problemOf(key) !== ''));
 	/** What is wrong is said once it was sent, not while it is typed. */
-	let told = $state<Key[]>([]);
+	let told = $state<NumberKey[]>([]);
 
 	const touched = $derived(
-		typed.currency !== undefined || KEYS.some((key) => typed[key] !== undefined)
+		currency !== plan.currency || KEYS.some((key) => typed[key] !== undefined)
 	);
 	/** The preview keeps what is stored for an empty field, and a save clears it. */
 	const clears = $derived(
@@ -72,6 +86,8 @@
 			(typed.spending === null && plan.realNumber.spendingSource === 'entered')
 	);
 	const figures = $derived(touched ? (preview.plan ?? plan) : plan);
+	/** What was typed has no answer, and none is coming: the figures are about something else. */
+	const unanswered = $derived(touched && preview.plan === null && !preview.busy);
 	const shown = $derived(shownFigures(figures));
 	/** The figures are about what is in the fields now. */
 	const sure = $derived(
@@ -80,6 +96,7 @@
 				!preview.busy &&
 				preview.problem === '' &&
 				!clears &&
+				!unsure &&
 				wrong.length === 0)
 	);
 	const cash = (whole: number) => amount(whole, figures.currency, figures.approximate);
@@ -120,7 +137,10 @@
 			: '';
 	});
 	const spendingHint = $derived.by(() => {
-		if (source?.realNumber.spendingSource !== 'recorded') return '';
+		const from = source?.realNumber.spendingSource;
+		if (typeof typed.spending === 'number' || (typed.spending === undefined && from === 'entered'))
+			return months < 12 ? t('Include a share of what comes once a year, such as insurance.') : '';
+		if (source === null || from !== 'recorded') return '';
 		if (typed.spending === null) return t('Left empty, your spending log counts.');
 		return typed.spending === undefined
 			? t(
@@ -130,22 +150,38 @@
 			: '';
 	});
 
-	/** Another currency was chosen than the plan takes. */
-	let moved = $state(false);
-	const problem = $derived(moved ? GOAL_TEXT.ownCurrency : sender.problem);
-	const aboutCurrency = $derived(problem === GOAL_TEXT.ownCurrency && !plan.isSetUp);
+	/** The preview was in another currency than the plan takes, and the plan is loaded again. */
+	let refusedPreview = $state(false);
+	const refusal = $derived.by((): string => {
+		if (refusedPreview) return GOAL_TEXT.ownCurrency;
+		return preview.problem === 'currency' ? GOAL_TEXT.unsupported : sender.problem;
+	});
+	const aboutCurrency = $derived(
+		!plan.isSetUp && (refusal === GOAL_TEXT.ownCurrency || refusal === GOAL_TEXT.unsupported)
+	);
+	const problem = $derived.by(() => {
+		if (refusal !== GOAL_TEXT.ownCurrency) return tLabel(refusal);
+		// Before the plan is there again its currency is not known.
+		if (sender.busy) return '';
+		return old ? tLabel(GOAL_TEXT.planChangedOnly) : t(GOAL_TEXT.ownCurrency, plan.currency);
+	});
+	const allIn = (code: string) => ({ guess: code, income: code, spending: code });
 	const ownCurrency = () => (typed = { ...typed, currency: undefined });
 
-	function set(key: Key, number: number | null) {
+	function set(key: NumberKey, number: number | null) {
 		// Back at what is stored, it is not a change.
 		const same = source === plan && number === storedNumbers(plan, months)[key];
 		const next = { ...typed, [key]: same ? undefined : number };
 		const totals = next.income !== undefined || next.spending !== undefined;
-		typed = { ...next, months: totals ? months : undefined };
+		typed = {
+			...next,
+			months: totals ? months : undefined,
+			amountsIn: { ...typed.amountsIn, [key]: currency }
+		};
 	}
 
 	function ask() {
-		if (!touched) return preview.stop();
+		if (!touched || unsure) return preview.stop();
 		if (wrong.length > 0 || clears) return;
 		preview.ask({ settings: { currency, ...typedSettings(typed, months) } });
 	}
@@ -156,7 +192,7 @@
 		);
 		told = told.filter((key) => wrong.includes(key));
 		sender.clear();
-		moved = false;
+		refusedPreview = false;
 		ask();
 	}
 
@@ -171,20 +207,26 @@
 		untrack(() => {
 			preview.stop();
 			ownCurrency();
-			moved = true;
 		});
-		void invalidateAll();
+		void invalidateAll().then(() => (refusedPreview = true));
 	});
 
 	const send = sender.submit({
 		settled: (answer) => onsaved(answer),
 		refused: () => {
 			if (sender.problem === GOAL_TEXT.ownCurrency) ownCurrency();
+			if (sender.problem === GOAL_TEXT.unsupported)
+				void tick().then(() => form.querySelector('select')?.focus());
 		}
 	});
 	const submit: SubmitFunction = (input) => {
 		if (sender.busy) return send(input);
-		moved = false;
+		if (unsure) {
+			input.cancel();
+			typed = { ...typed, amountsIn: allIn(currency) };
+			return changed();
+		}
+		refusedPreview = false;
 		told = wrong;
 		if (wrong.length > 0) {
 			input.cancel();
@@ -205,7 +247,7 @@
 	};
 </script>
 
-{#snippet number(key: Key, label: string, hint = '')}
+{#snippet number(key: NumberKey, label: string, hint = '')}
 	<FormRow
 		id="{id}-{key}"
 		{label}
@@ -248,17 +290,12 @@
 		spendingHint
 	)}
 	{#if !plan.isSetUp}
-		<FormRow
-			id="{id}-currency"
-			label={t('Currency')}
-			problem={aboutCurrency ? tLabel(problem) : ''}
-		>
+		<FormRow id="{id}-currency" label={t('Currency')} problem={aboutCurrency ? problem : ''}>
 			{#snippet control(attributes)}
 				<select
 					{...attributes}
 					bind:value={
-						() => currency,
-						(next) => (typed = { ...typed, currency: next === plan.currency ? undefined : next })
+						() => currency, (next) => (typed = { ...typed, currency: next, amountsIn: allIn(next) })
 					}
 					onchange={changed}
 				>
@@ -271,17 +308,23 @@
 	{/if}
 
 	<div class="result" class:busy={preview.busy} aria-live="polite" aria-atomic="true">
-		{#if wrong.length > 0}
-			<!-- Nothing is known about a number that cannot be read. -->
+		{#if unsure}
+			<p>{t('What you typed is not converted. Is it in %@?', currency)}</p>
+		{:else if wrong.length > 0 || preview.problem === 'currency'}
+			<!-- The field says what is wrong. -->
 		{:else if clears}
-			<p>{t('An empty field clears what you entered before. Save to see what you have then.')}</p>
+			<p>{t('An empty field clears what you entered before.')}</p>
 		{:else if preview.problem === 'session'}
 			<p>
 				{t('Your session expired. Sign in and try again.')}
-				<a href="/login?next=%2Fgoals%2Fsetup%3Fstep%3D2">{t('Sign in')}</a>
+				<a href="/login?next={encodeURIComponent(page.url.pathname + page.url.search)}"
+					>{t('Sign in')}</a
+				>
 			</p>
 		{:else if preview.problem}
 			<p>{t('Could not work that out. You can still save your numbers.')}</p>
+		{:else if unanswered}
+			<!-- Not the figures of before. -->
 		{:else if shown.real === null}
 			<p>{missing}</p>
 		{:else}
@@ -319,10 +362,14 @@
 	</div>
 
 	{#if problem && !aboutCurrency}
-		<p class="problem" role="alert">{tLabel(problem)}</p>
+		<p class="problem" role="alert">{problem}</p>
 	{/if}
 	<NorviqButton kind="primary" submit class="min-h-12" aria-disabled={sender.busy}>
-		{sure && shown.real !== null && shown.real > 0 ? t('Use %@', cash(shown.real)) : t('Save')}
+		{#if unsure}
+			{t('Yes, it is in %@', currency)}
+		{:else}
+			{sure && shown.real !== null && shown.real > 0 ? t('Use %@', cash(shown.real)) : t('Save')}
+		{/if}
 	</NorviqButton>
 </form>
 

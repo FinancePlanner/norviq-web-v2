@@ -670,7 +670,7 @@ describe('saveNumbers', () => {
 		expect(apiJSON).not.toHaveBeenCalled();
 	});
 
-	const moved = 'Your plan uses your display currency. What you typed is not converted.';
+	const moved = "Your plan is in %@. That can't be changed here.";
 	test('another currency than the plan has, once it is set up', async () => {
 		const result = await save({ currency: 'USD', monthlyIncome: '1' });
 		expect(result).toMatchObject({ status: 409, data: { problem: moved, reload: true } });

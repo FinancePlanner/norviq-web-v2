@@ -72,7 +72,7 @@
 		<p>
 			{t('What came in over the last 12 months, and what went out. Your bank statement has both.')}
 		</p>
-		<SecondaryButton href="/goals/setup?step=2">{t('Enter them now')}</SecondaryButton>
+		<SecondaryButton href="/goals/setup?step=2&from=goals">{t('Enter them now')}</SecondaryButton>
 	{:else if view === 'belowZero'}
 		<p>
 			{t('No goal can be funded yet.')}

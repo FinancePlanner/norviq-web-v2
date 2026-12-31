@@ -41,11 +41,24 @@ test('loads the plan, with its currency first in the list', async () => {
 	expect(apiJSON.mock.calls.map((call) => call[2])).toEqual(['/v1/financial-goals/plan']);
 });
 
+test('offers only what the server takes, and what the plan has', async () => {
+	const values = async (currency: string) => {
+		apiJSON.mockResolvedValue({ ...short, currency });
+		return (await open()).currencies.map(({ value }) => value);
+	};
+	const taken = await values('EUR');
+	expect(taken.slice(0, 4)).toEqual(['EUR', 'USD', 'GBP', 'BRL']);
+	expect(taken.toSorted().join(' ')).toBe(
+		'AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF IDR ILS INR ISK JPY KRW MXN MYR NOK NZD PHP PLN RON SEK SGD THB TRY USD ZAR'
+	);
+	expect(await values('TWD')).toEqual(['TWD', ...taken]);
+});
+
 test('a plan that does not load is null, and still has currencies', async () => {
 	apiJSON.mockRejectedValue(new FakeAPIError(503));
 	const { plan, currencies } = await open();
 	expect(plan).toBeNull();
-	expect(currencies.length).toBeGreaterThan(4);
+	expect(currencies).toHaveLength(30);
 });
 
 test('a session that is over comes back to the same step', async () => {
