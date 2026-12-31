@@ -33,10 +33,13 @@
 
 	async function answer(yes: boolean) {
 		if (saving) return;
+		const from = document.activeElement;
 		if (yes && !(await save())) return;
+		// Not when the user went on to another field while the answer was saved.
+		const stayed = document.activeElement === from;
 		answerBudgetQuestion(fields, yes);
 		await tick();
-		document.getElementById(amountID)?.focus();
+		if (stayed) document.getElementById(amountID)?.focus();
 	}
 
 	async function save(): Promise<boolean> {

@@ -440,7 +440,19 @@ describe('a receipt in another currency than a budget in USD', () => {
 		fields.amount = '9.50';
 		await answer('Yes');
 		await expect.element(question).not.toBeInTheDocument();
-		expect(fields.amount).toBe('9.50');
+		// It may have been typed in dollars.
+		expect([fields.amount, fields.amountNote]).toEqual([
+			'9.50',
+			'This receipt is in EUR. Enter the amount in EUR.'
+		]);
+	});
+
+	it('Yes says nothing about a typed amount that is the receipt’s total', async () => {
+		const { fields } = await asked();
+		fields.amount = 12.3;
+		await answer('Yes');
+		await expect.element(question).not.toBeInTheDocument();
+		expect([fields.amount, fields.amountNote]).toEqual([12.3, '']);
 	});
 
 	it('No leaves the amount to the user, and changes nothing', async () => {
@@ -479,17 +491,28 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect
 			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
 			.toBeVisible();
-		// Another scan asks again, and still does not know.
-		const asked1 = fields.budgetQuestion;
-		pickPhoto(await photo());
-		await expect.poll(() => fields.budgetQuestion !== asked1 && !!fields.budgetQuestion).toBe(true);
-		await expect.element(page.getByRole('button', { name: 'No', exact: true })).toBeEnabled();
 		await answer('No');
 		await expect.element(question).not.toBeInTheDocument();
 		expect([fields.amount, fields.amountNote]).toEqual([
 			'',
 			'This receipt is in EUR. We couldn’t check your budget’s currency, so enter the amount yourself.'
 		]);
+	});
+
+	it('names it again once another scan has looked it up', async () => {
+		save = () => Promise.reject(new Error('timed out'));
+		const { fields } = await asked();
+		await answer('Yes');
+		await expect
+			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
+			.toBeVisible();
+		const before = fields.budgetQuestion;
+		pickPhoto(await photo());
+		await expect.poll(() => fields.budgetQuestion !== before && !!fields.budgetQuestion).toBe(true);
+		await expect.element(page.getByRole('button', { name: 'No', exact: true })).toBeEnabled();
+		await answer('No');
+		await expect.element(question).not.toBeInTheDocument();
+		expect(fields.amountNote).toBe('This receipt is in EUR. Enter the amount in USD.');
 	});
 
 	// An expired session redirects to the login page, which answers 200.

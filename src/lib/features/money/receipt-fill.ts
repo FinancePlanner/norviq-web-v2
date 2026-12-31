@@ -64,10 +64,8 @@ export function compareAgain(
 	said: boolean
 ) {
 	fillAmount(fields, draft, budget);
-	// Typed while another currency was asked for, so it may not be in this one.
-	const typed = fields.isUsers('amount') && Number(fields.amount) !== draft.total;
 	const own = code(budget?.currency);
-	if (said && typed && own === code(draft.currency)) noteMismatch(fields, own, own);
+	if (said && own === code(draft.currency)) noteTyped(fields, draft.total, own);
 }
 
 const code = (currency: string | null | undefined) => (currency ?? '').trim().toUpperCase();
@@ -80,6 +78,7 @@ function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: MonthBud
 	const total = draft.total?.toFixed(2) ?? fields.start.amount;
 	fields.amountNote = '';
 	fields.budgetQuestion = null;
+	fields.budgetUnsure = false;
 	fields.write('amount', !receipt || (budget && [receipt, ''].includes(own)) ? total : '');
 	if (!receipt || receipt === own) return;
 
@@ -101,6 +100,12 @@ function noteMismatch(fields: ExpenseFields, receipt: string, own: string) {
 	fields.amountNote = t('This receipt is in %@. Enter the amount in %@.', receipt, own);
 }
 
+/** An amount typed while another currency was asked for may not be in this one. */
+function noteTyped(fields: ExpenseFields, total: unknown, own: string) {
+	if (fields.isUsers('amount') && Number(fields.amount) !== Number(total))
+		noteMismatch(fields, own, own);
+}
+
 function noteUnknown(fields: ExpenseFields, receipt: string) {
 	fields.amountNote = t(
 		'This receipt is in %@. We couldn’t check your budget’s currency, so enter the amount yourself.',
@@ -113,8 +118,10 @@ export function answerBudgetQuestion(fields: ExpenseFields, yes: boolean) {
 	const question = fields.budgetQuestion;
 	if (!question) return;
 	fields.budgetQuestion = null;
-	if (yes) fields.write('amount', question.total);
-	else if (fields.budgetUnsure) noteUnknown(fields, question.currency);
+	if (yes) {
+		fields.write('amount', question.total);
+		noteTyped(fields, question.total, question.currency);
+	} else if (fields.budgetUnsure) noteUnknown(fields, question.currency);
 	else noteMismatch(fields, question.currency, 'USD');
 }
 
