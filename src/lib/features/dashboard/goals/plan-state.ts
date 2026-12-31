@@ -1,7 +1,7 @@
 // What the goals page says about a money plan. The server does the maths; this
 // only picks the page's state, rounds, and places things on a time scale.
 import { intlLocale, type AppLocale } from '#lib/money.js';
-import type { MoneyPlan } from './plan-types.js';
+import type { MoneyPlan, MoneyPlanTypicalMonth } from './plan-types.js';
 
 export type PlanState = 'setup' | 'numbers' | 'belowZero' | 'noGoals' | 'short' | 'exact' | 'spare';
 
@@ -29,6 +29,107 @@ export function gap(plan: MoneyPlan): number {
 	const belowZero = plan.available !== null && plan.available <= 0;
 	const amount = Math.round(Math.abs((belowZero ? plan.available : plan.difference) ?? 0));
 	return belowZero || isShort(plan) ? Math.max(1, amount) : amount;
+}
+
+/** A whole amount as Intl prints it: halves away from zero, and never minus 0. */
+function whole(value: number): number {
+	return Math.sign(value) * Math.round(Math.abs(value)) || 0;
+}
+
+/** A typical month in whole units: its parts, the gap above 0 and `left` make `takeHome`. */
+export interface ShownMonth {
+	takeHome: number;
+	fundamentals: number;
+	fun: number;
+	other: number;
+	/** What is left as planned. */
+	planned: number;
+	/** What is really left. */
+	real: number;
+	/** planned less real. Below 0 the year keeps more than the plan. */
+	gap: number;
+	/** The last row: real, or planned when the gap is below 0. */
+	left: number;
+}
+
+export interface ShownFigures {
+	available: number | null;
+	need: number | null;
+	real: number | null;
+	extra: number;
+	/** real and extra. */
+	total: number | null;
+	/** What came in, went out and is left over all counted months. */
+	income: number | null;
+	spent: number | null;
+	yearly: number;
+	left: number | null;
+	guess: number | null;
+	/** real less guess. */
+	guessOff: number | null;
+	month: ShownMonth | null;
+}
+
+/**
+ * The amounts as the page prints them. A sum or a difference is made of the
+ * rounded amounts beside it, so that a reader who checks it finds it right.
+ */
+export function shownFigures(plan: MoneyPlan): ShownFigures {
+	const { realNumber } = plan;
+	const known = (value: number | null) => (value === null ? null : whole(value));
+	const less = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b);
+
+	const available = known(plan.available);
+	const state = planState(plan);
+	let need = known(plan.need);
+	if (available !== null && need !== null) {
+		if (state === 'short') need = available + gap(plan);
+		if (state === 'spare') need = available - gap(plan);
+		if (state === 'exact') need = available;
+	}
+
+	const months = countedMonths(plan);
+	const inTotal = (value: number | null) => (value === null ? null : whole(value * months));
+	const income = inTotal(realNumber.monthlyIncome);
+	const spent = inTotal(realNumber.monthlySpending);
+	const yearly = inTotal(realNumber.yearlyCostsNotInSpending) ?? 0;
+
+	const real = known(realNumber.amount);
+	const guess = known(realNumber.guess);
+	const extra = whole(plan.extraPerMonth);
+	return {
+		available,
+		need,
+		real,
+		extra,
+		total: real === null ? null : real + extra,
+		income,
+		spent,
+		yearly,
+		left: less(less(income, spent), yearly),
+		guess,
+		guessOff: less(real, guess),
+		month: plan.typicalMonth && real !== null ? shownMonth(plan.typicalMonth, real) : null
+	};
+}
+
+function shownMonth(month: MoneyPlanTypicalMonth, real: number): ShownMonth {
+	const takeHome = whole(month.takeHome);
+	const fundamentals = whole(month.fundamentals);
+	const fun = whole(month.fun);
+	const other = whole(month.other);
+	const planned = takeHome - fundamentals - fun - other;
+	const gapShown = planned - real;
+	return {
+		takeHome,
+		fundamentals,
+		fun,
+		other,
+		planned,
+		real,
+		gap: gapShown,
+		left: gapShown < 0 ? planned : real
+	};
 }
 
 function monthIndex(month: string): number {
@@ -127,7 +228,9 @@ export function timeline(plan: MoneyPlan): Timeline {
 			goal.kind === 'debt' ||
 			goal.monthlyNeed === 0 ||
 			(goal.thisMonth ?? 0) > 0;
-		const to = goal.finishMonth ? at(goal.finishMonth) : never ? 1 : null;
+		// Without money there is no pace to draw.
+		const paid = (plan.available ?? 0) > 0;
+		const to = goal.finishMonth ? at(goal.finishMonth) : never && paid ? 1 : null;
 		let from = atOnce ? 0 : freed;
 		// A bar that ends somewhere is at least the month of its last payment wide.
 		// Counted in months, so that the position is exact.

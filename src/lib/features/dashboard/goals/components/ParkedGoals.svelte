@@ -49,7 +49,8 @@
 		column-gap: var(--space-8);
 		margin: 0;
 		padding: 0;
-		list-style: none;
+		/* Not none: Safari would no longer announce a list. */
+		list-style-type: '';
 	}
 	li {
 		display: flex;

@@ -8,7 +8,7 @@
 	import RealNumber from '#lib/features/dashboard/goals/components/RealNumber.svelte';
 	import Timeline from '#lib/features/dashboard/goals/components/Timeline.svelte';
 	import TypicalMonth from '#lib/features/dashboard/goals/components/TypicalMonth.svelte';
-	import { planState } from '#lib/features/dashboard/goals/plan-state.js';
+	import { planState, shownFigures } from '#lib/features/dashboard/goals/plan-state.js';
 	import { amount } from '#lib/features/dashboard/goals/plan-text.js';
 	import type { PageProps } from './$types';
 
@@ -19,9 +19,11 @@
 	// What an action just said replaces what the address says.
 	const done = $derived(form ? ('done' in form ? form.done : '') : data.notice);
 	const problem = $derived(form ? ('problem' in form ? form.problem : '') : data.error);
-	const real = $derived(plan?.realNumber.amount ?? null);
+	const shown = $derived(plan && shownFigures(plan));
 	const nearGoals = $derived(
-		!!plan?.goals.length && plan.goals.every((goal) => goal.suggestedPlace === 'savings')
+		(view === 'short' || view === 'exact' || view === 'spare') &&
+			!!plan?.goals.length &&
+			plan.goals.every((goal) => goal.suggestedPlace === 'savings')
 	);
 
 	/** The button may be far below: brings the error into view. */
@@ -50,7 +52,7 @@
 		{/key}
 	{/if}
 
-	{#if !plan || !view}
+	{#if !plan || !view || !shown}
 		<vigil.ErrorRetry message={t('Could not load your goals.')} />
 	{:else}
 		<div class="plan">
@@ -67,16 +69,16 @@
 				{:else if plan.parked.length > 0}
 					<ParkedGoals goals={plan.parked} />
 				{/if}
-				{#if real !== null}
+				{#if shown.real !== null}
 					<vigil.Section
-						title={real < 0
-							? t('Where the %@ comes from', amount(real, plan.currency))
-							: t('Where your %@ comes from', amount(real, plan.currency))}
+						title={shown.real > 0
+							? t('Where your %@ comes from', amount(shown.real, plan.currency, plan.approximate))
+							: t('Where your money goes')}
 					>
 						<div class="sources">
 							<RealNumber {plan} />
-							{#if plan.typicalMonth}
-								<TypicalMonth month={plan.typicalMonth} currency={plan.currency} />
+							{#if shown.month}
+								<TypicalMonth month={shown.month} currency={plan.currency} />
 							{/if}
 						</div>
 					</vigil.Section>

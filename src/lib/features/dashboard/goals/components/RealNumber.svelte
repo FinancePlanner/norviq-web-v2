@@ -5,38 +5,38 @@
 	import { formatLongDate } from '#lib/features/public/brief/edition/format.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { submitPlan } from '../plan-form.js';
-	import { countedMonths } from '../plan-state.js';
+	import { countedMonths, shownFigures } from '../plan-state.js';
 	import { amount } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
 	let { plan }: { plan: MoneyPlan } = $props();
 
 	const real = $derived(plan.realNumber);
+	const shown = $derived(shownFigures(plan));
 	const months = $derived(countedMonths(plan));
-	const cash = (value: number) => amount(value, plan.currency);
+	const cash = (value: number | null) => amount(value ?? 0, plan.currency);
+
+	const heading = $derived.by(() => {
+		if (months === 12) return t('Last 12 months');
+		return months === 1 ? t('Over 1 month') : t('Over %@ months', months);
+	});
 
 	const rows = $derived([
-		{ label: t('Money in, after tax'), value: (real.monthlyIncome ?? 0) * months },
-		{ label: t('What you spent'), value: (real.monthlySpending ?? 0) * months },
-		...((real.yearlyCostsNotInSpending ?? 0) > 0
-			? [
-					{
-						label: t('Yearly costs not in your spending'),
-						value: (real.yearlyCostsNotInSpending ?? 0) * months
-					}
-				]
+		{ label: t('Money in, after tax'), value: shown.income },
+		{ label: t('What you spent'), value: shown.spent },
+		...(shown.yearly > 0
+			? [{ label: t('Yearly costs not in your spending'), value: shown.yearly }]
 			: []),
-		{ label: t('Left over'), value: (real.amount ?? 0) * months },
-		{ label: t('A month, on average'), value: real.amount ?? 0 }
+		{ label: t('Left over'), value: shown.left },
+		{ label: t('A month, on average'), value: shown.real }
 	]);
 
 	const guess = $derived.by(() => {
-		if (real.guess === null || real.guessDifference === null) return '';
-		const off = Math.round(real.guessDifference);
-		if (off === 0) return t('You guessed right.');
-		return off < 0
-			? t('You guessed %@. The real number is %@ lower.', cash(real.guess), cash(-off))
-			: t('You guessed %@. The real number is %@ higher.', cash(real.guess), cash(off));
+		if (shown.guess === null || shown.guessOff === null) return '';
+		if (shown.guessOff === 0) return t('You guessed right.');
+		return shown.guessOff < 0
+			? t('You guessed %@. The real number is %@ lower.', cash(shown.guess), cash(-shown.guessOff))
+			: t('You guessed %@. The real number is %@ higher.', cash(shown.guess), cash(shown.guessOff));
 	});
 
 	const question = $derived.by(() => {
@@ -50,7 +50,7 @@
 </script>
 
 <div>
-	<h3>{months === 1 ? t('1 month') : t('Last %@ months', months)}</h3>
+	<h3>{heading}</h3>
 	<dl>
 		{#each rows as row (row.label)}
 			<div>
@@ -60,27 +60,27 @@
 		{/each}
 	</dl>
 	{#if guess}<p>{guess}</p>{/if}
-	{#if (real.futureYou ?? 0) > 0}
+	{#if (real.futureYou ?? 0) > 0 && real.spendingSource !== 'entered'}
 		<p>
 			{t(
 				'You also put %@ a month aside for the future. It counts as money for goals.',
-				cash(real.futureYou ?? 0)
+				cash(real.futureYou)
 			)}
 		</p>
 	{/if}
-	{#if plan.extraPerMonth > 0 && plan.available !== null}
+	{#if shown.extra > 0}
 		<p>
 			{t(
 				'You add %@ a month on top. That makes %@ a month for your goals.',
-				cash(plan.extraPerMonth),
-				amount(plan.available, plan.currency, plan.approximate)
+				cash(shown.extra),
+				amount(shown.total ?? 0, plan.currency, plan.approximate)
 			)}
 		</p>
 	{/if}
 	{#if question}
 		<form method="POST" action="?/confirmIncome" use:enhance={submitPlan}>
 			<p>
-				<strong>{t('%@ a month', cash(real.monthlyIncome ?? 0))}</strong>
+				<strong>{t('%@ a month', cash(real.monthlyIncome))}</strong>
 				{question}
 			</p>
 			<input type="hidden" name="currency" value={plan.currency} />

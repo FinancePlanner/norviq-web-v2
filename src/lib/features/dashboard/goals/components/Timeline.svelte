@@ -2,13 +2,14 @@
 	// The active goals on one scale of years. The text of a row says it all: the drawing is hidden
 	// from screen readers.
 	import { locale, t } from '#lib/i18n/context.svelte.js';
-	import { monthLabel, monthsBetween, timeline } from '../plan-state.js';
+	import { monthLabel, monthsBetween, shownFigures, timeline } from '../plan-state.js';
 	import { amount, goalPrice } from '../plan-text.js';
 	import type { MoneyPlan, MoneyPlanGoal } from '../plan-types.js';
 
 	let { plan, label }: { plan: MoneyPlan; /** Names the list. */ label: string } = $props();
 
 	const scale = $derived(timeline(plan));
+	const shown = $derived(shownFigures(plan));
 	const percent = (at: number) => `${at * 100}%`;
 
 	function need(goal: MoneyPlanGoal): string {
@@ -19,7 +20,11 @@
 					cash(goal.debt.newMoney),
 					cash(goal.debt.minimumPayment)
 				)
-			: t('%@ a month on its own', cash(goal.monthlyNeed));
+			: // The only goal needs what the answer above says.
+				t(
+					'%@ a month on its own',
+					cash(goal.monthlyNeed === plan.need ? (shown.need ?? 0) : goal.monthlyNeed)
+				);
 	}
 
 	/** Next to the date the reader set. Empty while the money is unknown. */

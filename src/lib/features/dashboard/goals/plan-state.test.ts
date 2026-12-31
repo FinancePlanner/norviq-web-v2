@@ -23,6 +23,7 @@ import {
 	monthsBetween,
 	monthStarted,
 	planState,
+	shownFigures,
 	timeline
 } from './plan-state.js';
 
@@ -247,6 +248,22 @@ describe('timeline', () => {
 		expect(second('savings').from).toBeGreaterThan(0);
 	});
 
+	it.each([
+		['nothing is left', -120],
+		['exactly nothing is left', 0],
+		['the money is unknown', null]
+	])('has no bar for a goal without money: %s', (_, available) => {
+		const p = shortWith(
+			{ finishMonth: null, late: available === null ? null : true, thisMonth: null },
+			{ kind: 'debt', monthlyNeed: 0, finishMonth: '2028-03', late: false, thisMonth: 0 }
+		);
+		p.available = available;
+		const [unpaid, debtRow] = timeline(p).rows;
+		expect(unpaid).toMatchObject({ from: 0, to: 0, lateFrom: null, date: 12 / 60 });
+		// The payment the reader makes already clears it.
+		expect(debtRow).toMatchObject({ from: 0, to: 15 / 60 });
+	});
+
 	it('has no bar for a complete goal', () => {
 		const done = { complete: true, finishMonth: null, late: false, thisMonth: 0 };
 		const [first, second] = timeline(shortWith(done)).rows;
@@ -277,6 +294,113 @@ describe('timeline', () => {
 			expect(at).toBeLessThanOrEqual(1);
 		}
 		for (const row of rows) expect(row.from).toBeLessThanOrEqual(row.to);
+	});
+});
+
+/** The short plan with other money and needs, in cents. */
+function money(available: number, need: number): MoneyPlan {
+	const p = plan(short);
+	const coveragePercent = Math.min(100, Math.floor((available / need) * 100));
+	return Object.assign(p, { available, need, difference: available - need, coveragePercent });
+}
+
+function real(change: Partial<MoneyPlan['realNumber']>, fixture: unknown = short): MoneyPlan {
+	const p = plan(fixture);
+	Object.assign(p.realNumber, change);
+	return p;
+}
+
+describe('shownFigures', () => {
+	it.each([
+		['short', 514, 694.44, { need: 694, gap: 180, available: 514 }],
+		['short with cents', 514.6, 694.44, { need: 695, gap: 180, available: 515 }],
+		['a little short', 694.4, 694.44, { need: 695, gap: 1, available: 694 }],
+		['exact', 694.5, 694.44, { need: 695, gap: 0, available: 695 }],
+		['spare', 814, 694.44, { need: 694, gap: 120, available: 814 }],
+		['spare with cents', 814.4, 694.6, { need: 694, gap: 120, available: 814 }]
+	])('need, gap and money agree: %s', (_, available, need, expected) => {
+		const p = money(available, need);
+		const shown = shownFigures(p);
+		expect({ need: shown.need, gap: gap(p), available: shown.available }).toEqual(expected);
+	});
+
+	it('the rows of the year add up', () => {
+		const p = real(
+			{
+				monthlyIncome: 1000.13,
+				monthlySpending: 700.13,
+				yearlyCostsNotInSpending: 10.13,
+				amount: 289.87
+			},
+			fourMonths
+		);
+		// Rounded alone: 4001 (4000.52), 2801 (2800.52), 41 (40.52) and 1159 (1159.48).
+		const { income, spent, yearly, left, real: average } = shownFigures(p);
+		expect({ income, spent, yearly, left, average }).toEqual({
+			income: 4001,
+			spent: 2801,
+			yearly: 41,
+			left: 1159,
+			average: 290
+		});
+		p.realNumber.monthlySpending = 700.12;
+		p.realNumber.yearlyCostsNotInSpending = 10.12;
+		const again = shownFigures(p);
+		expect(again.left).toBe(again.income! - again.spent! - again.yearly);
+	});
+
+	it.each([
+		[699.6, 514.4, 700, 514, -186],
+		[514.4, 513.6, 514, 514, 0],
+		[-0.5, 0.4, -1, 0, 1]
+	])('a guess of %s against %s', (guess, amount, shownGuess, shownReal, guessOff) => {
+		const shown = shownFigures(real({ guess, amount }));
+		expect(shown).toMatchObject({ guess: shownGuess, real: shownReal, guessOff });
+	});
+
+	it('money on top is added to what is shown', () => {
+		const p = real({ amount: 514.4 });
+		p.extraPerMonth = 300.4;
+		expect(shownFigures(p)).toMatchObject({ real: 514, extra: 300, total: 814 });
+	});
+
+	it.each([
+		['costs that come once', { other: 0 }, 514, { gap: 250, left: 514 }],
+		['with other costs', { other: 64.4 }, 514, { other: 64, gap: 186, left: 514 }],
+		['with cents', { fundamentals: 1746.4, fun: 750.4 }, 513.5, { gap: 250, left: 514 }],
+		['the same as planned', { other: 0 }, 764.4, { gap: 0, left: 764 }],
+		['more than planned', { other: 0 }, 900, { gap: -136, left: 764 }],
+		['more, with other costs', { other: 64 }, 900, { gap: -200, left: 700 }],
+		['below zero', { other: 0 }, -120.5, { gap: 885, left: -121 }]
+	])('a typical month adds up to the take-home: %s', (_, change, amount, expected) => {
+		const p = real({ amount });
+		Object.assign(p.typicalMonth!, change);
+		const month = shownFigures(p).month!;
+		expect(month).toMatchObject(expected);
+		expect(month.fundamentals + month.fun + month.other + Math.max(0, month.gap) + month.left).toBe(
+			month.takeHome
+		);
+	});
+
+	it('nothing is 0, never minus 0', () => {
+		const p = real({ amount: -0.4, guess: -0.2 });
+		p.available = -0.3;
+		const shown = shownFigures(p);
+		for (const value of [shown.available, shown.real, shown.guess, shown.guessOff])
+			expect(Object.is(value, 0)).toBe(true);
+		expect(shownFigures(real({ amount: -0.5 })).real).toBe(-1);
+	});
+
+	it('what is unknown stays unknown', () => {
+		expect(shownFigures(plan(numbers))).toMatchObject({
+			available: null,
+			real: null,
+			income: null,
+			left: null,
+			guessOff: null,
+			total: null,
+			month: null
+		});
 	});
 });
 

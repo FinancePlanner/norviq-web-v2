@@ -2,13 +2,14 @@
 	// The answer at the top of the goals page: enough, or how much is missing.
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
-	import { countedMonths, gap, type PlanState } from '../plan-state.js';
+	import { countedMonths, gap, shownFigures, type PlanState } from '../plan-state.js';
 	import { amount, goalPrice } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
 	let { plan, view }: { plan: MoneyPlan; view: PlanState } = $props();
 
 	const id = $props.id();
+	const shown = $derived(shownFigures(plan));
 	const cash = (value: number) => amount(value, plan.currency, plan.approximate);
 
 	/** Before the plan is set up: every goal by name, and what is known of it. */
@@ -24,10 +25,9 @@
 	const count = $derived(unfinished || plan.goals.length);
 	const covered = $derived(Math.min(100, plan.coveragePercent ?? 100));
 	const months = $derived(countedMonths(plan));
+	const nothingLeft = $derived(view === 'belowZero' && shown.available === 0);
 	/** What went out above what came in, 0 when it did not. */
-	const overspent = $derived(
-		Math.max(0, (plan.realNumber.monthlySpending ?? 0) - (plan.realNumber.monthlyIncome ?? 0))
-	);
+	const overspent = $derived(nothingLeft ? 0 : Math.max(0, -(shown.left ?? 0)));
 
 	const heading = $derived.by(() => {
 		switch (view) {
@@ -36,9 +36,11 @@
 			case 'numbers':
 				return t('Tell us two numbers');
 			case 'belowZero':
-				return t('%@ a month short of zero', cash(gap(plan)));
+				return nothingLeft
+					? t('Nothing left for goals each month')
+					: t('%@ a month short of zero', cash(gap(plan)));
 			case 'noGoals':
-				return t('You have %@ a month for goals', cash(plan.available ?? 0));
+				return t('You have %@ a month for goals', cash(shown.available ?? 0));
 			case 'short':
 				return t('%@ a month short', cash(gap(plan)));
 			case 'exact':
@@ -85,15 +87,13 @@
 			{t('No goal can be funded yet.')}
 			{#if overspent > 0}
 				{months === 1
-					? t('In 1 month you spent %@ more than you received.', cash(overspent))
-					: t(
-							'Over %@ months you spent %@ more than you received.',
-							months,
-							cash(overspent * months)
-						)}
+					? t('In 1 month, %@ more went out than came in.', cash(overspent))
+					: t('Over %@ months, %@ more went out than came in.', months, cash(overspent))}
 			{/if}
 		</p>
-		<p class="muted">{t('Freeing up %@ a month gets you to zero.', cash(gap(plan)))}</p>
+		{#if !nothingLeft}
+			<p class="muted">{t('Freeing up %@ a month gets you to zero.', cash(gap(plan)))}</p>
+		{/if}
 		<SecondaryButton href="/expenses">{t('See where it goes')}</SecondaryButton>
 	{:else if view === 'noGoals'}
 		<p>{t('Add a goal to see what it costs each month and when you get there.')}</p>
@@ -103,14 +103,14 @@
 			{count === 1
 				? t(
 						'Your goal needs %@ a month. You really have %@.',
-						cash(plan.need ?? 0),
-						cash(plan.available ?? 0)
+						cash(shown.need ?? 0),
+						cash(shown.available ?? 0)
 					)
 				: t(
 						'Your %@ goals need %@ a month. You really have %@.',
 						count,
-						cash(plan.need ?? 0),
-						cash(plan.available ?? 0)
+						cash(shown.need ?? 0),
+						cash(shown.available ?? 0)
 					)}
 		</p>
 		<div class="coverage">
@@ -155,7 +155,8 @@
 		max-width: 36rem;
 		margin: 0;
 		padding: 0;
-		list-style: none;
+		/* Not none: Safari would no longer announce a list. */
+		list-style-type: '';
 	}
 	li {
 		display: flex;

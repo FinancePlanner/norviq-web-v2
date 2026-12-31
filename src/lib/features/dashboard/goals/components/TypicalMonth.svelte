@@ -2,37 +2,42 @@
 	// A month as planned in the budget, next to what is really left.
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { amount } from '../plan-text.js';
-	import type { MoneyPlanTypicalMonth } from '../plan-types.js';
+	import type { ShownMonth } from '../plan-state.js';
 
-	let { month, currency }: { month: MoneyPlanTypicalMonth; currency: string } = $props();
+	let { month, currency }: { month: ShownMonth; currency: string } = $props();
 
 	const cash = (value: number) => amount(value, currency);
-	const hasGap = $derived(!month.matchesYear && month.gap > 0);
 
 	const parts = $derived([
 		{ key: 'fundamentals', label: t('Fundamentals'), value: month.fundamentals },
 		{ key: 'fun', label: t('Fun'), value: month.fun },
 		...(month.other > 0 ? [{ key: 'other', label: t('Other'), value: month.other }] : []),
-		...(hasGap ? [{ key: 'gap', label: t('Yearly and unplanned costs'), value: month.gap }] : []),
-		{ key: 'left', label: t('Really left'), value: month.left - month.gap }
+		...(month.gap > 0
+			? [{ key: 'gap', label: t('Yearly and unplanned costs'), value: month.gap }]
+			: []),
+		{ key: 'left', label: month.gap < 0 ? t('Left') : t('Really left'), value: month.left }
 	]);
 
 	const note = $derived.by(() => {
-		if (!hasGap) return t('A normal month matches the year.');
-		if (month.left <= 0)
+		if (month.gap === 0) return t('A normal month matches the year.');
+		if (month.gap < 0)
+			return month.real < 0
+				? t('Over the year less is missing: %@ a month, on average.', cash(-month.real))
+				: t('Over the year you keep more: %@ a month, on average.', cash(month.real));
+		if (month.planned <= 0)
 			return t(
 				"A normal month leaves nothing. Costs that don't come every month come to %@.",
 				cash(month.gap)
 			);
-		return month.gap > month.left
+		return month.gap > month.planned
 			? t(
 					"A normal month seems to leave %@. Costs that don't come every month come to %@.",
-					cash(month.left),
+					cash(month.planned),
 					cash(month.gap)
 				)
 			: t(
 					"A normal month seems to leave %@. Costs that don't come every month take %@ of it.",
-					cash(month.left),
+					cash(month.planned),
 					cash(month.gap)
 				);
 	});
