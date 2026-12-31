@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiJSON } from '#lib/server/api.js';
+import { headlineCountLabel } from '#lib/components/norviq/sentiment.js';
 import * as fmt from '#lib/format.js';
 import { Path } from '#lib/nav.js';
 import { getJSON } from '../fetch.server.js';
@@ -208,7 +209,7 @@ function humanizeSince(elapsedMs: number): string {
 }
 
 function formatSentimentSource(src: S['WhyMovedSentimentSource']): string {
-	const line = `${src.postsAnalyzed} X posts across ${src.symbolsCovered} holdings`;
+	const line = `${headlineCountLabel(src.postsAnalyzed)} across ${src.symbolsCovered} holdings`;
 	const posted = src.lastPostAt ? parseTime(src.lastPostAt) : null;
 	if (!posted) return line;
 	return line + ', newest ' + humanizeSince(Date.now() - posted.getTime());
