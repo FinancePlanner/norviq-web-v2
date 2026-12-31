@@ -20,7 +20,7 @@
 		/** What a year costs beyond the ones in the list, when that is known. */
 		notFound?: number;
 		/** An answer that is shown here. */
-		onanswer: (answer: unknown) => void;
+		onanswer: (answer: object) => void;
 	}
 	let { costs, currency, month, notFound = 0, onanswer }: Props = $props();
 
@@ -200,6 +200,7 @@
 		font-size: var(--text-subhead);
 	}
 	.costs {
+		container-type: inline-size;
 		margin: var(--space-2) 0 0;
 		padding: 0;
 		/* Not none: Safari would no longer announce a list. */
@@ -230,7 +231,7 @@
 		flex-shrink: 0;
 	}
 	/* The buttons go under the name when there is no room beside it. */
-	@media (max-width: 32rem) {
+	@container (max-width: 28rem) {
 		.cost {
 			flex-wrap: wrap;
 		}
@@ -289,14 +290,14 @@
 		min-width: 2.75rem;
 		min-height: 2.75rem;
 		padding-inline: var(--space-2);
-		color: var(--color-tint);
 		font-size: var(--text-subhead);
 		font-weight: 600;
 	}
 	button[type='button']:hover {
 		text-decoration: underline;
 	}
-	.add {
+	button.add {
+		color: var(--color-tint);
 		margin-top: var(--space-1);
 		margin-inline-start: calc(-1 * var(--space-2));
 	}

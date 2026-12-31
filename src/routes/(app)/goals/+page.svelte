@@ -4,9 +4,7 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Answer from '#lib/features/dashboard/goals/components/Answer.svelte';
 	import Dials from '#lib/features/dashboard/goals/components/Dials.svelte';
-	import MoneyDate, {
-		type Closed
-	} from '#lib/features/dashboard/goals/components/MoneyDate.svelte';
+	import MoneyDate from '#lib/features/dashboard/goals/components/MoneyDate.svelte';
 	import OrderSwitch from '#lib/features/dashboard/goals/components/OrderSwitch.svelte';
 	import ParkedGoals from '#lib/features/dashboard/goals/components/ParkedGoals.svelte';
 	import PlanNotes from '#lib/features/dashboard/goals/components/PlanNotes.svelte';
@@ -26,17 +24,18 @@
 
 	let { data, form }: PageProps = $props();
 
-	const plan = $derived(data.plan);
+	let last: typeof data.plan = null;
+	/** The last plan that loaded: a form keeps its place and its warning when the next one does not. */
+	const plan = $derived((last = data.plan ?? last));
 	const view = $derived(plan && planState(plan));
 	const preview = createPreview(sendPreview);
 	const trying = $derived(preview.busy || preview.plan !== null || preview.problem !== '');
 	/** The plan with the changes of a try. */
 	const tried = $derived(preview.plan ?? plan);
-	let closed = $state.raw<Closed | null>(null);
-	/** The last answer that is shown beside its form. */
-	let beside = $state.raw<unknown>(null);
-	const onanswer = (answer: unknown) => (beside = answer);
-	const said = $derived(form === beside ? null : form);
+	/** The answers that are shown beside their form. Each is added before it becomes `form`. */
+	const beside = new WeakSet<object>();
+	const onanswer = (answer: object) => void beside.add(answer);
+	const said = $derived(form && beside.has(form) ? null : form);
 	// What an action just said replaces what the address says.
 	const done = $derived(form ? (said && 'done' in said ? said.done : '') : data.notice);
 	const problem = $derived(form ? (said && 'problem' in said ? said.problem : '') : data.error);
@@ -78,6 +77,13 @@
 	{#if !plan || !view || !shown || !tried}
 		<vigil.ErrorRetry message={t('Could not load your goals.')} />
 	{:else}
+		{#if !data.plan}
+			<div class="before">
+				<vigil.ErrorRetry
+					message={t('The new figures could not be loaded, so these are from before.')}
+				/>
+			</div>
+		{/if}
 		<div class="plan">
 			<div class="top">
 				<Answer plan={tried} view={planState(tried)} busy={preview.busy} />
@@ -97,7 +103,6 @@
 					<ParkedGoals goals={plan.parked} />
 				{/if}
 				{#if answered && unfinished > 0}<Dials {plan} {preview} />{/if}
-				<MoneyDate {plan} bind:closed {onanswer} />
 				{#if shown.real !== null}
 					<vigil.Section
 						title={shown.real > 0
@@ -116,13 +121,16 @@
 						</div>
 					</vigil.Section>
 				{/if}
-				<YearlyCosts
-					costs={plan.yearlyCosts}
-					currency={plan.currency}
-					month={planMonth(plan)}
-					notFound={costsNotFound(plan)}
-					{onanswer}
-				/>
+				<div class="pair">
+					<MoneyDate {plan} {onanswer} />
+					<YearlyCosts
+						costs={plan.yearlyCosts}
+						currency={plan.currency}
+						month={planMonth(plan)}
+						notFound={costsNotFound(plan)}
+						{onanswer}
+					/>
+				</div>
 			{/if}
 			<p class="advice">
 				{t('General information, not financial advice.')}
@@ -163,10 +171,18 @@
 		margin-bottom: var(--space-6);
 		scroll-margin-block: 6rem;
 	}
-	.sources {
+	.before {
+		margin-bottom: var(--space-6);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-control);
+	}
+	.sources,
+	.pair {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 		gap: var(--space-8) 3rem;
+	}
+	.sources {
 		margin-top: var(--space-4);
 	}
 	.advice {

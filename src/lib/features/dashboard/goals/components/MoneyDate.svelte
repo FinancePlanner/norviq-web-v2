@@ -1,17 +1,3 @@
-<script lang="ts" module>
-	import type { DebtToCheck } from '../plan-types.js';
-
-	/** A month that was closed here, as it was then: the plan goes on. */
-	export interface Closed {
-		month: string;
-		/** A goal has no name when it is gone. */
-		logged: { goalId: string; name: string | null; amount: number; currency: string }[];
-		unallocated: number;
-		currency: string;
-		debts: DebtToCheck[];
-	}
-</script>
-
 <script lang="ts">
 	// Once a month: what went to the goals, and after that what is still owed.
 	import { tick } from 'svelte';
@@ -19,19 +5,28 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { monthsBetween, monthStarted, planMonth } from '../plan-state.js';
 	import { dayAndMonth, exactAmount, monthNames } from '../plan-text.js';
-	import type { MoneyPlan, MoneyPlanClosedMonth } from '../plan-types.js';
+	import type { DebtToCheck, MoneyPlan, MoneyPlanClosedMonth } from '../plan-types.js';
 	import { createSender, type Answer } from '../sender.svelte.js';
 	import CloseMonth from './CloseMonth.svelte';
 	import DebtCheck from './DebtCheck.svelte';
 
 	interface Props {
 		plan: MoneyPlan;
-		/** Outlives this section, which goes away when a plan does not load. */
-		closed: Closed | null;
 		/** An answer that is shown here. */
-		onanswer: (answer: unknown) => void;
+		onanswer: (answer: object) => void;
 	}
-	let { plan, closed = $bindable(), onanswer }: Props = $props();
+	let { plan, onanswer }: Props = $props();
+
+	/** A month that was closed here, as it was then: the plan goes on. */
+	interface Closed {
+		month: string;
+		/** A goal has no name when it is gone. */
+		logged: { goalId: string; name: string | null; amount: number; currency: string }[];
+		unallocated: number;
+		currency: string;
+		debts: DebtToCheck[];
+	}
+	let closed = $state.raw<Closed | null>(null);
 
 	const sender = createSender((answer) => onanswer(answer));
 	let result: HTMLElement | undefined = $state();

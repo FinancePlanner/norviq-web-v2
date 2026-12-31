@@ -5111,7 +5111,7 @@
 	"Choose a goal.": "Escolha um objetivo.",
 	"Could not change the goal. Try again.": "Não foi possível alterar o objetivo. Tente novamente.",
 	"The yearly cost is saved.": "O custo anual foi guardado.",
-	"Give the cost a name, an amount and a month.": "Dê à despesa um nome, um montante e um mês.",
+	"Give the cost a name, an amount and a month.": "Dê ao custo um nome, um montante e um mês.",
 	"Could not save the yearly cost. Try again.": "Não foi possível guardar o custo anual. Tente novamente.",
 	"The yearly cost is removed.": "O custo anual foi removido.",
 	"Choose a yearly cost.": "Escolha um custo anual.",
@@ -5144,7 +5144,7 @@
 	"Bulk activation would allocate more than 100% of a portfolio": "Esta ativação alocaria mais de 100% de um portefólio",
 	"Financial goal not found": "Objetivo financeiro não encontrado",
 	"Yearly cost not found": "Custo anual não encontrado",
-	"Could not check that the cost is saved. Look at the list before you try again.": "Não foi possível confirmar que a despesa foi guardada. Veja a lista antes de tentar novamente.",
+	"Could not check that the cost is saved. Look at the list before you try again.": "Não foi possível confirmar que o custo foi guardado. Veja a lista antes de tentar novamente.",
 	"Could not close the month. Try again.": "Não foi possível fechar o mês. Tente novamente.",
 	"This goal's date has passed. Choose a new date first.": "A data deste objetivo já passou. Escolha primeiro uma nova data.",
 	"Goal name is required": "O nome do objetivo é obrigatório",
@@ -5296,5 +5296,6 @@
 	"Amount in %@": "Montante em %@",
 	"Choose a month": "Escolha um mês",
 	"Remove %@?": "Remover %@?",
-	"Keep it": "Manter"
+	"Keep it": "Manter",
+	"The new figures could not be loaded, so these are from before.": "Não foi possível carregar os novos valores, por isso estes são os anteriores."
 }

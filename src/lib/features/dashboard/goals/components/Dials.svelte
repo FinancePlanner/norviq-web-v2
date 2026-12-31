@@ -100,21 +100,31 @@
 		touched = {};
 		saving = false;
 		preview.stop();
-		// The buttons go away. A dial takes the focus once it can move again.
-		if (hadFocus) void tick().then(() => dials?.querySelector('input')?.focus());
+		// The buttons go away.
+		if (hadFocus) focusDial();
 	}
+
+	/** Once it can move again. */
+	const focusDial = () => void tick().then(() => dials?.querySelector('input')?.focus());
 
 	/** Save itself keeps the focus, so it is only marked as disabled. */
 	const save: SubmitFunction = async (input) => {
 		if (saving) return input.cancel();
 		saving = true;
+		const sent = touched;
 		const after = await submitPlan(input);
 		return async (options) => {
+			const hadFocus = bar?.contains(document.activeElement);
 			try {
 				await after?.(options);
 			} finally {
 				saving = false;
 			}
+			if (options.result.type !== 'success') return;
+			// A new plan has ended the try already, unless it did not load.
+			if (touched === sent) end();
+			// SvelteKit takes the focus away after a success.
+			if (hadFocus) focusDial();
 		};
 	};
 

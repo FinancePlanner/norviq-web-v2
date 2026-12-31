@@ -3,7 +3,7 @@ import { createSender } from './sender.svelte.js';
 
 type Update = (options?: Record<string, unknown>) => Promise<void>;
 const update = vi.fn<Update>();
-const onanswer = vi.fn<(answer: unknown) => void>();
+const onanswer = vi.fn<(answer: object) => void>();
 const cancel = vi.fn<() => void>();
 const classList = { add: vi.fn<() => void>(), remove: vi.fn<() => void>() };
 beforeEach(() => {

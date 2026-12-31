@@ -857,8 +857,8 @@ describe('try a change', () => {
 		});
 
 		test('a refusal gives everything back', async () => {
-			await saving();
-			await sent[0].answer({ type: 'failure', data: { problem: 'x' } });
+			const screen = await saving();
+			await settle(screen, 0, { type: 'failure', data: { problem: 'x' } });
 			await expect.element(dial(MONEY)).toBeEnabled();
 			await expect.element(button('Undo changes')).toBeEnabled();
 			await expect.element(button('Save changes')).not.toHaveAttribute('aria-disabled', 'true');
@@ -867,14 +867,22 @@ describe('try a change', () => {
 		});
 
 		test('the saved plan gives the focus to the first dial', async () => {
-			const { rerender } = await saving();
-			await sent[0].answer({ type: 'success', data: { done: 'x' } }, async () => {
-				await rerender({ data: { plan: covered(), notice: '', error: '' } } as never);
-			});
+			const screen = await saving();
+			await settle(screen, 0, { type: 'success', data: { done: 'x' } }, covered());
 			await expect.element(button('Save changes')).not.toBeInTheDocument();
 			await expect.element(dial(MONEY)).toBeEnabled();
 			await expect.element(dial(MONEY)).toHaveFocus();
 			await expect.element(dial(MONEY)).toHaveValue('181');
+		});
+
+		test('a saved try ends also when the plan does not load after it', async () => {
+			const screen = await saving();
+			await settle(screen, 0, { type: 'success', data: { done: 'x' } }, null);
+			await expect.element(oldFigures()).toBeVisible();
+			await expect.element(button('Save changes')).not.toBeInTheDocument();
+			await expect.element(page.getByText('Nothing is saved yet.')).not.toBeInTheDocument();
+			await expect.element(dial(MONEY)).toHaveFocus();
+			expect(says(MONEY)).toBe('€514');
 		});
 	});
 
@@ -1226,7 +1234,7 @@ const pressAgain = (name: string) => (button(name).element() as HTMLElement).cli
 /** The money date and the yearly costs. */
 const lastTwo = (container: Element) => {
 	const sections = [...container.querySelectorAll('section')];
-	return [sections[3], sections[sections.length - 1]];
+	return sections.slice(-2);
 };
 
 type Screen = Awaited<ReturnType<typeof show>>;
@@ -1235,15 +1243,20 @@ async function settle(
 	screen: Screen,
 	at: number,
 	result: { type: 'success' | 'failure'; data: object },
-	next?: MoneyPlan
+	next?: MoneyPlan | null
 ) {
 	await sent[at].answer(result, async () => {
-		if (next) await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+		if (next !== undefined)
+			await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
 		await screen.rerender({ form: result.data } as never);
 		if (result.type === 'success') (document.activeElement as HTMLElement | null)?.blur();
 	});
 	await tick();
 }
+
+/** Said above a plan that is not the newest one. */
+const oldFigures = () =>
+	page.getByText('The new figures could not be loaded, so these are from before.');
 
 describe('the money date', () => {
 	/** January is open and has begun. */
@@ -1460,14 +1473,14 @@ describe('the money date', () => {
 			await expect.element(section()).not.toBeInTheDocument();
 		});
 
-		test('comes after the dials', async () => {
+		test('stands at the end, beside the yearly costs', async () => {
 			const { container } = await show(plan(short));
 			expect([...container.querySelectorAll('section h2')].map(words)).toEqual([
 				'€180 a month short',
 				'When you get there',
 				'Try a change',
-				'Money date',
 				'Where your €514 comes from',
+				'Money date',
 				'Costs that come once a year'
 			]);
 		});
@@ -1540,14 +1553,42 @@ describe('the money date', () => {
 			expect(said()).toContain('January is closed Summer in Japan €514');
 		});
 
-		test('the result stays when the last goal is finished, or the plan fails for a moment', async () => {
-			const screen = await close514(success(), oneGoal({ complete: true }));
+		test('the result stays when the last goal is finished', async () => {
+			await close514(success(), oneGoal({ complete: true }));
 			expect(said()).toContain('January is closed');
 			expect(said()).not.toContain('Close');
-			await screen.rerender({ data: { plan: null, notice: '', error: '' } } as never);
-			await expect.element(section()).not.toBeInTheDocument();
+		});
+
+		test('the result stays when the plan does not load after it', async () => {
+			const screen = await show(january());
+			await button('Log €514').click();
+			await settle(screen, 0, success(), null);
+			await expect.element(oldFigures()).toBeVisible();
+			expect(said()).toContain('January is closed Summer in Japan €514');
+			await expect.element(button(/^Log/)).not.toBeInTheDocument();
 			await screen.rerender({ data: { plan: closed().plan, notice: '', error: '' } } as never);
-			expect(said()).toContain('January is closed');
+			await expect.element(oldFigures()).not.toBeInTheDocument();
+			expect(said()).toContain('Next one: 1 February. January is closed');
+		});
+
+		test('a warning stays with what was typed when the plan does not load after it', async () => {
+			const lost =
+				'Could not check that the month is closed. Look at the new figures before you try again.';
+			const screen = await show(january());
+			await box(NORMAL).click();
+			await amountField().fill('300');
+			await button('Log €300').click();
+			await settle(screen, 0, failure(lost, true), null);
+			await expect.element(section().getByRole('alert')).toHaveTextContent(lost);
+			await expect.element(amountField()).toHaveValue(300);
+			await expect.element(box(NORMAL)).toBeChecked();
+			await expect.element(oldFigures()).toBeVisible();
+			await expect.element(button('Try again')).toBeVisible();
+			await expect.element(answer('€180 a month short')).toBeVisible();
+			await screen.rerender({ data: { plan: january(), notice: '', error: '' } } as never);
+			await expect.element(oldFigures()).not.toBeInTheDocument();
+			expect(said()).toContain(lost);
+			await expect.element(amountField()).toHaveValue(300);
 		});
 
 		test('the month just closed is not offered again while the plan loads', async () => {
@@ -1839,6 +1880,19 @@ describe('yearly costs', () => {
 		expect(posted?.fields).toContainEqual(['currency', 'USD']);
 	});
 
+	test('only the way to add one is gold', async () => {
+		await show(plan(short));
+		const colour = (element: Element) => getComputedStyle(element).color;
+		const text = colour(section().element());
+		for (const action of ['Edit: Car insurance', 'Remove: Car insurance'])
+			expect(colour(button(action).element())).toBe(text);
+		expect(colour(button(ADD).element())).not.toBe(text);
+		await button('Remove: Car insurance').click();
+		expect(colour(button('Keep it').element())).toBe(text);
+		await button(ADD).click();
+		expect(colour(button('Cancel').element())).toBe(text);
+	});
+
 	test('one is removed after a question in its place', async () => {
 		const asked = vi.spyOn(window, 'confirm');
 		await show(plan(short));
@@ -1926,6 +1980,47 @@ describe('yearly costs', () => {
 			await expect.element(page.getByRole('alert')).toHaveTextContent(lost);
 			expect(items()[2]).toContain('Tyres, October');
 			await expect.element(name()).toHaveValue('Tyres');
+		});
+
+		test('a warning stays with what was typed when the plan does not load after it', async () => {
+			const lost = 'Could not check that the cost is saved. Look at the list before you try again.';
+			const screen = await add();
+			await settle(screen, 0, { type: 'failure', data: { problem: lost, reload: true } }, null);
+			await expect.element(section().getByRole('alert')).toHaveTextContent(lost);
+			await expect.element(name()).toHaveValue('Tyres');
+			await expect.element(value()).toHaveValue(240.5);
+			await expect.element(month()).toHaveValue('10');
+			await expect.element(oldFigures()).toBeVisible();
+			await screen.rerender({ data: { plan: plan(short), notice: '', error: '' } } as never);
+			await expect.element(oldFigures()).not.toBeInTheDocument();
+			await expect.element(name()).toHaveValue('Tyres');
+		});
+
+		test('two answers at once both stay out of the top of the page', async () => {
+			const p = plan(short);
+			p.calculatedAt = '2027-01-15T12:00:00Z';
+			const screen = await show(p);
+			await button(ADD).click();
+			await button('Save').click();
+			await button('Log €514').click();
+			const refusal = (problem: string) => ({ type: 'failure', data: { problem } });
+			const [cost, closing] = ['Give the cost', 'Could not close'].map(refusal);
+			let go = () => {};
+			const waits = new Promise<void>((resolve) => {
+				go = resolve;
+			});
+			const first = sent[0].answer(cost, async () => {
+				await waits;
+				await screen.rerender({ form: cost.data } as never);
+			});
+			await sent[1].answer(closing, () => screen.rerender({ form: closing.data } as never));
+			go();
+			await first;
+			await tick();
+			expect(page.getByRole('alert').elements().map(words)).toEqual([
+				'Could not close',
+				'Give the cost'
+			]);
 		});
 
 		test('a changed one gives the focus back to its button', async () => {
@@ -2114,6 +2209,18 @@ describe('messages', () => {
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 		expect(text()).not.toMatch(/€|\d/);
+	});
+
+	test('a plan that did not load again stays, and says so in Portuguese', async () => {
+		app.page.data.locale = 'pt-PT';
+		const screen = await show(plan(short));
+		await screen.rerender({ data: { plan: null, notice: '', error: '' } } as never);
+		await expect.element(answer('Faltam 180 € por mês')).toBeVisible();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent(
+				'Não foi possível carregar os novos valores, por isso estes são os anteriores.'
+			);
 	});
 
 	test('works without the limit', async () => {
@@ -2308,6 +2415,24 @@ describe('Portuguese', () => {
 		);
 		expect(income.text()).toContain('30 de dezembro de 2025');
 	});
+});
+
+test.each([
+	[390, false],
+	[1280, true]
+])('the money date and the yearly costs at %s px', async (width, beside) => {
+	await page.viewport(width, 900);
+	const { container } = await show(plan(short));
+	const [date, costs] = lastTwo(container).map((section) => section.getBoundingClientRect());
+	expect(costs.left > date.right).toBe(beside);
+	expect(costs.top === date.top).toBe(beside);
+	expect(costs.top >= date.bottom).toBe(!beside);
+});
+
+test('the yearly costs take the row when there is no money date', async () => {
+	const { container } = await show(plan(noGoals));
+	const [from, costs] = lastTwo(container).map((section) => section.getBoundingClientRect());
+	expect(costs.width).toBe(from.width);
 });
 
 test.each([390, 1024])('never scrolls sideways at %s px', async (width) => {

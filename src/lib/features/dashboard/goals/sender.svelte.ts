@@ -23,7 +23,7 @@ export interface Sender {
 }
 
 /** `onanswer` tells the page which answer is shown here. */
-export function createSender(onanswer: (answer: unknown) => void): Sender {
+export function createSender(onanswer: (answer: object) => void): Sender {
 	let busy = $state(false);
 	let problem = $state('');
 
@@ -37,7 +37,8 @@ export function createSender(onanswer: (answer: unknown) => void): Sender {
 			return async (options) => {
 				const { result } = options;
 				try {
-					if (result.type === 'success' || result.type === 'failure') onanswer(result.data);
+					if ((result.type === 'success' || result.type === 'failure') && result.data)
+						onanswer(result.data);
 					if (result.type === 'success') steps.answered?.(result.data ?? {});
 					if (result.type === 'failure') problem = String(result.data?.problem ?? '');
 					// SvelteKit would show its error page, and what was typed would be gone.

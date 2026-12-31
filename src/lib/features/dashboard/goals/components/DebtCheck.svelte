@@ -9,7 +9,7 @@
 	import type { DebtToCheck } from '../plan-types.js';
 	import { createSender } from '../sender.svelte.js';
 
-	let { debt, onanswer }: { debt: DebtToCheck; onanswer: (answer: unknown) => void } = $props();
+	let { debt, onanswer }: { debt: DebtToCheck; onanswer: (answer: object) => void } = $props();
 
 	const id = $props.id();
 	const sender = createSender((answer) => onanswer(answer));
@@ -120,7 +120,6 @@
 	.choices button[type='button'] {
 		min-width: 2.75rem;
 		min-height: 2.75rem;
-		color: var(--color-tint);
 		font-weight: 600;
 	}
 	.choices button[type='button']:hover {
