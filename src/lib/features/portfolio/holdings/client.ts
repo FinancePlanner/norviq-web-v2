@@ -36,7 +36,9 @@ export function positionActionURL(path: string, rangeKey: string, portfolio = ''
 	const query = new URLSearchParams();
 	if (portfolio !== '') query.set('portfolio', portfolio);
 	if (rangeKey !== '' && rangeKey !== '1M') query.set('range', rangeKey);
-	return query.size ? `${path}?${query}` : path;
+	// Not `query.size`: older browsers have none, and would drop the query.
+	const search = query.toString();
+	return search ? `${path}?${search}` : path;
 }
 
 export type HoldingsPollAnswer = HoldingsPoll & { updatedAt: string };
