@@ -167,9 +167,7 @@
 			>
 			<!-- An id that cannot open would fail the same way every time. -->
 			{#if page.url.searchParams.get('portfolio')}
-				<a href="/portfolio" class="ml-4 inline-block text-sm underline"
-					>{t('Open the default portfolio')}</a
-				>
+				<a href="/portfolio" class="ml-4 inline-block text-sm underline">{t('View portfolio')}</a>
 			{/if}
 		</div>
 	{:else}

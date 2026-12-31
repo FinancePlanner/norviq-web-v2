@@ -305,8 +305,8 @@ describe('a way out of a portfolio that cannot open', () => {
 		);
 
 	it.each([
-		['en', 'Open the default portfolio'],
-		['pt-PT', 'Abrir o portefólio predefinido']
+		['en', 'View portfolio'],
+		['pt-PT', 'Ver portefólio']
 	] as const)('is offered in %s when the address names one', async (locale, label) => {
 		app.locale = locale;
 		app.url = 'http://x/portfolio?portfolio=p2';
