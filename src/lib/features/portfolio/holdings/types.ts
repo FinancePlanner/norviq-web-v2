@@ -5,7 +5,7 @@
 import type { SentimentBadgeVM } from '#lib/components/norviq/sentiment.js';
 import type { PilotFollowingVM } from '#lib/components/norviq/pilot-following.js';
 import type { SentimentRollupVM } from '../sentiment.js';
-import type { HoldingsHeroVM } from './hero-vm.js';
+import type { FigureVM, HoldingsHeroVM } from './hero-vm.js';
 
 export interface PortfolioOptionVM {
 	id: string;
@@ -31,9 +31,7 @@ export interface PositionRowVM {
 	id: string;
 	symbol: string;
 	sentiment: SentimentBadgeVM;
-	symbolInitial: string;
 	subtitle: string;
-	sharesLabel: string;
 	sharesRaw: string;
 	buyPriceRaw: string;
 	buyDate: string;
@@ -54,9 +52,6 @@ export interface PositionRowVM {
 	rawGain: number;
 	rawWeight: number;
 	volume: string;
-	/** Sparkline closes; the row renders sparkline(`holdings-spark-${symbol}-${index}`, closes). */
-	sparkline: number[] | null;
-	sparklineID: string;
 	category: string;
 	targetAlertPrice: string;
 	targetAlertID: string;
@@ -64,11 +59,12 @@ export interface PositionRowVM {
 	detailURL: string;
 }
 
-/** The price fragment the quote poll refreshes (PositionQuote). */
+/** The figures the quote poll refreshes in a row. */
 export type PositionQuoteVM = Pick<
 	PositionRowVM,
 	| 'id'
 	| 'hasPrice'
+	| 'lastPrice'
 	| 'marketValue'
 	| 'changePositive'
 	| 'todayGL'
@@ -102,6 +98,9 @@ export interface HoldingsViewModel {
 	/** What the holdings cost to buy. */
 	costBasis: string;
 	cashBalance: string;
+	/** Null when it cannot be known; shown as a dash. */
+	unrealized: FigureVM | null;
+	today: FigureVM | null;
 	positions: PositionRowVM[];
 	assetFilters: AssetFilterVM[];
 	loadErrors: Record<string, boolean>;

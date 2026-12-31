@@ -3,11 +3,11 @@ import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { formatFloat } from '#lib/format.js';
 import {
+	ENRICHMENT_TIMEOUT_MS,
 	fetchPnlBySymbol,
 	fetchQuoteBatch,
 	fetchSentimentBySymbol,
 	formatShares,
-	loadPortfolioMarketEnrichment,
 	loadPortfolioSentimentRollup,
 	parseUUID,
 	quoteBySymbol,
@@ -25,6 +25,7 @@ import type { PerfRange } from './change.js';
 import { holdingsComparators } from './sort.js';
 import {
 	buildHoldingsHeroVM,
+	holdingsFigures,
 	PERF_RANGES,
 	portfolioRedirectURLForPortfolio,
 	type HoldingValue,
@@ -62,7 +63,7 @@ export function normalizePortfolioTimeRange(r: string | null | undefined): PerfR
 
 export function portfolioAssetFilters(): AssetFilterVM[] {
 	return [
-		{ id: 'all', label: 'All Assets' },
+		{ id: 'all', label: 'All' },
 		{ id: 'stock', label: 'Stocks' },
 		{ id: 'etf', label: 'ETFs' },
 		{ id: 'crypto', label: 'Crypto' }
@@ -130,9 +131,7 @@ export function mapPositionRow(
 	targets: Map<string, ScenarioTargetResponse> | null,
 	quotes: Map<string, QuoteResponse>,
 	pnl: Map<string, PnlBySymbol> | null,
-	sparklines: Map<string, number[]> | null,
 	sentiments: Map<string, SymbolSentiment> | null,
-	index: number,
 	fmt: {
 		currency: string | null;
 		locale: AppLocale;
@@ -157,10 +156,8 @@ export function mapPositionRow(
 	const row: PositionRowVM = {
 		id: uuidString(stock.id),
 		symbol,
-		symbolInitial: symbol === '' ? '?' : symbol[0].toUpperCase(),
 		sentiment: sentimentBadgeFor(sentiments, symbol),
 		subtitle,
-		sharesLabel: formatShares(stock.shares) + ' shares',
 		sharesRaw: formatShares(stock.shares),
 		buyPriceRaw: formatFloat(stock.buyPrice, 2),
 		buyDate: dateOnly(stock.buyDate),
@@ -168,22 +165,20 @@ export function mapPositionRow(
 		costBasis: cash(stock.shares * stock.buyPrice),
 		category: stock.category,
 		detailURL: '/portfolio/' + symbol.toLowerCase(),
-		chgPct: '-',
+		chgPct: '—',
 		hasPrice: false,
 		marketValue: '—',
-		lastPrice: '-',
-		netChg: '-',
+		lastPrice: '—',
+		netChg: '—',
 		changePositive: false,
-		todayGL: '-',
-		totalGL: '-',
-		totalGLPct: '-',
+		todayGL: '—',
+		totalGL: '—',
+		totalGLPct: '—',
 		totalPositive: false,
-		weightPct: '-',
+		weightPct: '—',
 		rawGain: 0,
 		rawWeight: 0,
 		volume: '-',
-		sparkline: null,
-		sparklineID: '',
 		targetAlertPrice: '',
 		targetAlertID: '',
 		targetAlertDirection: ''
@@ -223,12 +218,6 @@ export function mapPositionRow(
 			row.weightPct = percentPoints(p.weightPercent, fmt.locale);
 			row.rawWeight = p.weightPercent;
 		}
-	}
-
-	const closes = sparklines?.get(symbol);
-	if (closes) {
-		row.sparkline = closes;
-		row.sparklineID = `holdings-spark-${symbol}-${index}`;
 	}
 
 	const alert = targets?.get(symbol);
@@ -295,6 +284,8 @@ export async function loadHoldingsViewModel(
 		holdingsValue: '',
 		costBasis: '',
 		cashBalance: '',
+		unrealized: null,
+		today: null,
 		positions: [],
 		assetFilters: portfolioAssetFilters(),
 		loadErrors: {},
@@ -367,8 +358,8 @@ export async function loadHoldingsViewModel(
 	const symbols = stocks.map((s) => s.symbol);
 	// Wave 2: both need the symbols and nothing else, and each degrades on its
 	// own budget, so they run side by side rather than adding up.
-	const [{ quotes, sparklines }, sentiments] = await Promise.all([
-		loadPortfolioMarketEnrichment(event, symbols),
+	const [quotes, sentiments] = await Promise.all([
+		fetchQuoteBatch(event, symbols, AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)),
 		fetchSentimentBySymbol(event, symbols)
 	]);
 	vm.sentiment = rollup;
@@ -397,6 +388,18 @@ export async function loadHoldingsViewModel(
 		t
 	});
 	vm.hero = hero;
+	const figures = holdingsFigures({
+		summary,
+		currency: hero.currency,
+		mixed: hero.subtotals != null,
+		priced: symbols
+			.map((s) => s.trim().toUpperCase())
+			.filter((s) => hasPrice(s, quoteMap, pnl, unpriced)),
+		pnl,
+		locale
+	});
+	vm.unrealized = figures.unrealized;
+	vm.today = figures.today;
 	vm.heroLabel = hero.heroLabel;
 	vm.totalValue = hero.totalValue || (hero.subtotals ?? []).join(' + ');
 	if (hero.subtotals) {
@@ -422,8 +425,8 @@ export async function loadHoldingsViewModel(
 			t('No portfolio trend yet'));
 
 	const rowFmt = { currency: hero.baseCurrency, locale, unpriced };
-	vm.positions = stocks.map((s, i) =>
-		mapPositionRow(s, targetsBySymbol, quoteMap, pnl, sparklines, sentiments, i, rowFmt)
+	vm.positions = stocks.map((s) =>
+		mapPositionRow(s, targetsBySymbol, quoteMap, pnl, sentiments, rowFmt)
 	);
 	vm.addPosition.range = vm.selectedTimeRange;
 	return vm;
@@ -448,7 +451,7 @@ export async function loadHoldingsQuoteRows(event: RequestEvent): Promise<Positi
 	const quoteMap = quoteBySymbol(quotes);
 	// Same format as the page render: quote currency, else the account's.
 	const fmt = { currency: account.currency, locale: event.locals.locale };
-	return stocks.map((s, i) => mapPositionRow(s, null, quoteMap, pnl, null, null, i, fmt));
+	return stocks.map((s) => mapPositionRow(s, null, quoteMap, pnl, null, fmt));
 }
 
 /** GET /v1/portfolios (hand-written api.PortfolioPage). null on failure. */

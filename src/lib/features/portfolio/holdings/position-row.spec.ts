@@ -45,8 +45,6 @@ const row = (q: QuoteResponse | null, p: PnlBySymbol | null, locale: 'en' | 'pt-
 		new Map(q ? [['ASML', q]] : []),
 		new Map(p ? [['ASML', p]] : []),
 		null,
-		null,
-		0,
 		{ currency: 'USD', locale }
 	);
 
@@ -70,7 +68,7 @@ describe('mapPositionRow (DS 2.0: one screen, one format)', () => {
 	});
 
 	it('never prints a dollar sign when no currency is known', () => {
-		const r = mapPositionRow(stock, null, new Map(), new Map(), null, null, 0, {
+		const r = mapPositionRow(stock, null, new Map(), new Map(), null, {
 			currency: null,
 			locale: 'en'
 		});
@@ -127,8 +125,6 @@ describe('mapPositionRow without a price', () => {
 			new Map([['ASML', quote]]),
 			new Map([['ASML', pnl]]),
 			null,
-			null,
-			0,
 			{ currency: 'USD', locale: 'en', unpriced: new Set(['ASML']) }
 		);
 		expect(r).toMatchObject(blank);

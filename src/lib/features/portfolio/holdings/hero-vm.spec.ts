@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { components } from '#lib/api/schema.js';
 import { translator } from '#lib/i18n/index.js';
-import { buildHoldingsHeroVM, type HoldingsHeroInput } from './hero-vm.js';
+import {
+	buildHoldingsHeroVM,
+	holdingsFigures,
+	unpricedNote,
+	type HoldingsHeroInput
+} from './hero-vm.js';
 
 type Performance = components['schemas']['PortfolioPerformanceResponse'];
 type Summary = components['schemas']['PortfolioSummaryResponse'];
@@ -294,5 +299,77 @@ describe('buildHoldingsHeroVM: change is measured to the value shown', () => {
 			locale: 'pt-PT'
 		});
 		expect(vm.unpricedNote).toBe('Sem BND: não tem preço de momento');
+	});
+});
+
+describe('holdingsFigures: unrealized gain and today', () => {
+	const MINUS = '−';
+	const base = {
+		summary: {
+			...summary('USD', [], 2100),
+			totalCost: 1600,
+			unrealizedPnl: 400,
+			cashBalance: 100,
+			dayChange: -21
+		},
+		currency: 'USD',
+		mixed: false,
+		priced: ['AAA', 'BBB'],
+		pnl: new Map([
+			['AAA', { dayChange: -30 }],
+			['BBB', { dayChange: 9 }]
+		]),
+		locale: 'en' as const
+	};
+
+	it('gives both amounts and percents', () => {
+		expect(holdingsFigures(base)).toEqual({
+			unrealized: { amount: '+$400.00', percent: '+25.00%', direction: 'up' },
+			// Against yesterday's close: 2100 + 21.
+			today: { amount: `${MINUS}$21.00`, percent: `${MINUS}0.99%`, direction: 'down' }
+		});
+	});
+
+	it('takes today from the summary, not from a sum of rows', () => {
+		const vm = holdingsFigures({ ...base, summary: { ...base.summary, dayChange: 0 } });
+		expect(vm.today).toEqual({ amount: '$0.00', percent: '0.00%', direction: 'flat' });
+	});
+
+	it('knows nothing of today when a priced holding has no previous close', () => {
+		for (const pnl of [new Map([['AAA', { dayChange: -30 }]]), null]) {
+			const vm = holdingsFigures({ ...base, pnl });
+			expect(vm.today).toBeNull();
+			expect(vm.unrealized).not.toBeNull();
+		}
+		expect(
+			holdingsFigures({ ...base, summary: { ...base.summary, dayChange: undefined } }).today
+		).toBeNull();
+	});
+
+	it('is not held back by a holding the figures leave out for want of a price', () => {
+		expect(holdingsFigures({ ...base, priced: ['AAA'] }).today?.amount).toBe(`${MINUS}$21.00`);
+	});
+
+	it('has no percent without a cost', () => {
+		const vm = holdingsFigures({ ...base, summary: { ...base.summary, totalCost: 0 } });
+		expect(vm.unrealized).toEqual({ amount: '+$400.00', percent: null, direction: 'up' });
+	});
+
+	it.each([
+		['more than one currency', { mixed: true }],
+		['no summary', { summary: null }],
+		['no holding with a price', { priced: [] }]
+	])('gives neither figure with %s', (_, over) => {
+		expect(holdingsFigures({ ...base, ...over })).toEqual({ unrealized: null, today: null });
+	});
+});
+
+describe('the unpriced note in European Portuguese', () => {
+	it('names two holdings, and counts three or more', () => {
+		const t = translator('pt-PT');
+		expect(unpricedNote(['AAA', 'BBB'], t)).toBe('Sem AAA e BBB: não têm preço de momento');
+		expect(unpricedNote(['AAA', 'BBB', 'CCC'], t)).toBe(
+			'Sem 3 posições que não têm preço de momento'
+		);
 	});
 });

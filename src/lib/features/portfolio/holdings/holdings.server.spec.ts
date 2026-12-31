@@ -1,15 +1,13 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { civilDateLabel } from '#lib/as-of.js';
+import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { translator } from '#lib/i18n/index.js';
 import {
 	buildOnePageRows,
 	loadHoldingsQuoteRows,
 	loadHoldingsViewModel
 } from './holdings.server.js';
-import PositionQuote from './PositionQuote.svelte';
-import PositionRow from './PositionRow.svelte';
 
 const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
@@ -25,8 +23,6 @@ vi.mock('#lib/server/api.js', () => ({
 	),
 	isAPIError: () => false
 }));
-
-vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
 
 const event = { locals: { locale: 'en', t: translator('en') } } as unknown as RequestEvent;
 
@@ -133,43 +129,6 @@ describe('the One page trend line with history', () => {
 	});
 });
 
-describe('a polled quote on a page row', () => {
-	const polled = {
-		id: '00000000-0000-0000-0000-000000000002',
-		hasPrice: true,
-		marketValue: '$1,555.00',
-		changePositive: true,
-		todayGL: '+$1.00',
-		chgPct: '+0.07%',
-		totalPositive: true,
-		totalGL: '$0.00',
-		totalGLPct: '0.00%'
-	};
-	const rowBody = async (symbol: string, quote = polled) => {
-		const vm = await loadHoldingsViewModel(event, null, '');
-		const row = vm.positions.find((p) => p.symbol === symbol)!;
-		return render(PositionRow, {
-			props: { row, quote, isPro: false, rangeKey: '1M', onaction: () => {} }
-		}).body;
-	};
-
-	it('gives no value to a row the summary lists as unpriced', async () => {
-		const body = await rowBody('BND');
-		expect(body).toContain('No price');
-		expect(body).not.toContain('$1,555.00');
-	});
-
-	it('refreshes a row that was priced at load', async () => {
-		expect(await rowBody('VTI')).toContain('$1,555.00');
-	});
-
-	it('keeps the last price when a refresh brings none', async () => {
-		const body = await rowBody('VTI', { ...polled, hasPrice: false, marketValue: '—' });
-		expect(body).toContain('$1,000.00');
-		expect(body).not.toContain('No price');
-	});
-});
-
 describe('loadHoldingsQuoteRows', () => {
 	it('gives the poll no value for a row nothing prices', async () => {
 		const rows = await loadHoldingsQuoteRows(event);
@@ -178,35 +137,40 @@ describe('loadHoldingsQuoteRows', () => {
 			marketValue: '—',
 			totalGL: '—'
 		});
-		expect(rows.find((p) => p.symbol === 'VTI')?.marketValue).toBe('$1,000.00');
+		expect(rows.find((p) => p.symbol === 'VTI')).toMatchObject({
+			marketValue: '$1,000.00',
+			lastPrice: '$100.00'
+		});
 	});
 });
 
-describe('PositionQuote', () => {
-	const quote = {
-		id: 'x',
-		hasPrice: false,
-		marketValue: '—',
-		changePositive: false,
-		todayGL: '—',
-		chgPct: '—',
-		totalPositive: false,
-		totalGL: '—',
-		totalGLPct: '—'
-	};
-
-	it('says "No price" once, with no change lines or colour', () => {
-		const { body } = render(PositionQuote, { props: { row: quote } });
-		expect(body.match(/No price/g)).toHaveLength(1);
-		expect(body).not.toMatch(/Today|Total|—|data-direction|change-(up|down)/);
+describe('loadHoldingsViewModel: unrealized gain and today', () => {
+	beforeEach(() => {
+		api.responses.set('/v1/portfolio/summary', { ...summary, dayChange: 10 });
+		api.responses.set('/v1/pnl', {
+			items: [{ symbol: 'VTI', currency: 'USD', currentPrice: 100, dayChange: 10 }]
+		});
 	});
 
-	it('shows value and changes for a priced row', () => {
-		const { body } = render(PositionQuote, {
-			props: { row: { ...quote, hasPrice: true, marketValue: '$10.00' } }
-		});
-		expect(body).toContain('$10.00');
-		expect(body).toContain('Today');
-		expect(body).not.toContain('No price');
+	it('leaves the unpriced holding out of both, as out of the total', async () => {
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.unrealized).toEqual({ amount: '+$100.00', percent: '+11.11%', direction: 'up' });
+		// 10 on a previous close of 1,090.
+		expect(vm.today).toEqual({ amount: '+$10.00', percent: '+0.92%', direction: 'up' });
+	});
+
+	it('has no today without the per-holding previous closes', async () => {
+		api.responses.delete('/v1/pnl');
+		expect((await loadHoldingsViewModel(event, null, '')).today).toBeNull();
+	});
+
+	it('asks for no price history per holding', async () => {
+		vi.mocked(apiFetch).mockClear();
+		vi.mocked(apiJSON).mockClear();
+		await loadHoldingsViewModel(event, null, '');
+		const paths = [...vi.mocked(apiJSON).mock.calls, ...vi.mocked(apiFetch).mock.calls].map((c) =>
+			String(c[2] ?? c[1])
+		);
+		expect(paths.filter((p) => /candle|history|spark/i.test(p))).toEqual([]);
 	});
 });

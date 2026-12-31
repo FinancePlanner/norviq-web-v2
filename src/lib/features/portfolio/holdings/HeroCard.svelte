@@ -1,72 +1,265 @@
 <script lang="ts">
-	// pages/portfolio/hero.templ HeroCard: the portfolio figure on the page
-	// surface, the range change as a delta chip, the chart and the range picker.
+	// The top of Holdings, on the page surface: the portfolio figure and its
+	// change over the chart, one strip of figures, then the ways further in.
 	// DS 2.0 P1: the figure is in the data's currency, the change carries the
 	// range it was measured over, and stale, short or mixed-currency history
 	// says so instead of drawing a trend.
 	import { page } from '$app/state';
+	import type { EChartsOption } from 'echarts';
+	import { Icon, MetaLine } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import SentimentRollup from '../SentimentRollup.svelte';
-	import { PERF_RANGES } from './hero-vm.js';
+	import { PERF_RANGES, type FigureVM } from './hero-vm.js';
 	import type { HoldingsViewModel } from './types.js';
 
-	let { vm }: { vm: HoldingsViewModel } = $props();
+	let { vm, showCadence }: { vm: HoldingsViewModel; showCadence: boolean } = $props();
 
 	const hero = $derived(vm.hero);
-	// charts.WealthLine("portfolio-chart", labels, values), as the Go loader built it.
-	const chart = $derived(
-		vm.chartLabels.length > 0
-			? wealthLine('portfolio-chart', vm.chartLabels, vm.chartValues, {
-					currency: vm.hero?.currency,
-					locale: locale(),
-					trend: 'direction',
-					summary: vm.hero?.chartSummary
-				})
-			: null
-	);
-	const sentiment = (d: 'up' | 'down' | 'flat') =>
-		d === 'up' ? 'positive' : d === 'down' ? 'negative' : '';
+	const chart = $derived.by(() => {
+		if (vm.chartLabels.length === 0) return null;
+		const spec = wealthLine('portfolio-chart', vm.chartLabels, vm.chartValues, {
+			currency: hero?.currency,
+			locale: locale(),
+			trend: 'neutral',
+			summary: hero?.chartSummary
+		});
+		if (!spec) return null;
+		// The axis starts near the values, not at zero, so the line has no fill
+		// under it: an area on a cut axis would overstate the move.
+		const option = spec.option as {
+			series: Record<string, unknown>[];
+			yAxis: Record<string, unknown>[];
+		};
+		return {
+			...spec,
+			option: {
+				...option,
+				series: option.series.map((s) => ({ ...s, smooth: false, areaStyle: undefined })),
+				yAxis: option.yAxis.map((a) => ({ ...a, scale: true, position: 'right' }))
+			} as EChartsOption
+		};
+	});
+
+	// The change over the range. With a holding unpriced there is none (it would
+	// read as a loss), so today's, which leaves the holding out, stands in.
+	const change = $derived.by(() => {
+		if (hero?.delta) return hero.delta;
+		if (!hero?.unpricedNote || hero.asOfCaption || !vm.today) return null;
+		const { amount, percent, direction } = vm.today;
+		return {
+			text: percent ? `${amount} (${percent})` : amount,
+			basis: t('today'),
+			direction
+		};
+	});
+
+	const tone = (direction: FigureVM['direction'] | undefined) =>
+		direction === 'up'
+			? 'text-[var(--color-gain)]'
+			: direction === 'down'
+				? 'text-[var(--color-loss)]'
+				: '';
+
+	const sentiment = $derived(vm.sentiment);
+	const showSentiment = $derived(sentiment.show && sentiment.badge.hasReading);
 </script>
 
-{#snippet delta()}
-	{#if hero?.delta}
-		<vigil.HeroDelta
-			text={`${hero.delta.text} ${hero.delta.basis}`}
-			sentiment={sentiment(hero.delta.direction)}
-		/>
-	{/if}
+{#snippet figure(label: string, value: FigureVM | null)}
+	<div class="holdings-stat">
+		<dt>{label}</dt>
+		<dd class={tone(value?.direction)}>
+			{#if value}
+				{value.amount}
+				{#if value.percent}<span class="text-footnote font-medium">{value.percent}</span>{/if}
+			{:else}
+				<vigil.MoneyText value={null} currency={null} />
+			{/if}
+		</dd>
+	</div>
 {/snippet}
 
-<vigil.Hero label={tLabel(vm.heroLabel)} value={vm.totalValue} {delta}>
-	{#if vm.heroSubtitle !== ''}
-		<p class="text-subhead text-muted-foreground">{tLabel(vm.heroSubtitle)}</p>
-	{/if}
-	{#if hero?.mixedCaption}
-		<p class="text-caption text-muted-foreground">{tLabel(hero.mixedCaption)}</p>
-	{/if}
-	{#if hero?.unpricedNote}
-		<p class="text-caption text-muted-foreground">{hero.unpricedNote}</p>
-	{/if}
-	{#if hero?.asOfCaption}
-		<p class="text-caption text-muted-foreground">{tLabel(hero.asOfCaption)}</p>
-	{/if}
-	<SentimentRollup vm={vm.sentiment} />
-	{#if chart}
-		<div class="portfolio-hero-chart mt-2 min-h-[160px] md:min-h-[180px]">
-			<EChart {...chart} />
+<div class="flex flex-col gap-4">
+	<section class="holdings-overview">
+		<div class="holdings-value">
+			<h2 class="text-subhead text-muted-foreground">{tLabel(vm.heroLabel)}</h2>
+			<p class="text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.02em] tabular-nums">
+				{vm.totalValue}
+			</p>
+			{#if change}
+				<p class="mt-1 text-subhead">
+					<span class={['tabular-nums', tone(change.direction)]}>
+						{#if change.direction !== 'flat'}
+							<span aria-hidden="true">{change.direction === 'up' ? '▲' : '▼'}</span>
+						{/if}
+						{change.text}
+					</span>
+					<span class="text-muted-foreground">{change.basis}</span>
+				</p>
+			{/if}
+			{#if hero?.mixedCaption}
+				<p class="mt-1 text-footnote text-muted-foreground">{tLabel(hero.mixedCaption)}</p>
+			{/if}
+			{#if hero?.asOfCaption}
+				<p class="mt-1 text-footnote text-muted-foreground">{tLabel(hero.asOfCaption)}</p>
+			{/if}
+			{#if hero?.unpricedNote}
+				<p class="mt-1 text-footnote text-muted-foreground">{hero.unpricedNote}</p>
+			{/if}
 		</div>
-	{:else if hero?.historyNote}
-		<p class="mt-2 text-subhead text-muted-foreground">{tLabel(hero.historyNote)}</p>
-	{/if}
-	{#if hero}
-		<vigil.RangeControl
-			ranges={PERF_RANGES}
-			active={hero.range}
-			url={page.url}
-			label={t('Chart range')}
-		/>
-	{/if}
-</vigil.Hero>
+		{#if chart}
+			<div class="holdings-chart">
+				<EChart {...chart} />
+			</div>
+		{:else if hero?.historyNote}
+			<p class="holdings-chart text-subhead text-muted-foreground">{tLabel(hero.historyNote)}</p>
+		{/if}
+		{#if hero}
+			<div class="holdings-range">
+				<vigil.RangeControl
+					ranges={PERF_RANGES}
+					active={hero.range}
+					url={page.url}
+					label={t('Chart range')}
+				/>
+			</div>
+		{/if}
+	</section>
+
+	<div>
+		<dl class="holdings-strip">
+			<div class="holdings-stat">
+				<dt>{t('Holdings')}</dt>
+				<dd>{vm.holdingsValue}</dd>
+			</div>
+			<div class="holdings-stat">
+				<dt>{t('Cash')}</dt>
+				<dd>{vm.cashBalance}</dd>
+			</div>
+			<div class="holdings-stat">
+				<dt>{t('Cost basis')}</dt>
+				<dd>{vm.costBasis}</dd>
+			</div>
+			{@render figure(t('Unrealized gain'), vm.unrealized)}
+			{@render figure(t('Today'), vm.today)}
+		</dl>
+		{#if showCadence || showSentiment}
+			<div class="grid gap-4 border-b border-border py-5 sm:auto-cols-fr sm:grid-flow-col sm:gap-8">
+				{#if showCadence}
+					<a href="/cadence" class="flex items-center justify-between gap-3">
+						<span class="min-w-0 text-subhead">
+							<span class="block font-semibold">Cadence</span>
+							<span class="block text-muted-foreground"
+								>{t('See which holdings are cheap or expensive against their own history')}</span
+							>
+						</span>
+						<Icon name="chevron-right" class="size-4 shrink-0 text-muted-foreground" />
+					</a>
+				{/if}
+				{#if showSentiment}
+					<a href="/markets/sentiment" class="flex items-center justify-between gap-3">
+						<span class="min-w-0 text-subhead">
+							<span class="block font-semibold"
+								>{t(
+									'Retail sentiment: %@, %@',
+									tLabel(sentiment.badge.label),
+									sentiment.badge.scoreLabel ?? ''
+								)}</span
+							>
+							<MetaLine
+								class="text-muted-foreground"
+								items={[sentiment.mostBullish, sentiment.mostBearish]}
+							/>
+							<!-- Coverage always goes with the score. -->
+							<span
+								class={[
+									'block text-footnote',
+									sentiment.coverageThin ? 'text-[var(--color-warning)]' : 'text-muted-foreground'
+								]}
+							>
+								{sentiment.coverageThin
+									? t(
+											'Based on %@ — too thin to speak for the whole portfolio.',
+											tLabel(sentiment.coverageLabel)
+										)
+									: t('Based on %@.', tLabel(sentiment.coverageLabel))}
+							</span>
+						</span>
+						<Icon name="chevron-right" class="size-4 shrink-0 text-muted-foreground" />
+					</a>
+				{/if}
+			</div>
+		{/if}
+	</div>
+</div>
+
+<style>
+	.holdings-overview {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-3);
+	}
+	.holdings-range :global(nav) {
+		display: flex;
+	}
+	.holdings-range :global(a) {
+		flex: 1;
+		justify-content: center;
+		text-align: center;
+	}
+	.holdings-strip {
+		border-bottom: 1px solid var(--border);
+	}
+	.holdings-stat {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-3) 0;
+		font-size: var(--text-subhead);
+	}
+	.holdings-stat + .holdings-stat {
+		border-top: 1px solid var(--border);
+	}
+	.holdings-stat dt {
+		color: var(--muted-foreground);
+	}
+	.holdings-stat dd {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+	@media (min-width: 640px) {
+		.holdings-overview {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: end;
+		}
+		.holdings-chart {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+		.holdings-range {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.holdings-strip {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+			gap: var(--space-4) var(--space-8);
+			padding: 1.25rem 0;
+			border-top: 1px solid var(--border);
+		}
+		.holdings-stat {
+			flex-direction: column;
+			gap: var(--space-1);
+			padding: 0;
+		}
+		.holdings-stat + .holdings-stat {
+			border-top: 0;
+		}
+		.holdings-stat dd {
+			text-align: left;
+		}
+	}
+</style>

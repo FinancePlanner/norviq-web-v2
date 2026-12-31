@@ -5102,5 +5102,14 @@
 	"Nothing matches": "Nada corresponde",
 	"Clear filters": "Limpar filtros",
 	"Open %@ full screen": "Abrir %@ em ecrã completo",
-	"Loaded": "Carregado"
+	"Loaded": "Carregado",
+	"%d holdings": "%d posições",
+	"%@ shares": "%@ ações",
+	"%@ (%@) today": "%@ (%@) hoje",
+	"today": "hoje",
+	"Total gain": "Ganho total",
+	"Unrealized gain": "Ganho não realizado",
+	"Filter holdings": "Filtrar posições",
+	"See which holdings are cheap or expensive against their own history": "Veja que posições estão baratas ou caras face ao seu próprio histórico",
+	"Retail sentiment: %@, %@": "Sentimento de retalho: %@, %@"
 }

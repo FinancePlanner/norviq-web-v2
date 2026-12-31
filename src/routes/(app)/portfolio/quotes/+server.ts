@@ -15,6 +15,7 @@ export const GET: RequestHandler = async (event) => {
 	const quotes: PositionQuoteVM[] = rows.map((r) => ({
 		id: r.id,
 		hasPrice: r.hasPrice,
+		lastPrice: r.lastPrice,
 		marketValue: r.marketValue,
 		changePositive: r.changePositive,
 		todayGL: r.todayGL,
