@@ -211,69 +211,75 @@
 			<vigil.Metric label={t('Cash')} value={vm.cashBalance} />
 			<vigil.Metric label={t('Cost basis')} value={vm.costBasis} />
 		</vigil.MetricStrip>
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div class="portfolio-filter-row">
-				{#each vm.assetFilters as f (f.id)}
-					<button
-						type="button"
-						class={['portfolio-filter-btn', filter === f.id && 'portfolio-filter-btn-active']}
-						aria-pressed={filter === f.id}
-						onclick={() => (filter = f.id)}>{tLabel(f.label)}</button
-					>
-				{/each}
-			</div>
-			<div class="portfolio-sort flex items-center gap-2 text-subhead text-muted-foreground">
-				<span class="whitespace-nowrap">{t('Sort')}</span>
-				<SelectField
-					id="portfolio-sort"
-					name="sort"
-					options={[
-						{ value: 'name', label: t('Name') },
-						{ value: 'gains', label: t('Gains') },
-						{ value: 'weight', label: t('% of portfolio') }
-					]}
-					aria-label={t('Sort holdings')}
-					bind:value={() => sort, (v) => (sort = parseHoldingsSort(typeof v === 'string' ? v : ''))}
-					onchange={applySort}
-				/>
-			</div>
-		</div>
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<QuoteRefreshStatus id="portfolio-quotes-updated" {updatedAt} />
-		</div>
-		<!-- One card, flat rows with hairlines between them (the iOS holdings list). -->
-		<vigil.Panel class="portfolio-positions-panel">
-			<div class="portfolio-positions" {@attach staggerOnMount(':scope > div', 28)}>
-				{#if vm.positions.length === 0}
-					<div class="portfolio-empty empty-state-inline">
-						<p class="empty-state-inline-title">{t('No positions')}</p>
-						<p class="empty-state-inline-desc">
-							{t('Add your first holding or change your filter.')}
-						</p>
-						<div class="mt-4 flex flex-wrap gap-2">
-							<NativeButton
-								class="btn-primary"
-								onclick={() => dialog.openDialog('add-position-dialog')}
-								>{t('Add position')}</NativeButton
-							>
-							<a class="btn-secondary" href={importHref}>{t('Import from broker')}</a>
-						</div>
-					</div>
-				{:else}
-					{#each visibleRows as row (row.id)}
-						<div>
-							<PositionRow
-								{row}
-								quote={quotes.get(row.id)}
-								isPro={vm.isPro}
-								rangeKey={vm.selectedTimeRange}
-								onaction={openAction}
-							/>
-						</div>
+		<!-- One block: the controls and the refresh time belong to the list. -->
+		<div>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div class="portfolio-filter-row">
+					{#each vm.assetFilters as f (f.id)}
+						<button
+							type="button"
+							class={['portfolio-filter-btn', filter === f.id && 'portfolio-filter-btn-active']}
+							aria-pressed={filter === f.id}
+							onclick={() => (filter = f.id)}>{tLabel(f.label)}</button
+						>
 					{/each}
-				{/if}
+				</div>
+				<div class="portfolio-sort flex items-center gap-2 text-subhead text-muted-foreground">
+					<span class="whitespace-nowrap">{t('Sort')}</span>
+					<SelectField
+						id="portfolio-sort"
+						name="sort"
+						options={[
+							{ value: 'name', label: t('Name') },
+							{ value: 'gains', label: t('Gains') },
+							{ value: 'weight', label: t('% of portfolio') }
+						]}
+						aria-label={t('Sort holdings')}
+						bind:value={
+							() => sort, (v) => (sort = parseHoldingsSort(typeof v === 'string' ? v : ''))
+						}
+						onchange={applySort}
+					/>
+				</div>
 			</div>
-		</vigil.Panel>
+			<!-- Without a refresh yet the line is hidden, and its margin folds into the card's. -->
+			<div class="mt-2">
+				<QuoteRefreshStatus id="portfolio-quotes-updated" {updatedAt} />
+			</div>
+			<!-- One card, flat rows with hairlines between them (the iOS holdings list). -->
+			<vigil.Panel class="portfolio-positions-panel mt-3">
+				<div class="portfolio-positions" {@attach staggerOnMount(':scope > div', 28)}>
+					{#if vm.positions.length === 0}
+						<div class="portfolio-empty empty-state-inline">
+							<p class="empty-state-inline-title">{t('No positions')}</p>
+							<p class="empty-state-inline-desc">
+								{t('Add your first holding or change your filter.')}
+							</p>
+							<div class="mt-4 flex flex-wrap gap-2">
+								<NativeButton
+									class="btn-primary"
+									onclick={() => dialog.openDialog('add-position-dialog')}
+									>{t('Add position')}</NativeButton
+								>
+								<a class="btn-secondary" href={importHref}>{t('Import from broker')}</a>
+							</div>
+						</div>
+					{:else}
+						{#each visibleRows as row (row.id)}
+							<div>
+								<PositionRow
+									{row}
+									quote={quotes.get(row.id)}
+									isPro={vm.isPro}
+									rangeKey={vm.selectedTimeRange}
+									onaction={openAction}
+								/>
+							</div>
+						{/each}
+					{/if}
+				</div>
+			</vigil.Panel>
+		</div>
 		<dialog.Dialog id="add-position-dialog" bind:open={addOpen}>
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
 				<AddPositionPanel

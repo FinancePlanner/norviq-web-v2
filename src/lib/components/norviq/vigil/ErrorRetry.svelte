@@ -1,6 +1,7 @@
 <script lang="ts">
 	// vigil.ErrorRetry: an inline error with a retry. Default retry reloads the page data.
 	import { invalidateAll } from '$app/navigation';
+	import { reportClientError } from '#lib/analytics/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import SecondaryButton from '../SecondaryButton.svelte';
 
@@ -25,6 +26,9 @@
 		pending = true;
 		try {
 			await onRetry();
+		} catch (error) {
+			// The message and the button are still here, so the reader can try once more.
+			reportClientError(error);
 		} finally {
 			pending = false;
 		}
