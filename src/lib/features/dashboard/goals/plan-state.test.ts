@@ -521,7 +521,7 @@ describe('the dials', () => {
 	it.each([
 		['this month', '2027-02', '2027-02-03', '2027-01', false],
 		['the month that is still open but over', '2027-01', '2027-02-03', '2027-01', true],
-		['before the open month', '2026-12', '2026-12-30', '2027-01', true],
+		['before the open month', '2026-12', '2026-12-30', '2027-01', false],
 		['the open month', '2027-01', '2026-12-30', '2027-01', false]
 	])('a new date comes first: %s', (_, targetMonth, today, openMonth, needed) => {
 		const p = shortWith({ targetMonth });

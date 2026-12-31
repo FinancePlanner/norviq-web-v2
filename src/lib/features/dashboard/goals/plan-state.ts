@@ -367,7 +367,7 @@ export function markAt(range: DialRange, mark: number | null): number | null {
 
 /** The server saves no other change to a goal whose date is over. */
 export function needsNewDate(plan: MoneyPlan, goal: MoneyPlanGoal): boolean {
-	return goal.datePassed || goal.targetMonth < plan.openMonth || goal.targetMonth < planMonth(plan);
+	return goal.datePassed || goal.targetMonth < planMonth(plan);
 }
 
 /** Where one dial alone covers everything. Null when no value of it does. */

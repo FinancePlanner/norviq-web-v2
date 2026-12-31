@@ -136,10 +136,8 @@
 	<vigil.Section title={t('Try a change')}>
 		<p class="intro">
 			{t('Nothing is saved until you press Save.')}
-			<!-- Keeps its room while a try covers everything, so that the dials stay put. -->
-			{#if marked || planState(plan) === 'short'}
-				<span class:unseen={!marked}>{t('The gold line is where everything is covered.')}</span>
-			{/if}
+			<!-- Always keeps its room, so that the dials stay put during a try. -->
+			<span class:unseen={!marked}>{t('The gold line is where everything is covered.')}</span>
 		</p>
 		{#if unfinished.length > 1}
 			<div class="menu">

@@ -780,14 +780,17 @@ describe('try a change', () => {
 	});
 
 	test('a saved plan that becomes short in a try explains its gold line', async () => {
+		await page.viewport(390, 900);
 		await open(plan(spare));
-		await expect.element(gold).not.toBeInTheDocument();
+		await expect.element(gold).not.toBeVisible();
+		const before = below(MONEY);
 		await move(MONEY, 0);
 		await waited();
 		const p = plan(short);
 		p.goals.forEach((goal, i) => (goal.id = spare.goals[i].id));
 		await asked[0].answer(p);
 		await expect.element(gold).toBeVisible();
+		expect(below(MONEY)).toBe(before);
 	});
 
 	test('the answer and the timeline are busy while new figures come', async () => {
@@ -1084,6 +1087,14 @@ describe('try a change', () => {
 		expect(asked).toHaveLength(0);
 	});
 
+	test('a date still to come leaves the price free, also before the open month', async () => {
+		const p = plan(short);
+		p.goals[1].targetMonth = '2026-12';
+		await open(p);
+		await expect.element(dial('New kitchen: Price')).toBeEnabled();
+		await expect.element(page.getByText('Choose a new date first.')).not.toBeInTheDocument();
+	});
+
 	test('a date that has passed comes before the price', async () => {
 		const p = plan(short);
 		Object.assign(p.goals[1], { datePassed: true, targetMonth: '2026-10', highestPrice: 13_500 });
@@ -1125,7 +1136,7 @@ describe('try a change', () => {
 	])('everything covered: %s', async (_name, fixture) => {
 		const { container, text } = await open(plan(fixture));
 		expect(text().match(/Everything is covered\./g)).toHaveLength(3);
-		expect(text()).not.toContain('The gold line is where everything is covered.');
+		await expect.element(gold).not.toBeVisible();
 		expect(container.querySelector('.mark')).toBeNull();
 	});
 
