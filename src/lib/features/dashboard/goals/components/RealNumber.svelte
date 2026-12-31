@@ -17,7 +17,7 @@
 	const cash = (value: number | null) => amount(value ?? 0, plan.currency);
 
 	const heading = $derived.by(() => {
-		if (isEntered(plan)) return t('A normal month');
+		if (isEntered(plan)) return t('A month, as you entered it');
 		if (months === 12) return t('Last 12 months');
 		return months === 1 ? t('Over 1 month') : t('Over %@ months', months);
 	});

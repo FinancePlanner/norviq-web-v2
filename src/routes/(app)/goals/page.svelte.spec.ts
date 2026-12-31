@@ -453,7 +453,9 @@ describe('where the money comes from', () => {
 		p.realNumber.monthsUsed.length = used;
 		p.typicalMonth = null;
 		await show(p);
-		await expect.element(page.getByRole('heading', { name: 'A normal month' })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: 'A month, as you entered it' }))
+			.toBeVisible();
 		expect(figure('Money in, after tax')).toEqual(['€3,260']);
 		expect(figure('What you spend')).toEqual(['€2,746']);
 		expect(figure('What you spent')).toEqual([]);
@@ -617,6 +619,19 @@ describe('a typical month', () => {
 		expect(figure('Left')).toEqual(['€764']);
 		expect(parts()).toEqual(['fundamentals', 'fun', 'left']);
 	});
+
+	test.each([764, 900, 0.3, -20])(
+		'a log of 4 months says nothing about a year: %s left',
+		async (amount) => {
+			const p = realNumber({ amount }, fourMonths);
+			if (amount < 764) p.typicalMonth!.fun = 1564;
+			const { text } = await show(p);
+			await expect
+				.element(page.getByRole('heading', { name: 'A typical month: Take-home €3,260' }))
+				.toBeVisible();
+			expect(text()).not.toMatch(/matches the year|Over the year/);
+		}
+	);
 
 	test('a plan further below zero than the year', async () => {
 		const p = realNumber({ amount: -20 });
@@ -2515,7 +2530,9 @@ describe('Portuguese', () => {
 	test('says what a month is with entered spending', async () => {
 		app.page.data.locale = 'pt-PT';
 		const month = await show(realNumber({ spendingSource: 'entered', amount: 764 }));
-		await expect.element(page.getByRole('heading', { name: 'Um mês normal' })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: 'Um mês, como o introduziu' }))
+			.toBeVisible();
 		expect(figure('O que gasta')).toEqual(['2496 €']);
 		expect(month.text()).toContain('Um mês normal corresponde ao que introduziu.');
 		await month.unmount();

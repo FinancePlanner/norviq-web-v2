@@ -401,6 +401,17 @@ describe('shownFigures', () => {
 		}
 	);
 
+	it('what was spent in one month is never below 0: the yearly costs take the rounding', () => {
+		const p = real({
+			monthlyIncome: 100.4,
+			monthlySpending: 0.2,
+			yearlyCostsNotInSpending: 10.5,
+			amount: 89.7,
+			monthsUsed: ['2026-11']
+		});
+		expect(shownFigures(p)).toMatchObject({ income: 100, spent: 0, yearly: 10, left: 90 });
+	});
+
 	it.each([
 		[699.6, 514.4, 700, 514, -186],
 		[514.4, 513.6, 514, 514, 0],

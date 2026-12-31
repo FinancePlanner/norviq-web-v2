@@ -8,7 +8,6 @@ import belowZero from '#lib/features/dashboard/goals/__fixtures__/belowZero.json
 import fourMonths from '#lib/features/dashboard/goals/__fixtures__/four-months.json';
 import empty from '#lib/features/dashboard/goals/__fixtures__/not-set-up-empty.json';
 import notSetUp from '#lib/features/dashboard/goals/__fixtures__/not-set-up-with-goals.json';
-import numbers from '#lib/features/dashboard/goals/__fixtures__/numbers.json';
 import short from '#lib/features/dashboard/goals/__fixtures__/short.json';
 import type { MoneyPlan, MoneyPlanRealNumber } from '#lib/features/dashboard/goals/plan-types.js';
 import Page from './+page.svelte';
@@ -449,6 +448,17 @@ describe('the numbers', () => {
 		expect(asked.at(-1)!.settings).toMatchObject({ monthlySpending: 2000 });
 	});
 
+	test('the months stay when the saved total is typed again', async () => {
+		const screen = await show(plan(notSetUp));
+		await field(OUT).fill('30000');
+		await save(screen, plan(short, { spendingSource: 'entered', monthlySpending: 2500 }));
+		await visit('/goals/setup?step=2', {}, 'popstate');
+		await field(OUT).fill('3000');
+		await field(OUT).fill('30000');
+		await expect.element(field(OUT)).toHaveValue(30000);
+		await expect.element(field(IN)).toHaveValue(39120);
+	});
+
 	describe('saving', () => {
 		test('sends what was typed for a month, and the untouched income as it is', async () => {
 			await show(plan(notSetUp, { monthlyIncome: 3260.123456 }));
@@ -765,13 +775,14 @@ describe('the rest', () => {
 	});
 
 	test.each([0, 4, 12])(
-		'spending entered with %i months in the log says nothing about a year',
+		'is skipped with entered spending, which has the yearly costs in it: %i months in the log',
 		async (months) => {
 			const p = plan(short, { spendingSource: 'entered' });
 			p.realNumber.monthsUsed.length = months;
-			const { text } = await show(p, '?step=3');
-			expect(text()).toContain('A typical month');
-			expect(text()).not.toContain('over a year you keep');
+			const screen = await show(p, '?step=3');
+			await expect.element(heading(HAVE)).toBeVisible();
+			await save(screen, p);
+			expect(navigation.goto.mock.calls).toEqual([['/goals']]);
 		}
 	);
 
@@ -787,7 +798,11 @@ describe('the rest', () => {
 			plan(short, { amount: -50 }),
 			"A normal month seems to leave €764. Costs that don't come every month come to €814."
 		],
-		['another income than in the budget', plan(belowZero), 'Your budget counts on €3,260 a month.']
+		[
+			'another income than in the budget',
+			plan(belowZero, { spendingSource: 'recorded' }),
+			'Your budget counts on €3,260 a month.'
+		]
 	])('%s', async (_name, p, says) => {
 		const { text } = await show(p, '?step=3');
 		expect(text()).toContain('A typical month');
@@ -796,7 +811,7 @@ describe('the rest', () => {
 	});
 
 	test('without a typical month there are only the costs', async () => {
-		const { text } = await show(plan(numbers), '?step=3');
+		const { text } = await show(noMonth(plan(fourMonths)), '?step=3');
 		await expect.element(costs).toBeVisible();
 		expect(text()).not.toContain('typical month');
 	});
@@ -825,7 +840,7 @@ const pages: [string, () => MoneyPlan, string][] = [
 	['no numbers', () => plan(empty), ''],
 	['below zero', () => plan(belowZero), ''],
 	['the rest', () => plan(short), '?step=3'],
-	['only costs', () => plan(numbers), '?step=3'],
+	['only costs', () => noMonth(plan(fourMonths)), '?step=3'],
 	['one entered month', () => plan(empty, { spendingSource: 'entered', monthlySpending: 2000 }), '']
 ];
 describe.each(pages)('%s', (_name, shown, address) => {

@@ -174,7 +174,8 @@
 		const totals = next.income !== undefined || next.spending !== undefined;
 		typed = {
 			...next,
-			months: totals ? months : undefined,
+			// Once a total was typed the others are for the same months, whatever is typed next.
+			months: typed.months ?? (totals ? months : undefined),
 			amountsIn: { ...typed.amountsIn, [key]: currency }
 		};
 	}

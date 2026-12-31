@@ -61,6 +61,8 @@ export interface ShownMonth {
 	otherIncome: number | null;
 	/** What is really left comes from entered spending. */
 	entered: boolean;
+	/** It comes from a whole year in the log. */
+	wholeYear: boolean;
 }
 
 export interface ShownFigures {
@@ -103,12 +105,15 @@ export function shownFigures(plan: MoneyPlan): ShownFigures {
 	const inTotal = (value: number | null) => (value === null ? null : whole(value * months));
 	const income = inTotal(realNumber.monthlyIncome);
 	let spent = inTotal(realNumber.monthlySpending);
-	const yearly = inTotal(realNumber.yearlyCostsNotInSpending) ?? 0;
+	let yearly = inTotal(realNumber.yearlyCostsNotInSpending) ?? 0;
 
 	const real = known(realNumber.amount);
-	// What is left of one month is the real number itself, so the spending takes the rounding.
-	if (months === 1 && income !== null && spent !== null && real !== null)
-		spent = income - yearly - real;
+	// What is left of one month is the real number itself, so the spending takes the rounding, or
+	// the yearly costs when nothing was spent.
+	if (months === 1 && income !== null && spent !== null && real !== null) {
+		spent = Math.max(0, income - yearly - real);
+		yearly = income - spent - real;
+	}
 	const guess = known(realNumber.guess);
 	const extra = whole(plan.extraPerMonth);
 	return {
@@ -150,7 +155,8 @@ function shownMonth(plan: MoneyPlan, real: number | null): ShownMonth | null {
 		gap: gapShown,
 		left: gapShown > 0 ? real : planned,
 		otherIncome,
-		entered: isEntered(plan)
+		entered: isEntered(plan),
+		wholeYear: knowsTheYear(plan)
 	};
 }
 
@@ -285,6 +291,13 @@ export function timeline(plan: MoneyPlan): Timeline {
 
 /** Entered spending is an amount a month: nobody knows how many months it comes from. */
 export const isEntered = (plan: MoneyPlan): boolean => plan.realNumber.spendingSource === 'entered';
+
+/** How many months of the log the spending comes from. */
+export const loggedMonths = ({ realNumber }: MoneyPlan): number =>
+	realNumber.spendingSource === 'recorded' ? realNumber.monthsUsed.length : 0;
+
+/** Whether the real number is about a whole year of spending. */
+export const knowsTheYear = (plan: MoneyPlan): boolean => loggedMonths(plan) === 12;
 
 /** How many months the income and spending totals stand for. */
 export const countedMonths = (plan: MoneyPlan): number =>

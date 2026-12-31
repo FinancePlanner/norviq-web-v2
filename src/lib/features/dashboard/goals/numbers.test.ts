@@ -54,7 +54,7 @@ describe('hasRest', () => {
 	const noMonth = (p: MoneyPlan) => ({ ...p, typicalMonth: null });
 	it.each([
 		['a typical month', plan(notSetUp), true],
-		['a typical month with entered spending', plan(short, { spendingSource: 'entered' }), true],
+		['a typical month with entered spending', plan(short, { spendingSource: 'entered' }), false],
 		['a log of fewer than 12 months', noMonth(plan(fourMonths)), true],
 		[
 			'entered spending, which has the yearly costs in it',

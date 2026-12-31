@@ -1,5 +1,6 @@
 // The numbers of the set-up: the form asks for the total of some months, the plan has amounts a
 // month.
+import { isEntered, knowsTheYear, loggedMonths } from './plan-state.js';
 import type { MoneyPlan, MoneyPlanSettingsInput } from './plan-types.js';
 
 export type NumberKey = 'guess' | 'income' | 'spending';
@@ -48,16 +49,10 @@ export function typedSettings(typed: TypedNumbers, months: number): MoneyPlanSet
 	};
 }
 
-/** Whether the spending is that of the log, over this many months. */
-const logged = ({ realNumber }: MoneyPlan) =>
-	realNumber.spendingSource === 'recorded' ? realNumber.monthsUsed.length : 0;
-
-/** Whether the real number is about a whole year of spending. */
-export const knowsTheYear = (plan: MoneyPlan): boolean => logged(plan) === 12;
-
 /**
- * Whether there is something to say about where the money goes. Without a typical month a yearly
- * cost only counts when the log misses months.
+ * Whether there is something to say about where the money goes. Entered spending has the yearly
+ * costs in it. Without a typical month a yearly cost only counts when the log misses months.
  */
 export const hasRest = (plan: MoneyPlan): boolean =>
-	plan.typicalMonth !== null || (logged(plan) > 0 && !knowsTheYear(plan));
+	!isEntered(plan) &&
+	(plan.typicalMonth !== null || (loggedMonths(plan) > 0 && !knowsTheYear(plan)));

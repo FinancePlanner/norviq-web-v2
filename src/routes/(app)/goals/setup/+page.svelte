@@ -25,7 +25,8 @@
 	const plan = $derived((last = data.plan ?? last));
 
 	const asked = $derived(Number(page.url.searchParams.get('step')));
-	const step = $derived(STEPS.includes(asked) ? asked : STEPS[0]);
+	const skipsRest = $derived(plan !== null && !hasRest(plan));
+	const step = $derived(STEPS.includes(asked) && !(asked === 3 && skipsRest) ? asked : STEPS[0]);
 	const at = $derived(STEPS.indexOf(step));
 
 	/** Of the first plan that loaded: the first save sets a plan up. */
