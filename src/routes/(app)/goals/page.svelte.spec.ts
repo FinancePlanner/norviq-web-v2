@@ -33,7 +33,10 @@ vi.mock('$app/state', () => app);
 /** A form that is being sent, answered by hand. */
 interface Sent {
 	fields: [string, FormDataEntryValue][];
-	answer: (result: { type: string; data: object }, update?: () => Promise<void>) => Promise<void>;
+	answer: (
+		result: { type: string; status?: number; data?: object },
+		update?: () => Promise<void>
+	) => Promise<void>;
 }
 const forms = vi.hoisted(() => ({ sent: [] as unknown[] }));
 vi.mock('$app/forms', () => ({
@@ -97,6 +100,9 @@ async function show(
 	await vi.waitFor(() => expect(screen.container.querySelector(first)).not.toBeNull());
 	return { ...screen, text: () => words(screen.container) };
 }
+const CHANGE_UNSURE = 'Could not check that your change is saved. It is safe to try again.';
+const STATUS_UNSURE = 'Could not check that the goal changed. It is safe to try again.';
+
 const words = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
 const answer = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
 const link = (name: string) => page.getByRole('link', { name, exact: true });
@@ -547,6 +553,61 @@ describe('parked goals', () => {
 		});
 	});
 
+	describe('when one is made active', () => {
+		sending();
+		const PRESS = 'Make active: Electric car';
+		const list = page.getByRole('list', { name: 'Parked' });
+		async function activate() {
+			const screen = await show(plan(short));
+			await button(PRESS).click();
+			pressAgain(PRESS);
+			pressAgain('Make active: Piano');
+			expect(sent).toHaveLength(1);
+			return screen;
+		}
+		/** The car is active. */
+		const next = () => {
+			const p = plan(short);
+			const [car] = p.parked.splice(1, 1);
+			p.goals.push({ ...p.goals[1], id: car.id, name: car.name });
+			return p;
+		};
+
+		test('it has the focus among the others', async () => {
+			const screen = await activate();
+			const data = { done: 'The goal is active again.' };
+			await settle(screen, 0, { type: 'success', data }, next());
+			await expect.element(page.getByRole('status')).toHaveTextContent(data.done);
+			await expect.element(link('Electric car')).toHaveFocus();
+		});
+
+		test('no connection stays on the page, beside the goal', async () => {
+			await activate();
+			const update = vi.fn<() => Promise<void>>();
+			await sent[0].answer({ type: 'error' }, update);
+			// It would show the error page.
+			expect(update).not.toHaveBeenCalled();
+			await expect
+				.element(list.getByRole('listitem').nth(1).getByRole('alert'))
+				.toHaveTextContent(STATUS_UNSURE);
+			await expect.element(button(PRESS)).toHaveFocus();
+			await button(PRESS).click();
+			expect(sent).toHaveLength(2);
+		});
+
+		test('a refusal is said once, a lost answer that was saved not at all', async () => {
+			const screen = await activate();
+			const problem = 'Free includes 2 active goals. Park one, or see Pro.';
+			await settle(screen, 0, { type: 'failure', data: { problem } });
+			await expect.element(page.getByRole('alert')).toHaveTextContent(problem);
+			await button(PRESS).click();
+			const data = { problem: STATUS_UNSURE, reload: true };
+			await settle(screen, 1, { type: 'failure', status: 502, data }, next());
+			await expect.element(link('Electric car')).toBeVisible();
+			await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		});
+	});
+
 	test('stay when no goal is active', async () => {
 		const p = plan(noGoals);
 		p.parked = plan(short).parked;
@@ -669,6 +730,48 @@ describe('where the money comes from', () => {
 				['currency', 'EUR'],
 				['monthlyIncome', '3260']
 			]
+		});
+	});
+
+	describe('when it is confirmed', () => {
+		sending();
+		const YES = "Yes, it's right";
+		const from = page.getByRole('region', { name: 'Where your €514 comes from' });
+		async function confirm() {
+			const screen = await show(plan(short));
+			await button(YES).click();
+			pressAgain(YES);
+			expect(sent).toHaveLength(1);
+			return screen;
+		}
+		const next = () => realNumber({ incomeSource: 'entered', askIncomeAgain: false });
+
+		test('the question goes, and the focus stays with the numbers', async () => {
+			const screen = await confirm();
+			const data = { done: 'Your income is confirmed.' };
+			await settle(screen, 0, { type: 'success', data }, next());
+			await expect.element(button(YES)).not.toBeInTheDocument();
+			await expect.element(page.getByRole('status')).toHaveTextContent(data.done);
+			await expect
+				.element(from.getByRole('heading', { level: 3, name: 'Last 12 months' }))
+				.toHaveFocus();
+		});
+
+		test('no connection stays on the page', async () => {
+			const screen = await confirm();
+			const update = vi.fn<() => Promise<void>>();
+			await sent[0].answer({ type: 'error' }, update);
+			// It would show the error page.
+			expect(update).not.toHaveBeenCalled();
+			await expect.element(from.getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+			await expect.element(button(YES)).toHaveFocus();
+			await button(YES).click();
+			const data = { problem: CHANGE_UNSURE, reload: true };
+			await settle(screen, 1, { type: 'failure', status: 502, data }, plan(short));
+			expect(page.getByRole('alert').elements()).toHaveLength(1);
+			await button(YES).click();
+			await settle(screen, 2, { type: 'failure', status: 502, data }, next());
+			await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		});
 	});
 
@@ -904,6 +1007,7 @@ describe('try a change', () => {
 		dial(name).element().getBoundingClientRect().top -
 		page.getByRole('heading', { name: 'Try a change' }).element().getBoundingClientRect().top;
 	const says = (name: string) => dial(name).element().getAttribute('aria-valuetext');
+	const tries = () => page.getByRole('region', { name: 'Try a change' });
 
 	test('starts at the saved plan, with what each dial can do alone', async () => {
 		const { container, text } = await open(plan(short));
@@ -1106,6 +1210,94 @@ describe('try a change', () => {
 			await expect.element(page.getByText('Nothing is saved yet.')).not.toBeInTheDocument();
 			await expect.element(dial(MONEY)).toHaveFocus();
 			expect(says(MONEY)).toBe('€514');
+		});
+
+		test('no connection: what was tried stays, and the page too', async () => {
+			await saving();
+			const update = vi.fn<() => Promise<void>>();
+			await sent[0].answer({ type: 'error' }, update);
+			// It would show the error page.
+			expect(update).not.toHaveBeenCalled();
+			await expect.element(tries().getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+			expect(says(MONEY)).toBe('€614');
+			await expect.element(dial(MONEY)).toBeEnabled();
+			await expect.element(button('Save changes')).toHaveFocus();
+			await button('Save changes').click();
+			await expect.element(tries().getByRole('alert')).not.toBeInTheDocument();
+			expect(sent[1].fields).toEqual(sent[0].fields);
+			await sent[1].answer({ type: 'error' }, update);
+			await expect.element(tries().getByRole('alert')).toBeVisible();
+			await move(MONEY, 90);
+			await expect.element(tries().getByRole('alert')).not.toBeInTheDocument();
+		});
+
+		describe('without an answer', () => {
+			const lost = (problem = CHANGE_UNSURE) =>
+				({ type: 'failure', status: 502, data: { problem, reload: true } }) as const;
+
+			test('it is not saved in the new plan: the try goes on', async () => {
+				const screen = await saving();
+				await settle(screen, 0, lost(), plan(short));
+				await expect.element(page.getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+				expect(tries().getByRole('alert').elements()).toHaveLength(1);
+				expect(says(MONEY)).toBe('€614');
+				await expect.element(button('Save changes')).toHaveFocus();
+				await waited();
+				expect(asked.at(-1)!.input).toEqual(asked[0].input);
+				await button('Save changes').click();
+				expect(sent[1].fields).toEqual(sent[0].fields);
+			});
+
+			test('the plan does not load: the try goes on', async () => {
+				const screen = await saving();
+				await settle(screen, 0, lost(), null);
+				await expect.element(tries().getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+				await expect.element(oldFigures()).toBeVisible();
+				expect(says(MONEY)).toBe('€614');
+			});
+
+			test('it is saved in the new plan: says so', async () => {
+				const screen = await saving();
+				const next = plan(short);
+				Object.assign(next, { extraPerMonth: 100, available: next.available! + 100 });
+				await settle(screen, 0, lost(), next);
+				await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+				expect(words(tries().element())).toContain('Your changes are saved.');
+				await expect.element(button('Save changes')).not.toBeInTheDocument();
+				await expect.element(dial(MONEY)).toHaveFocus();
+				await move(MONEY, 110);
+				expect(words(tries().element())).not.toContain('Your changes are saved.');
+			});
+
+			test('only the goal is saved: the money is still to be saved', async () => {
+				const screen = await open(plan(short));
+				await move(MONEY, 100);
+				await move('New kitchen: Price', 15000);
+				await button('Save changes').click();
+				const half =
+					'The goal is saved. Could not check that the monthly amount is too. It is safe to try again.';
+				const next = plan(short);
+				next.goals[1].targetAmount = 15000;
+				await settle(screen, 0, lost(half), next);
+				await expect.element(tries().getByRole('alert')).toHaveTextContent(half);
+				await button('Save changes').click();
+				expect(sent[1].fields).toEqual([
+					['currency', 'EUR'],
+					['extraPerMonth', '100']
+				]);
+			});
+
+			test('the goal is gone: its price is not tried on another one', async () => {
+				const screen = await open(plan(short));
+				await move('New kitchen: Price', 15000);
+				await button('Save changes').click();
+				const next = plan(short);
+				next.goals.pop();
+				await settle(screen, 0, lost(), next);
+				await expect.element(tries().getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+				await expect.element(button('Save changes')).not.toBeInTheDocument();
+				expect(says('Summer in Japan: Price')).toBe('€5,000');
+			});
 		});
 	});
 
@@ -1410,7 +1602,15 @@ describe('try a change', () => {
 
 describe('the order', () => {
 	const order = (name: string) => page.getByRole('button', { name, exact: true });
-
+	/** Sends the other order. */
+	async function change() {
+		const screen = await show(plan(short), { notice: 'The goal is saved.' });
+		await order('Side by side').click();
+		pressAgain('Side by side');
+		expect(sent).toHaveLength(1);
+		await expect.element(order('Side by side')).toHaveAttribute('aria-disabled', 'true');
+		return screen;
+	}
 	test('is saved at once', async () => {
 		await show(plan(short));
 		await expect.element(order('One after the other')).toHaveAttribute('aria-pressed', 'true');
@@ -1432,6 +1632,49 @@ describe('the order', () => {
 		await expect.element(order('Side by side')).toHaveAttribute('aria-pressed', 'true');
 		await order('One after the other').click();
 		expect(posted?.fields).toContainEqual(['fundingOrder', 'nearest_first']);
+	});
+
+	describe('when it is sent', () => {
+		sending();
+		const goals = page.getByRole('region', { name: 'When you get there' });
+
+		test('keeps the focus, and the page says that it is saved', async () => {
+			const screen = await change();
+			const data = { done: 'The order is saved.' };
+			await settle(screen, 0, { type: 'success', data }, plan(sideBySide));
+			await expect.element(page.getByRole('status')).toHaveTextContent(data.done);
+			await expect.element(order('Side by side')).toHaveFocus();
+		});
+
+		test('no connection stays on the page', async () => {
+			await change();
+			const update = vi.fn<() => Promise<void>>();
+			await sent[0].answer({ type: 'error' }, update);
+			// It would show the error page.
+			expect(update).not.toHaveBeenCalled();
+			await expect.element(goals.getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+			await expect.element(order('Side by side')).toHaveFocus();
+			// What was said before is over.
+			await expect.element(page.getByRole('status')).toHaveTextContent('');
+			await order('Side by side').click();
+			expect(sent).toHaveLength(2);
+			await expect.element(goals.getByRole('alert')).not.toBeInTheDocument();
+		});
+
+		test('a refusal is said once, beside it', async () => {
+			const screen = await change();
+			await settle(screen, 0, { type: 'failure', data: { problem: CHANGE_UNSURE } }, plan(short));
+			await expect.element(goals.getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+			await expect.element(page.getByRole('alert')).toBeVisible();
+		});
+
+		test('a lost answer that was saved needs no words', async () => {
+			const screen = await change();
+			const data = { problem: CHANGE_UNSURE, reload: true };
+			await settle(screen, 0, { type: 'failure', status: 502, data }, plan(sideBySide));
+			await expect.element(order('Side by side')).toHaveAttribute('aria-pressed', 'true');
+			await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		});
 	});
 
 	test('needs two goals that are not done', async () => {
@@ -1465,7 +1708,7 @@ type Screen = Awaited<ReturnType<typeof show>>;
 async function settle(
 	screen: Screen,
 	at: number,
-	result: { type: 'success' | 'failure'; data: object },
+	result: { type: 'success' | 'failure'; status?: number; data: object },
 	next?: MoneyPlan | null
 ) {
 	await sent[at].answer(result, async () => {
@@ -2327,6 +2570,22 @@ describe('yearly costs', () => {
 				next
 			);
 			expect(items()[0]).toContain('Home insurance');
+			expect(said()).toContain('The yearly cost is removed.');
+			await expect.element(button(ADD)).toHaveFocus();
+		});
+
+		test('one whose removal had no answer is removed when it is gone', async () => {
+			const screen = await show(plan(short));
+			await button('Remove: Car insurance').click();
+			await button('Remove').click();
+			const data = { problem: CHANGE_UNSURE, reload: true };
+			await settle(screen, 0, { type: 'failure', status: 502, data }, plan(short));
+			await expect.element(section().getByRole('alert')).toHaveTextContent(CHANGE_UNSURE);
+			await button('Remove').click();
+			const next = plan(short);
+			next.yearlyCosts.shift();
+			await settle(screen, 1, { type: 'failure', status: 502, data }, next);
+			await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 			expect(said()).toContain('The yearly cost is removed.');
 			await expect.element(button(ADD)).toHaveFocus();
 		});

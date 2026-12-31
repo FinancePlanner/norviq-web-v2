@@ -62,11 +62,17 @@
 		close();
 	}
 	const save = sender.submit({ settled: () => saved('The yearly cost is saved.') });
+	function removed() {
+		sender.clear();
+		done = 'The yearly cost is removed.';
+		open = null;
+		void focus('edit-new');
+	}
 	const remove = sender.submit({
-		settled: () => {
-			done = 'The yearly cost is removed.';
-			open = null;
-			void focus('edit-new');
+		settled: removed,
+		// Without an answer the new list tells.
+		refused: () => {
+			if (!costs.some((cost) => cost.id === open?.id)) removed();
 		}
 	});
 </script>

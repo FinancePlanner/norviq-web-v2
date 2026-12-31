@@ -54,6 +54,8 @@ export const PLAN_TEXT = {
 	tryGoalFailed: 'Could not save the goal. Try again.',
 	tryFailed: 'Could not save your changes. Try again.',
 	tryHalfSaved: 'The goal is saved. The monthly amount is not. Try again.',
+	tryHalfUnsure:
+		'The goal is saved. Could not check that the monthly amount is too. It is safe to try again.',
 	parked: 'The goal is parked.',
 	activated: 'The goal is active again.',
 	goalInvalid: 'Choose a goal.',
@@ -121,6 +123,12 @@ const answer = ({ status, ...data }: PlanProblem) => fail(status, data);
 /** The page showed another goal than the one that is stored now. */
 const goalChanged = () => answer({ status: 409, problem: GOAL_TEXT.changed, reload: true });
 const refuse = (err: unknown, fallback: string) => answer(planProblem(err, fallback));
+/** Without an answer a change may be saved: says so, and asks for what is stored now. */
+const orUnsure = (problem: PlanProblem, unsure: string): PlanProblem =>
+	problem.status === 502 ? { status: 502, problem: unsure, reload: true } : problem;
+/** For a change that can be sent twice. */
+const refuseChange = (err: unknown, fallback: string, unsure: string = GOAL_TEXT.changeUnsure) =>
+	answer(orUnsure(planProblem(err, fallback), unsure));
 const invalid = (problem: string) => answer({ status: 400, problem });
 
 export function loadPlan(event: RequestEvent): Promise<MoneyPlan> {
@@ -284,11 +292,7 @@ async function resaveGoal<R>(
 	} catch (err) {
 		if (missing && isAPIError(err) && err.status === 404) return answer(missing);
 		const problem = planProblem(err, GOAL_TEXT.failed);
-		return answer(
-			sent && problem.status === 502
-				? { status: 502, problem: GOAL_TEXT.unsure, reload: true }
-				: problem
-		);
+		return answer(sent ? orUnsure(problem, GOAL_TEXT.unsure) : problem);
 	}
 	return { done: GOAL_TEXT.saved };
 }
@@ -385,11 +389,7 @@ export async function saveNumbers(event: RequestEvent) {
 	} catch (err) {
 		const problem = planProblem(err, PLAN_TEXT.numbersFailed);
 		if (problem.status === 409) return answer({ ...problem, problem: GOAL_TEXT.ownCurrency });
-		return answer(
-			problem.status === 502
-				? { status: 502, problem: GOAL_TEXT.numbersUnsure, reload: true }
-				: problem
-		);
+		return answer(orUnsure(problem, GOAL_TEXT.numbersUnsure));
 	}
 }
 
@@ -411,11 +411,7 @@ export async function logMoney(event: RequestEvent, id: string) {
 	} catch (err) {
 		const problem = planProblem(err, PLAN_TEXT.logFailed);
 		// Without an answer it may be logged, and a second try would count it twice.
-		return answer(
-			sent && problem.status === 502
-				? { status: 502, problem: GOAL_TEXT.logUnknown, reload: true }
-				: problem
-		);
+		return answer(sent ? orUnsure(problem, GOAL_TEXT.logUnknown) : problem);
 	}
 	return { done: GOAL_TEXT.logged };
 }
@@ -453,13 +449,8 @@ export async function acceptSuggestion(event: RequestEvent, id: string) {
 			return answer({ status: 403, problem: PLAN_TEXT.acceptPro });
 		if (isAPIError(err) && (err.status === 404 || err.status === 409))
 			return answer({ status: 409, problem: PLAN_TEXT.acceptGone, reload: true });
-		const problem = planProblem(err, PLAN_TEXT.acceptFailed);
 		// One that was accepted is not in the list any more.
-		return answer(
-			problem.status === 502
-				? { status: 502, problem: PLAN_TEXT.acceptUnknown, reload: true }
-				: problem
-		);
+		return refuseChange(err, PLAN_TEXT.acceptFailed, PLAN_TEXT.acceptUnknown);
 	}
 	redirect(303, `/goals/${id}?${new URLSearchParams({ notice: PLAN_TEXT.accepted }).toString()}`);
 }
@@ -476,7 +467,7 @@ export const planActions = {
 		try {
 			await saveSettings(event, currency, { fundingOrder });
 		} catch (err) {
-			return refuse(err, PLAN_TEXT.orderFailed);
+			return refuseChange(err, PLAN_TEXT.orderFailed);
 		}
 		return { done: PLAN_TEXT.orderSaved };
 	},
@@ -489,7 +480,7 @@ export const planActions = {
 		try {
 			await saveSettings(event, currency, { monthlyIncome, confirmIncome: true });
 		} catch (err) {
-			return refuse(err, PLAN_TEXT.incomeFailed);
+			return refuseChange(err, PLAN_TEXT.incomeFailed);
 		}
 		return { done: PLAN_TEXT.incomeConfirmed };
 	},
@@ -530,18 +521,19 @@ export const planActions = {
 					return answer({ status: 422, problem: PLAN_TEXT.datePassed });
 				await updateGoal(event, goal, change);
 			} catch (err) {
-				return refuse(err, PLAN_TEXT.tryGoalFailed);
+				return refuseChange(err, PLAN_TEXT.tryGoalFailed);
 			}
 		}
 		if (extraPerMonth !== null) {
 			try {
 				await saveSettings(event, currency, { extraPerMonth });
 			} catch (err) {
-				const problem = planProblem(err, PLAN_TEXT.tryFailed);
+				if (!changesGoal) return refuseChange(err, PLAN_TEXT.tryFailed);
+				const problem = orUnsure(planProblem(err, PLAN_TEXT.tryFailed), PLAN_TEXT.tryHalfUnsure);
 				return answer(
-					changesGoal && problem.status !== 401
-						? { ...problem, problem: PLAN_TEXT.tryHalfSaved, reload: true }
-						: problem
+					problem.status === 401 || problem.status === 502
+						? problem
+						: { ...problem, problem: PLAN_TEXT.tryHalfSaved, reload: true }
 				);
 			}
 		}
@@ -556,7 +548,7 @@ export const planActions = {
 		try {
 			await apiJSON(event, 'PATCH', '/v1/financial-goals/bulk', { goalIds: [id], status });
 		} catch (err) {
-			return refuse(err, PLAN_TEXT.statusFailed);
+			return refuseChange(err, PLAN_TEXT.statusFailed, GOAL_TEXT.statusUnsure);
 		}
 		return { done: status === 'paused' ? PLAN_TEXT.parked : PLAN_TEXT.activated };
 	},
@@ -591,11 +583,7 @@ export const planActions = {
 		} catch (err) {
 			const problem = planProblem(err, PLAN_TEXT.costFailed);
 			// Without an answer a new cost may be saved, and a second try would add it twice.
-			return answer(
-				!id && problem.status === 502
-					? { ...problem, problem: PLAN_TEXT.costUnknown, reload: true }
-					: problem
-			);
+			return answer(orUnsure(problem, id ? GOAL_TEXT.changeUnsure : PLAN_TEXT.costUnknown));
 		}
 		return { done: PLAN_TEXT.costSaved };
 	},
@@ -608,7 +596,8 @@ export const planActions = {
 			await apiJSON(event, 'DELETE', `/v1/yearly-costs/${id}`);
 		} catch (err) {
 			// Removed elsewhere already is what was asked for.
-			if (!(isAPIError(err) && err.status === 404)) return refuse(err, PLAN_TEXT.costRemoveFailed);
+			if (!(isAPIError(err) && err.status === 404))
+				return refuseChange(err, PLAN_TEXT.costRemoveFailed);
 		}
 		return { done: PLAN_TEXT.costRemoved };
 	},
@@ -641,9 +630,7 @@ export const planActions = {
 			if (problem.status === 409)
 				return answer({ ...problem, problem: readableReason(err) ?? problem.problem });
 			// Without an answer the month may be closed all the same.
-			if (problem.status === 502)
-				return answer({ status: 502, problem: PLAN_TEXT.closeUnknown, reload: true });
-			return answer(problem);
+			return answer(orUnsure(problem, PLAN_TEXT.closeUnknown));
 		}
 		// The month is closed: a list that fails must not say otherwise.
 		const goals = await apiJSON<GoalPlan[]>(event, 'GET', '/v1/financial-goals').catch(() => []);
@@ -670,7 +657,7 @@ export const planActions = {
 			if (datePassed(goal)) return answer({ status: 422, problem: PLAN_TEXT.datePassed });
 			await updateGoal(event, goal, { debtBalance: balance });
 		} catch (err) {
-			return refuse(err, PLAN_TEXT.balanceFailed);
+			return refuseChange(err, PLAN_TEXT.balanceFailed);
 		}
 		return { done: PLAN_TEXT.balanceSaved };
 	}

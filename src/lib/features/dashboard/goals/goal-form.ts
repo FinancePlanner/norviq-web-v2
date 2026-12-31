@@ -12,6 +12,8 @@ export const GOAL_TEXT = {
 	changedOnly: 'This goal changed in the meantime.',
 	removed: 'This goal was removed.',
 	statusUnsure: 'Could not check that the goal changed. It is safe to try again.',
+	/** For any other change that can be sent twice. */
+	changeUnsure: 'Could not check that your change is saved. It is safe to try again.',
 	planChanged: 'Your plan changed. Here are the new figures.',
 	planChangedOnly: 'Your plan changed.',
 	/** With the currency of the plan. */

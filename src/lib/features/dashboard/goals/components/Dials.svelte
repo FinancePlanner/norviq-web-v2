@@ -1,12 +1,13 @@
 <script lang="ts">
 	// Three dials that show a changed plan before it is saved. Every figure that follows from a
 	// change is the server's: a dial only knows its own value.
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { GOAL_TEXT } from '../goal-form.js';
 	import { submitPlan } from '../plan-form.js';
 	import {
 		addMonths,
@@ -26,7 +27,14 @@
 	import type { Preview } from '../preview.svelte.js';
 	import Dial from './Dial.svelte';
 
-	let { plan, preview }: { /** As saved. */ plan: MoneyPlan; preview: Preview } = $props();
+	interface Props {
+		/** As saved. */
+		plan: MoneyPlan;
+		preview: Preview;
+		/** An answer that is shown here. */
+		onanswer: (answer: object) => void;
+	}
+	let { plan, preview, onanswer }: Props = $props();
 
 	/** The dials that were moved. The months count from the month of the plan. */
 	interface Touched {
@@ -37,6 +45,11 @@
 	let touched = $state.raw<Touched>({});
 	let picked = $state('');
 	let saving = $state(false);
+	/** The goal of a try that may be saved: no answer came, and the plan is on its way. */
+	let unsure: string | null = null;
+	/** What is said when no answer came: that nobody knows, or that the new plan has it all. */
+	let problem = $state('');
+	let isSaved = $state(false);
 	let dials: HTMLElement | undefined = $state();
 	let bar: HTMLElement | undefined = $state();
 
@@ -64,6 +77,8 @@
 	const cash = (value: number) => amount(value, plan.currency, plan.approximate);
 
 	function set(next: Touched) {
+		problem = '';
+		isSaved = false;
 		if (!goal || !ranges) return;
 		const { extra, price, months } = next;
 		touched = {
@@ -99,6 +114,8 @@
 		const hadFocus = bar?.contains(document.activeElement);
 		touched = {};
 		saving = false;
+		problem = '';
+		isSaved = false;
 		preview.stop();
 		// The buttons go away.
 		if (hadFocus) focusDial();
@@ -111,16 +128,33 @@
 	const save: SubmitFunction = async (input) => {
 		if (saving) return input.cancel();
 		saving = true;
+		problem = '';
 		const sent = touched;
 		const after = await submitPlan(input);
 		return async (options) => {
+			const { result: got } = options;
 			const hadFocus = bar?.contains(document.activeElement);
+			const noAnswer = got.type === 'error';
+			let lost = noAnswer ? GOAL_TEXT.changeUnsure : '';
+			if (goal && got.type === 'failure' && got.status === 502 && got.data) {
+				lost = String(got.data.problem);
+				onanswer(got.data);
+				picked = unsure = goal.id;
+			}
 			try {
-				await after?.(options);
+				// SvelteKit would show its error page, and the try would be gone.
+				await after?.(noAnswer ? { ...options, update: async () => {} } : options);
 			} finally {
 				saving = false;
+				unsure = null;
 			}
-			if (options.result.type !== 'success') return;
+			if (lost) {
+				isSaved = !trying && goal?.id === picked;
+				if (!isSaved) problem = lost;
+				if (hadFocus && !trying) focusDial();
+				return;
+			}
+			if (got.type !== 'success') return;
 			// A new plan has ended the try already, unless it did not load.
 			if (touched === sent) end();
 			// SvelteKit takes the focus away after a success.
@@ -128,12 +162,21 @@
 		};
 	};
 
+	/** Tries what the new plan does not have yet. A price and a date are not for another goal. */
+	function goOn() {
+		if (!goal || !ranges) return end();
+		set(goal.id === unsure ? touched : { extra: touched.extra });
+	}
+
 	// A try belongs to the plan it started from: it ends when another one was saved, before the
-	// page changes, and when the dials go away.
+	// page changes, and when the dials go away. Only one that may be saved goes on.
+	let seen = untrack(() => plan);
 	$effect.pre(() => {
-		void plan;
-		return end;
+		if (plan === seen) return;
+		seen = plan;
+		untrack(() => (unsure === null ? end() : goOn()));
 	});
+	$effect(() => end);
 
 	/** What a dial alone can do. */
 	const hint = (mark: string | null | undefined) => {
@@ -255,6 +298,10 @@
 				{/if}
 			</div>
 		{/if}
+		{#if problem}<p class="problem" role="alert">{tLabel(problem)}</p>{/if}
+		<div aria-live="polite">
+			{#if isSaved}<p class="saved">{tLabel('Your changes are saved.')}</p>{/if}
+		</div>
 	</vigil.Section>
 {/if}
 
@@ -310,6 +357,11 @@
 	.bar button:disabled {
 		opacity: 0.65;
 		cursor: not-allowed;
+	}
+	.problem,
+	.saved {
+		margin: var(--space-2) 0 0;
+		font-size: var(--text-subhead);
 	}
 	.problem {
 		color: var(--color-loss);

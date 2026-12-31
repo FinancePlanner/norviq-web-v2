@@ -5480,5 +5480,7 @@
 	"The other goals share the rest, and the one with the nearest date takes longer.": "Os outros objetivos dividem o resto, e o que tem a data mais próxima demora mais.",
 	"The rest goes to the other goals, the one with the nearest date first.": "O resto vai para os outros objetivos, primeiro para o que tem a data mais próxima.",
 	"A goal was deleted in the meantime.": "Entretanto foi eliminado um objetivo.",
-	"Money you log from now on comes on top of this.": "O dinheiro que registar a partir de agora soma-se a este montante."
+	"Money you log from now on comes on top of this.": "O dinheiro que registar a partir de agora soma-se a este montante.",
+	"Could not check that your change is saved. It is safe to try again.": "Não foi possível confirmar se a alteração ficou guardada. Pode tentar novamente sem risco.",
+	"The goal is saved. Could not check that the monthly amount is too. It is safe to try again.": "O objetivo está guardado. Não foi possível confirmar se o montante mensal também está. Pode tentar novamente sem risco."
 }

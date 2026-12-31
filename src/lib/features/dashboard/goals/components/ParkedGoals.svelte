@@ -2,13 +2,34 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
-	import { submitPlan } from '../plan-form.js';
+	import { GOAL_TEXT } from '../goal-form.js';
+	import { problemText } from '../plan-text.js';
 	import type { MoneyPlanParkedGoal } from '../plan-types.js';
+	import { createSender } from '../sender.svelte.js';
 
-	let { goals, submit = submitPlan }: { goals: MoneyPlanParkedGoal[]; submit?: SubmitFunction } =
-		$props();
+	interface Props {
+		goals: MoneyPlanParkedGoal[];
+		/** The goals are from before: they could not be loaded again. */
+		old?: boolean;
+		/** An answer that may be shown here. */
+		onanswer?: (answer: object) => void;
+		/** Sends the forms, and shows what comes back, instead of this list. */
+		submit?: SubmitFunction;
+	}
+	let { goals, old = false, onanswer, submit }: Props = $props();
 
 	const id = $props.id();
+	const sender = createSender((answer) => onanswer?.(answer), GOAL_TEXT.statusUnsure);
+	let asked = $state('');
+	const activate =
+		(goal: string): SubmitFunction =>
+		(input) => {
+			if (!sender.busy) asked = goal;
+			// It is in the list of the other goals now.
+			const settled = () =>
+				document.querySelector<HTMLElement>(`a[href="/goals/${CSS.escape(goal)}"]`)?.focus();
+			return sender.submit({ settled })(input);
+		};
 </script>
 
 <div class="parked">
@@ -18,16 +39,20 @@
 		{#each goals as goal (goal.id)}
 			<li>
 				<a href="/goals/{goal.id}">{goal.name}</a>
-				<form method="POST" action="?/status" use:enhance={submit}>
+				<form method="POST" action="?/status" use:enhance={submit ?? activate(goal.id)}>
 					<input type="hidden" name="goalId" value={goal.id} />
 					<input type="hidden" name="status" value="active" />
 					<NorviqButton
 						kind="secondary"
 						submit
 						class="min-h-11"
+						aria-disabled={sender.busy}
 						aria-label="{t('Make active')}: {goal.name}">{t('Make active')}</NorviqButton
 					>
 				</form>
+				{#if sender.problem && asked === goal.id}
+					<p class="problem" role="alert">{problemText(sender.problem, !old)}</p>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -58,6 +83,7 @@
 	}
 	li {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-4);
@@ -66,6 +92,7 @@
 	}
 	a {
 		display: inline-flex;
+		flex: 1;
 		align-items: center;
 		min-width: 0;
 		min-height: 2.75rem;
@@ -74,6 +101,10 @@
 	}
 	a:hover {
 		text-decoration: underline;
+	}
+	.problem {
+		flex-basis: 100%;
+		color: var(--color-loss);
 	}
 	form {
 		flex-shrink: 0;

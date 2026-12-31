@@ -4,12 +4,25 @@
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import { formatLongDate } from '#lib/features/public/brief/edition/format.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
-	import { submitPlan } from '../plan-form.js';
+	import { GOAL_TEXT } from '../goal-form.js';
 	import { countedMonths, isEntered, shownFigures } from '../plan-state.js';
-	import { amount } from '../plan-text.js';
+	import { amount, problemText } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
+	import { createSender } from '../sender.svelte.js';
 
-	let { plan }: { plan: MoneyPlan } = $props();
+	interface Props {
+		plan: MoneyPlan;
+		/** The plan is from before: it could not be loaded again. */
+		old: boolean;
+		/** An answer that may be shown here. */
+		onanswer: (answer: object) => void;
+	}
+	let { plan, old, onanswer }: Props = $props();
+
+	const sender = createSender((answer) => onanswer(answer), GOAL_TEXT.changeUnsure);
+	let title: HTMLElement | undefined = $state();
+	// The question goes away.
+	const submit = sender.submit({ settled: () => title?.focus() });
 
 	const real = $derived(plan.realNumber);
 	const shown = $derived(shownFigures(plan));
@@ -53,7 +66,7 @@
 </script>
 
 <div>
-	<h3>{heading}</h3>
+	<h3 bind:this={title} tabindex="-1">{heading}</h3>
 	<dl>
 		{#each rows as row (row.label)}
 			<div>
@@ -81,15 +94,20 @@
 		</p>
 	{/if}
 	{#if question}
-		<form method="POST" action="?/confirmIncome" use:enhance={submitPlan}>
+		<form method="POST" action="?/confirmIncome" use:enhance={submit}>
 			<p>
 				<strong>{t('%@ a month', cash(real.monthlyIncome))}</strong>
 				{question}
 			</p>
 			<input type="hidden" name="currency" value={plan.currency} />
 			<input type="hidden" name="monthlyIncome" value={real.monthlyIncome} />
+			{#if sender.problem}
+				<p class="problem" role="alert">{problemText(sender.problem, !old)}</p>
+			{/if}
 			<div class="choices">
-				<NorviqButton kind="secondary" submit>{t("Yes, it's right")}</NorviqButton>
+				<NorviqButton kind="secondary" submit aria-disabled={sender.busy}
+					>{t("Yes, it's right")}</NorviqButton
+				>
 				<a href="/goals/setup?step=2&from=goals">{t('Change')}</a>
 			</div>
 		</form>
@@ -132,6 +150,9 @@
 	form p {
 		color: var(--foreground);
 		font-size: var(--text-subhead);
+	}
+	form .problem {
+		color: var(--color-loss);
 	}
 	form strong {
 		display: block;

@@ -214,6 +214,43 @@ describe('order and confirmIncome', () => {
 	});
 });
 
+describe('without an answer nobody knows whether a change is saved', () => {
+	const lost = [new FakeAPIError(500, 'Internal Server Error'), new TypeError('fetch failed')];
+	const order = { currency: 'EUR', fundingOrder: 'side_by_side' };
+	const cost = { id: COST, name: 'Car', amount: '320', currency: 'EUR', month: '3' };
+	const unsure = 'Could not check that your change is saved. It is safe to try again.';
+	const half =
+		'The goal is saved. Could not check that the monthly amount is too. It is safe to try again.';
+	test.each<[Name, Record<string, string>, string, string]>([
+		['order', order, `PUT ${SETTINGS}`, unsure],
+		['order', order, `GET ${PLAN}`, unsure],
+		['confirmIncome', { currency: 'EUR', monthlyIncome: '1' }, `PUT ${SETTINGS}`, unsure],
+		['saveTry', { currency: 'EUR', extraPerMonth: '40' }, `PUT ${SETTINGS}`, unsure],
+		['saveTry', { currency: 'EUR', goalId: GOAL, targetDate: '2099-01-01' }, PUT_GOAL, unsure],
+		[
+			'saveTry',
+			{ currency: 'EUR', goalId: GOAL, targetDate: '2099-01-01', extraPerMonth: '40' },
+			`PUT ${SETTINGS}`,
+			half
+		],
+		[
+			'status',
+			{ goalId: GOAL, status: 'active' },
+			'PATCH /v1/financial-goals/bulk',
+			'Could not check that the goal changed. It is safe to try again.'
+		],
+		['saveCost', cost, `PUT /v1/yearly-costs/${COST}`, unsure],
+		['deleteCost', { id: COST }, `DELETE /v1/yearly-costs/${COST}`, unsure],
+		['correctBalance', { goalId: GOAL, balance: '1', shown: '2' }, PUT_GOAL, unsure]
+	])('%s %o, lost at %s', async (name, fields, call, problem) => {
+		for (const error of lost) {
+			answer({ [call]: error });
+			const result = await act(name, fields);
+			expect(result).toMatchObject({ status: 502, data: { problem, reload: true } });
+		}
+	});
+});
+
 describe('saveTry', () => {
 	const both = { currency: 'EUR', goalId: GOAL, targetAmount: '2000', extraPerMonth: '40' };
 	const answerSavings = (answers: Answers = {}) => answer({ [GET_GOAL]: savings, ...answers });
@@ -263,11 +300,6 @@ describe('saveTry', () => {
 
 	test('says so when only the goal is saved, and asks for a reload', async () => {
 		const problem = 'The goal is saved. The monthly amount is not. Try again.';
-		answerSavings({ [`PUT ${SETTINGS}`]: new FakeAPIError(500, 'Internal Server Error') });
-		expect(await act('saveTry', both)).toMatchObject({
-			status: 502,
-			data: { problem, reload: true }
-		});
 		answerSavings({ [`PUT ${SETTINGS}`]: new FakeAPIError(409, '') });
 		expect(await act('saveTry', both)).toMatchObject({
 			status: 409,
@@ -334,11 +366,8 @@ describe('status', () => {
 	});
 
 	test.each([
-		new FakeAPIError(500, 'Internal Server Error'),
-		new FakeAPIError(502, ''),
 		new FakeAPIError(403, 'Upgrade required. feature=x'),
-		new FakeAPIError(404, 'Not Found'),
-		new TypeError('fetch failed')
+		new FakeAPIError(404, 'Not Found')
 	])('a failure without a readable reason gets a plain sentence (%s)', async (error) => {
 		answer({ 'PATCH /v1/financial-goals/bulk': error });
 		const result = await act('status', { goalId: GOAL, status: 'active' });
@@ -401,16 +430,12 @@ describe('yearly costs', () => {
 	test.each([new FakeAPIError(500, 'Internal Server Error'), new TypeError('fetch failed')])(
 		'a lost answer to a new cost asks to look first (%s)',
 		async (error) => {
-			answer({ 'POST /v1/yearly-costs': error, [`PUT /v1/yearly-costs/${COST}`]: error });
+			answer({ 'POST /v1/yearly-costs': error });
 			const added = await act('saveCost', cost);
 			expect(added.status).toBe(502);
 			expect(added.data).toEqual({
 				problem: 'Could not check that the cost is saved. Look at the list before you try again.',
 				reload: true
-			});
-			const changedCost = await act('saveCost', { ...cost, id: COST });
-			expect(changedCost.data).toEqual({
-				problem: 'Could not save the yearly cost. Try again.'
 			});
 		}
 	);

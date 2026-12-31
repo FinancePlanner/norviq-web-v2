@@ -35,10 +35,18 @@
 	/** The answers that are shown beside their form. Each is added before it becomes `form`. */
 	const beside = new WeakSet<object>();
 	const onanswer = (answer: object) => void beside.add(answer);
-	const said = $derived(form && beside.has(form) ? null : form);
+	/** For a form that only shows a refusal itself. */
+	const onrefusal = (answer: object) => void ('problem' in answer && beside.add(answer));
+	/** The answer that was there when another form was sent: null for the first one. */
+	let before = $state.raw<{ form: typeof form } | null>(null);
+	const isOver = $derived(before !== null && before.form === form);
+	const said = $derived(isOver || (form && beside.has(form)) ? null : form);
 	// What an action just said replaces what the address says.
-	const done = $derived(form ? (said && 'done' in said ? said.done : '') : data.notice);
-	const problem = $derived(form ? (said && 'problem' in said ? said.problem : '') : data.error);
+	const fromAddress = $derived(!form && !isOver);
+	const done = $derived(fromAddress ? data.notice : said && 'done' in said ? said.done : '');
+	const problem = $derived(
+		fromAddress ? data.error : said && 'problem' in said ? said.problem : ''
+	);
 	const shown = $derived(plan && shownFigures(plan));
 	const answered = $derived(view === 'short' || view === 'exact' || view === 'spare');
 	const unfinished = $derived(plan?.goals.filter((goal) => !goal.complete).length ?? 0);
@@ -87,14 +95,22 @@
 				/>
 			</div>
 		{/if}
-		<div class="plan">
+		<div class="plan" onsubmit={() => (before = { form })}>
 			<div class="top">
 				<Answer plan={tried} view={planState(tried)} busy={preview.busy} />
 				{#if view !== 'setup'}<PlanNotes {plan} />{/if}
 			</div>
 			{#if view !== 'setup'}
+				{#snippet parked()}
+					<ParkedGoals goals={plan.parked} old={!data.plan} onanswer={onrefusal} />
+				{/snippet}
 				{#if plan.goals.length > 0}
-					{#snippet order()}<OrderSwitch {plan} {trying} />{/snippet}
+					{#snippet order()}<OrderSwitch
+							{plan}
+							old={!data.plan}
+							{trying}
+							onanswer={onrefusal}
+						/>{/snippet}
 					<vigil.Section
 						title={t('When you get there')}
 						action={unfinished > 1 ? order : undefined}
@@ -105,12 +121,12 @@
 							earning={data.earning}
 							busy={preview.busy}
 						/>
-						{#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} />{/if}
+						{#if plan.parked.length > 0}{@render parked()}{/if}
 					</vigil.Section>
 				{:else if plan.parked.length > 0}
-					<ParkedGoals goals={plan.parked} />
+					{@render parked()}
 				{/if}
-				{#if answered && unfinished > 0}<Dials {plan} {preview} />{/if}
+				{#if answered && unfinished > 0}<Dials {plan} {preview} {onanswer} />{/if}
 				{#if shown.real !== null}
 					<vigil.Section
 						title={shown.real > 0
@@ -118,7 +134,7 @@
 							: t('Where your money goes')}
 					>
 						<div class="sources">
-							<RealNumber {plan} />
+							<RealNumber {plan} old={!data.plan} onanswer={onrefusal} />
 							{#if shown.month}
 								<TypicalMonth
 									month={shown.month}
