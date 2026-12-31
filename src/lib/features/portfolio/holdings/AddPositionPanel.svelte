@@ -21,8 +21,11 @@
 		onsubmit
 	}: {
 		form: AddPositionFormVM;
-		/** Settles once the answer is applied: until then the form is not sent again. */
-		onsubmit: (form: HTMLFormElement) => Promise<void> | void;
+		/**
+		 * Settles once the answer is applied: until then the form is not sent again.
+		 * With false the request failed: nothing was answered to show.
+		 */
+		onsubmit: (form: HTMLFormElement) => Promise<boolean | void> | void;
 	} = $props();
 
 	// addPositionPreviewData (the Alpine x-data)
@@ -42,7 +45,13 @@
 	const projected = $derived(form.currentPortfolioValue + addition);
 	const weight = $derived(projected > 0 ? (addition / projected) * 100 : 0);
 
-	const send = oneAtATime((element: HTMLFormElement) => onsubmit(element));
+	/** What failed, said in the form that still holds what was typed. */
+	let failed = $state('');
+	const send = oneAtATime(async (element: HTMLFormElement) => {
+		failed = '';
+		if ((await onsubmit(element)) === false)
+			failed = 'Failed to create position. Check your connection and try again.';
+	});
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
 		void send(e.currentTarget as HTMLFormElement);
@@ -61,9 +70,7 @@
 		</NativeButton>
 	</div>
 	<form id="add-position-form" class="portfolio-form mt-6 space-y-6" onsubmit={submit}>
-		{#if form.error !== ''}
-			<FormErrorBanner message={tLabel(form.error)} />
-		{/if}
+		<FormErrorBanner message={failed || form.error} />
 		<input type="hidden" name="range" value={form.range} />
 		<input type="hidden" name="portfolio" value={form.portfolioID} />
 		<input type="hidden" name="current_value" value={form.currentPortfolioValue.toFixed(2)} />

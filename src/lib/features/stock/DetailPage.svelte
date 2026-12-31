@@ -1,7 +1,6 @@
 <script lang="ts">
 	// The stock page: toolbar and header over the active tab, and the page's dialogs.
 	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/state';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
@@ -47,7 +46,6 @@
 	} = $props();
 
 	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
-	const portfolio = $derived(page.url.searchParams.get('portfolio') ?? '');
 	let position = $state<PositionDialog>();
 
 	// The closes once they are here, for the header and the chart. Undefined until
@@ -125,7 +123,7 @@
 	{:else if vm.activeTab === 'forecast'}
 		<ForecastTab vm={vm.forecast} />
 	{:else if vm.activeTab === 'compare'}
-		<CompareTab vm={vm.compare} symbol={vm.symbol} />
+		<CompareTab vm={vm.compare} symbol={vm.symbol} portfolio={vm.portfolio} />
 	{:else if vm.activeTab === 'news'}
 		<NewsTab vm={vm.news} />
 	{:else if vm.activeTab === 'sentiment'}
@@ -142,7 +140,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
-	<StockToolbar {vm} {isPro} {portfolio} {shareURL} onaction={(kind) => position?.run(kind)} />
+	<StockToolbar {vm} {isPro} {shareURL} onaction={(kind) => position?.run(kind)} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">
 			<p class="font-semibold">{t('Could not load %@', vm.symbol)}</p>
@@ -180,7 +178,7 @@
 	{#if vm.positionID !== ''}
 		<!-- Another holding is another dialog: nothing of the last one stays in it. -->
 		{#key vm.positionID}
-			<PositionDialog bind:this={position} positionID={vm.positionID} {portfolio} />
+			<PositionDialog bind:this={position} positionID={vm.positionID} portfolio={vm.portfolio} />
 		{/key}
 	{/if}
 	<dialog.Dialog id="transcript-dialog">
@@ -192,7 +190,7 @@
 	</dialog.Dialog>
 	<dialog.Dialog id="valuation-action-dialog">
 		<dialog.Content class="glass-card vigil-modal-panel border-0 p-6 sm:max-w-2xl md:p-8">
-			<ValuationPanel result={panels.valuation} />
+			<ValuationPanel result={panels.valuation} portfolio={vm.portfolio} />
 		</dialog.Content>
 	</dialog.Dialog>
 </div>

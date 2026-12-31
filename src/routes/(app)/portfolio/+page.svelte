@@ -91,18 +91,20 @@
 		if (holdingsChanged(vm, poll) && !addOpen && !actionOpen) void invalidateAll();
 	});
 
-	async function apply(result: PositionActionResult | null) {
-		if (!result) return;
+	/** False without an answer to apply: the request failed. */
+	async function apply(result: PositionActionResult | null): Promise<boolean> {
+		if (!result) return false;
 		if ('redirect' in result) {
 			// HX-Redirect was a full navigation; close what it would have discarded.
 			dialog.closeDialog('add-position-dialog');
 			dialog.closeDialog('position-action-dialog');
 			addOverride = null;
 			await goto(result.redirect, { invalidateAll: true });
-			return;
+			return true;
 		}
 		if (result.panel === 'add') addOverride = result.form;
 		else actionPanel = result;
+		return true;
 	}
 
 	/** The action dialog then holds this error instead of a panel. */

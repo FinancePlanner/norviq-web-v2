@@ -11,17 +11,26 @@
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
 	import { goto } from '$app/navigation';
+	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
 	import { submitValuation } from '../panels.svelte.js';
 	import type { ValuationResult } from '../detail.js';
 
-	let { result }: { result: ValuationResult | null } = $props();
+	let {
+		result,
+		portfolio
+	}: {
+		result: ValuationResult | null;
+		/** The portfolio the page is of; '' for the default one. */
+		portfolio: string;
+	} = $props();
 	const close = () => closeDialog('valuation-action-dialog');
 
 	async function onsubmit(e: SubmitEvent, symbol: string) {
 		e.preventDefault();
 		const res = await submitValuation(e.currentTarget as HTMLFormElement, symbol);
 		// HX-Redirect was a full navigation.
-		if (res && 'redirect' in res) await goto(res.redirect, { invalidateAll: true });
+		if (res && 'redirect' in res)
+			await goto(positionActionURL(res.redirect, '', portfolio), { invalidateAll: true });
 	}
 </script>
 

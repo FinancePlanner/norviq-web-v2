@@ -35,15 +35,16 @@
 	let gone = false;
 	onDestroy(() => (gone = true));
 
+	/** False when the request failed and is still the one that counts. */
 	async function send(...request: Parameters<typeof positionAction>) {
 		const number = ++latest;
 		const result = await positionAction(...request);
-		if (gone || !result) return !gone && number === latest;
+		if (gone || !result) return gone || number !== latest;
 		if ('redirect' in result) {
 			dialog.closeDialog('position-action-dialog');
 			await goto(result.redirect, { invalidateAll: true });
 		} else if (number === latest && result.panel !== 'add') panel = result;
-		return false;
+		return true;
 	}
 
 	export async function run(kind: PositionActionKind) {
@@ -51,8 +52,8 @@
 		error = '';
 		dialog.openDialog('position-action-dialog');
 		const url = `/portfolio/positions/${positionID}/${kind}`;
-		const failed = await send(positionActionURL(url, '', portfolio));
-		if (failed) error = "Couldn't load the form. Try again.";
+		const answered = await send(positionActionURL(url, '', portfolio));
+		if (!answered) error = "Couldn't load the form. Try again.";
 	}
 </script>
 
@@ -63,8 +64,8 @@
 		{:else if panel}
 			<PositionActionPanel
 				result={panel}
-				onsubmit={async (form, method, url) => void (await send(url, method, form))}
-				onrequest={async (method, url) => void (await send(url, method))}
+				onsubmit={(form, method, url) => send(url, method, form)}
+				onrequest={(method, url) => send(url, method)}
 			/>
 		{:else}
 			<div id="position-action-panel"></div>

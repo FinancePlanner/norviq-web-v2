@@ -12,7 +12,9 @@ import {
 	priceCurrency
 } from './figures.js';
 import { loadStockDetailQuote } from './fragments.server.js';
+import type { QuoteVM } from './detail.js';
 import { loadStockPage } from './page.server.js';
+import { GET as pollRoute } from '../../../routes/(app)/portfolio/[symbol]/quote/+server.js';
 
 const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
@@ -23,7 +25,36 @@ vi.mock('#lib/server/api.js', () => ({
 			return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
 		}
 	),
-	apiFetch: vi.fn<() => void>(),
+	// The holdings: "/v1/stocks?<portfolio>", or "/v1/stocks" for the default one, and
+	// "/v1/stocks@<cursor>" for a later part. "<key>>" is the cursor that follows.
+	apiFetch: vi.fn<
+		(
+			event: unknown,
+			method: string,
+			path: string,
+			body?: unknown,
+			options?: { query?: { portfolioListId?: string; cursor?: string } }
+		) => Promise<Response>
+	>((_event, _method, path, _body, options) => {
+		const { portfolioListId, cursor } = options?.query ?? {};
+		const key = cursor
+			? `${path}@${cursor}`
+			: path + (portfolioListId ? `?${portfolioListId}` : '');
+		const answer = api.responses.get(key);
+		if (answer instanceof Error && 'status' in answer)
+			return Promise.resolve(new Response(null, { status: Number(answer.status) }));
+		if (answer instanceof Error) return Promise.reject(answer);
+		if (answer === undefined) return Promise.resolve(new Response(null, { status: 404 }));
+		const next = api.responses.get(`${key}>`) as string | undefined;
+		return Promise.resolve(
+			Response.json(answer, { headers: next ? { 'x-next-cursor': next } : {} })
+		);
+	}),
+	APIError: class extends Error {
+		constructor(public status: number) {
+			super('refused');
+		}
+	},
 	isAPIError: (e: unknown) => e instanceof Error && 'status' in e
 }));
 
@@ -101,8 +132,8 @@ describe('newestFirst', () => {
 
 describe('stock page figures', () => {
 	const bothPaths = async (symbol = 'ASML') => [
-		await loadStockDetailViewModel(event, symbol, 'overview', '', '', false),
-		await loadStockDetailQuote(event, symbol)
+		await loadStockDetailViewModel(event, symbol, null, 'overview', '', '', false),
+		await loadStockDetailQuote(event, symbol, null)
 	];
 
 	const holding = (over: Record<string, unknown>) =>
@@ -123,7 +154,7 @@ describe('stock page figures', () => {
 	});
 
 	it('formats the other figures of the page', async () => {
-		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', false);
 		expect(vm.buyPrice).toBe('$600.00');
 		expect(vm.marketCap).toBe(compactMoney(3.40440015e12, 'EUR', 'en'));
 		expect(vm.return3M).toBe(`${MINUS}4.50%`);
@@ -205,9 +236,9 @@ describe('stock page figures', () => {
 				}
 			]
 		});
-		const chart = await loadStockDetailViewModel(event, 'ASML', 'chart', '', '', true);
+		const chart = await loadStockDetailViewModel(event, 'ASML', null, 'chart', '', '', true);
 		expect(chart.chart.currency).toBe('USD');
-		const forecast = await loadStockDetailViewModel(event, 'ASML', 'forecast', '', '', true);
+		const forecast = await loadStockDetailViewModel(event, 'ASML', null, 'forecast', '', '', true);
 		expect(forecast.forecast.currency).toBe('USD');
 		// The profile card still names the company's own.
 		expect(forecast.currency).toBe('EUR');
@@ -215,7 +246,7 @@ describe('stock page figures', () => {
 
 	it('refreshes without asking for the company profile', async () => {
 		vi.mocked(apiJSON).mockClear();
-		await loadStockDetailQuote(event, 'ASML');
+		await loadStockDetailQuote(event, 'ASML', null);
 		expect(vi.mocked(apiJSON).mock.calls.map((call) => call[2])).not.toContain(
 			'/v1/market/profile/ASML'
 		);
@@ -228,7 +259,7 @@ describe('stock page figures', () => {
 		expect(page?.shares).toBe('10.50');
 		expect(page?.costBasis).toBe(quote?.costBasis);
 		api.responses.set('/v1/stocks', []);
-		expect(await loadStockDetailQuote(event, 'ASML')).toMatchObject({
+		expect(await loadStockDetailQuote(event, 'ASML', null)).toMatchObject({
 			hasPosition: false,
 			shares: ''
 		});
@@ -236,12 +267,12 @@ describe('stock page figures', () => {
 
 	it.each([500, 503, 429])('is no quote when the holdings answer %i', async (status) => {
 		api.responses.set('/v1/stocks', refused(status));
-		expect(await loadStockDetailQuote(event, 'ASML')).toBeNull();
+		expect(await loadStockDetailQuote(event, 'ASML', null)).toBeNull();
 	});
 
 	it('gives no value when the refresh gets no quote', async () => {
 		api.responses.delete('/v1/market/quote/batch');
-		const quote = await loadStockDetailQuote(event, 'ASML');
+		const quote = await loadStockDetailQuote(event, 'ASML', null);
 		expect(quote).toMatchObject({
 			currentPrice: '—',
 			costBasis: '$6,000.00',
@@ -296,24 +327,24 @@ describe('stock page figures', () => {
 			exchange,
 			marketCapitalization: cap
 		});
-		const vm = await loadStockDetailViewModel(event, symbol, 'overview', '', '', false);
+		const vm = await loadStockDetailViewModel(event, symbol, null, 'overview', '', '', false);
 		expect(vm.marketCap).toBe(compactMoney(cap * 1_000_000, shown, 'en'));
 	});
 
 	it('names no market cap currency when none is known', async () => {
 		api.responses.set('/v1/market/profile/ASML', { marketCapitalization: 100 });
-		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', false);
 		expect(vm.marketCap).toBe(compactMoney(100_000_000, null, 'en'));
 	});
 
 	it('takes the day change from the quote, in money and percent', async () => {
-		const quote = await loadStockDetailQuote(event, 'ASML');
+		const quote = await loadStockDetailQuote(event, 'ASML', null);
 		expect(quote).toMatchObject({
 			dayChange: { text: `${MINUS}$12.20 (${MINUS}1.84%)`, direction: 'down' },
 			positionToday: { text: `${MINUS}$122.00`, direction: 'down' }
 		});
 		// The page load has another source, which sends 0 for a change it does not know.
-		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', false);
 		expect(JSON.stringify(vm)).not.toContain('1.84');
 	});
 
@@ -325,7 +356,7 @@ describe('stock page figures', () => {
 		api.responses.set('/v1/market/quote/batch', {
 			quotes: [{ symbol: 'ASML', currency: 'USD', c: 650.5, ...change, t: 0 }]
 		});
-		const quote = await loadStockDetailQuote(event, 'ASML');
+		const quote = await loadStockDetailQuote(event, 'ASML', null);
 		expect(quote?.dayChange?.text).toBe(dayText);
 		expect(quote?.positionToday?.text ?? null).toBe(today);
 	});
@@ -347,7 +378,7 @@ describe('stock page figures', () => {
 		api.responses.set('/v1/market/quote/batch', {
 			quotes: [{ symbol: 'ASML.AS', currency: 'USD', c: 650.5, d: 6.4, dp: 1, t: 0 }]
 		});
-		expect((await loadStockDetailQuote(event, 'ASML.AS'))?.dayChange?.text).toBe('+1.00%');
+		expect((await loadStockDetailQuote(event, 'ASML.AS', null))?.dayChange?.text).toBe('+1.00%');
 	});
 
 	it('has no direction for a change that prints as zero', () => {
@@ -360,12 +391,12 @@ describe('stock page figures', () => {
 		holding({ symbol: 'ASML', buyDate: '2026-01-02', notes: ' why ' });
 		const logo = async (url: string) => {
 			api.responses.set('/v1/market/profile/ASML', { logo: url });
-			return (await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false)).logo;
+			return (await loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', false)).logo;
 		};
 		expect(await logo('https://img.example/a.png')).toBe('https://img.example/a.png');
 		expect(await logo('http://img.example/a.png')).toBe('');
 		expect(await logo('javascript:alert(1)')).toBe('');
-		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', false);
 		expect(vm).toMatchObject({
 			shares: '10',
 			notes: 'why',
@@ -375,7 +406,8 @@ describe('stock page figures', () => {
 
 	it('tells a stock without ratings from ratings that did not load', async () => {
 		const error = async () =>
-			(await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', true)).consensus.error;
+			(await loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', true)).consensus
+				.error;
 		expect(await error()).toBe('Could not load analyst consensus.');
 		api.responses.set('/v1/market/grades-consensus/ASML', []);
 		expect(await error()).toBe('');
@@ -389,7 +421,7 @@ describe('stock page figures', () => {
 			{ symbol: 'ASML', marketCap: 3.4e12 },
 			{ symbol: 'AMAT' }
 		]);
-		const vm = await loadStockDetailViewModel(event, 'ASML', 'compare', '', '', true);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, 'compare', '', '', true);
 		expect(vm.compare.rows.find((row) => row.label === 'Market cap')?.primary).toBe('$3.4T');
 	});
 
@@ -399,7 +431,7 @@ describe('stock page figures', () => {
 		});
 		api.responses.set('/v1/market/compare', [{ symbol: 'ASML' }, { symbol: 'AMAT' }]);
 		api.responses.set('/v1/market/history', descending20);
-		const vm = await loadStockDetailViewModel(event, 'ASML', 'compare', '', '', true);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, 'compare', '', '', true);
 		// Closes run 100 to 119; the last 14 days are 106 to 119.
 		expect(vm.compare.chart?.values).toHaveLength(14);
 		expect(vm.compare.chart?.values[0]).toBe(0);
@@ -441,7 +473,7 @@ describe('price currency', () => {
 describe('currency of the other figures', () => {
 	const pt = { locals: { locale: 'pt-PT' } } as unknown as RequestEvent;
 	const load = (symbol: string, tab: string, at = event) =>
-		loadStockDetailViewModel(at, symbol, tab, 'AMAT', '', true);
+		loadStockDetailViewModel(at, symbol, null, tab, 'AMAT', '', true);
 
 	const priced = (symbol: string) => {
 		api.responses.set('/v1/targets', [{ symbol, scenario: 'bear', targetPrice: 1234.5 }]);
@@ -528,9 +560,9 @@ describe('currency of the other figures', () => {
 			{ symbol: 'AMAT', currentPrice: 210.5, dcfBasePrice: 190 }
 		]);
 		const dcf = async (symbol = 'TSM', peer = 'AMAT') =>
-			(await loadStockDetailViewModel(event, symbol, 'compare', peer, '', true)).compare.rows.find(
-				(r) => r.label === 'DCF base'
-			);
+			(
+				await loadStockDetailViewModel(event, symbol, null, 'compare', peer, '', true)
+			).compare.rows.find((r) => r.label === 'DCF base');
 		const unsigned = { primary: money(1800, null, 'en'), peer: money(190, null, 'en') };
 		// No profile, no sign.
 		expect(await dcf()).toMatchObject(unsigned);
@@ -574,16 +606,124 @@ describe('currency of the other figures', () => {
 	});
 });
 
+describe('which holding the page shows', () => {
+	const P2 = '22222222-2222-4222-8222-2222222222aa';
+	const main = {
+		id: '00000000-0000-0000-0000-0000000000aa',
+		symbol: 'ASML',
+		shares: 10,
+		buyPrice: 600
+	};
+	const second = { ...main, id: '00000000-0000-0000-0000-0000000000BB', shares: 3, buyPrice: 500 };
+	const at = (portfolio: string | null, tab = '') =>
+		({
+			...event,
+			params: { symbol: 'asml' },
+			url: new URL(
+				`http://x/portfolio/asml${tab && '/' + tab}` +
+					(portfolio === null ? '' : `?portfolio=${portfolio}`)
+			)
+		}) as unknown as RequestEvent;
+	const open = async (portfolio: string | null, tab = '') =>
+		(await loadStockPage(at(portfolio, tab), tab, { isPro: false, billingUnknown: false })).vm;
+	/** What the page's poll gets: the figures, or null when they are refused. */
+	const poll = async (portfolio: string | null) => {
+		try {
+			const res = await pollRoute(at(portfolio) as unknown as Parameters<typeof pollRoute>[0]);
+			return await res.json<QuoteVM>();
+		} catch (err) {
+			expect(err).toMatchObject({ status: 404 });
+			return null;
+		}
+	};
+
+	it.each(['', 'news'])('reads the portfolio in the address (tab “%s”)', async (tab) => {
+		api.responses.set('/v1/stocks', []);
+		api.responses.set(`/v1/stocks?${P2}`, [second]);
+		for (const id of [P2, P2.toUpperCase()])
+			expect(await open(id, tab)).toMatchObject({
+				portfolio: P2,
+				hasPosition: true,
+				holdingUnknown: false,
+				positionID: second.id.toLowerCase(),
+				shares: '3',
+				costBasis: '$1,500.00'
+			});
+		expect(await open(null, tab)).toMatchObject({ portfolio: '', hasPosition: false });
+	});
+
+	it('keeps two holdings of one stock apart, on the page and in the poll', async () => {
+		api.responses.set('/v1/stocks', [main]);
+		api.responses.set(`/v1/stocks?${P2}`, [second]);
+		const mine = { shares: '3', costBasis: '$1,500.00', positionValue: '$1,951.50' };
+		const usual = { shares: '10', costBasis: '$6,000.00', positionValue: '$6,505.00' };
+		expect(await open(P2)).toMatchObject({ ...mine, positionID: second.id.toLowerCase() });
+		expect(await poll(P2.toUpperCase())).toMatchObject(mine);
+		// Blank and malformed name no portfolio: the default one, as on Holdings.
+		for (const none of [null, '', 'p2']) {
+			expect(await open(none)).toMatchObject({ ...usual, portfolio: '', positionID: main.id });
+			expect(await poll(none)).toMatchObject(usual);
+		}
+	});
+
+	it('shows no holding for a portfolio that is not yours', async () => {
+		api.responses.set('/v1/stocks', [main]);
+		api.responses.set(`/v1/stocks?${P2}`, refused(404));
+		expect(await open(P2)).toMatchObject({
+			hasLoadError: false,
+			hasPosition: false,
+			holdingUnknown: true,
+			positionID: ''
+		});
+		expect(await poll(P2)).toBeNull();
+	});
+
+	it('finds a holding past the first part, and asks for no more than it needs', async () => {
+		const other = { ...main, symbol: 'OTHER' };
+		api.responses.set('/v1/stocks', [other]);
+		api.responses.set('/v1/stocks>', 'two');
+		api.responses.set('/v1/stocks@two', [main]);
+		api.responses.set('/v1/stocks@two>', 'three');
+		expect(await open(null)).toMatchObject({ hasPosition: true, shares: '10' });
+		expect(await poll(null)).toMatchObject({ hasPosition: true, shares: '10' });
+
+		api.responses.set('/v1/stocks@two', refused(503));
+		expect(await open(null)).toMatchObject({ hasPosition: false, holdingUnknown: true });
+		expect(await poll(null)).toBeNull();
+
+		api.responses.set('/v1/stocks@two', [other]);
+		api.responses.delete('/v1/stocks@two>');
+		expect(await open(null)).toMatchObject({ hasPosition: false, holdingUnknown: false });
+	});
+
+	it.each([500, 503, 429])('does not know the holding when the API answers %i', async (status) => {
+		api.responses.set('/v1/stocks', refused(status));
+		expect(await open(null)).toMatchObject({
+			hasLoadError: false,
+			hasPosition: false,
+			holdingUnknown: true,
+			currentPrice: '$650.50'
+		});
+	});
+
+	it('keeps what it does without a session and without a connection', async () => {
+		api.responses.set('/v1/stocks', refused(401));
+		expect(await open(null)).toMatchObject({ hasLoadError: false, holdingUnknown: false });
+		api.responses.set('/v1/stocks', new TypeError('offline'));
+		expect((await open(null)).hasLoadError).toBe(true);
+	});
+});
+
 describe('what the page asks for', () => {
 	const paths = () => vi.mocked(apiJSON).mock.calls.map((call) => call[2]);
 	const proOnly = ['/v1/market/grades-consensus/ASML', '/v1/market/basic-financials/ASML'];
 
 	it('asks for consensus and ratios for Pro only', async () => {
 		vi.mocked(apiJSON).mockClear();
-		const vm = await loadStockDetailViewModel(event, 'ASML', '', '', '', false);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, '', '', '', false);
 		for (const path of proOnly) expect(paths()).not.toContain(path);
 		expect(vm.consensus.hasData || vm.basicFinancials.hasData).toBe(false);
-		await loadStockDetailViewModel(event, 'ASML', '', '', '', true);
+		await loadStockDetailViewModel(event, 'ASML', null, '', '', '', true);
 		expect(paths()).toEqual(expect.arrayContaining(proOnly));
 	});
 
@@ -729,7 +869,7 @@ describe('this year at the turn of the year', () => {
 	const on = async (now: string, asOf?: string) => {
 		vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
 		api.responses.set('/v1/market/returns/ASML', { yearToDate: -27.6, oneYear: -27.6, asOf });
-		return loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		return loadStockDetailViewModel(event, 'ASML', null, 'overview', '', '', false);
 	};
 	const shown = { returnYTD: `${MINUS}27.60%`, returnYTDClass: 'negative' };
 

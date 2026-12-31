@@ -30,6 +30,8 @@
 		onedit: () => void;
 	} = $props();
 
+	// An unknown holding has its card, which says so, where the position would be.
+	const holding = $derived(vm.hasPosition || vm.holdingUnknown);
 	// While the plan is unknown nothing is locked: what the API gave is shown.
 	const locked = $derived(!isPro && !vm.billingUnknown);
 	const targets = $derived(isPro || (!locked && (vm.targets.length > 0 || vm.hasValuation)));
@@ -39,9 +41,9 @@
 	<div class="card-row main">
 		<PriceCard {vm} {series} {today} />
 		<div class="side">
-			{#if vm.hasPosition}<PositionCard {vm} {quote} />{/if}
+			{#if holding}<PositionCard {vm} {quote} />{/if}
 			<KeyFiguresCard {vm} {isPro} />
-			{#if !vm.hasPosition}<AboutSection {vm} card />{/if}
+			{#if !holding}<AboutSection {vm} card />{/if}
 		</div>
 	</div>
 	<div class="card-row more">
@@ -51,7 +53,7 @@
 		<TechnicalsCard vm={vm.technicals} />
 		<PressureCard symbol={vm.symbol} />
 	</div>
-	{#if vm.hasPosition}
+	{#if holding}
 		<AboutSection {vm} onedit={vm.positionID === '' ? undefined : onedit} />
 	{/if}
 </div>

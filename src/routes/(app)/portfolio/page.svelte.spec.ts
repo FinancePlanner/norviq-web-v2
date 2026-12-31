@@ -477,6 +477,19 @@ describe('opening a second holding’s action', () => {
 	};
 	const action = () => document.querySelector<HTMLDialogElement>('#position-action-dialog dialog')!;
 
+	it('says that a save failed and keeps the form', async () => {
+		server.get = panel('AAA');
+		await mount();
+		await edit('AAA');
+		await vi.waitFor(() => expect(action().querySelector('form')).not.toBeNull());
+		server.get = () => new Response(null, { status: 500 });
+		action().querySelector('form')!.requestSubmit();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Failed to update position. Check your connection and try again.');
+		expect(action().querySelector('form')).not.toBeNull();
+	});
+
 	it('shows an error, not the form of the one before, when the answer fails', async () => {
 		server.get = panel('AAA');
 		await mount({ positions: [position, { ...position, id: 'id-bbb', symbol: 'BBB' }] });

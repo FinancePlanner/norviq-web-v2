@@ -29,6 +29,8 @@ const base = {
 	activeTab: '',
 	hasLoadError: false,
 	errorMessage: '',
+	portfolio: '',
+	holdingUnknown: false,
 	positionID: '',
 	hasPosition: false,
 	isPro: false,

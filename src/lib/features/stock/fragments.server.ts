@@ -24,7 +24,8 @@ const enc = encodeURIComponent;
  */
 export async function loadStockDetailQuote(
 	event: RequestEvent,
-	rawSymbol: string
+	rawSymbol: string,
+	rawPortfolio: string | null
 ): Promise<QuoteVM | null> {
 	const symbol = rawSymbol.trim().toUpperCase();
 	const vm: QuoteVM = {
@@ -42,7 +43,7 @@ export async function loadStockDetailQuote(
 	if (symbol === '') return null;
 	let position: StockListItem | null;
 	try {
-		position = await portfolioStock(event, symbol);
+		position = await portfolioStock(event, symbol, rawPortfolio);
 	} catch (err) {
 		console.warn('stock quote refresh position fetch failed', symbol, err);
 		return null;

@@ -17,14 +17,11 @@
 	let {
 		vm,
 		isPro,
-		portfolio,
 		shareURL,
 		onaction
 	}: {
 		vm: DetailViewModel;
 		isPro: boolean;
-		/** The portfolio in the address; '' for none. */
-		portfolio: string;
 		/** The stock's public page; '' when it has none. */
 		shareURL: string;
 		onaction: (kind: PositionActionKind) => void;
@@ -32,13 +29,13 @@
 
 	const lower = $derived(vm.symbol.toLowerCase());
 	const back = $derived(
-		!vm.hasPosition && vm.activeTab === 'earnings'
+		!vm.hasPosition && !vm.holdingUnknown && vm.activeTab === 'earnings'
 			? { href: '/portfolio/earnings', label: t('Earnings calendar') }
-			: { href: positionActionURL('/portfolio', '', portfolio), label: t('Holdings') }
+			: { href: positionActionURL('/portfolio', '', vm.portfolio), label: t('Holdings') }
 	);
 	const addHref = $derived.by(() => {
 		const query = new URLSearchParams({ add: 'position', symbol: vm.symbol });
-		if (portfolio) query.set('portfolio', portfolio);
+		if (vm.portfolio) query.set('portfolio', vm.portfolio);
 		return `/portfolio?${query}`;
 	});
 </script>
@@ -62,7 +59,9 @@
 			{#if !vm.hasLoadError}
 				<div class="actions">
 					{#if shareURL}<ShareButton url={shareURL} title={vm.companyName} />{/if}
-					{#if !vm.hasPosition}
+					{#if vm.holdingUnknown}
+						<!-- Neither what one does with a holding nor what one does without. -->
+					{:else if !vm.hasPosition}
 						<!-- What it says is of one stock, so the next one has its own. -->
 						<div class="hidden items-center gap-3 sm:flex">
 							{#key vm.symbol}<WatchButton symbol={vm.symbol} />{/key}
@@ -82,7 +81,7 @@
 			symbol={vm.symbol}
 			tabs={stockDetailTabs(lower)}
 			activePath={'/portfolio/' + lower + (vm.activeTab !== '' ? '/' + vm.activeTab : '')}
-			{portfolio}
+			portfolio={vm.portfolio}
 		/>
 	</div>
 </div>

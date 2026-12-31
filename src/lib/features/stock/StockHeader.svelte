@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { money } from '#lib/money.js';
 	import type { DetailViewModel, QuoteVM } from './detail.js';
@@ -32,16 +33,19 @@
 	} = $props();
 
 	const poll = createQuery(() => {
-		const { symbol } = vm;
+		const url = positionActionURL(`/portfolio/${vm.symbol}/quote`, '', vm.portfolio);
 		const key = quoteKey(vm);
 		return {
 			queryKey: ['stock-quote', key],
 			queryFn: async (): Promise<{ key: string; quote: QuoteVM } | null> => {
-				const res = await fetch(`/portfolio/${symbol}/quote`, {
+				const res = await fetch(url, {
 					headers: { accept: 'application/json' }
 				});
 				return res.ok ? { key, quote: (await res.json()) as QuoteVM } : null;
 			},
+			// Each answer counts, the same one again too: the page load it asked for
+			// may have failed.
+			structuralSharing: false,
 			refetchInterval: 20_000,
 			refetchOnWindowFocus: true,
 			staleTime: 0,
@@ -50,10 +54,14 @@
 			retry: false
 		};
 	});
+	// Once per answer: this runs again with the page load that an answer asks for,
+	// which would ask for the next one.
+	let given: typeof poll.data;
 	$effect(() => {
 		const answer = poll.data;
-		// Once per answer: the page load it can ask for is not a new one.
-		if (answer) untrack(() => onquote(answer.quote, answer.key));
+		if (!answer || answer === given) return;
+		given = answer;
+		untrack(() => onquote(answer.quote, answer.key));
 	});
 
 	/** The address of a logo that did not load: its stock shows its initial. */

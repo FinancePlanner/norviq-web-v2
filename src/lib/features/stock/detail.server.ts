@@ -27,7 +27,7 @@ import {
 } from './figures.js';
 import { civil } from '#lib/as-of.js';
 import { money, type AppLocale } from '#lib/money.js';
-import { formatShares } from '#lib/features/portfolio/market.server.js';
+import { formatShares, parseUUID, stockPages } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
 import { emptyAnalysisTab } from './analysis/types.js';
@@ -91,6 +91,8 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		activeTab: tab,
 		hasLoadError: false,
 		errorMessage: '',
+		portfolio: '',
+		holdingUnknown: false,
 		positionID: '',
 		hasPosition: false,
 		isPro: false,
@@ -186,25 +188,38 @@ function emptySentiment(): SentimentTabVM {
 /** The API also sends the holding's currency, which the generated schema lacks. */
 export type StockListItem = S['StockListItem'] & { currency?: string | null };
 
-/** The holding of a stock, null when it is not held; rejects when that is not known. */
+/**
+ * The holding of a stock in the portfolio the address names, null when it is not
+ * held; rejects when that is not known. As on Holdings, an address that names none,
+ * or something that is no id, means the default portfolio.
+ */
 export async function portfolioStock(
 	event: RequestEvent,
-	symbol: string
+	symbol: string,
+	rawPortfolio: string | null
 ): Promise<StockListItem | null> {
-	const items = await apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks');
-	return (items ?? []).find((i) => i.symbol.trim().toUpperCase() === symbol) ?? null;
+	for await (const stocks of stockPages(event, parseUUID(rawPortfolio) ?? undefined)) {
+		const held = stocks.find((i) => i.symbol.trim().toUpperCase() === symbol);
+		if (held) return held;
+	}
+	return null;
 }
 
-/** findPortfolioStock: a transport failure is an error; a non-200 answer is "not held". */
+/**
+ * findPortfolioStock: a transport failure is an error, and a refusal leaves the
+ * holding unknown. Without a session it counts as not held.
+ */
 async function findPortfolioStock(
 	event: RequestEvent,
-	symbol: string
-): Promise<{ item: StockListItem | null; error: unknown }> {
+	symbol: string,
+	rawPortfolio: string | null
+): Promise<{ item: StockListItem | null; unknown: boolean; error: unknown }> {
 	try {
-		return { item: await portfolioStock(event, symbol), error: null };
+		const item = await portfolioStock(event, symbol, rawPortfolio);
+		return { item, unknown: false, error: null };
 	} catch (err) {
-		if (isAPIError(err)) return { item: null, error: null };
-		return { item: null, error: err };
+		if (isAPIError(err)) return { item: null, unknown: err.status !== 401, error: null };
+		return { item: null, unknown: false, error: err };
 	}
 }
 
@@ -282,6 +297,7 @@ export async function loadPriceSeries(
 export async function loadStockDetailViewModel(
 	event: RequestEvent,
 	rawSymbol: string,
+	rawPortfolio: string | null,
 	tab: string,
 	comparePeer: string,
 	earningsFiling: string,
@@ -291,13 +307,15 @@ export async function loadStockDetailViewModel(
 	const symbol = rawSymbol.trim().toUpperCase();
 	const vm = emptyDetailViewModel(symbol, tab);
 	vm.billingUnknown = billingUnknown;
+	vm.portfolio = parseUUID(rawPortfolio) ?? '';
 	if (symbol === '') {
 		vm.hasLoadError = true;
 		vm.errorMessage = 'Stock detail is unavailable right now.';
 		return vm;
 	}
 
-	const { item: position, error } = await findPortfolioStock(event, symbol);
+	const { item: position, unknown, error } = await findPortfolioStock(event, symbol, rawPortfolio);
+	vm.holdingUnknown = unknown;
 	if (error) {
 		vm.hasLoadError = true;
 		vm.errorMessage = "We couldn't load this holding. Check your connection and try again.";

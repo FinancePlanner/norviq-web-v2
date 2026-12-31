@@ -54,6 +54,7 @@ export async function loadStockPage(
 	const vm = await loadStockDetailViewModel(
 		event,
 		symbol,
+		q.get('portfolio'),
 		tab,
 		q.get('peer') ?? '',
 		q.get('filing') ?? '',

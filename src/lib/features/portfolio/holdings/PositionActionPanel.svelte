@@ -20,6 +20,8 @@
 
 	type Panel = Exclude<PositionActionResult, { redirect: string } | { panel: 'add' }>;
 	type Method = 'POST' | 'PUT' | 'DELETE';
+	/** Settles with false when the request failed: nothing was answered to show. */
+	type Outcome = Promise<boolean | void> | void;
 
 	let {
 		result,
@@ -28,24 +30,29 @@
 	}: {
 		result: Panel;
 		/** Both settle once the answer is applied: until then neither runs again. */
-		onsubmit: (form: HTMLFormElement, method: Method, url: string) => Promise<void> | void;
-		onrequest: (method: Method, url: string) => Promise<void> | void;
+		onsubmit: (form: HTMLFormElement, method: Method, url: string) => Outcome;
+		onrequest: (method: Method, url: string) => Outcome;
 	} = $props();
 
-	const send = oneAtATime((action: () => Promise<void> | void) => action());
+	/** What failed, said in the form that is still on screen with what was typed. */
+	let failed = $state('');
+	const send = oneAtATime(async (failure: string, action: () => Outcome) => {
+		failed = '';
+		if ((await action()) === false) failed = failure;
+	});
 
 	const close = () => closeDialog('position-action-dialog');
 
-	function submitWith(method: Method, url: string) {
+	function submitWith(method: Method, url: string, failure: string) {
 		return (e: SubmitEvent) => {
 			e.preventDefault();
 			const form = e.currentTarget as HTMLFormElement;
-			void send(() => onsubmit(form, method, url));
+			void send(failure, () => onsubmit(form, method, url));
 		};
 	}
 
-	function confirmed(message: string, method: Method, url: string) {
-		if (window.confirm(message)) void send(() => onrequest(method, url));
+	function confirmed(message: string, method: Method, url: string, failure: string) {
+		if (window.confirm(message)) void send(failure, () => onrequest(method, url));
 	}
 </script>
 
@@ -64,11 +71,13 @@
 		{@render header(t('Edit %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
-			onsubmit={submitWith('PUT', '/portfolio/positions/' + form.id)}
+			onsubmit={submitWith(
+				'PUT',
+				'/portfolio/positions/' + form.id,
+				'Failed to update position. Check your connection and try again.'
+			)}
 		>
-			{#if form.error !== ''}
-				<FormErrorBanner message={tLabel(form.error)} />
-			{/if}
+			<FormErrorBanner message={failed || form.error} />
 			<input type="hidden" name="range" value={form.range} />
 			<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 			<input type="hidden" name="symbol" value={form.symbol} />
@@ -132,7 +141,8 @@
 						confirmed(
 							t('Delete this position from your portfolio?'),
 							'DELETE',
-							positionActionURL('/portfolio/positions/' + form.id, form.range, form.portfolioID)
+							positionActionURL('/portfolio/positions/' + form.id, form.range, form.portfolioID),
+							"Couldn't delete the position. Try again."
 						)}>{t('Delete position')}</button
 				>
 				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
@@ -144,11 +154,13 @@
 		{@render header(t('Sell %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
-			onsubmit={submitWith('POST', '/portfolio/positions/' + form.id + '/sell')}
+			onsubmit={submitWith(
+				'POST',
+				'/portfolio/positions/' + form.id + '/sell',
+				'Failed to sell shares. Check your connection and try again.'
+			)}
 		>
-			{#if form.error !== ''}
-				<FormErrorBanner message={tLabel(form.error)} />
-			{/if}
+			<FormErrorBanner message={failed || form.error} />
 			<input type="hidden" name="range" value={form.range} />
 			<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 			<input type="hidden" name="symbol" value={form.symbol} />
@@ -201,11 +213,13 @@
 			)}
 			<form
 				class="portfolio-form mt-6 space-y-6"
-				onsubmit={submitWith('POST', '/portfolio/positions/' + form.stockID + '/alert')}
+				onsubmit={submitWith(
+					'POST',
+					'/portfolio/positions/' + form.stockID + '/alert',
+					'Failed to save price alert. Check your connection and try again.'
+				)}
 			>
-				{#if form.error !== ''}
-					<FormErrorBanner message={tLabel(form.error)} />
-				{/if}
+				<FormErrorBanner message={failed || form.error} />
 				<input type="hidden" name="range" value={form.range} />
 				<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 				<input type="hidden" name="target_id" value={form.targetID} />
@@ -241,7 +255,8 @@
 										'/portfolio/targets/' + form.targetID,
 										form.range,
 										form.portfolioID
-									)
+									),
+									'Failed to remove alert'
 								)}
 						>
 							{t('Remove alert')}

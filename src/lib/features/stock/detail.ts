@@ -174,6 +174,10 @@ export interface DetailViewModel {
 	hasLoadError: boolean;
 	errorMessage: string;
 
+	/** The portfolio the address names, lower-case; '' for the default one. */
+	portfolio: string;
+	/** The API did not say whether the stock is held: `hasPosition` is then false. */
+	holdingUnknown: boolean;
 	positionID: string;
 	hasPosition: boolean;
 	isPro: boolean;

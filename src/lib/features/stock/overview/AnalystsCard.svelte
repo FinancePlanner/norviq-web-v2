@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What analysts recommend. On the free plan one card stands for this and the targets.
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { DetailViewModel } from '../detail.js';
 	import FigureRows from './FigureRows.svelte';
@@ -45,8 +46,9 @@
 	{/if}
 	<p class="links">
 		{#if locked}<a href="/settings/subscription" class="link-tint">{t('See plans')}</a>{/if}
-		<a href={'/portfolio/' + vm.symbol + '/sentiment'} class="link-tint"
-			>{t('Open sentiment feed')}</a
+		<a
+			href={positionActionURL(`/portfolio/${vm.symbol}/sentiment`, '', vm.portfolio)}
+			class="link-tint">{t('Open sentiment feed')}</a
 		>
 	</p>
 </vigil.Panel>

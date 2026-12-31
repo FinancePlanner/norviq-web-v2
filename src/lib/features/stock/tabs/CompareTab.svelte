@@ -10,7 +10,16 @@
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { CompareTabVM } from '../detail.js';
 
-	let { vm, symbol }: { vm: CompareTabVM; symbol: string } = $props();
+	let {
+		vm,
+		symbol,
+		portfolio
+	}: {
+		vm: CompareTabVM;
+		symbol: string;
+		/** The portfolio the page is of; '' for the default one. */
+		portfolio: string;
+	} = $props();
 	// The series is % change from the first close, so it prints as percent points.
 	const spec = $derived(
 		vm.chart
@@ -23,7 +32,8 @@
 	/** Both companies, or none when the image cannot hold one of them. */
 	const shared = $derived(parseComparison(`${symbol},${vm.selectedPeer}`));
 	const peerURL = (peer: string) =>
-		`/portfolio/${symbol.toLowerCase()}/compare?peer=${peer.toUpperCase()}`;
+		`/portfolio/${symbol.toLowerCase()}/compare?peer=${peer.toUpperCase()}` +
+		(portfolio && `&portfolio=${portfolio}`);
 </script>
 
 <div class="mt-6 space-y-4">

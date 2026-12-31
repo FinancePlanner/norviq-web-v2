@@ -20,7 +20,8 @@ import {
 	type PnlResponse,
 	type QuoteResponse,
 	type StockListItem,
-	type SymbolSentiment
+	type SymbolSentiment,
+	stockPages
 } from '../market.server.js';
 import { buildSentimentRollup } from '../sentiment.js';
 import type { PerfRange } from './change.js';
@@ -130,21 +131,10 @@ async function fetchHoldingQuotes(
 	return { quotes: answers.flatMap((a) => a?.quotes ?? []) };
 }
 
-/** The largest page GET /v1/stocks gives. */
-const STOCKS_PAGE = 200;
-
-/** Every holding of one portfolio (without one the API answers the default), part by part. */
+/** Every holding of one portfolio (without one the API answers the default). */
 async function fetchStocks(event: RequestEvent, portfolioListId: string | undefined) {
 	const out: HeldStock[] = [];
-	let cursor: string | undefined;
-	do {
-		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
-			query: { portfolioListId, limit: STOCKS_PAGE, cursor }
-		});
-		if (!res.ok) throw new Error(`stocks ${res.status}`);
-		out.push(...((await res.json<HeldStock[] | null>()) ?? []));
-		cursor = res.headers.get('x-next-cursor') ?? undefined;
-	} while (cursor);
+	for await (const stocks of stockPages(event, portfolioListId)) out.push(...stocks);
 	return out;
 }
 

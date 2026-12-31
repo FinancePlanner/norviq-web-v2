@@ -213,8 +213,7 @@ describe('a stock that is held', () => {
 	});
 
 	it('goes back to the portfolio in the address, from the link and from an action', async () => {
-		address.url = new URL('http://x/portfolio/acme?portfolio=p2');
-		const { all, card } = open(held);
+		const { all, card } = open({ ...held, portfolio: 'p2' });
 		const back = all('a').filter((a) => a.offsetParent && a.innerText.trim() === 'Holdings');
 		expect(back.map((a) => a.getAttribute('href'))).toEqual(['/portfolio?portfolio=p2']);
 		card('Your notes')!.querySelector('button')!.click();
@@ -248,6 +247,140 @@ describe('a stock that is not held', () => {
 		await getByRole('button', { name: 'Watch stock' }).click();
 		await expect.element(getByRole('status')).toHaveTextContent('Added to watchlist');
 		expect(asked).toContainEqual({ method: 'POST', url: '/portfolio/watchlist?/add' });
+	});
+});
+
+describe('a holding that did not load', () => {
+	const unknown = { holdingUnknown: true };
+	const words = 'Could not load holding.';
+
+	it('is not taken for one you do not have', () => {
+		delete answers[QUOTE];
+		const { card, root, text } = open(unknown);
+		expect(card('Your position')!.innerText).toContain(words);
+		expect(card('Your position')!.querySelector('dl')).toBeNull();
+		expect(root.innerText).not.toMatch(/Add to holdings|Manage position|Watch stock/);
+		expect(text()).toContain('$150.00');
+	});
+
+	it.each([
+		['held', quote()],
+		['not held', quote(flat)]
+	])('is loaded again with the next good quote (%s)', async (_name, answer) => {
+		answers[QUOTE] = answer;
+		open(unknown);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+	});
+
+	it('is asked for again while it stays unknown, once per quote', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+		try {
+			const page = open(unknown);
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			// The load it asked for failed too: the next one waits for the next quote.
+			await page.show(unknown);
+			await vi.advanceTimersByTimeAsync(5_000);
+			expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+			// The same answer as before.
+			await vi.advanceTimersByTimeAsync(20_500);
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(2));
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+});
+
+describe('two portfolios with the same stock', () => {
+	it('asks for the quote of the one on screen, and shows no other', async () => {
+		const page = open({ ...held, portfolio: 'p2' });
+		await vi.waitFor(() => expect(page.text()).toContain('$151.00'));
+		const quotes = () => asked.map((a) => a.url).filter((url) => url.startsWith(QUOTE));
+		expect(quotes()).toEqual([`${QUOTE}?portfolio=p2`]);
+		// The same figures under another portfolio are another holding.
+		answers[QUOTE] = later<QuoteVM>().promise;
+		await page.show({ ...held, positionID: 'position-2' });
+		await settle();
+		expect(page.text()).not.toContain('$151.00');
+		expect(quotes().at(-1)).toBe(QUOTE);
+	});
+
+	it('does not take the poll of one for the other when neither holds the stock', async () => {
+		const page = open({ portfolio: 'p2' });
+		await vi.waitFor(() => expect(page.text()).toContain('$151.00'));
+		answers[QUOTE] = later<QuoteVM>().promise;
+		await page.show({});
+		await settle();
+		expect(asked.at(-1)?.url).toBe(QUOTE);
+		expect(page.text()).not.toContain('$151.00');
+	});
+
+	it('drops the answer of one that comes after the other is on screen', async () => {
+		const late = later<QuoteVM>();
+		answers[QUOTE] = late.promise;
+		const page = open({ ...held, portfolio: 'p2' });
+		await settle();
+		answers[QUOTE] = later<QuoteVM>().promise;
+		await page.show({ ...held, positionID: 'position-2', shares: '7' });
+		late.give(quote());
+		await settle();
+		expect(page.text()).not.toContain('$151.00');
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+	});
+
+	it('keeps the portfolio when another report is chosen', () => {
+		const filings = [{ value: 'q1', label: 'Q1', selected: true }];
+		const visualizer = { action: '/portfolio/acme/earnings', inputSymbol: 'ACME', filings };
+		const { one } = open({
+			...pro,
+			portfolio: 'p2',
+			activeTab: 'earnings',
+			earnings: { streakHeadline: '', streakTone: '', hasData: false, events: [] },
+			earningsVisualizer: { ...visualizer, hasData: false }
+		} as unknown as Partial<DetailViewModel>);
+		const form = one('form.earnings-flow-controls') as HTMLFormElement;
+		expect(new FormData(form).get('portfolio')).toBe('p2');
+	});
+
+	it('comes back to the portfolio after a valuation is saved', async () => {
+		const range = { bearLow: '1', bearHigh: '2', baseLow: '3', baseHigh: '4' };
+		const vm = { symbol: 'ACME', exists: true, ...range, bullLow: '5', bullHigh: '6' };
+		answers['/portfolio/ACME/valuation/edit'] = {
+			panel: 'form',
+			vm: { ...vm, rationale: '', targetDate: '' }
+		};
+		answers['/portfolio/ACME/valuation'] = { redirect: '/portfolio/acme' };
+		const page = open({ ...pro, portfolio: 'p2' });
+		await page.getByRole('button', { name: /valuation$/ }).click();
+		const form = () => document.querySelector<HTMLFormElement>('#valuation-edit-panel form');
+		await vi.waitFor(() => expect(form()).not.toBeNull());
+		form()!.requestSubmit();
+		await vi.waitFor(() =>
+			expect(nav.goto).toHaveBeenCalledWith('/portfolio/acme?portfolio=p2', { invalidateAll: true })
+		);
+	});
+
+	it('keeps the portfolio on the ways to the page’s other tabs', () => {
+		address.url = new URL('http://x/portfolio/acme?portfolio=p2');
+		const { all, unmount } = open({ portfolio: 'p2' });
+		const hrefs = all('a').map((a) => a.getAttribute('href')!);
+		const own = hrefs.filter((href) => /^\/portfolio\/acme/i.test(href));
+		expect(own.length).toBeGreaterThan(12);
+		for (const href of own) expect(href).toContain('portfolio=p2');
+		unmount();
+		const peers = [
+			{ symbol: 'PEER', selected: false },
+			{ symbol: 'NEXT', selected: true }
+		];
+		const compare = open({
+			...pro,
+			portfolio: 'p2',
+			activeTab: 'compare',
+			compare: { hasData: false, error: '', selectedPeer: '', peers, rows: [], chart: null }
+		} as unknown as Partial<DetailViewModel>);
+		expect(compare.one('a.stock-compare-peer:not(.stock-compare-peer-active)')).toHaveAttribute(
+			'href',
+			'/portfolio/acme/compare?peer=PEER&portfolio=p2'
+		);
 	});
 });
 
@@ -366,6 +499,76 @@ describe('the dialog of the holding', () => {
 		editNotes(page);
 		await vi.waitFor(() => expect(isOpen()).toBe(true));
 		expect(dialog().querySelector('form')).toBeNull();
+	});
+
+	it('opens the forms of the holding in the portfolio on screen', async () => {
+		const forms = () => asked.map((a) => a.url).filter((url) => url.includes('/positions/'));
+		const page = open({ ...held, positionID: 'position-2', portfolio: 'p2' });
+		await sell(page);
+		await vi.waitFor(() =>
+			expect(forms()).toEqual(['/portfolio/positions/position-2/sell?portfolio=p2'])
+		);
+		await close();
+		await page.show(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(forms().at(-1)).toBe(EDIT));
+	});
+
+	it('keeps the form on screen when the one asked for before fails', async () => {
+		const slow = later<unknown>();
+		answers[EDIT] = slow.promise;
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(isOpen()).toBe(true));
+		await close();
+		answers[SELL] = { panel: 'sell', form: form('ACME') };
+		await sell(page);
+		await vi.waitFor(() => expect(dialog().innerText).toContain('Sell ACME'));
+		slow.give(undefined);
+		await settle();
+		expect(dialog().innerText).toContain('Sell ACME');
+	});
+
+	it('says nothing of a save that failed after its form was left', async () => {
+		answers[EDIT] = { panel: 'edit', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		const slow = later<unknown>();
+		answers['/portfolio/positions/position-1'] = slow.promise;
+		const save = () => dialog().querySelector('form')!.requestSubmit();
+		save();
+		save();
+		await settle();
+		expect(dialog().querySelector('[role="alert"]')).toBeNull();
+		await close();
+		answers[SELL] = { panel: 'sell', form: form('ACME') };
+		await sell(page);
+		await vi.waitFor(() => expect(dialog().innerText).toContain('Sell ACME'));
+		slow.give(undefined);
+		await settle();
+		expect(dialog().querySelector('[role="alert"]')).toBeNull();
+		expect(asked.filter((a) => a.method === 'PUT')).toHaveLength(1);
+	});
+
+	it('says that a save failed, keeps what was typed and can try again', async () => {
+		answers[EDIT] = { panel: 'edit', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		const notes = dialog().querySelector('textarea')!;
+		notes.value = 'typed';
+		const save = () => dialog().querySelector('form')!.requestSubmit();
+		save();
+		await vi.waitFor(() =>
+			expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(
+				'Failed to update position. Check your connection and try again.'
+			)
+		);
+		expect(notes.isConnected && notes.value).toBe('typed');
+		answers['/portfolio/positions/position-1'] = { redirect: '/portfolio' };
+		save();
+		await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledTimes(1));
 	});
 
 	it.each([
@@ -897,8 +1100,11 @@ describe('the toolbar', () => {
 	});
 
 	it('keeps the portfolio in the address on every tab, and still marks the open one', () => {
-		address.url = new URL('http://x/portfolio/acme/news?portfolio=p2');
-		const { one } = open({ activeTab: 'news', news: { hasData: false, articles: [] } });
+		const { one } = open({
+			portfolio: 'p2',
+			activeTab: 'news',
+			news: { hasData: false, articles: [] }
+		});
 		const tabs = [...one('nav[aria-label="ACME sections"]').querySelectorAll('a')];
 		expect(tabs.length).toBeGreaterThan(5);
 		for (const tab of tabs) expect(tab.getAttribute('href')).toMatch(/^[^?]+\?portfolio=p2$/);
