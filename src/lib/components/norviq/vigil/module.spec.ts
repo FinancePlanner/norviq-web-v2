@@ -145,6 +145,12 @@ describe('Module', () => {
 		expect(html({ ...parts, state }).includes('the tabs')).toBe(state.kind !== 'pro');
 	});
 
+	it('keeps the place on the page, and the focus, when a tab is pressed', () => {
+		expect(html(parts)).toMatch(
+			/<div class="nq-module-tabs[^"]*" data-sveltekit-reset="false">[^]{0,20}<nav>the tabs/
+		);
+	});
+
 	it('is busy, with a skeleton, only while loading', () => {
 		const out = html({ state: { kind: 'loading' } });
 		expect(out).toMatch(/<div[^>]*aria-busy="true"[^>]*><div class="skeleton-block/);

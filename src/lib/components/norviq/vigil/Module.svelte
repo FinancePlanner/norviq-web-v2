@@ -8,7 +8,14 @@
 		| { kind: 'ready' }
 		| { kind: 'loading' }
 		| { kind: 'empty'; message: string; actionLabel?: string; actionHref?: string }
-		| { kind: 'filtered'; onClear: () => void }
+		| {
+				kind: 'filtered';
+				/**
+				 * With `goto`, pass `{ reset: false }`: otherwise the router moves the focus to the
+				 * top of the page before the module can keep it.
+				 */
+				onClear: () => void;
+		  }
 		| {
 				kind: 'error';
 				message: string;
@@ -211,7 +218,10 @@
 		{/if}
 	</div>
 
-	{#if tabs && view.kind !== 'pro'}<div class="nq-module-tabs">{@render tabs()}</div>{/if}
+	{#if tabs && view.kind !== 'pro'}
+		<!-- Tabs are links to this page: pressing one keeps the scroll position and the focus. -->
+		<div class="nq-module-tabs" data-sveltekit-reset="false">{@render tabs()}</div>
+	{/if}
 
 	{#if view.kind === 'ready'}
 		{#if badge || finding}

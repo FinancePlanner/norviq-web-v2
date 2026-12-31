@@ -1,8 +1,9 @@
 <script lang="ts">
 	// components.SegmentedControl(items, activePath, label): tabs that are links, so no
-	// tablist role. activePath defaults to the current URL path. It matches the item whose
-	// path is the same (trailing slash ignored), query string included. The caller passes the
-	// label already translated; two controls on one page need two names.
+	// tablist role. activePath defaults to the current URL path, without its query. It is
+	// compared with each item's path as text (one slash at the very end is ignored), so a query
+	// string must match exactly: for query tabs, pass the active item's own path. The label comes
+	// already translated; two controls on one page need two names.
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { page } from '$app/state';
 	import { isActivePath } from '#lib/nav.js';

@@ -297,6 +297,20 @@ describe('Module, when its state changes', () => {
 		await expect.poll(() => document.activeElement).toBe(heading());
 	});
 
+	it.each(['tabs', 'actions', 'children'])(
+		'moves the focus when a control in its %s goes away',
+		async (part) => {
+			const { rerender } = await render(intelligence.Module, {
+				title: 'Owners',
+				[part]: snippet('<button>Mine</button>')
+			});
+			button().focus();
+			await rerender({ [part]: snippet('<p>Nothing to press</p>') });
+			await expect.poll(() => module().querySelector('button')).toBeNull();
+			await expect.poll(() => document.activeElement).toBe(heading());
+		}
+	);
+
 	it('does not take the focus back after a click on empty space', async () => {
 		const { to } = await show(failed);
 		button().focus();
