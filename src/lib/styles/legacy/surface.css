@@ -1144,9 +1144,11 @@ html .overview-modern-page .overview-title {
 	}
 }
 
+/* No row gap here: the space is inside the figures, so their lines meet. */
 @container metric-strip (15rem <= width < 35rem) {
 	.vigil-metric-strip.is-module {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		row-gap: 0;
 	}
 
 	.vigil-metric-strip.is-module .command-metric:nth-child(even) {
@@ -1162,6 +1164,18 @@ html .overview-modern-page .overview-title {
 		padding-top: 0.75rem;
 		border-top: 1px solid var(--hairline);
 	}
+
+	/* Every figure above the last row. */
+	.vigil-metric-strip.is-module .command-metric:nth-last-child(n + 3),
+	.vigil-metric-strip.is-module .command-metric:nth-child(even):not(:last-child) {
+		padding-bottom: 0.75rem;
+	}
+
+	/* An odd one out takes the whole row, and so does the line above it. */
+	.vigil-metric-strip.is-module .command-metric:nth-child(odd):last-child {
+		grid-column: 1 / -1;
+		padding-right: 0;
+	}
 }
 
 @container metric-strip (width >= 35rem) {
@@ -1175,6 +1189,10 @@ html .overview-modern-page .overview-title {
 
 	.vigil-metric-strip.is-module .command-metric:nth-child(4n + 1) {
 		padding-left: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(4n) {
+		padding-right: 0;
 	}
 
 	.vigil-metric-strip.is-module .command-metric:not(:nth-child(4n + 1)) {

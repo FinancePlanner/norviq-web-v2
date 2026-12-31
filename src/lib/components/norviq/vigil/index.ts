@@ -31,3 +31,12 @@ export { default as AsOf } from './AsOf.svelte';
 export { default as Section } from './Section.svelte';
 export { default as ErrorRetry } from './ErrorRetry.svelte';
 export { default as SourceFooter } from './SourceFooter.svelte';
+export { default as RegimeBadge } from './RegimeBadge.svelte';
+export { default as InsightLine } from './InsightLine.svelte';
+export {
+	default as Module,
+	type ModuleMetric,
+	type ModuleProps,
+	type ModuleState
+} from './Module.svelte';
+export { default as ModuleGrid } from './ModuleGrid.svelte';

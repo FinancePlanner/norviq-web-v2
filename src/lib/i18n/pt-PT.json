@@ -5098,5 +5098,8 @@
 	"Twice a month": "Duas vezes por mês",
 	"Fixed": "Fixo",
 	"Quarter to %@": "Trimestre até %@",
-	"Out of date": "Desatualizado"
+	"Out of date": "Desatualizado",
+	"Nothing matches": "Nada corresponde",
+	"Clear filters": "Limpar filtros",
+	"Open %@ full screen": "Abrir %@ em ecrã completo"
 }
