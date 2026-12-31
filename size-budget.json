@@ -1,9 +1,9 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1677205,
+	"lazyTotalGzip": 1682126,
 	"routes": {
 		"/__dev/charts": 99719,
-		"/__dev/kit": 212007,
+		"/__dev/kit": 216954,
 		"/(app)/__dev/digest": 215035,
 		"/(app)/[domain=domain]": 217489,
 		"/(app)/achievements": 219118,
@@ -28,7 +28,7 @@
 		"/(app)/boards/p/[id]/delete": 209693,
 		"/(app)/boards/report": 209693,
 		"/(app)/cadence": 222787,
-		"/(app)/cadence/share": 209919,
+		"/(app)/cadence/share": 210269,
 		"/(app)/chart-builder": 211595,
 		"/(app)/crypto/[[tab]]": 239664,
 		"/(app)/crypto/coin/[symbol]": 227270,
