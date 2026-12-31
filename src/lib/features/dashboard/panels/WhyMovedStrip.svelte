@@ -2,7 +2,6 @@
 	// dashboard.WhyMovedShell / WhyMovedStrip. `vm` undefined = shell; null =
 	// nothing to show (Go's empty 200 collapsed the shell).
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { headlineCountLabel } from '#lib/components/norviq/sentiment.js';
 	import SkeletonBlock from '#lib/components/norviq/SkeletonBlock.svelte';
 	import type { WhyMovedVM } from './types.js';
 
@@ -56,7 +55,7 @@
 						>
 						{#if chip.sentimentLabel}
 							<span class={['why-moved-sentiment', sentimentClass(chip.sentimentLabel)]}
-								>{tLabel(chip.sentimentLabel)}, {tLabel(headlineCountLabel(chip.postCount))}</span
+								>{tLabel(chip.sentimentLabel)}, {tLabel(chip.headlineCount)}</span
 							>
 						{/if}
 					</a>
