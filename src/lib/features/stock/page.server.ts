@@ -27,7 +27,11 @@ function normalizeTab(tab: string): string {
 	return t === 'overview' ? '' : t;
 }
 
-export async function loadStockPage(event: RequestEvent, rawTab: string, isPro: boolean) {
+export async function loadStockPage(
+	event: RequestEvent,
+	rawTab: string,
+	{ isPro, billingUnknown }: { isPro: boolean; billingUnknown: boolean }
+) {
 	const gate = routeGates[rawTab];
 	if (gate) await requireFeature(event, gate[0], gate[1]);
 
@@ -45,7 +49,8 @@ export async function loadStockPage(event: RequestEvent, rawTab: string, isPro: 
 		tab,
 		q.get('peer') ?? '',
 		q.get('filing') ?? '',
-		isPro
+		isPro,
+		billingUnknown
 	);
 	vm.isPro = isPro;
 	return {

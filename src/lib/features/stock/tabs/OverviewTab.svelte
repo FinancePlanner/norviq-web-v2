@@ -190,7 +190,7 @@
 				<section class="stock-section-card glass-card card-hover p-6 md:p-8">
 					<div class="flex items-baseline justify-between">
 						<h2 class="stock-section-title">{t('Scenario targets')}</h2>
-						{#if vm.currentPrice !== '' && vm.currentPrice !== 'Pending'}
+						{#if vm.currentPrice !== '' && vm.currentPrice !== '—'}
 							<span class="text-xs text-muted-foreground"
 								>{t('vs current %@', vm.currentPrice)}</span
 							>

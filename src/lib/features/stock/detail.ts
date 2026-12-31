@@ -27,6 +27,8 @@ export interface BasicFinancialsVM {
 	hasData: boolean;
 	error: string;
 	metrics: StatementRowVM[];
+	/** The provider's 52-week range, for a page that has no price series to read it from. */
+	yearRange: { low: number; high: number; currency: string | null } | null;
 }
 
 /** ChartTabVM: Go held rendered chart HTML; v2 keeps the WealthLine inputs. */
@@ -175,6 +177,8 @@ export interface DetailViewModel {
 	positionID: string;
 	hasPosition: boolean;
 	isPro: boolean;
+	/** The billing request failed: `isPro` is false, but nothing may be shown as locked. */
+	billingUnknown: boolean;
 
 	companyName: string;
 	companyMeta: string;

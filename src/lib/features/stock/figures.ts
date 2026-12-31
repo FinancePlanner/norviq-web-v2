@@ -2,16 +2,15 @@
 
 import { compactMoney, money, type AppLocale } from '#lib/money.js';
 
-// Prices exist for US listings only, so a price is always in dollars. Neither the
-// profile's currency nor the quote's (a copy of it) is the trading currency: it
-// is the currency of the company's reports.
+// What a US listing trades in. Neither the profile's currency nor the quote's (a
+// copy of it) is the trading currency: it is the currency of the company's reports.
 export const PRICE_CURRENCY = 'USD';
 
 // No exchange suffix; a dot only before share class A or B. The API's own rule.
 const US_LISTING = /^[^.:]+(\.[AB])?$/;
 
 /**
- * The currency of a price typed for or listed beside a stock: dollars for a US
+ * The currency of a stock's prices, and of those typed for it: dollars for a US
  * listing, unknown for any other, whose figures then name none.
  */
 export function priceCurrency(symbol: string): string | null {
@@ -42,9 +41,20 @@ function majorUnit(code: string | null | undefined): { currency: string; per: nu
 	return { currency: entered.toUpperCase() || PRICE_CURRENCY, per: 1 };
 }
 
+/** A price as the API sends it, or null: it answers 0 for a stock it has no price for. */
+export function knownPrice(price: number | null | undefined): number | null {
+	return price != null && price > 0 ? price : null;
+}
+
 /** The share price and the holding's money, for the page load and the quote refresh. */
-export function priceFigures(price: number | null, holding: Holding | null, locale: AppLocale) {
-	const currentPrice = price == null ? 'Pending' : money(price, PRICE_CURRENCY, locale);
+export function priceFigures(
+	symbol: string,
+	price: number | null,
+	holding: Holding | null,
+	locale: AppLocale
+) {
+	const priceIn = priceCurrency(symbol);
+	const currentPrice = price == null ? '—' : money(price, priceIn, locale);
 	if (!holding) return { currentPrice, position: null };
 	const { currency: paid, per } = majorUnit(holding.currency);
 	return {
@@ -56,8 +66,8 @@ export function priceFigures(price: number | null, holding: Holding | null, loca
 			// Bought in another currency, it is a different listing, and its share
 			// count does not fit this price (one TSM receipt is five shares).
 			positionValue:
-				price != null && paid === PRICE_CURRENCY
-					? money(holding.shares * price, PRICE_CURRENCY, locale)
+				price != null && paid === priceIn
+					? money(holding.shares * price, priceIn, locale)
 					: 'Pending'
 		}
 	};

@@ -23,12 +23,19 @@ const TONES: Record<string, FigureRow['tone']> = {
 /** The ratios Pro always has a row for, with a dash when the answer lacks them. */
 const LEADING = ['P/E ratio', 'Net margin'];
 
+/** Shown in the page's header, not here. */
+const IN_HEADER = new Set(['52W high', '52W low']);
+
 function change(label: string, value: string, changeClass: string): FigureRow {
 	const tone = TONES[changeClass];
 	return { label, value: value || DASH, ...(tone && { tone }) };
 }
 
-/** Market cap and returns for everyone; then the ratios for Pro, one locked row otherwise. */
+/**
+ * Market cap and returns for everyone; then the ratios for Pro, one locked row
+ * otherwise. While the plan is unknown nothing is locked, and the ratios are
+ * there when the API gave them.
+ */
 export function keyFigures(
 	vm: DetailViewModel,
 	isPro: boolean,
@@ -42,9 +49,11 @@ export function keyFigures(
 		change(t('This year'), vm.returnYTD, vm.returnYTDClass),
 		change(t('1 year'), vm.return1Y, vm.return1YClass)
 	];
-	if (!isPro) return [...rows, { label: t('P/E and margin'), value: '', locked: true }];
+	if (!isPro && !vm.billingUnknown)
+		return [...rows, { label: t('P/E and margin'), value: '', locked: true }];
+	if (!isPro && !vm.basicFinancials.hasData) return rows;
 
-	const { metrics } = vm.basicFinancials;
+	const metrics = vm.basicFinancials.metrics.filter((m) => !IN_HEADER.has(m.label));
 	const ratios = [
 		...LEADING.map((label) => metrics.find((m) => m.label === label) ?? { label, value: DASH }),
 		...metrics.filter((m) => !LEADING.includes(m.label))

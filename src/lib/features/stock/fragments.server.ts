@@ -14,7 +14,7 @@ import {
 	quoteRefreshStatusTime
 } from '#lib/features/portfolio/market.server.js';
 import { findPortfolioStock } from './detail.server.js';
-import { priceFigures } from './figures.js';
+import { knownPrice, priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
 
@@ -30,7 +30,7 @@ export async function loadStockDetailQuote(
 	const vm: QuoteVM = {
 		symbol,
 		hasPosition: false,
-		currentPrice: 'Pending',
+		currentPrice: '—',
 		changePercent: '—',
 		changeClass: 'neutral',
 		positionValue: 'Pending',
@@ -45,18 +45,17 @@ export async function loadStockDetailQuote(
 	}
 	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
 	const { locale } = event.locals;
-	const figures = priceFigures(q?.c ?? null, position, locale);
+	const price = knownPrice(q?.c);
+	const figures = priceFigures(symbol, price, position, locale);
 	vm.currentPrice = figures.currentPrice;
 	if (figures.position) {
 		vm.hasPosition = true;
 		vm.costBasis = figures.position.costBasis;
 		vm.positionValue = figures.position.positionValue;
 	}
-	if (q) {
-		if (q.dp != null) {
-			vm.changePercent = signedPercent(q.dp / 100, locale, 2);
-			vm.changeClass = changeClass(q.dp);
-		}
+	if (price !== null && q?.dp != null) {
+		vm.changePercent = signedPercent(q.dp / 100, locale, 2);
+		vm.changeClass = changeClass(q.dp);
 	}
 	return vm;
 }

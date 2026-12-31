@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiJSON } from '#lib/server/api.js';
 import { compactMoney, money } from '#lib/money.js';
 import {
@@ -17,10 +17,13 @@ const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
 vi.mock('#lib/server/api.js', () => ({
 	apiJSON: vi.fn<(event: unknown, method: string, path: string) => Promise<unknown>>(
-		(_event, _method, path) => Promise.resolve(api.responses.get(path))
+		(_event, _method, path) => {
+			const answer = api.responses.get(path);
+			return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+		}
 	),
 	apiFetch: vi.fn<() => void>(),
-	isAPIError: () => false
+	isAPIError: (e: unknown) => e instanceof Error && 'status' in e
 }));
 
 vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
@@ -30,6 +33,9 @@ vi.mock('@tanstack/svelte-query', () => ({ createQuery: () => ({ data: undefined
 const MINUS = '−';
 
 const event = { locals: { locale: 'en' } } as unknown as RequestEvent;
+
+/** An answer of the API with an error status. */
+const refused = (status: number) => Object.assign(new Error('refused'), { status });
 
 const day = (n: number) => `2026-11-${String(n).padStart(2, '0')}`;
 const ascending20 = Array.from({ length: 20 }, (_, i) => ({ date: day(i + 1), close: 100 + i }));
@@ -217,10 +223,42 @@ describe('stock page figures', () => {
 		api.responses.delete('/v1/market/quote/batch');
 		const quote = await loadStockDetailQuote(event, 'ASML');
 		expect(quote).toMatchObject({
-			currentPrice: 'Pending',
+			currentPrice: '—',
 			costBasis: '$6,000.00',
 			positionValue: 'Pending'
 		});
+	});
+
+	it('takes a price of 0 as missing, with the day change that came with it', async () => {
+		// What the API answers for a symbol it does not know, and for a stock without a quote.
+		api.responses.set('/v1/market/details', {
+			symbol: 'ZZZZ',
+			company: 'ZZZZ',
+			latestPrice: 0,
+			changePercent: 0
+		});
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: ['ZZZZ', 'ASML'].map((symbol) => ({ symbol, currency: 'USD', c: 0, dp: 0, t: 0 }))
+		});
+		for (const symbol of ['ZZZZ', 'ASML'])
+			for (const figures of await bothPaths(symbol)) {
+				expect(figures).toMatchObject({ currentPrice: '—', changePercent: '—' });
+				expect(figures?.changeClass).not.toMatch(/positive|negative/);
+				expect(figures?.positionValue).not.toContain('0.00');
+			}
+	});
+
+	it('puts no dollar on the price or the value of a listing outside the US', async () => {
+		holding({ symbol: 'ASML.AS', currency: 'USD' });
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: [{ symbol: 'ASML.AS', currency: 'USD', c: 650.5, dp: 1, t: 0 }]
+		});
+		for (const figures of await bothPaths('ASML.AS')) {
+			expect(figures).toMatchObject({
+				currentPrice: money(650.5, null, 'en'),
+				positionValue: 'Pending'
+			});
+		}
 	});
 
 	it.each([
@@ -339,12 +377,25 @@ describe('currency of the other figures', () => {
 		]);
 	});
 
-	it('puts no dollar on the prices of a listing outside the US', async () => {
+	it('puts no dollar on the prices of a listing outside the US, and one dash on a range', async () => {
 		priced('ASML.AS');
-		for (const text of texts(await load('ASML.AS', 'overview'))) {
-			expect(text).not.toContain('$');
-			expect(text).toContain('—');
-		}
+		expect(texts(await load('ASML.AS', 'overview'))).toEqual([
+			money(1234.5, null, 'en'),
+			`300.00 - ${money(1350, null, 'en')}`,
+			money(212.19, null, 'en'),
+			money(86.62, null, 'en')
+		]);
+	});
+
+	it("keeps the provider's year range as numbers, for a page without a series", async () => {
+		priced('NVDA');
+		const range = async (symbol: string) =>
+			(await load(symbol, 'overview')).basicFinancials.yearRange;
+		expect(await range('NVDA')).toEqual({ low: 86.62, high: 212.19, currency: 'USD' });
+		priced('ASML.AS');
+		expect(await range('ASML.AS')).toEqual({ low: 86.62, high: 212.19, currency: null });
+		api.responses.set('/v1/market/basic-financials/NVDA', { metric: { '52WeekHigh': 212.19 } });
+		expect(await range('NVDA')).toBeNull();
 	});
 
 	it('prints statements in the currency they were reported in', async () => {
@@ -372,7 +423,28 @@ describe('currency of the other figures', () => {
 		expect(await totalAssets()).toBe(money(1500, null, 'en'));
 	});
 
+	it('prints the DCF price in dollars only for a company that reports in dollars', async () => {
+		api.responses.set('/v1/market/compare', [
+			{ symbol: 'TSM', currentPrice: 336.99, dcfBasePrice: 1800 },
+			{ symbol: 'AMAT', currentPrice: 210.5, dcfBasePrice: 190 }
+		]);
+		const dcf = async (symbol = 'TSM', peer = 'AMAT') =>
+			(await loadStockDetailViewModel(event, symbol, 'compare', peer, '', true)).compare.rows.find(
+				(r) => r.label === 'DCF base'
+			);
+		const unsigned = { primary: money(1800, null, 'en'), peer: money(190, null, 'en') };
+		// No profile, no sign.
+		expect(await dcf()).toMatchObject(unsigned);
+		api.responses.set('/v1/market/profile/TSM', { currency: 'TWD' });
+		api.responses.set('/v1/market/profile/AMAT', { currency: 'USD' });
+		expect(await dcf()).toMatchObject({ ...unsigned, peer: '$190.00' });
+		expect(await dcf('AMAT', 'TSM')).toMatchObject({ primary: '$190.00', peer: unsigned.primary });
+		api.responses.set('/v1/market/profile/AMAT', refused(503));
+		expect(await dcf()).toMatchObject(unsigned);
+	});
+
 	it('gives each compared stock its own currency', async () => {
+		api.responses.set('/v1/market/profile/AMAT', { currency: 'USD' });
 		api.responses.set('/v1/market/compare', [
 			{ symbol: 'ASML.AS', currentPrice: 700, marketCap: 3e11, dcfBasePrice: 800 },
 			{ symbol: 'AMAT', currentPrice: 210.5, marketCap: 1.7e11, dcfBasePrice: 190 }
@@ -413,6 +485,30 @@ describe('what the page asks for', () => {
 		expect(paths()).toEqual(expect.arrayContaining(proOnly));
 	});
 
+	it('lets the API decide while the plan is unknown', async () => {
+		const [consensus, ratios] = proOnly;
+		const page = async () => {
+			const at = { ...event, params: { symbol: 'ASML' }, url: new URL('http://x/') };
+			return (
+				await loadStockPage(at, '', {
+					isPro: false,
+					billingUnknown: true
+				})
+			).vm;
+		};
+		api.responses.set(consensus, [{ strongBuy: 1, buy: 1, hold: 0, sell: 0, strongSell: 0 }]);
+		api.responses.set(ratios, { metric: { peTTM: 28.5 } });
+		const paying = await page();
+		expect(paying).toMatchObject({ isPro: false, billingUnknown: true });
+		expect(paying.consensus.hasData).toBe(true);
+		expect(paying.basicFinancials.metrics).toEqual([{ label: 'P/E ratio', value: '28.50' }]);
+
+		for (const path of proOnly) api.responses.set(path, refused(403));
+		const free = await page();
+		expect(free.billingUnknown).toBe(true);
+		expect(free.consensus.hasData || free.basicFinancials.hasData).toBe(false);
+	});
+
 	const chart = '/v1/market/price-chart/ASML';
 	const closes = [
 		{ date: '2026-12-30', close: 136.6699981689453, volume: 5 },
@@ -430,7 +526,24 @@ describe('what the page asks for', () => {
 				{ date: '2026-12-30', close: 136.6699981689453 }
 			]
 		});
-		expect(vi.mocked(apiJSON).mock.calls[0][4]).toEqual({ query: { range: '5Y' } });
+		expect(vi.mocked(apiJSON).mock.calls[0][4]).toMatchObject({ query: { range: '5Y' } });
+	});
+
+	it('gives up on a series that takes too long', async () => {
+		const clock = new AbortController();
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(clock.signal);
+		vi.spyOn(console, 'warn').mockImplementationOnce(() => undefined);
+		vi.mocked(apiJSON).mockImplementationOnce(
+			(_event, _method, _path, _input, opts) =>
+				new Promise((_resolve, reject) => {
+					opts?.signal?.addEventListener('abort', () => reject(new Error('timed out')));
+				})
+		);
+		const series = loadPriceSeries(event, 'ASML');
+		clock.abort();
+		expect(await series).toBeNull();
+		expect(timeout).toHaveBeenCalledWith(10_000);
+		timeout.mockRestore();
 	});
 
 	it('keeps the currency of the series, but not a dollar the server only assumed', async () => {
@@ -472,14 +585,49 @@ describe('what the page asks for', () => {
 		const at = { ...event, params: { symbol: 'asml' }, url } as unknown as RequestEvent;
 		api.responses.set(chart, { symbol: 'ASML', currency: 'USD', points: closes });
 		vi.mocked(apiJSON).mockClear();
-		const page = await loadStockPage(at, '', false);
+		const free = { isPro: false, billingUnknown: false };
+		const page = await loadStockPage(at, '', free);
 		expect(page.series).toBeInstanceOf(Promise);
 		expect((await page.series)?.points).toHaveLength(2);
 		expect(asked).not.toContain('range');
 		expect(paths().filter((path) => path === chart)).toHaveLength(1);
 
 		vi.mocked(apiJSON).mockClear();
-		expect((await loadStockPage(at, 'news', false)).series).toBeNull();
+		expect((await loadStockPage(at, 'news', free)).series).toBeNull();
 		expect(paths()).not.toContain(chart);
+	});
+});
+
+describe('this year at the turn of the year', () => {
+	afterEach(() => vi.useRealTimers());
+
+	const on = async (now: string, asOf?: string) => {
+		vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+		api.responses.set('/v1/market/returns/ASML', { yearToDate: -27.6, oneYear: -27.6, asOf });
+		return loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+	};
+	const shown = { returnYTD: `${MINUS}27.60%`, returnYTDClass: 'negative' };
+
+	it.each([
+		'2027-01-01T00:00:00Z',
+		'2027-01-02T12:00:00Z',
+		'2027-01-03T12:00:00Z',
+		'2027-01-04T23:59:59Z'
+	])('is unknown on %s while the closes end in the old year', async (now) => {
+		expect(await on(now, '2026-12-31')).toMatchObject({
+			returnYTD: '—',
+			returnYTDClass: '',
+			// The other returns run over New Year.
+			return1Y: `${MINUS}27.60%`
+		});
+	});
+
+	it('is back with the first close of the new year', async () => {
+		expect(await on('2027-01-04T23:00:00Z', '2027-01-04')).toMatchObject(shown);
+		expect(await on('2026-12-31T23:59:59Z', '2026-12-31')).toMatchObject(shown);
+	});
+
+	it('stays when the API does not say as of when', async () => {
+		expect(await on('2027-01-02T12:00:00Z')).toMatchObject(shown);
 	});
 });

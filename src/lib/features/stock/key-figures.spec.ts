@@ -25,8 +25,11 @@ const ratios = {
 		{ label: 'P/E ratio', value: '28.50' },
 		{ label: 'Net margin', value: '55.0%' },
 		{ label: 'Beta', value: '1.70' },
-		{ label: '52W high', value: '$212.19' }
-	]
+		{ label: '52W high', value: '$212.19' },
+		{ label: '52W low', value: '$86.62' },
+		{ label: 'Sales/share', value: '7.10' }
+	],
+	yearRange: { low: 86.62, high: 212.19, currency: 'USD' }
 };
 
 const en = translator('en');
@@ -47,8 +50,29 @@ describe('keyFigures', () => {
 
 	it('gives Pro the ratios in place of the locked row', () => {
 		const rows = keyFigures(vm({ basicFinancials: ratios }), true, 'en', en);
-		expect(rows.slice(5)).toEqual(ratios.metrics);
+		// The header shows the 52-week range.
+		expect(rows.slice(5)).toEqual([
+			{ label: 'P/E ratio', value: '28.50' },
+			{ label: 'Net margin', value: '55.0%' },
+			{ label: 'Beta', value: '1.70' },
+			{ label: 'Sales/share', value: '7.10' }
+		]);
 		expect(rows.some((row) => row.locked)).toBe(false);
+	});
+
+	it('locks nothing while the plan is unknown, and shows the ratios the API gave', () => {
+		const rows = (over: Partial<DetailViewModel>) =>
+			keyFigures(vm({ billingUnknown: true, ...over }), false, 'en', en);
+		expect(rows({ basicFinancials: ratios })).toEqual(
+			keyFigures(vm({ basicFinancials: ratios }), true, 'en', en)
+		);
+		expect(rows({}).map((row) => row.label)).toEqual([
+			'Market cap',
+			'3 months',
+			'6 months',
+			'This year',
+			'1 year'
+		]);
 	});
 
 	it('prints a dash for every figure that did not load', () => {
@@ -80,7 +104,7 @@ describe('keyFigures', () => {
 			'Rácio P/E',
 			'Margem líquida',
 			'Beta',
-			'Máximo de 52 semanas'
+			'Vendas por ação'
 		]);
 	});
 });
