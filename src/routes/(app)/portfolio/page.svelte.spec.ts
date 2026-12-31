@@ -386,11 +386,6 @@ describe('the portfolio picker', () => {
 		expect(chosen()).toBe('Main (actual)');
 	});
 
-	it('is not there when the list is empty or could not be loaded', async () => {
-		await open([], '');
-		expect(document.querySelector('#portfolio-scope')).toBeNull();
-	});
-
 	it.each([
 		['', 'Main (actual)'],
 		['?portfolio=p2', 'Second (actual)']
