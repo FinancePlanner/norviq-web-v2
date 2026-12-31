@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import '../../../../routes/layout.css';
 
 vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
@@ -10,6 +10,7 @@ const reportClientError = vi.hoisted(() => vi.fn<(error: unknown) => void>());
 vi.mock('#lib/analytics/index.js', () => ({ reportClientError }));
 
 import * as vigil from './index.js';
+import ModuleBesidePending from './__fixtures__/ModuleBesidePending.svelte';
 import ModuleGridHarness from './__fixtures__/ModuleGridHarness.svelte';
 
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
@@ -95,7 +96,7 @@ describe('Module on a phone', () => {
 describe('Module', () => {
 	it('clears the filters and tries again', async () => {
 		const onClear = vi.fn<() => void>();
-		const onRetry = vi.fn<() => void>();
+		const onRetry = vi.fn<() => Promise<void>>().mockResolvedValue();
 		await render(vigil.Module, { title: 'A', state: { kind: 'filtered', onClear } });
 		await userEvent.click(page.getByRole('button', { name: 'Clear filters' }));
 		expect(onClear).toHaveBeenCalledOnce();
@@ -219,6 +220,101 @@ describe('Module, when its state changes', () => {
 		expect(said.slice(0, 3)).toEqual(['Loading…', 'Loaded', 'Could not load.']);
 	});
 
+	it('moves the focus when the caller changes the state object in place', async () => {
+		const state = $state<{ kind: string; message: string }>({ ...failed });
+		await render(vigil.Module, { title: 'Owners', state: state as vigil.ModuleState });
+		button().focus();
+		state.kind = 'loading';
+		await expect.poll(() => module().querySelector('button')).toBeNull();
+		await expect.poll(() => document.activeElement).toBe(heading());
+	});
+
+	it('moves the focus while something else on the page is still loading', async () => {
+		const sibling = Promise.withResolvers<string>();
+		const load = (turn: number) => (turn ? sibling.promise : Promise.resolve('first'));
+		const { rerender } = await render(ModuleBesidePending, { load, turn: 0, state: failed });
+		await expect.poll(() => document.querySelector('[data-testid="beside"]')).not.toBeNull();
+		button().focus();
+		await rerender({ turn: 1 });
+		await rerender({ state: { kind: 'loading' } });
+		await rerender({ state: { kind: 'ready' } });
+		sibling.resolve('second');
+		await expect.poll(() => module().querySelector('button')).toBeNull();
+		await expect.poll(() => document.activeElement).toBe(heading());
+	});
+
+	it('does not take the focus back after a click on empty space', async () => {
+		const { to } = await show(failed);
+		button().focus();
+		await userEvent.click(document.body, { position: { x: 5, y: 800 } });
+		expect(document.activeElement).toBe(document.body);
+		await to({ kind: 'loading' });
+		await expect.poll(() => module().querySelector('button')).toBeNull();
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('still moves the focus when the reader was in another window', async () => {
+		const { to } = await show(failed);
+		button().focus();
+		// What the browser sends then: focusout, while the button keeps its place.
+		button().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+		await tick();
+		expect(document.activeElement).toBe(button());
+		await to({ kind: 'loading' });
+		await expect.poll(() => document.activeElement).toBe(heading());
+	});
+
+	describe('once a message was read out', () => {
+		beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+		afterEach(() => void vi.useRealTimers());
+		const spoken = () => module().querySelector('[role="status"]')!.textContent.trim();
+
+		it('empties the status, so that nobody browsing meets the words twice', async () => {
+			const { said, to } = await show(failed);
+			await to({ kind: 'loading' });
+			await vi.advanceTimersByTimeAsync(7000);
+			await to({ kind: 'empty', message: 'No fund has it.' });
+			// Each message gets the whole time, whatever came before it.
+			await vi.advanceTimersByTimeAsync(7000);
+			expect(spoken()).toBe('No fund has it.');
+			await vi.advanceTimersByTimeAsync(2000);
+			expect(spoken()).toBe('');
+			expect(said).toEqual(['Loading…', 'No fund has it.', '']);
+			expect(module().textContent).toContain('No fund has it.');
+		});
+
+		it('still says how a slow retry ended', async () => {
+			const { calls, onRetry } = pendingRetry();
+			const { said } = await show({ ...failed, onRetry });
+			button().click();
+			await expect.poll(spoken).toBe('Loading…');
+			await vi.advanceTimersByTimeAsync(30_000);
+			expect(spoken()).toBe('');
+			calls[0].resolve();
+			await expect.poll(spoken).toBe('Could not load.');
+			expect(said).toEqual(['Loading…', '', 'Could not load.']);
+		});
+
+		it('leaves no timer behind when the module goes away', async () => {
+			const { rerender, unmount } = await render(vigil.Module, { title: 'Owners', state: failed });
+			const started = vi.spyOn(globalThis, 'setTimeout');
+			const cleared = vi.spyOn(globalThis, 'clearTimeout');
+			try {
+				await rerender({ state: { kind: 'loading' } });
+				await expect.poll(spoken).toBe('Loading…');
+				const own = started.mock.calls.findIndex(([, delay]) => delay === 8000);
+				expect(own).not.toBe(-1);
+				const timer = started.mock.results[own].value as number;
+				expect(cleared).not.toHaveBeenCalledWith(timer);
+				await unmount();
+				expect(cleared).toHaveBeenCalledWith(timer);
+			} finally {
+				started.mockRestore();
+				cleared.mockRestore();
+			}
+		});
+	});
+
 	it('says the same failure again, and keeps the focus on Try again', async () => {
 		const { calls, onRetry } = pendingRetry();
 		const { said } = await show({ ...failed, onRetry });
@@ -263,6 +359,16 @@ describe('Module, when its state changes', () => {
 		expect(module().textContent).toContain('Something went wrong');
 		await userEvent.click(button());
 		expect(onRetry).toHaveBeenCalledTimes(2);
+	});
+
+	it('stays usable when a caller returns nothing after all', async () => {
+		const onRetry = vi.fn<() => void>() as unknown as () => Promise<void>;
+		const { said } = await show({ ...failed, onRetry });
+		await userEvent.click(button());
+		await expect.poll(() => said).toEqual(['Loading…', 'Could not load.']);
+		await userEvent.click(button());
+		expect(onRetry).toHaveBeenCalledTimes(2);
+		expect(reportClientError).not.toHaveBeenCalled();
 	});
 
 	it('starts one retry for a double press', async () => {

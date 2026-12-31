@@ -13,10 +13,10 @@
 				kind: 'error';
 				message: string;
 				/**
-				 * Without it, Try again reloads the data of the whole page. Return the promise of
-				 * the work: a second press is ignored only while that promise is pending.
+				 * Without it, Try again reloads the data of the whole page. Resolves when the work
+				 * has ended: only then is the outcome said, and a second press listened to.
 				 */
-				onRetry?: () => void | Promise<void>;
+				onRetry?: () => Promise<unknown>;
 		  }
 		| { kind: 'pro'; benefit: string };
 
@@ -72,7 +72,7 @@
 	let {
 		title,
 		code,
-		state: given = { kind: 'ready' },
+		state: view = { kind: 'ready' },
 		meta,
 		metrics = [],
 		badge,
@@ -95,22 +95,33 @@
 
 	let heading = $state<HTMLElement>();
 
-	// A new state can remove the control that has the focus, such as the button that was just
-	// pressed. The focus then goes to the title, not to the top of the page. It is read in
-	// here because `view` is what the markup waits for: $effect.pre runs too late, when the
-	// control is already gone.
+	// The control in here that has the focus. A change can remove it, such as the button that
+	// was just pressed. The focus then goes to the title, not to the top of the page.
 	let focused: Element | null = null;
-	const view = $derived.by(() => {
-		const section = untrack(() => heading)?.closest('section'); // none on the server
-		const active = section && document.activeElement;
-		focused = active && section.contains(active) ? active : null;
-		return given;
-	});
+	function onfocusin({ target }: FocusEvent) {
+		focused = target as Element;
+	}
+	// Not every focusout means that the reader left: Chromium sends one for a control that is
+	// about to be removed, and every browser when another window comes to the front.
+	function onfocusout({ target }: FocusEvent) {
+		queueMicrotask(() => {
+			const left = focused?.isConnected && focused !== document.activeElement;
+			if (focused === target && left) focused = null;
+		});
+	}
+	// Watches the elements and not the state, because only they say when a control is gone.
 	$effect(() => {
-		void view;
-		if (focused?.isConnected === false && document.activeElement === document.body)
-			heading?.focus();
-		focused = null;
+		const section = heading?.closest('section');
+		if (!section) return;
+		// Focused before this page was hydrated.
+		if (section.contains(document.activeElement)) focused = document.activeElement;
+		const observer = new MutationObserver(() => {
+			if (!focused || focused.isConnected) return;
+			focused = null;
+			if (document.activeElement === document.body) heading?.focus();
+		});
+		observer.observe(section, { childList: true, subtree: true });
+		return () => observer.disconnect();
 	});
 
 	// What the status says. `turn` makes each message a new element, so that the same words
@@ -119,6 +130,14 @@
 	const say = (text: string) => {
 		status = { text, turn: status.turn + 1 };
 	};
+	// Emptied once it was read out: someone browsing would meet the words a second time.
+	// Taking words away says nothing.
+	const SPOKEN_AFTER = 8000;
+	$effect(() => {
+		if (!status.text) return;
+		const timer = setTimeout(() => (status.text = ''), SPOKEN_AFTER);
+		return () => clearTimeout(timer);
+	});
 	const summary = () => {
 		switch (view.kind) {
 			case 'loading':
@@ -151,7 +170,7 @@
 	});
 
 	let retrying = $state(false);
-	async function retry(onRetry: () => void | Promise<void> = invalidateAll) {
+	async function retry(onRetry: () => Promise<unknown> = invalidateAll) {
 		if (retrying) return;
 		retrying = true;
 		say(t('Loading…'));
@@ -172,6 +191,8 @@
 	class="nq-module is-{span}"
 	titleID={uid}
 	style={minHeight ? `min-height: ${minHeight}` : undefined}
+	{onfocusin}
+	{onfocusout}
 >
 	<div class="nq-module-header">
 		{#if code}<span class="nq-module-code" aria-hidden="true">{code}</span>{/if}
