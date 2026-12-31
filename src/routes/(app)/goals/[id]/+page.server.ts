@@ -9,6 +9,7 @@ import {
 	logMoney,
 	noSuchGoal,
 	planActions,
+	planCurrencies,
 	planOrNull,
 	portfoliosOrNull,
 	progressOrNull,
@@ -16,7 +17,6 @@ import {
 	suggestionsOrNull,
 	whatIf
 } from '#lib/features/dashboard/goals/plan.server.js';
-import { currencyOptions } from '#lib/features/money/expenses/currencies.server.js';
 
 const goalID = (event: RequestEvent): string => parseUUID(event.params.id) ?? noSuchGoal(event);
 
@@ -51,11 +51,7 @@ export const load: PageServerLoad = async (event) => {
 		progress,
 		suggestions,
 		logged,
-		currencies: currencyOptions(
-			event.locals.locale,
-			plan?.currency ?? '',
-			goal?.baseCurrency ?? ''
-		),
+		currencies: planCurrencies(event, plan?.currency ?? '', goal?.baseCurrency ?? ''),
 		today: new Date().toISOString().slice(0, 10),
 		notice: event.url.searchParams.get('notice') ?? ''
 	};

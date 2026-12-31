@@ -7,6 +7,7 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		GOAL_TEXT,
+		MAX_NAME,
 		offersParking,
 		parkedNote,
 		percentage,
@@ -128,10 +129,10 @@
 	const startCurrency = untrack(() => inCurrency);
 	/** The reader chose the currency of a new goal. */
 	let chosen = false;
-	/** The currency the amounts were typed in, null when none was. */
-	let typedIn = $state<string | null>(null);
+	/** The currency of each amount that was typed. */
+	let typedIn = $state.raw<Record<string, string>>({});
 	/** The plan moved to another currency. The amounts are not in it until the reader says so. */
-	const unsure = $derived(!goal && typedIn !== null && typedIn !== inCurrency);
+	const unsure = $derived(!goal && Object.values(typedIn).some((code) => code !== inCurrency));
 	/** What the plan gave a new goal to start with. */
 	let given = untrack(() => start.price ?? null);
 	$effect.pre(() => {
@@ -147,10 +148,16 @@
 			given = price;
 		});
 	});
+	const allIn = (code: string) =>
+		(typedIn = Object.fromEntries(Object.keys(typedIn).map((key) => [key, code])));
 	function choose(code: string) {
 		inCurrency = code;
 		chosen = true;
-		if (typedIn !== null) typedIn = code;
+		allIn(code);
+	}
+	function typedAmount(key: string, text: string) {
+		const { [key]: _, ...others } = typedIn;
+		typedIn = text === '' ? others : { ...others, [key]: inCurrency };
 	}
 	/** The goal has another currency than the form started with, and none was chosen here. */
 	export const currencyMoved = () =>
@@ -178,11 +185,15 @@
 	const problemOf = (field: GoalField) => (wrong === field ? tLabel(sender.problem) : '');
 	const forget = (field: string) => (unread = unread.filter((other) => other !== field));
 
+	/** That the goal may be saved stays true until the next answer. */
+	function clearProblem() {
+		if (sender.problem !== GOAL_TEXT.unknown && sender.problem !== GOAL_TEXT.unsure) sender.clear();
+	}
 	/** What was wrong with a field is not true of its new value. */
 	function changed({ target }: Event) {
 		if (!(target instanceof HTMLElement) || !target.hasAttribute('aria-invalid')) return;
 		if (unread.includes(target.id)) forget(target.id);
-		else sender.clear();
+		else clearProblem();
 	}
 
 	const toField = () => form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
@@ -204,7 +215,7 @@
 	const submit: SubmitFunction = (input) => {
 		if (unsure && !sender.busy) {
 			input.cancel();
-			typedIn = inCurrency;
+			allIn(inCurrency);
 			return;
 		}
 		if (!sender.busy)
@@ -216,7 +227,7 @@
 			return send(input);
 		}
 		input.cancel();
-		if (!offersParking(sender.problem)) sender.clear();
+		if (!offersParking(sender.problem)) clearProblem();
 		void tick().then(toField);
 	};
 </script>
@@ -250,8 +261,9 @@
 				step="0.01"
 				inputmode="decimal"
 				bind:value={amounts[key]}
-				oninput={() => {
-					if (key !== 'interest' && key !== 'allocationPercentage') typedIn ??= inCurrency;
+				oninput={({ currentTarget }) => {
+					if (key !== 'interest' && key !== 'allocationPercentage')
+						typedAmount(key, currentTarget.value);
 				}}
 				{@attach (input) => () => forget(input.id)}
 			/>
@@ -270,7 +282,13 @@
 
 	<FormRow id="{id}-name" label={t('Name')} problem={problemOf('name')}>
 		{#snippet control(attributes)}
-			<input {...attributes} name="name" autocomplete="off" bind:value={name} />
+			<input
+				{...attributes}
+				name="name"
+				maxlength={MAX_NAME}
+				autocomplete="off"
+				bind:value={name}
+			/>
 		{/snippet}
 	</FormRow>
 
@@ -352,7 +370,7 @@
 							name="kind"
 							{value}
 							bind:group={kind}
-							onchange={() => sender.clear()}
+							onchange={clearProblem}
 						/>
 						{label}
 					</label>

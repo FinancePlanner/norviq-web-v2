@@ -37,39 +37,43 @@
 
 	/** Of the first plan that loaded: the first save sets a plan up. */
 	let setUpBefore = $state(untrack(() => data.plan?.isSetUp));
+	const isInvested = ({ kind, status }: GoalPlan) =>
+		(kind ?? 'invest') === 'invest' && (status === 'active' || status === 'paused');
 	/** The invested goals of the first list that loaded: later ones were made here. */
-	let investedBefore = $state.raw(untrack(() => invested(data.goals)));
+	let investedBefore = $state.raw(untrack(() => data.goals?.filter(isInvested)));
 	$effect.pre(() => {
 		setUpBefore ??= data.plan?.isSetUp;
-		investedBefore ??= invested(data.goals);
+		investedBefore ??= data.goals?.filter(isInvested);
 	});
-	function invested(list: GoalPlan[] | null) {
-		return list
-			?.filter(
-				({ kind, status }) =>
-					(kind ?? 'invest') === 'invest' && (status === 'active' || status === 'paused')
-			)
-			.map((goal) => goal.id);
-	}
 
 	let typed = $state.raw<TypedNumbers>({});
 	let names = $state.raw<NewGoal[]>([]);
 	let named = 0;
 	/** What was saved in the last step, by the key of its turn. */
-	let saved = $state.raw<Record<string, { id: string; parked: boolean }>>({});
+	let saved = $state.raw<Record<string, { id: string; name: string; parked: boolean }>>({});
+	/** The turns that were there. They stay in the page, so that Back finds what was typed. */
+	let reached = $state.raw<string[]>([]);
 
 	/** What the last step asks, one at a time: each new name, then each invested goal from before. */
 	type Turn = { key: string; name: string } & (
-		{ added: NewGoal; goal?: undefined } | { goal: GoalPlan; added?: undefined }
+		{ added: NewGoal; goal?: undefined } | { goal: GoalPlan; gone: boolean; added?: undefined }
 	);
 	const turns = $derived.by((): Turn[] => {
 		// A plan that was set up has asked where the money of its goals lives.
 		const old = setUpBefore === false ? (investedBefore ?? []) : [];
 		return [
-			...names.map((added) => ({ key: added.key, name: added.name, added })),
-			...old.flatMap((key) => {
-				const goal = goals?.find((one) => one.id === key);
-				return goal ? [{ key, name: goal.name, goal }] : [];
+			...names.map((added) => ({
+				key: added.key,
+				name: saved[added.key]?.name ?? added.name,
+				added
+			})),
+			...old.flatMap((before) => {
+				const now = goals?.find((one) => one.id === before.id);
+				const goal = now ?? before;
+				// One that is no longer invested has nothing to answer, unless its question was there.
+				return reached.includes(before.id) || (now && isInvested(now))
+					? [{ key: before.id, name: goal.name, goal, gone: !now }]
+					: [];
 			})
 		];
 	});
@@ -91,20 +95,12 @@
 		return turns.find((one) => one.key === key) ?? turns[0];
 	});
 	const isLast = (one: Turn) => one.key === turns.at(-1)?.key;
-	/** They stay in the page, so that Back finds what was typed and what went wrong. */
-	let reached = $state.raw<string[]>([]);
 	$effect.pre(() => {
 		const key = turn?.key;
 		if (key !== undefined && !untrack(() => reached).includes(key))
 			reached = [...untrack(() => reached), key];
 	});
 
-	const title = $derived.by(() => {
-		if (!turn) return t('Set up goals');
-		const goalId = saved[turn.key]?.id.toLowerCase();
-		const now = [...(plan?.goals ?? []), ...(plan?.parked ?? []), ...(plan?.leftOut ?? [])];
-		return now.find((one) => one.id.toLowerCase() === goalId)?.name ?? turn.name;
-	});
 	/** "2 of 3", among the new names or among the goals from before. */
 	const count = $derived.by(() => {
 		if (!turn) return '';
@@ -153,6 +149,7 @@
 			...saved,
 			[one.key]: {
 				id: one.goal?.id ?? String(answer.id),
+				name: one.goal?.name ?? String(answer.name),
 				parked: one.goal ? one.goal.status === 'paused' : answer.done !== GOAL_TEXT.saved
 			}
 		};
@@ -163,6 +160,21 @@
 		data.plan
 			? data.plan.parked.some((one) => one.id.toLowerCase() === goalId.toLowerCase())
 			: parked;
+	const savedText = (done: { id: string; parked: boolean }) =>
+		isParked(done) ? t('The goal is saved as parked.') : t('The goal is saved.');
+
+	/** The names that the first step adds to the goals of the plan. */
+	const notInPlan = $derived.by(() => {
+		const known = [...(plan?.goals ?? []), ...(plan?.parked ?? []), ...(plan?.leftOut ?? [])];
+		return names.flatMap((one) => {
+			const done = saved[one.key];
+			if (!done) return [one];
+			const isKnown = known.some(
+				({ id: goalId }) => goalId.toLowerCase() === done.id.toLowerCase()
+			);
+			return data.plan || isKnown ? [] : [{ ...one, name: done.name, says: savedText(done) }];
+		});
+	});
 
 	const startOf = ({ kind, name }: NewGoal) => {
 		if (kind === 'debt') return { kind: 'debt' as const };
@@ -198,7 +210,7 @@
 						<ChevronLeft class="size-5" aria-hidden="true" />
 					</button>
 				{/if}
-				<h1 id="{id}-title">{title}</h1>
+				<h1 id="{id}-title">{turn?.name ?? t('Set up goals')}</h1>
 				<a href="/goals">{t('Close')}</a>
 			</div>
 			{#if count}<p class="count" id="{id}-count">{count}</p>{/if}
@@ -227,7 +239,9 @@
 				<div class="before">
 					<vigil.ErrorRetry
 						title=""
-						message={t('The new figures could not be loaded, so these are from before.')}
+						message={turn && saved[turn.key]
+							? t('The new figures could not be loaded.')
+							: t('The new figures could not be loaded, so these are from before.')}
 					/>
 				</div>
 			{/if}
@@ -253,7 +267,7 @@
 										!names.some((one) => one.kind === 'emergency'),
 									debt: !names.some((one) => one.kind === 'debt')
 								}}
-								names={names.filter((one) => !saved[one.key])}
+								names={notInPlan}
 								onadd={(kind, name) => (names = [...names, { key: String(++named), kind, name }])}
 								onremove={(key) => (names = names.filter((one) => one.key !== key))}
 								{onanswer}
@@ -285,7 +299,7 @@
 					<div class="step" hidden={one.key !== turn?.key}>
 						<h2 tabindex="-1" aria-describedby="{id}-title{count ? ` ${id}-count` : ''}">
 							{#if done}
-								{isParked(done) ? t('The goal is saved as parked.') : t('The goal is saved.')}
+								{savedText(done)}
 							{:else if one.goal}
 								{t('Where does this money live?')}
 							{:else}
@@ -308,8 +322,9 @@
 						{:else if one.goal}
 							<PlaceForm
 								goal={one.goal}
+								gone={one.gone}
 								old={!data.goals}
-								today={data.today}
+								day={data.today}
 								nextLabel={isLast(one) ? t('See my plan') : t('Continue')}
 								onnext={() => nextTurn(one)}
 								{onanswer}
@@ -324,7 +339,7 @@
 							<GoalForm
 								start={startOf(one.added)}
 								currency={plan.currency}
-								currencies={data.goalCurrencies}
+								currencies={data.currencies}
 								portfolios={data.portfolios}
 								today={data.today}
 								parkedLimit={data.parkedLimit}

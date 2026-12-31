@@ -5,7 +5,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { planProblem } from '../../goal-form.js';
+	import { GOAL_TEXT, MAX_NAME, planProblem } from '../../goal-form.js';
 	import { whyLeftOut } from '../../plan-text.js';
 	import type { MoneyPlan } from '../../plan-types.js';
 	import { createSender } from '../../sender.svelte.js';
@@ -21,8 +21,8 @@
 		limit: number | null;
 		/** What was not taken yet. */
 		offers: { fund: boolean; debt: boolean };
-		/** The ones that are not saved. */
-		names: NewGoal[];
+		/** The ones that the plan does not have. One that is saved `says` so. */
+		names: (NewGoal & { says?: string })[];
 		onadd: (kind: NewGoal['kind'], name: string) => void;
 		onremove: (key: string) => void;
 		/** An answer that is shown here. */
@@ -32,7 +32,7 @@
 	let { plan, old, limit, offers, names, onadd, onremove, onanswer, onnext }: Props = $props();
 
 	const id = $props.id();
-	const sender = createSender((answer) => onanswer(answer));
+	const sender = createSender((answer) => onanswer(answer), GOAL_TEXT.statusUnsure);
 	/** What was parked or made active. */
 	let done = $state('');
 	let line: HTMLElement;
@@ -77,6 +77,8 @@
 	});
 
 	let typed = $state('');
+	let nameless = $state(false);
+	let added = $state('');
 	const field = () => document.getElementById(`${id}-name`);
 	const row = (key: string) => document.getElementById(`${id}-${key}`);
 
@@ -84,6 +86,14 @@
 		const name = typed.trim();
 		if (name !== '') onadd('goal', name);
 		typed = '';
+		return name;
+	}
+	function add(event: SubmitEvent) {
+		event.preventDefault();
+		const name = addTyped();
+		nameless = name === '';
+		added = nameless ? '' : t('%@ is added.', name);
+		if (nameless) field()?.focus();
 	}
 	/** The button that was pressed goes away. */
 	async function offer(kind: 'emergency' | 'debt', name: string) {
@@ -117,37 +127,45 @@
 					<strong>{goal.name}</strong>
 					{#if goal.says}<span>{goal.says}</span>{/if}
 				</div>
-				<form method="POST" action="?/status" use:enhance={submit}>
-					<input type="hidden" name="goalId" value={goal.id} />
-					<input type="hidden" name="status" value="paused" />
-					<button aria-label="{t('Park')}: {goal.name}" aria-disabled={sender.busy}
-						>{t('Park')}</button
-					>
-				</form>
-				<a href="/goals/{goal.id}" aria-label="{t('Edit')}: {goal.name}">{t('Edit')}</a>
+				<div class="actions">
+					<form method="POST" action="?/status" use:enhance={submit}>
+						<input type="hidden" name="goalId" value={goal.id} />
+						<input type="hidden" name="status" value="paused" />
+						<button aria-label="{t('Park')}: {goal.name}" aria-disabled={sender.busy}
+							>{t('Park')}</button
+						>
+					</form>
+					<a href="/goals/{goal.id}" aria-label="{t('Edit')}: {goal.name}">{t('Edit')}</a>
+				</div>
 			</li>
 		{/each}
-		{#each names as { key, name } (key)}
+		{#each names as { key, name, says } (key)}
 			<li id="{id}-{key}" tabindex="-1">
-				<div><strong>{name}</strong></div>
-				<button type="button" aria-label="{t('Remove')}: {name}" onclick={() => remove(key)}
-					>{t('Remove')}</button
-				>
+				<div>
+					<strong>{name}</strong>
+					{#if says}<span>{says}</span>{/if}
+				</div>
+				{#if !says}<button
+						type="button"
+						aria-label="{t('Remove')}: {name}"
+						onclick={() => remove(key)}>{t('Remove')}</button
+					>{/if}
 			</li>
 		{/each}
 	</ul>
 {/if}
 
-<form
-	class="add"
-	onsubmit={(event) => {
-		event.preventDefault();
-		addTyped();
-	}}
->
-	<FormRow id="{id}-name" label={t('New goal')}>
+<p class="sr-only" role="status">{added}</p>
+<form class="add" onsubmit={add}>
+	<FormRow id="{id}-name" label={t('New goal')} problem={nameless ? t('Enter a name.') : ''}>
 		{#snippet control(attributes)}
-			<input {...attributes} autocomplete="off" bind:value={typed} />
+			<input
+				{...attributes}
+				maxlength={MAX_NAME}
+				autocomplete="off"
+				bind:value={typed}
+				oninput={() => (nameless = false)}
+			/>
 		{/snippet}
 	</FormRow>
 	<NorviqButton kind="secondary" submit class="min-h-12">{t('Add')}</NorviqButton>
@@ -214,8 +232,10 @@
 		/* Not none: Safari would no longer announce a list. */
 		list-style-type: '';
 	}
+	/* A name that does not fit beside the actions gets its own line. */
 	li {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0 var(--space-2);
 		padding-block: var(--space-2);
@@ -225,9 +245,17 @@
 	}
 	li > div {
 		display: grid;
-		flex: 1;
+		flex: 1 1 auto;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	li > .actions {
+		display: flex;
+		flex: none;
+		gap: var(--space-2);
+	}
+	li > :is(.actions, button) {
+		margin-inline-start: auto;
 	}
 	strong {
 		font-size: var(--text-body);
@@ -257,7 +285,7 @@
 	.add {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
+		align-items: start;
 		gap: var(--space-3);
 		font-size: var(--text-subhead);
 	}

@@ -137,6 +137,13 @@ test('savings come back as they are, in their own currency', async () => {
 	expect(text()).not.toContain('Not sure?');
 });
 
+test('a long name stays as it is, and a new one has its limit', async () => {
+	const name = 'Boat'.repeat(30);
+	await show({ ...savings, name });
+	await expect.element(field('Name')).toHaveAttribute('maxlength', '80');
+	expect(await save()).toMatchObject({ name });
+});
+
 test('the amount of savings is what they started with, before the logged money', async () => {
 	const { text } = await show(savings);
 	await expect.element(field('Saved at the start')).toHaveValue(250);

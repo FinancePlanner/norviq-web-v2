@@ -10,6 +10,8 @@ export const GOAL_TEXT = {
 	unsure: 'Could not check that the goal is saved. It is safe to save it again.',
 	changed: 'This goal changed in the meantime. Here is what it is now.',
 	changedOnly: 'This goal changed in the meantime.',
+	removed: 'This goal was removed.',
+	statusUnsure: 'Could not check that the goal changed. It is safe to try again.',
 	planChanged: 'Your plan changed. Here are the new figures.',
 	planChangedOnly: 'Your plan changed.',
 	/** With the currency of the plan. */
@@ -43,6 +45,9 @@ export const goalProblem = (problem: string, loaded: boolean) =>
 /** Without the new plan there are no new figures. */
 export const planProblem = (problem: string, loaded: boolean) =>
 	problem === GOAL_TEXT.planChanged && !loaded ? GOAL_TEXT.planChangedOnly : problem;
+
+/** The longest name a goal can be given here. */
+export const MAX_NAME = 80;
 
 /** The fields. A changed balance is posted as debtBalance, a new one as targetAmount. */
 export type GoalField =

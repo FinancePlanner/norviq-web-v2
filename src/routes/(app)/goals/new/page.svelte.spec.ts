@@ -480,6 +480,16 @@ describe('when the plan loads again', () => {
 		}
 	);
 
+	test('an amount that was typed and emptied is no question', async () => {
+		const screen = await show();
+		await field('Price').fill('900');
+		await field('Price').fill('');
+		await screen.rerender(now({ currency: 'USD' }));
+		await expect.element(field('Currency')).toHaveValue('USD');
+		expect(screen.text()).not.toContain('not converted');
+		await expect.element(button('Add this goal')).toBeVisible();
+	});
+
 	test('a currency that is chosen answers for the amounts, and stays', async () => {
 		const screen = await show();
 		await field('Price').fill('900');
@@ -499,7 +509,7 @@ describe('a lost answer', () => {
 		['from the API', { type: 'failure', data: { problem: lost } }],
 		['from the server', { type: 'error', error: new Error('offline') }]
 	])('%s says to look first, and keeps what was typed', async (_name, result) => {
-		await show();
+		const screen = await show();
 		await field('Name').fill('Boat');
 		await button('Add this goal').click();
 		await sent[0].answer(result);
@@ -508,6 +518,16 @@ describe('a lost answer', () => {
 		await expect.element(goals).toHaveAttribute('href', '/goals');
 		await expect.element(goals).toHaveAttribute('target', '_blank');
 		await expect.element(field('Name')).toHaveValue('Boat');
+		// It is still true of another choice, and of a number that cannot be read.
+		await page.getByText('Invested', { exact: true }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(lost);
+		await page.getByText('Savings', { exact: true }).click();
+		await field('Price').click();
+		await userEvent.keyboard('-');
+		await button('Add this goal').click();
+		await expect.element(field('Price')).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.text()).toContain(lost);
+		expect(sent).toHaveLength(1);
 	});
 });
 

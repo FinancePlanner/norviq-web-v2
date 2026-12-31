@@ -93,7 +93,6 @@ test('loads the plan with its currency first, and what a new goal needs', async 
 		today: '2026-12-31'
 	});
 	expect(data.currencies[0].value).toBe('CHF');
-	expect((data.goalCurrencies as { value: string }[])[0].value).toBe('CHF');
 	expect(apiJSON.mock.calls.map((call) => String(call[2])).toSorted()).toEqual([
 		GOALS,
 		OVERVIEW,
@@ -186,15 +185,16 @@ test('a new goal comes back with its id, for its figures in the plan', async () 
 		targetDate: '2027-12-31',
 		status: 'active'
 	};
-	expect(await send('create', goal)).toEqual({ done: 'The goal is saved.', id: 'NEW' });
+	const saved = { id: 'NEW', name: 'Summer in Japan' };
+	expect(await send('create', goal)).toEqual({ done: 'The goal is saved.', ...saved });
 	expect(await send('create', { ...goal, status: 'paused' })).toEqual({
 		done: 'The goal is saved as parked.',
-		id: 'NEW'
+		...saved
 	});
 });
 
 describe('an invested goal from before, moved to savings', () => {
-	const form = { goalId: ID, startedIn: 'EUR', startingCapital: '900.5' };
+	const form = { goalId: ID, startedAs: 'invest', startedIn: 'EUR', startingCapital: '900.5' };
 	const PUT = `PUT ${GOALS}/${ID}`;
 	const at = (goal: object) => answer({ [`${GOALS}/${ID}`]: goal });
 
@@ -244,6 +244,7 @@ describe('an invested goal from before, moved to savings', () => {
 
 	test.each([
 		['a debt', { kind: 'debt' }],
+		['savings, with another amount,', { kind: 'savings' }],
 		['in another currency', { baseCurrency: 'USD' }]
 	])('is refused when it is %s now', async (_name, change) => {
 		at({ ...invested, ...change });
@@ -262,8 +263,28 @@ describe('an invested goal from before, moved to savings', () => {
 			problem: 'Could not check that the goal is saved. It is safe to save it again.',
 			reload: true
 		});
-		at({ ...invested, kind: 'savings' });
+		at({ ...invested, kind: 'savings', startingCapital: 900.5 });
 		expect(await send('toSavings', form)).toEqual({ done: 'The goal is saved.' });
+	});
+
+	test('the amount can be corrected, and the interest of the savings stays', async () => {
+		at({ ...invested, kind: 'savings', expectedAnnualReturn: 0.02 });
+		const correct = { ...form, startedAs: 'savings' };
+		expect(await send('toSavings', correct)).toEqual({ done: 'The goal is saved.' });
+		expect(sent('PUT')).toMatchObject([
+			[`${GOALS}/${ID}`, { kind: 'savings', startingCapital: 900.5, expectedAnnualReturn: 0.02 }]
+		]);
+		at(invested);
+		expect(await send('toSavings', correct)).toMatchObject({ status: 409 });
+	});
+
+	test('one that was removed elsewhere is not there any more', async () => {
+		answer({ [`${GOALS}/${ID}`]: new FakeAPIError(404, 'Financial goal not found') });
+		expect(await send('toSavings', form)).toEqual({
+			status: 404,
+			problem: 'This goal was removed.',
+			reload: true
+		});
 	});
 
 	test('a date that passed is for the server to refuse', async () => {

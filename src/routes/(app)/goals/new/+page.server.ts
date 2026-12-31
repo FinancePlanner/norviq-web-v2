@@ -5,10 +5,10 @@ import {
 	createGoal,
 	fullLimit,
 	overviewOrNull,
+	planCurrencies,
 	planOrNull,
 	portfoliosOrNull
 } from '#lib/features/dashboard/goals/plan.server.js';
-import { currencyOptions } from '#lib/features/money/expenses/currencies.server.js';
 
 export const load: PageServerLoad = async (event) => {
 	const [plan, overview, portfolios] = await Promise.all([
@@ -20,7 +20,7 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		kind: asked === 'debt' || asked === 'emergency' ? asked : ('goal' as const),
 		currency: plan?.currency ?? null,
-		currencies: currencyOptions(event.locals.locale, plan?.currency ?? ''),
+		currencies: planCurrencies(event, plan?.currency ?? ''),
 		portfolios,
 		parkedLimit: fullLimit(overview),
 		emergencyPrice: emergencyPrice(plan),

@@ -191,6 +191,8 @@ describe('load', () => {
 		answer({ [GOAL.get]: { ...savings, baseCurrency: 'XAF' } });
 		const { currencies } = (await loadPage()) as { currencies: { value: string }[] };
 		expect(currencies.slice(0, 3).map((one) => one.value)).toEqual(['EUR', 'XAF', 'USD']);
+		// And else only what a plan can count.
+		expect(currencies).toHaveLength(31);
 	});
 
 	test.each([

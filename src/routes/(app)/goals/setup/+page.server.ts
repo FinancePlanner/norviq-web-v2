@@ -11,7 +11,6 @@ import {
 	saveNumbers,
 	toSavings
 } from '#lib/features/dashboard/goals/plan.server.js';
-import { currencyOptions } from '#lib/features/money/expenses/currencies.server.js';
 
 export const load: PageServerLoad = async (event) => {
 	const [plan, goals, overview, portfolios] = await Promise.all([
@@ -24,8 +23,7 @@ export const load: PageServerLoad = async (event) => {
 		plan,
 		goals,
 		portfolios,
-		currencies: planCurrencies(event, plan?.currency),
-		goalCurrencies: currencyOptions(event.locals.locale, plan?.currency ?? ''),
+		currencies: planCurrencies(event, plan?.currency ?? ''),
 		/** Null without one, and when it is not known. */
 		activeGoalLimit: overview && !overview.isPro ? (overview.activeGoalLimit ?? null) : null,
 		parkedLimit: fullLimit(overview),

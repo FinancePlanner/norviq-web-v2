@@ -5460,5 +5460,10 @@
 	"a month for %@ months": "por mês durante %@ meses",
 	"for 1 month": "durante 1 mês",
 	"for %@ months": "durante %@ meses",
-	"You already have enough for this goal.": "Já tem o suficiente para este objetivo."
+	"You already have enough for this goal.": "Já tem o suficiente para este objetivo.",
+	"The new figures could not be loaded.": "Não foi possível carregar os novos valores.",
+	"This goal was removed.": "Este objetivo foi removido.",
+	"This goal is savings now, with %@ saved at the start.": "Este objetivo agora é poupança, com %@ poupados no início.",
+	"Could not check that the goal changed. It is safe to try again.": "Não foi possível confirmar se o objetivo mudou. Pode tentar novamente sem risco.",
+	"%@ is added.": "%@ foi adicionado."
 }

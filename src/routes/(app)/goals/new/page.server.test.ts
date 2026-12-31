@@ -198,7 +198,15 @@ describe('load', () => {
 		answer({ [PLAN]: new FakeAPIError(503) });
 		const data = await loadPage('?kind=emergency');
 		expect(data).toMatchObject({ currency: null, emergencyPrice: null });
-		expect(data.currencies).not.toHaveLength(0);
+		// The ones a plan can count.
+		expect(
+			(data.currencies as { value: string }[])
+				.map(({ value }) => value)
+				.toSorted((a, b) => a.localeCompare(b))
+				.join(' ')
+		).toBe(
+			'AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF IDR ILS INR ISK JPY KRW MXN MYR NOK NZD PHP PLN RON SEK SGD THB TRY USD ZAR'
+		);
 	});
 
 	test('portfolios that fail are not no portfolios', async () => {

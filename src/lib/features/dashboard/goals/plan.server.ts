@@ -138,16 +138,17 @@ const orNull = <T>(event: RequestEvent, loading: Promise<T>): Promise<T | null> 
 export const planOrNull = (event: RequestEvent): Promise<MoneyPlan | null> =>
 	orNull(event, loadPlan(event));
 
-// What the API takes for a plan: the euro and the reference rates of the ECB.
+// What the API takes for a plan, and can count a goal in: the euro and the reference rates of the
+// ECB.
 const PLAN_CURRENCIES =
 	'EUR USD JPY CZK DKK GBP HUF PLN RON SEK CHF ISK NOK TRY AUD BRL CAD CNY HKD IDR ILS INR KRW MXN MYR NZD PHP SGD THB ZAR'.split(
 		' '
 	);
 
-/** The choice for a plan. Its own currency comes first, also when it is another one. */
-export const planCurrencies = (event: RequestEvent, own = '') =>
-	currencyOptions(event.locals.locale, own).filter(
-		({ value }) => value === own || PLAN_CURRENCIES.includes(value)
+/** The choice for a plan and its goals. Their own come first, also when they are other ones. */
+export const planCurrencies = (event: RequestEvent, ...own: string[]) =>
+	currencyOptions(event.locals.locale, ...own).filter(
+		({ value }) => own.includes(value) || PLAN_CURRENCIES.includes(value)
 	);
 
 const goalPath = (id: string) => `/v1/financial-goals/${encodeURIComponent(id)}`;
@@ -258,19 +259,21 @@ export async function createGoal(event: RequestEvent) {
 		return answer({ status, problem: status === 502 ? GOAL_TEXT.unknown : problem });
 	}
 	await noteGuidedAction(event, 'set_goal');
-	if (!parked) return { done: GOAL_TEXT.saved, id };
+	const { name } = input;
+	if (!parked) return { done: GOAL_TEXT.saved, id, name };
 	const limit = fullLimit(await overviewOrNull(event));
-	return { done: limit === null ? GOAL_TEXT.savedParked : parkedNote(limit), id };
+	return { done: limit === null ? GOAL_TEXT.savedParked : parkedNote(limit), id, name };
 }
 
 /**
  * Saves a goal that is there, on top of what is stored now. `change` answers with the whole input,
- * or with a refusal.
+ * or with a refusal. `missing` is the answer for a goal that is not there.
  */
 async function resaveGoal<R>(
 	event: RequestEvent,
 	id: string,
-	change: (goal: GoalPlan) => GoalPlanInput | { refused: R }
+	change: (goal: GoalPlan) => GoalPlanInput | { refused: R },
+	missing?: PlanProblem
 ) {
 	let sent = false;
 	try {
@@ -279,6 +282,7 @@ async function resaveGoal<R>(
 		sent = true;
 		await apiJSON(event, 'PUT', goalPath(id), input);
 	} catch (err) {
+		if (missing && isAPIError(err) && err.status === 404) return answer(missing);
 		const problem = planProblem(err, GOAL_TEXT.failed);
 		return answer(
 			sent && problem.status === 502
@@ -311,7 +315,7 @@ export async function saveGoal(event: RequestEvent, id: string) {
 	});
 }
 
-/** An invested goal is savings after all: says how much is there today. */
+/** An invested goal is savings after all, or it is by now and the amount is corrected. */
 export async function toSavings(event: RequestEvent) {
 	const form = await event.request.formData();
 	const id = parseUUID(formValue(form, 'goalId'));
@@ -320,16 +324,28 @@ export async function toSavings(event: RequestEvent) {
 	if (!id) return invalid(PLAN_TEXT.goalInvalid);
 	if (startingCapital === null) return invalid(GOAL_TEXT.saving);
 	if (targetDate !== undefined && !validISODate(targetDate)) return invalid(GOAL_TEXT.date);
-	return resaveGoal(event, id, (goal) => {
-		if (goal.kind === 'debt' || goal.baseCurrency !== formValue(form, 'startedIn'))
+	const change = (goal: GoalPlan) => {
+		const kind = goal.kind ?? 'invest';
+		// What a form that is sent again after a lost answer finds.
+		const isDone = kind === 'savings' && Math.abs(goal.startingCapital - startingCapital) < 0.005;
+		if (
+			kind === 'debt' ||
+			(kind !== formValue(form, 'startedAs') && !isDone) ||
+			goal.baseCurrency !== formValue(form, 'startedIn')
+		)
 			return { refused: goalChanged() };
 		return goalUpdate(goal, {
 			kind: 'savings',
 			startingCapital,
 			targetDate,
 			// One that is savings already may pay interest.
-			expectedAnnualReturn: goal.kind === 'savings' ? undefined : 0
+			expectedAnnualReturn: kind === 'savings' ? undefined : 0
 		});
+	};
+	return resaveGoal(event, id, change, {
+		status: 404,
+		problem: GOAL_TEXT.removed,
+		reload: true
 	});
 }
 

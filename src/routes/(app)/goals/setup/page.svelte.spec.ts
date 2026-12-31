@@ -150,7 +150,6 @@ async function show(shown: MoneyPlan | null, address = '?step=2', more: object =
 		plan: null as MoneyPlan | null,
 		goals: null as GoalPlan[] | null,
 		currencies,
-		goalCurrencies: currencies,
 		portfolios: [{ id: '44444444-4444-4444-8444-444444444444', name: 'Growth' }],
 		activeGoalLimit: null,
 		parkedLimit: null,
@@ -954,10 +953,16 @@ describe('what do you want', () => {
 		await inHere('New goal').fill('  Boat ');
 		await press('Add');
 		await expect.element(inHere('New goal')).toHaveValue('');
+		await expect.element(page.getByText('Boat is added.')).toHaveAttribute('role', 'status');
 		await press('Add');
+		await expect.element(inHere('New goal')).toHaveFocus();
+		await expect.element(inHere('New goal')).toHaveAccessibleDescription('Enter a name.');
 		await inHere('New goal').fill('Piano');
+		await expect.element(inHere('New goal')).not.toHaveAccessibleDescription();
+		await expect.element(inHere('New goal')).toHaveAttribute('maxlength', '80');
 		await userEvent.keyboard('{Enter}');
 		await tick();
+		await expect.element(page.getByText('Piano is added.')).toBeInTheDocument();
 		expect(list()).toEqual(['Boat Remove', 'Piano Remove']);
 		await press('Remove: Boat');
 		expect(list()).toEqual(['Piano Remove']);
@@ -1033,6 +1038,38 @@ describe('what do you want', () => {
 		await expect.element(here().getByRole('alert')).toHaveTextContent(data.problem);
 	});
 
+	test('without an answer pressing again is safe', async () => {
+		await want(plan(short));
+		await press('Park: Summer in Japan');
+		await sent[0].answer({ type: 'error', error: new Error('offline') });
+		await expect
+			.element(here().getByRole('alert'))
+			.toHaveTextContent(/^Could not check that the goal changed\. It is safe to try again\.$/);
+		await press('Park: Summer in Japan');
+		expect(sent).toHaveLength(2);
+	});
+
+	test.each([
+		['Boat', true],
+		['Verão no Japão com a família toda', false]
+	])('on a phone the name %s has room beside the actions: %s', async (name, beside) => {
+		await page.viewport(390, 844);
+		app.page.data.locale = 'pt-PT';
+		const p = plan(short);
+		p.goals[0].name = name;
+		await want(p);
+		const first = document.querySelector('.step ul[aria-label=Objetivos] li')!;
+		const box = (selector: string) => first.querySelector(selector)!.getBoundingClientRect();
+		expect(box('strong').height).toBeLessThan(30);
+		expect(box('a').top < box('strong').bottom).toBe(beside);
+		expect(box('a').right).toBeLessThanOrEqual(first.getBoundingClientRect().right);
+		// Remove is at the same side.
+		await inHere('Novo objetivo').fill(name);
+		await press('Adicionar');
+		const remove = button(`Remover: ${name}`).element().getBoundingClientRect();
+		expect(Math.round(remove.right)).toBe(Math.round(box('a').right));
+	});
+
 	test('a refusal stays when no plan loads', async () => {
 		const { again, text } = await want(plan(short));
 		await inHere('New goal').fill('Boat');
@@ -1105,7 +1142,7 @@ async function goalIsSaved(
 	p: MoneyPlan | null,
 	{ done = 'The goal is saved.', change = {} } = {}
 ) {
-	await lastSent().answer({ ...savedGoal, data: { done, id } }, () =>
+	await lastSent().answer({ ...savedGoal, data: { done, id, name: lastSent().fields.name } }, () =>
 		screen.again(p, null, change)
 	);
 	await settled();
@@ -1280,6 +1317,29 @@ describe('what will it cost', () => {
 		]);
 	});
 
+	test('a saved goal is in the first step before the plan has it', async () => {
+		const screen = await toLastStep(setUp(), each(debt, wish('Piano')));
+		await inHere('Name').fill('Credit card');
+		await inHere('Balance').fill('2400');
+		await press('Add this debt');
+		await goalIsSaved(screen, 'A', null);
+		expect(title()).toBe('Credit card');
+		await back('');
+		const list = () =>
+			[...document.querySelectorAll('.step ul[aria-label=Goals] li')].map((li) => words(li));
+		expect(list()).toEqual(['Credit card The goal is saved.', 'Piano Remove']);
+		await press('Continue');
+		await back('?step=4');
+		expect(seen()).toMatch(/^The goal is saved\./);
+		await back('');
+		await screen.again(withGoals(setUp(), row('A', 'Credit card')));
+		expect(list().map((text) => text.replace(/ (Park|First).*/, ''))).toEqual([
+			'Credit card',
+			'Piano Remove'
+		]);
+		expect(sent.filter(({ action }) => action === '?/create')).toHaveLength(1);
+	});
+
 	describe('Back', () => {
 		test('goes to the goal before, and from the first one to the last step shown', async () => {
 			await toLastStep(setUp(), each(wish('Boat'), wish('Piano')));
@@ -1347,7 +1407,10 @@ describe('what will it cost', () => {
 
 		test('are not there when the plan does not load', async () => {
 			expect(await afterSaving(null)).toBe('The goal is saved.');
-			expect(document.body.textContent).toContain('so these are from before.');
+			await expect.element(page.getByText('The new figures could not be loaded.')).toBeVisible();
+			expect(document.body.textContent).not.toContain('so these are from before.');
+			await button('Try again').click();
+			expect(navigation.retry).toHaveBeenCalled();
 		});
 
 		test('of a parked goal when the plan does not load', async () => {
@@ -1478,6 +1541,7 @@ describe('what will it cost', () => {
 			expect(sent[0]).toMatchObject({ action: '?/toSavings' });
 			expect(sent[0].fields).toEqual({
 				goalId: JAPAN.id,
+				startedAs: 'invest',
 				startedIn: 'EUR',
 				place: 'savings',
 				startingCapital: '900'
@@ -1559,47 +1623,203 @@ describe('what will it cost', () => {
 			expect(sent).toEqual([]);
 		});
 
-		test.each([
-			['a plan', true],
-			['no plan', false]
-		])('a lost answer with %s after it can be sent again', async (_name, loads) => {
-			const { again } = await ask();
-			await pick('Savings');
-			await inHere('How much is saved today?').fill('900');
-			await press('Save');
-			const data = {
-				problem: 'Could not check that the goal is saved. It is safe to save it again.',
-				reload: true
-			};
+		const unsure = {
+			problem: 'Could not check that the goal is saved. It is safe to save it again.',
+			reload: true
+		};
+		const changed = {
+			problem: 'This goal changed in the meantime. Here is what it is now.',
+			reload: true
+		};
+		/** The goals as stored, the first one with a change. */
+		const now = (change: object) => {
 			const goals = stored(next(), 'invest');
-			// It was saved.
-			goals[0].kind = 'savings';
-			await sent[0].answer(refused(data), () =>
-				loads ? again(next(), data, { goals }) : again(null, data)
-			);
-			await settled();
-			await expect.element(here().getByRole('alert')).toHaveTextContent(data.problem);
-			expect(page.getByText(data.problem).elements()).toHaveLength(1);
-			await expect.element(button('Save')).toHaveFocus();
-			await expect.element(inHere('How much is saved today?')).toHaveValue(900);
+			Object.assign(goals[0], change);
+			return { goals };
+		};
+		async function saveAsSavings(amount = '900') {
+			const screen = await ask();
+			await pick('Savings');
+			await inHere('How much is saved today?').fill(amount);
 			await press('Save');
-			expect(sent[1].fields).toMatchObject({ goalId: JAPAN.id, startingCapital: '900' });
+			return screen;
+		}
+		const invest = () => page.getByRole('radio', { name: 'Invested, as it is' });
+
+		describe('a lost answer', () => {
+			test('that was saved: it is savings now, and nothing offers it as invested', async () => {
+				const { again } = await saveAsSavings();
+				await sent[0].answer(refused(unsure), () =>
+					again(next(), unsure, now({ kind: 'savings', startingCapital: 900 }))
+				);
+				await settled();
+				await expect.element(invest()).not.toBeInTheDocument();
+				await expect.element(here().getByRole('alert')).not.toBeInTheDocument();
+				const says = 'This goal is savings now, with €900 saved at the start.';
+				expect(focused()).toBe(says);
+				await expect.element(inHere('Saved at the start')).toHaveValue(900);
+				await press('Continue');
+				expect(title()).toBe('New kitchen');
+				expect(sent).toHaveLength(1);
+			});
+
+			test('and then another amount', async () => {
+				const { again } = await saveAsSavings();
+				await sent[0].answer(refused(unsure), () =>
+					again(next(), unsure, now({ kind: 'savings', startingCapital: 900 }))
+				);
+				await settled();
+				await inHere('Saved at the start').fill('950.5');
+				// What was not known is known by now.
+				await expect.element(here().getByRole('alert')).not.toBeInTheDocument();
+				await press('Save');
+				expect(sent[1].fields).toEqual({
+					goalId: JAPAN.id,
+					startedAs: 'savings',
+					startedIn: 'EUR',
+					startingCapital: '950.5'
+				});
+				// This one did not arrive.
+				await sent[1].answer(refused(unsure), () =>
+					again(next(), unsure, now({ kind: 'savings', startingCapital: 900 }))
+				);
+				await settled();
+				await expect.element(here().getByRole('alert')).toHaveTextContent(unsure.problem);
+				await expect.element(inHere('Saved at the start')).toHaveValue(950.5);
+				await expect.element(button('Save')).toBeVisible();
+			});
+
+			test('that was not saved can be sent again', async () => {
+				const { again } = await saveAsSavings();
+				await sent[0].answer(refused(unsure), () => again(next(), unsure, now({})));
+				await settled();
+				await expect.element(here().getByRole('alert')).toHaveTextContent(unsure.problem);
+				expect(page.getByText(unsure.problem).elements()).toHaveLength(1);
+				await expect.element(button('Save')).toHaveFocus();
+				await press('Save');
+				expect(sent[1].fields).toMatchObject({ startedAs: 'invest', startingCapital: '900' });
+			});
+
+			test('without the goal after it: the warning stays with the other choice', async () => {
+				const { again } = await saveAsSavings();
+				await sent[0].answer(refused(unsure), () => again(null, unsure));
+				await settled();
+				await expect.element(button('Save')).toHaveFocus();
+				await expect.element(inHere('How much is saved today?')).toHaveValue(900);
+				await pick('Invested, as it is');
+				await expect.element(here().getByRole('alert')).toHaveTextContent(unsure.problem);
+				await again(next(), null, now({ kind: 'savings', startingCapital: 900 }));
+				await expect.element(invest()).not.toBeInTheDocument();
+				expect(seen()).toContain('This goal is savings now, with €900 saved at the start.');
+				await expect.element(here().getByRole('alert')).not.toBeInTheDocument();
+			});
 		});
 
-		test('a goal in another currency now: the amount is not in that one', async () => {
+		describe('one that changed elsewhere', () => {
+			test('is savings: what is stored, not what was typed for an invested goal', async () => {
+				const { again } = await saveAsSavings();
+				await sent[0].answer(refused(changed), () =>
+					again(next(), changed, now({ kind: 'savings', startingCapital: 800 }))
+				);
+				await settled();
+				await expect.element(invest()).not.toBeInTheDocument();
+				await expect.element(here().getByRole('alert')).toHaveTextContent(changed.problem);
+				expect(seen()).toContain('This goal is savings now, with €800 saved at the start.');
+				await expect.element(inHere('Saved at the start')).toHaveValue(800);
+				await expect.element(button('Continue')).toBeVisible();
+			});
+
+			test('and does not load: the sentence stays with the other choice', async () => {
+				const { again } = await saveAsSavings();
+				await sent[0].answer(refused(changed), () => again(null, changed));
+				await settled();
+				await pick('Invested, as it is');
+				await expect
+					.element(here().getByRole('alert'))
+					.toHaveTextContent(/^This goal changed in the meantime\.$/);
+			});
+
+			const removed = { problem: 'This goal was removed.', reload: true };
+			test.each([
+				['with', true],
+				['without', false]
+			])('was removed, %s the goals after it: only Continue', async (_name, loads) => {
+				const { again } = await saveAsSavings();
+				const goals = stored(next(), 'invest').slice(1);
+				await sent[0].answer(refused(removed), () =>
+					loads ? again(next(), removed, { goals }) : again(null, removed)
+				);
+				await settled();
+				expect(title()).toBe('Summer in Japan');
+				expect(seen()).toBe('Where does this money live? This goal was removed. Continue');
+				expect(focused()).toBe('This goal was removed.');
+				await press('Continue');
+				expect(title()).toBe('New kitchen');
+				expect(sent).toHaveLength(1);
+			});
+
+			test('before its turn is not asked about', async () => {
+				const { again } = await ask();
+				const goals = stored(next(), 'invest');
+				goals[1].kind = 'savings';
+				await again(next(), null, { goals });
+				expect(document.querySelector('header .count')).toBeNull();
+				await expect.element(here().getByRole('button', { name: 'See my plan' })).toBeVisible();
+			});
+		});
+
+		test('in another currency now: the amount is not in that one', async () => {
+			const { again } = await saveAsSavings();
+			await sent[0].answer(refused(changed), () =>
+				again(next(), changed, now({ baseCurrency: 'USD' }))
+			);
+			await settled();
+			await expect.element(here().getByRole('alert')).toHaveTextContent(changed.problem);
+			await expect.element(inHere('How much is saved today?')).toHaveValue(null);
+			await expect.element(inHere('How much is saved today?')).toHaveAccessibleDescription('USD');
+		});
+
+		test('in another currency before it was sent: asks first', async () => {
 			const { again } = await ask();
 			await pick('Savings');
 			await inHere('How much is saved today?').fill('900');
+			await again(next(), null, now({ baseCurrency: 'USD' }));
+			expect(seen()).toContain('What you typed is not converted. Is it in USD?');
+			await press('Yes, it is in USD');
+			expect(sent).toEqual([]);
+			expect(seen()).not.toContain('not converted');
 			await press('Save');
-			const problem = 'This goal changed in the meantime. Here is what it is now.';
-			const data = { problem, reload: true };
-			const goals = stored(next(), 'invest');
-			goals[0].baseCurrency = 'USD';
-			await sent[0].answer(refused(data), () => again(next(), data, { goals }));
+			expect(sent[0].fields).toMatchObject({ startedIn: 'USD', startingCapital: '900' });
+		});
+
+		test('the focus is not lost with a refusal that is about no field', async () => {
+			const { again } = await ask();
+			await pick('Savings');
+			await inHere('How much is saved today?').fill('900');
+			(page.getByRole('radio', { name: 'Savings' }).element() as HTMLElement).focus();
+			await userEvent.keyboard('{Enter}');
 			await settled();
-			await expect.element(here().getByRole('alert')).toHaveTextContent(problem);
-			await expect.element(inHere('How much is saved today?')).toHaveValue(null);
-			await expect.element(inHere('How much is saved today?')).toHaveAccessibleDescription('USD');
+			// The choice is disabled while it is sent.
+			(document.activeElement as HTMLElement).blur();
+			await sent[0].answer(refused(unsure), () => again(next(), unsure, now({})));
+			await settled();
+			expect(focused()).toBe(unsure.problem);
+		});
+
+		test('the second click of a double click does not answer for the next goal', async () => {
+			await ask();
+			const click = (detail: number) =>
+				here()
+					.getByRole('button', { name: detail === 1 ? 'Continue' : 'See my plan' })
+					.element()
+					.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+			click(1);
+			await settled();
+			expect(title()).toBe('New kitchen');
+			click(2);
+			await settled();
+			expect(title()).toBe('New kitchen');
+			expect(navigation.goto).not.toHaveBeenCalledWith('/goals');
 		});
 
 		test('new names come first, and one of them is not asked again', async () => {

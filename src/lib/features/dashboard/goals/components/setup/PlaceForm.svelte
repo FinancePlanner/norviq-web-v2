@@ -6,16 +6,19 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { GOAL_TEXT, goalProblem, problemField } from '../../goal-form.js';
 	import { isDateRefusal } from '../../plan-state.js';
+	import { exactAmount } from '../../plan-text.js';
 	import { createSender } from '../../sender.svelte.js';
 	import type { GoalPlan } from '../../types.js';
 	import FormRow from '../FormRow.svelte';
 
 	interface Props {
 		goal: GoalPlan;
+		/** It is not in the list any more. */
+		gone: boolean;
 		/** The goal is from before: it could not be loaded again. */
 		old: boolean;
 		/** The day of the server, as 'YYYY-MM-DD'. */
-		today: string;
+		day: string;
 		/** For the button that changes nothing. */
 		nextLabel: string;
 		onnext: () => void;
@@ -24,49 +27,88 @@
 		/** It is savings now, and the page shows it. */
 		onsaved: () => void;
 	}
-	let { goal, old, today, nextLabel, onnext, onanswer, onsaved }: Props = $props();
+	let { goal, gone, old, day, nextLabel, onnext, onanswer, onsaved }: Props = $props();
 
 	const id = $props.id();
 	const sender = createSender((answer) => onanswer(answer), GOAL_TEXT.unsure);
 	let form: HTMLFormElement;
-	let place = $state<'invest' | 'savings'>('invest');
-	let saved = $state<number | null>(null);
-	let date = $state(untrack(() => goal.targetDate.slice(0, 10)));
-	let unread = $state(false);
-	/** The server found it, after the page was loaded. */
-	let passedSince = $state(false);
-	const passed = $derived(goal.targetDate.slice(0, 10) <= today);
+	let note: HTMLElement | undefined = $state();
+	let alert: HTMLElement | undefined = $state();
 
+	const isGone = $derived(gone || sender.problem === GOAL_TEXT.removed);
+	/** By now: saved here without an answer, or elsewhere. */
+	const isSavings = $derived(goal.kind === 'savings');
+	let place = $state<'invest' | 'savings'>('invest');
+	/** What an invested goal has as savings today. */
+	let today = $state<number | null>(null);
+	/** Another amount for one that is savings already, undefined while it is not touched. */
+	let atStart = $state<number | null>();
+	const amount = $derived(
+		isSavings ? (atStart === undefined ? goal.startingCapital : atStart) : today
+	);
+	const goesOn = $derived(
+		isGone || (isSavings ? amount === goal.startingCapital : place === 'invest')
+	);
+
+	/** The currency of the goal when the amount was typed. */
+	let typedIn = $state('');
+	const unsure = $derived(
+		!goesOn && typeof (isSavings ? atStart : today) === 'number' && typedIn !== goal.baseCurrency
+	);
+
+	const storedDate = $derived(goal.targetDate.slice(0, 10));
+	let date = $state(untrack(() => storedDate));
+	/** The date the server found to have passed, after the page was loaded. */
+	let refusedDate = $state('');
+	const asksDate = $derived(!goesOn && (storedDate <= day || storedDate === refusedDate));
+
+	let unread = $state(false);
+	// The goals that load after a lost answer can answer it.
+	$effect.pre(() => {
+		if (sender.problem === GOAL_TEXT.unsure && isSavings && !old && goesOn) sender.clear();
+	});
 	const wrong = $derived(problemField(sender.problem));
 	const about = (field: string) => (wrong === field ? tLabel(sender.problem) : '');
 
-	const toField = () =>
-		void tick().then(() => form.querySelector<HTMLElement>('[aria-invalid]')?.focus());
+	const toField = () => form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+	/** What nobody knows better stays until the next answer. */
+	function clearProblem() {
+		if (sender.problem !== GOAL_TEXT.unsure && sender.problem !== GOAL_TEXT.changed) sender.clear();
+	}
 	const send = sender.submit({
 		settled: () => onsaved(),
 		refused: () => {
-			if (isDateRefusal(sender.problem)) passedSince = true;
-			// It was typed in the currency the goal had.
-			if (sender.problem === GOAL_TEXT.changed) saved = null;
-			toField();
+			if (isDateRefusal(sender.problem)) refusedDate = storedDate;
+			if (sender.problem === GOAL_TEXT.changed) [today, atStart] = [null, undefined];
+			void tick().then(() => {
+				if (wrong) toField();
+				else if (!alert) note?.focus();
+				// The choice that was sent with Enter was disabled.
+				else if (document.activeElement === document.body) alert.focus();
+			});
 		}
 	});
 	const submit: SubmitFunction = (input) => {
-		if (place === 'invest') {
+		if (sender.busy) return send(input);
+		if (goesOn) {
 			input.cancel();
 			return onnext();
 		}
-		if (!sender.busy)
-			unread =
-				form.querySelector<HTMLInputElement>('[name=startingCapital]')?.validity.badInput ?? false;
+		if (unsure) {
+			input.cancel();
+			typedIn = goal.baseCurrency;
+			return;
+		}
+		unread =
+			form.querySelector<HTMLInputElement>('[name=startingCapital]')?.validity.badInput ?? false;
 		if (!unread) return send(input);
 		input.cancel();
-		sender.clear();
-		toField();
+		clearProblem();
+		void tick().then(toField);
 	};
 	function changed() {
 		unread = false;
-		sender.clear();
+		clearProblem();
 	}
 </script>
 
@@ -79,27 +121,42 @@
 	oninput={changed}
 >
 	<input type="hidden" name="goalId" value={goal.id} />
+	<input type="hidden" name="startedAs" value={goal.kind ?? 'invest'} />
 	<input type="hidden" name="startedIn" value={goal.baseCurrency} />
-	<fieldset disabled={sender.busy} aria-describedby="{id}-place">
-		<legend class="sr-only">{t('Where does this money live?')}</legend>
-		<div class="segmented-control">
-			{#each [{ value: 'invest' as const, label: t('Invested, as it is') }, { value: 'savings' as const, label: t('Savings') }] as { value, label } (value)}
-				<label class={['segmented-link', place === value && 'segmented-link-active']}>
-					<input class="sr-only" type="radio" name="place" {value} bind:group={place} />
-					{label}
-				</label>
-			{/each}
-		</div>
-		<p id="{id}-place">
-			{t('Savings fits a date less than five years away. To invest for a goal, link a portfolio.')}
+	{#if isGone}
+		<p tabindex="-1" bind:this={note}>{t('This goal was removed.')}</p>
+	{:else if isSavings}
+		<p tabindex="-1" bind:this={note}>
+			{t(
+				'This goal is savings now, with %@ saved at the start.',
+				exactAmount(goal.startingCapital, goal.baseCurrency)
+			)}
 		</p>
-	</fieldset>
+	{:else}
+		<fieldset disabled={sender.busy} aria-describedby="{id}-place">
+			<legend class="sr-only">{t('Where does this money live?')}</legend>
+			<div class="segmented-control">
+				{#each [{ value: 'invest' as const, label: t('Invested, as it is') }, { value: 'savings' as const, label: t('Savings') }] as { value, label } (value)}
+					<label class={['segmented-link', place === value && 'segmented-link-active']}>
+						<input class="sr-only" type="radio" name="place" {value} bind:group={place} />
+						{label}
+					</label>
+				{/each}
+			</div>
+			<p id="{id}-place">
+				{t(
+					'Savings fits a date less than five years away. To invest for a goal, link a portfolio.'
+				)}
+			</p>
+		</fieldset>
+	{/if}
 
-	{#if place === 'savings'}
+	{#if !isGone && (isSavings || place === 'savings')}
 		<FormRow
 			id="{id}-saved"
-			label={t('How much is saved today?')}
+			label={isSavings ? t('Saved at the start') : t('How much is saved today?')}
 			unit={goal.baseCurrency}
+			hint={isSavings ? t('Money you logged comes on top of this.') : ''}
 			problem={unread ? tLabel(GOAL_TEXT.unread) : about('startingCapital')}
 		>
 			{#snippet control(attributes)}
@@ -111,15 +168,22 @@
 					step="0.01"
 					inputmode="decimal"
 					autocomplete="off"
-					bind:value={saved}
+					bind:value={
+						() => amount,
+						(typed) => {
+							if (isSavings) atStart = typed ?? null;
+							else today = typed ?? null;
+							typedIn = goal.baseCurrency;
+						}
+					}
 				/>
 			{/snippet}
 		</FormRow>
-		{#if passed || passedSince}
+		{#if asksDate}
 			<FormRow
 				id="{id}-date"
 				label={t('By')}
-				hint={date <= today ? t("This goal's date has passed. Choose a new date first.") : ''}
+				hint={date <= day ? t("This goal's date has passed. Choose a new date first.") : ''}
 				problem={about('targetDate')}
 			>
 				{#snippet control(attributes)}
@@ -128,8 +192,13 @@
 			</FormRow>
 		{/if}
 	{/if}
-	{#if sender.problem && !wrong}
-		<p class="problem" role="alert">{tLabel(goalProblem(sender.problem, !old))}</p>
+	{#if sender.problem && !wrong && !isGone}
+		<p class="problem" role="alert" tabindex="-1" bind:this={alert}>
+			{tLabel(goalProblem(sender.problem, !old))}
+		</p>
+	{/if}
+	{#if unsure}
+		<p role="status">{t('What you typed is not converted. Is it in %@?', goal.baseCurrency)}</p>
 	{/if}
 	<!-- The second click of a double click would answer for the next goal. -->
 	<NorviqButton
@@ -138,7 +207,11 @@
 		class="min-h-12"
 		aria-disabled={sender.busy}
 		onclick={(event: MouseEvent) => event.detail > 1 && event.preventDefault()}
-		>{place === 'savings' ? t('Save') : nextLabel}</NorviqButton
+		>{goesOn
+			? nextLabel
+			: unsure
+				? t('Yes, it is in %@', goal.baseCurrency)
+				: t('Save')}</NorviqButton
 	>
 </form>
 
@@ -176,6 +249,9 @@
 		margin-top: var(--space-2);
 		color: var(--muted-foreground);
 		font-size: var(--text-footnote);
+	}
+	p:focus {
+		outline: none;
 	}
 	.problem {
 		color: var(--color-loss);
