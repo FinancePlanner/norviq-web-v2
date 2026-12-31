@@ -518,6 +518,33 @@ describe('the currency of a row and of the subtotals', () => {
 		expect(vm.hero?.subtotals).toEqual(['€2,400.00', '$1,100.00']);
 	});
 
+	it.each([
+		['fail', false],
+		['answer', true]
+	])('leaves a position it cannot match out of the subtotals when the quotes %s', async (_n, q) => {
+		api.responses.set('/v1/stocks', [
+			{ ...stock(1, 'VTI', 10, 90), currency: null },
+			stock(3, 'ASML', 1, 90),
+			stock(5, 'BND', 1, 70)
+		]);
+		api.responses.set('/v1/pnl', {
+			items: [
+				item('VTI', 'USD', 10, 100),
+				item('VTI', 'GBP', 2, 7),
+				item('ASML', 'EUR', 1, 600),
+				item('BND', 'USD', 1, 70)
+			]
+		});
+		if (q)
+			api.responses.set('/v1/market/quote/batch', {
+				quotes: [{ symbol: 'VTI', currency: 'USD', c: 100, t: 0 }]
+			});
+		else api.responses.delete('/v1/market/quote/batch');
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.hero?.subtotals).toEqual(['€600.00', '$170.00']);
+		expect(vm.positions.find((r) => r.symbol === 'VTI')?.hasPrice).toBe(false);
+	});
+
 	describe('for a symbol with P&L in two currencies', () => {
 		const load = async (currency: string | null) => {
 			api.responses.set('/v1/stocks', [{ ...stock(1, 'VTI', 10, 90), currency }]);
@@ -536,7 +563,10 @@ describe('the currency of a row and of the subtotals', () => {
 		});
 
 		it.each([null, 'CHF'])('shows no figure when the position’s is %s', async (currency) => {
+			api.responses.delete('/v1/market/quote/batch');
 			expect(await load(currency)).toMatchObject({
+				hasPrice: false,
+				lastPrice: 'No price',
 				marketValue: '—',
 				todayGL: '—',
 				totalGL: '—',

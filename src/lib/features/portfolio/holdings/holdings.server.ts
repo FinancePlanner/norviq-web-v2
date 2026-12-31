@@ -228,18 +228,21 @@ function positionPnl(
 	};
 }
 
-/** Whether the holding has a market value: the one test for rows and subtotals. */
+/**
+ * Whether the position has a market value: the one test for rows and subtotals.
+ * P&L in two currencies, neither known to be its own, prices nothing: no figure
+ * rather than the other one's.
+ */
 function hasPrice(
-	symbol: string,
+	stock: HeldStock,
 	quotes: Map<string, QuoteResponse>,
 	pnl: Pnl | null,
 	unpriced?: Set<string>
 ): boolean {
-	if (unpriced?.has(symbol)) return false;
-	return (
-		(quotes.get(symbol)?.c ?? 0) > 0 ||
-		(pnl?.get(symbol)?.some((i) => i.currentPrice != null) ?? false)
-	);
+	const symbol = stock.symbol.trim().toUpperCase();
+	const item = matchPnl(stock, pnl);
+	if (unpriced?.has(symbol) || item === null) return false;
+	return (quotes.get(symbol)?.c ?? 0) > 0 || item?.currentPrice != null;
 }
 
 /** Every price-derived field of a row nothing prices. */
@@ -367,19 +370,7 @@ export function mapPositionRow(
 		row.targetAlertID = uuidString(alert.id);
 		row.targetAlertDirection = targetAlertDirection(alert.scenario);
 	}
-	row.hasPrice = hasPrice(symbol, quotes, pnl, fmt.unpriced);
-	// P&L in two currencies, neither known to be this position's: no figure
-	// rather than the other one's.
-	if (item === null)
-		Object.assign(row, {
-			marketValue: '—',
-			todayGL: '—',
-			totalGL: '—',
-			totalGLPct: '—',
-			weightPct: '—',
-			rawGain: 0,
-			rawWeight: 0
-		});
+	row.hasPrice = hasPrice(stock, quotes, pnl, fmt.unpriced);
 	// What the blocks above derived without a price is the purchase cost or 0.
 	return row.hasPrice ? row : { ...row, ...NO_PRICE };
 }
@@ -586,7 +577,6 @@ function buildFigures(
 	const totalValue = atMarket ? summary.totalValue : costBasis + cashBalance;
 	const holdingsValue = totalValue - cashBalance;
 	const { locale, t } = event.locals;
-	const symbols = stocks.map((s) => s.symbol);
 	const quoteMap = quoteBySymbol(quotes);
 	const totals = pnlTotals(stocks, pnl);
 
@@ -602,7 +592,7 @@ function buildFigures(
 		// A holding without a price has only its cost, which may join a figure
 		// labelled "at cost" (no summary) but never a value.
 		holdings: stocks
-			.filter((s) => !summary || hasPrice(s.symbol.trim().toUpperCase(), quoteMap, pnl, unpriced))
+			.filter((s) => !summary || hasPrice(s, quoteMap, pnl, unpriced))
 			.map((s) => holdingValue(s, quoteMap, pnl, totals)),
 		accountCurrency: account,
 		scoped: parseUUID(portfolioID) != null,
@@ -617,9 +607,9 @@ function buildFigures(
 		summary,
 		currency: hero.currency,
 		mixed: hero.subtotals != null,
-		priced: symbols
-			.map((s) => s.trim().toUpperCase())
-			.filter((s) => hasPrice(s, quoteMap, pnl, unpriced)),
+		priced: stocks
+			.filter((s) => hasPrice(s, quoteMap, pnl, unpriced))
+			.map((s) => s.symbol.trim().toUpperCase()),
 		pnl:
 			pnl &&
 			new Map(
