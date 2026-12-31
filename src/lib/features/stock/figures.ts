@@ -7,6 +7,17 @@ import { compactMoney, money, type AppLocale } from '#lib/money.js';
 // is the currency of the company's reports.
 export const PRICE_CURRENCY = 'USD';
 
+// No exchange suffix; a dot only before share class A or B. The API's own rule.
+const US_LISTING = /^[^.:]+(\.[AB])?$/;
+
+/**
+ * The currency of a price typed for or listed beside a stock: dollars for a US
+ * listing, unknown for any other, whose figures then name none.
+ */
+export function priceCurrency(symbol: string): string | null {
+	return US_LISTING.test(symbol.trim().toUpperCase()) ? PRICE_CURRENCY : null;
+}
+
 export interface Holding {
 	shares: number;
 	buyPrice: number;
@@ -39,6 +50,7 @@ export function priceFigures(price: number | null, holding: Holding | null, loca
 	return {
 		currentPrice,
 		position: {
+			boughtAt: { price: holding.buyPrice / per, currency: paid },
 			buyPrice: money(holding.buyPrice / per, paid, locale),
 			costBasis: money((holding.shares * holding.buyPrice) / per, paid, locale),
 			// Bought in another currency, it is a different listing, and its share

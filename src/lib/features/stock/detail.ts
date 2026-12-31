@@ -193,9 +193,13 @@ export interface DetailViewModel {
 	return6MClass: string;
 	returnYTD: string;
 	returnYTDClass: string;
+	return1Y: string;
+	return1YClass: string;
 
 	shares: string;
 	buyPrice: string;
+	/** The buy price as a number, in the major unit of the currency it was paid in. */
+	boughtAt: { price: number; currency: string } | null;
 	buyDate: string;
 	category: string;
 	notes: string;

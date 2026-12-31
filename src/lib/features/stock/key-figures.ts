@@ -1,0 +1,56 @@
+// The rows of the stock page's Key figures card. Pure.
+
+import { translateLabel, type T } from '#lib/i18n/index.js';
+import type { AppLocale } from '#lib/money.js';
+import type { DetailViewModel } from './detail.js';
+
+export interface FigureRow {
+	label: string;
+	value: string;
+	tone?: 'up' | 'down' | 'flat';
+	/** Part of Pro: the row names the figures and `value` is empty. */
+	locked?: boolean;
+}
+
+const DASH = '—';
+
+const TONES: Record<string, FigureRow['tone']> = {
+	positive: 'up',
+	negative: 'down',
+	neutral: 'flat'
+};
+
+/** The ratios Pro always has a row for, with a dash when the answer lacks them. */
+const LEADING = ['P/E ratio', 'Net margin'];
+
+function change(label: string, value: string, changeClass: string): FigureRow {
+	const tone = TONES[changeClass];
+	return { label, value: value || DASH, ...(tone && { tone }) };
+}
+
+/** Market cap and returns for everyone; then the ratios for Pro, one locked row otherwise. */
+export function keyFigures(
+	vm: DetailViewModel,
+	isPro: boolean,
+	locale: AppLocale,
+	t: T
+): FigureRow[] {
+	const rows: FigureRow[] = [
+		{ label: t('Market cap'), value: vm.marketCap || DASH },
+		change(t('3 months'), vm.return3M, vm.return3MClass),
+		change(t('6 months'), vm.return6M, vm.return6MClass),
+		change(t('This year'), vm.returnYTD, vm.returnYTDClass),
+		change(t('1 year'), vm.return1Y, vm.return1YClass)
+	];
+	if (!isPro) return [...rows, { label: t('P/E and margin'), value: '', locked: true }];
+
+	const { metrics } = vm.basicFinancials;
+	const ratios = [
+		...LEADING.map((label) => metrics.find((m) => m.label === label) ?? { label, value: DASH }),
+		...metrics.filter((m) => !LEADING.includes(m.label))
+	];
+	return [
+		...rows,
+		...ratios.map(({ label, value }) => ({ label: translateLabel(locale, label), value }))
+	];
+}

@@ -5,7 +5,7 @@ import { error, type RequestEvent } from '@sveltejs/kit';
 import { Feature } from '#lib/billing.js';
 import { isValidStockTab } from '#lib/nav.js';
 import { requireFeature } from '#lib/server/guards.js';
-import { loadStockDetailViewModel } from './detail.server.js';
+import { loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
 import { labelTitle } from './format.js';
 
 // server.go: r.With(require…).Get("/portfolio/{symbol}/<tab>", StockDetail).
@@ -36,6 +36,9 @@ export async function loadStockPage(event: RequestEvent, rawTab: string, isPro: 
 	if (!isValidStockTab(tab)) error(404, 'Not Found');
 
 	const q = event.url.searchParams;
+	// Started first and streamed: the page does not wait for the chart. Nothing
+	// here may read `range`, or every click on one would load the page again.
+	const series = tab === '' ? loadPriceSeries(event, symbol) : null;
 	const vm = await loadStockDetailViewModel(
 		event,
 		symbol,
@@ -47,6 +50,7 @@ export async function loadStockPage(event: RequestEvent, rawTab: string, isPro: 
 	vm.isPro = isPro;
 	return {
 		vm,
+		series,
 		isPro,
 		title: vm.symbol + ' - ' + (tab !== '' ? labelTitle(tab) : 'Overview') + ' - Norviq'
 	};
