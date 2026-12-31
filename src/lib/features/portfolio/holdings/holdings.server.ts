@@ -142,7 +142,7 @@ async function fetchStocks(event: RequestEvent, portfolioListId: string | undefi
 			query: { portfolioListId, limit: STOCKS_PAGE, cursor }
 		});
 		if (!res.ok) throw new Error(`stocks ${res.status}`);
-		out.push(...(((await res.json()) as HeldStock[] | null) ?? []));
+		out.push(...((await res.json<HeldStock[] | null>()) ?? []));
 		cursor = res.headers.get('x-next-cursor') ?? undefined;
 	} while (cursor);
 	return out;

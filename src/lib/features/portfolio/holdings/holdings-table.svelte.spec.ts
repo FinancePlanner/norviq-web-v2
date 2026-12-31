@@ -321,7 +321,7 @@ describe('HoldingsTable on a desktop', () => {
 		await userEvent.keyboard('{Enter}');
 		expect(menu().open).toBe(true);
 		expect(menu().matches(':modal')).toBe(true);
-		expect(document.activeElement!.textContent!.trim()).toBe('Edit');
+		expect(document.activeElement!.textContent.trim()).toBe('Edit');
 		expect(menu().getAttribute('aria-labelledby')).toBe(trigger.id);
 		await userEvent.keyboard('{Escape}');
 		await vi.waitFor(() => expect(menu().open).toBe(false));
@@ -499,7 +499,7 @@ describe('HeroCard', () => {
 					...over
 				}
 			});
-		const text = () => document.querySelector('a[href="/markets/sentiment"]')!.textContent!;
+		const text = () => document.querySelector('a[href="/markets/sentiment"]')!.textContent;
 		const full = await render(HeroCard, { vm: sentiment({}), showCadence: false });
 		expect(text()).not.toContain('Based on');
 		await full.unmount();

@@ -149,7 +149,7 @@ afterEach(() => {
 const mount = (over: Record<string, unknown> = {}) =>
 	render(Harness, { props: { Page, props: { data: { vm: { ...vm(), ...over } } } } });
 const text = (selector: string) =>
-	document.querySelector(selector)!.textContent!.replace(/\s+/g, ' ');
+	document.querySelector(selector)!.textContent.replace(/\s+/g, ' ');
 const polls = () => calls.filter((c) => c.url.startsWith('/portfolio/quotes'));
 const pollAgain = async () => {
 	const before = polls().length;
@@ -325,7 +325,7 @@ describe('the line that says how fresh the figures are', () => {
 
 describe('what a screen reader hears of the freshness', () => {
 	beforeEach(() => page.viewport(1280, 900));
-	const heard = () => document.querySelector('[role="status"].sr-only')!.textContent!.trim();
+	const heard = () => document.querySelector('[role="status"].sr-only')!.textContent.trim();
 
 	it('is silent on routine refreshes and speaks when they stop and start again', async () => {
 		server.poll = () => Response.json(good);
@@ -351,7 +351,7 @@ describe('while a failed poll is retried', () => {
 		await vi.waitFor(() => expect(updatedLine()).toBe(stale));
 		const heard = document.querySelector('[role="status"].sr-only')!;
 		const said: string[] = [];
-		const listener = new MutationObserver(() => said.push(heard.textContent!.trim()));
+		const listener = new MutationObserver(() => said.push(heard.textContent.trim()));
 		listener.observe(heard, { childList: true, characterData: true, subtree: true });
 		let answer!: (r: Response) => void;
 		server.poll = () =>
@@ -363,7 +363,7 @@ describe('while a failed poll is retried', () => {
 			setTimeout(done, 100);
 		});
 		expect(updatedLine()).toBe(stale);
-		expect(heard.textContent!.trim()).toBe(stale);
+		expect(heard.textContent.trim()).toBe(stale);
 		expect(said.filter((s) => s !== stale)).toEqual([]);
 		answer(Response.json(good));
 		await vi.waitFor(() => expect(updatedLine()).toBe('Updated 15:58:00'));

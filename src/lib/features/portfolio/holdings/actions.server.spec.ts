@@ -71,10 +71,10 @@ beforeEach(() => {
 });
 
 const answer = async (res: Promise<Response>) =>
-	(await (await res).json()) as {
+	(await res).json<{
 		redirect?: string;
 		form?: { portfolioID?: string; error: string };
-	};
+	}>();
 
 /** Each change, asked with the portfolio and the range on screen. */
 const changes: [string, (portfolio: string, range: string) => Promise<Response>][] = [
@@ -96,12 +96,15 @@ const changes: [string, (portfolio: string, range: string) => Promise<Response>]
 	[
 		'delete',
 		(portfolio, range) =>
-			actions.deletePosition(event('?' + new URLSearchParams({ portfolio, range })), ID)
+			actions.deletePosition(event('?' + new URLSearchParams({ portfolio, range }).toString()), ID)
 	],
 	[
 		'remove alert',
 		(portfolio, range) =>
-			actions.deleteTargetAlert(event('?' + new URLSearchParams({ portfolio, range })), ID)
+			actions.deleteTargetAlert(
+				event('?' + new URLSearchParams({ portfolio, range }).toString()),
+				ID
+			)
 	]
 ];
 
