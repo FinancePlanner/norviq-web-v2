@@ -209,7 +209,7 @@ export const fullLimit = (overview: PlanningGoalOverview | null): number | null 
 	overview && atGoalLimit(overview) ? (overview.activeGoalLimit ?? null) : null;
 
 /** The API refused the session: signs out and comes back here after signing in. */
-export function signInAgain(event: RequestEvent): never {
+function signInAgain(event: RequestEvent): never {
 	const { session } = event.locals;
 	if (session.mayBeSuperseded) session.signOutForRequest();
 	else session.destroy();
