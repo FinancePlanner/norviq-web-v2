@@ -1,10 +1,10 @@
 <script lang="ts">
 	// The active goals on one scale of years. The text of a row says it all: the drawing is hidden
 	// from screen readers.
-	import { locale, t } from '#lib/i18n/context.svelte.js';
-	import { monthLabel, monthsBetween, shownFigures, timeline } from '../plan-state.js';
-	import { amount, goalPrice } from '../plan-text.js';
-	import type { MoneyPlan, MoneyPlanGoal } from '../plan-types.js';
+	import { t } from '#lib/i18n/context.svelte.js';
+	import { timeline } from '../plan-state.js';
+	import { goalNeed, goalPrice, verdict } from '../plan-text.js';
+	import type { MoneyPlan } from '../plan-types.js';
 
 	interface Props {
 		plan: MoneyPlan;
@@ -16,28 +16,7 @@
 	let { plan, label, busy = false }: Props = $props();
 
 	const scale = $derived(timeline(plan));
-	const shown = $derived(shownFigures(plan));
 	const percent = (at: number) => `${at * 100}%`;
-
-	function need(goal: MoneyPlanGoal): string {
-		const cash = (value: number) => amount(value, plan.currency, goal.currency !== plan.currency);
-		// The only goal needs what the answer above says.
-		const own = goal.monthlyNeed === plan.need ? (shown.need ?? 0) : goal.monthlyNeed;
-		return goal.debt
-			? t('%@ a month on top of the %@ you pay', cash(own), cash(goal.debt.minimumPayment))
-			: t('%@ a month on its own', cash(own));
-	}
-
-	/** Next to the date the reader set. Empty while the money is unknown. */
-	function verdict(goal: MoneyPlanGoal): string {
-		if (goal.complete) return t('Done');
-		if (goal.datePassed) return t('The date has passed');
-		if (!goal.finishMonth) return goal.late ? t('Not at this pace') : '';
-		const late = monthsBetween(goal.targetMonth, goal.finishMonth);
-		if (late === 0) return t('On time');
-		if (late > 0) return late === 1 ? t('1 month late') : t('%@ months late', late);
-		return late === -1 ? t('1 month early') : t('%@ months early', -late);
-	}
 
 	const rows = $derived(
 		plan.goals.map((goal, i) => {
@@ -46,10 +25,10 @@
 			return {
 				goal,
 				bar: scale.rows[i],
-				need: goal.complete ? '' : need(goal) + (said ? '' : estimate),
-				finish: goal.finishMonth && !goal.complete ? monthLabel(goal.finishMonth, locale()) : '',
-				verdict: said && said + estimate,
-				warn: !goal.complete && (goal.late === true || goal.datePassed)
+				need: goal.complete ? '' : goalNeed(goal, plan) + (said.text ? '' : estimate),
+				finish: said.finish,
+				verdict: said.text && said.text + estimate,
+				warn: said.warn
 			};
 		})
 	);

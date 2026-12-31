@@ -106,12 +106,10 @@ export interface PlanningGoalOverview {
 	isPro: boolean;
 }
 
-export interface PlanningGoalTemplate {
-	id: string;
-	name: string;
-	goalType: string;
-	suggestedYears: number;
-	riskProfile: string;
+/** How a goal is doing. A part that did not load is null. */
+export interface GoalProjection {
+	progress: PlanningGoalProgress | null;
+	suggestions: PlanningGoalSuggestion[] | null;
 }
 
 export interface PlanningGoalWhatIfRequest {
@@ -137,40 +135,25 @@ export interface PlanningGoalSuggestion {
 	createdAt: string;
 }
 
-export interface PlanningGoalAdjustmentDraft {
-	id: string;
-	suggestionId: string;
-	destination: string;
-	payload: Record<string, string>;
-	createdAt: string;
-}
-
 export interface PlanningGoalContributionInput {
 	amount: number;
 	occurredAt: string;
 	note?: string;
 }
 
-export interface PlanningFinancialGoalBulkUpdate {
-	goalIds: string[];
-	status: string;
+/** Money that was logged to a goal. */
+export interface GoalContribution {
+	id: string;
+	goalId: string;
+	amount: number;
+	/** The day it was put aside, as 'YYYY-MM-DD'. */
+	occurredAt: string;
+	note?: string | null;
+	createdAt: string;
 }
 
 /** api.PortfolioListResponse, reduced to what the goal form reads. */
 export interface PortfolioListSummary {
 	id: string;
 	name: string;
-}
-
-/** goals.PageViewModel */
-export interface GoalsPageViewModel {
-	overview: PlanningGoalOverview;
-	/** The overview holds active goals only. Null when these could not be loaded. */
-	paused: GoalPlan[] | null;
-	templates: PlanningGoalTemplate[];
-	portfolios: PortfolioListSummary[];
-	selected: PlanningGoalOverviewItem | null;
-	suggestions: PlanningGoalSuggestion[];
-	notice: string;
-	errorMessage: string;
 }

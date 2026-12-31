@@ -6,6 +6,7 @@
 import { redirect } from '@sveltejs/kit';
 import { isAPIError } from '#lib/server/api.js';
 import { fraction, GOAL_TEXT } from './goal-form.js';
+import { notAsked } from './plan-input.js';
 import type { GoalKind, GoalStatus } from './plan-types.js';
 import type { GoalPlanInput } from './types.js';
 import { formValue } from '#lib/form-value.js';
@@ -127,6 +128,7 @@ export const SHOWN_REASONS = [
 	'The target amount is out of range',
 	'Save the settings of the plan before you close a month.',
 	'A goal was deleted in the meantime. Load the plan again.',
+	GOAL_TEXT.logDay,
 	'The amount is out of range'
 ];
 
@@ -179,8 +181,16 @@ const GOAL_TYPES = [
 
 const MAX_AMOUNT = 1_000_000_000_000;
 
+type Problem = { problem: string };
+type Shown = 'kind' | 'name' | 'baseCurrency' | 'targetDate';
+type Changes = Partial<GoalPlanInput> & Pick<GoalPlanInput, Shown>;
+type GoalFields = Changes & Pick<GoalPlanInput, 'goalType' | 'targetAmount' | 'startingCapital'>;
+
 /** What a goal form shows, ready to send, or the sentence about a field that is wrong. */
-export function goalFields(form: FormData): { fields: GoalFields } | { problem: string } {
+export function goalFields(form: FormData): { fields: GoalFields } | Problem;
+/** Of a goal that is there. What the form does not show, or was not changed, is undefined. */
+export function goalFields(form: FormData, change: true): { fields: Changes } | Problem;
+export function goalFields(form: FormData, change = false): { fields: Changes } | Problem {
 	const kind = formChoice(form.get('kind'), 'savings', 'invest', 'debt') as GoalKind;
 	const number = (name: string, minimum = 0, maximum = MAX_AMOUNT) =>
 		parseBoundedFloat(form.get(name), minimum, maximum);
@@ -188,8 +198,13 @@ export function goalFields(form: FormData): { fields: GoalFields } | { problem: 
 
 	const name = formValue(form, 'name').trim();
 	if (name === '') return no(GOAL_TEXT.name);
-	const targetAmount = number('targetAmount');
-	if (!targetAmount) return no(kind === 'debt' ? GOAL_TEXT.balance : GOAL_TEXT.price);
+	// What a debt started at stays. Its balance is here only when it was corrected.
+	const corrects = change && kind === 'debt';
+	const targetAmount = corrects ? undefined : number('targetAmount');
+	if (targetAmount === null || targetAmount === 0)
+		return no(kind === 'debt' ? GOAL_TEXT.balance : GOAL_TEXT.price);
+	const debtBalance = corrects && form.has('debtBalance') ? number('debtBalance') : undefined;
+	if (debtBalance === null) return no(GOAL_TEXT.balance);
 	const baseCurrency = formValue(form, 'baseCurrency');
 	if (!/^[A-Z]{3}$/.test(baseCurrency)) return no(GOAL_TEXT.currency);
 	const targetDate = form.get('targetDate');
@@ -197,7 +212,7 @@ export function goalFields(form: FormData): { fields: GoalFields } | { problem: 
 	const shown = {
 		kind,
 		name,
-		goalType: formChoice(form.get('goalType'), ...GOAL_TYPES),
+		goalType: change ? undefined : formChoice(form.get('goalType'), ...GOAL_TYPES),
 		targetAmount,
 		baseCurrency,
 		targetDate
@@ -211,9 +226,10 @@ export function goalFields(form: FormData): { fields: GoalFields } | { problem: 
 		return {
 			fields: {
 				...shown,
-				startingCapital: 0,
+				startingCapital: change ? undefined : 0,
 				debtAnnualRate: fraction(rate),
-				debtMinimumPayment
+				debtMinimumPayment,
+				debtBalance
 			}
 		};
 	}
@@ -224,10 +240,16 @@ export function goalFields(form: FormData): { fields: GoalFields } | { problem: 
 		if (rate === null) return no(GOAL_TEXT.savingsRate);
 		return { fields: { ...shown, startingCapital, expectedAnnualReturn: fraction(rate) } };
 	}
-	const portfolioListId = parseUUID(formValue(form, 'portfolioId'));
-	if (!portfolioListId) return no(GOAL_TEXT.portfolio);
-	const allocationPercentage = number('allocationPercentage', 0, 100);
-	if (!allocationPercentage) return no(GOAL_TEXT.share);
+	const portfolio = formValue(form, 'portfolioId');
+	let portfolioAllocations: GoalPlanInput['portfolioAllocations'] | undefined;
+	// A goal that is there keeps its portfolios without another choice.
+	if (!change || portfolio !== '') {
+		const portfolioListId = parseUUID(portfolio);
+		if (!portfolioListId) return no(GOAL_TEXT.portfolio);
+		const allocationPercentage = number('allocationPercentage', 0, 100);
+		if (!allocationPercentage) return no(GOAL_TEXT.share);
+		portfolioAllocations = [{ id: crypto.randomUUID(), portfolioListId, allocationPercentage }];
+	}
 	const monthlyContribution = number('monthlyContribution');
 	if (monthlyContribution === null) return no(GOAL_TEXT.monthly);
 	if (startingCapital === null) return no(GOAL_TEXT.saving);
@@ -235,30 +257,16 @@ export function goalFields(form: FormData): { fields: GoalFields } | { problem: 
 		fields: {
 			...shown,
 			startingCapital,
-			portfolioAllocations: [{ id: crypto.randomUUID(), portfolioListId, allocationPercentage }],
+			portfolioAllocations,
 			riskProfile: formChoice(form.get('riskProfile'), 'moderate', 'conservative', 'aggressive'),
 			monthlyContribution
 		}
 	};
 }
 
-type GoalFields = Partial<GoalPlanInput> &
-	Pick<
-		GoalPlanInput,
-		| 'kind'
-		| 'name'
-		| 'goalType'
-		| 'targetAmount'
-		| 'startingCapital'
-		| 'baseCurrency'
-		| 'targetDate'
-	>;
-
 /** A new goal: what the form shows, and the values it does not ask for. */
 export const newGoal = (fields: GoalFields, status: GoalStatus): GoalPlanInput => ({
-	monthlyContribution: 0,
-	annualContributionGrowth: 0,
-	inflationAssumption: fields.kind === 'invest' ? 0.02 : 0,
+	...notAsked(fields.kind ?? 'savings'),
 	riskProfile: 'moderate',
 	portfolioAllocations: [],
 	expenseCategoryLinks: [],

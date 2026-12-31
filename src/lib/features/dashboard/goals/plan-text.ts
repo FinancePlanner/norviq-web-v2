@@ -27,6 +27,96 @@ export function goalPrice(goal: MoneyPlanGoal | MoneyPlanParkedGoal, planCurrenc
 	return t('%@ by %@', amount(goal.targetAmount, goal.currency), month);
 }
 
+/** What a goal needs each month. The only goal needs what the answer of the plan says. */
+const ownNeed = (goal: MoneyPlanGoal, plan: MoneyPlan) =>
+	Math.round(goal.monthlyNeed === plan.need ? (shownFigures(plan).need ?? 0) : goal.monthlyNeed);
+
+/** "€417 a month on its own". A debt says it next to what is paid already. */
+export function goalNeed(goal: MoneyPlanGoal, plan: MoneyPlan): string {
+	const cash = (value: number) => amount(value, plan.currency, goal.currency !== plan.currency);
+	const own = ownNeed(goal, plan);
+	return goal.debt
+		? t('%@ a month on top of the %@ you pay', cash(own), cash(goal.debt.minimumPayment))
+		: t('%@ a month on its own', cash(own));
+}
+
+function duration(months: number): string {
+	if (months >= 24) return t('about %@ years', Math.round(months / 12));
+	return months === 1 ? t('about 1 month') : t('about %@ months', months);
+}
+
+export interface DebtText {
+	/** What to pay each month, the smallest payment included. */
+	payment: string;
+	/** Where that comes from, and what it costs. */
+	about: string;
+	/** What only the smallest payment would do, or ''. */
+	minimum: string;
+}
+
+/** What clearing a debt by its date costs, next to paying only the smallest payment. */
+export function debtText(goal: MoneyPlanGoal, plan: MoneyPlan): DebtText | null {
+	const { debt } = goal;
+	if (!debt || goal.complete || goal.datePassed) return null;
+	const cash = (value: number) => amount(value, plan.currency, goal.currency !== plan.currency);
+	const own = ownNeed(goal, plan);
+	const least = Math.round(debt.minimumPayment);
+	const interest = Math.round(debt.interest);
+	const about = [
+		least > 0 &&
+			(own > 0
+				? t('That is %@ on top of the %@ you already pay.', cash(own), cash(least))
+				: t('The smallest payment is enough.')),
+		interest > 0 && t('Interest: %@.', cash(interest))
+	];
+	let minimum = '';
+	if (least > 0 && own > 0) {
+		// An estimate over years, so to the nearest ten.
+		const exact = debt.interestOnMinimum ?? 0;
+		const costs = exact < 100 ? Math.round(exact) : Math.round(exact / 10) * 10;
+		if (debt.neverClearsOnMinimum)
+			minimum = t('With only the smallest payment this debt never clears.');
+		else if (debt.monthsOnMinimum !== null)
+			minimum =
+				costs > 0
+					? t(
+							'With only the smallest payment it takes %@ and costs about %@ in interest.',
+							duration(debt.monthsOnMinimum),
+							cash(costs)
+						)
+					: t('With only the smallest payment it takes %@.', duration(debt.monthsOnMinimum));
+	}
+	return { payment: cash(own + least), about: about.filter(Boolean).join(' '), minimum };
+}
+
+/** "2 months late". Early is below 0. */
+export function lateness(months: number): string {
+	if (months === 0) return t('On time');
+	if (months > 0) return months === 1 ? t('1 month late') : t('%@ months late', months);
+	return months === -1 ? t('1 month early') : t('%@ months early', -months);
+}
+
+export interface Verdict {
+	/** The month it is reached, or ''. */
+	finish: string;
+	/** Next to the date the reader set. Empty while the money is unknown. */
+	text: string;
+	warn: boolean;
+}
+
+/** When a goal is reached. */
+export function verdict(goal: MoneyPlanGoal): Verdict {
+	if (goal.complete) return { finish: '', text: t('Done'), warn: false };
+	const finish = goal.finishMonth ? monthLabel(goal.finishMonth, locale()) : '';
+	const warn = goal.late === true || goal.datePassed;
+	const said = () => {
+		if (goal.datePassed) return t('The date has passed');
+		if (!goal.finishMonth) return goal.late ? t('Not at this pace') : '';
+		return lateness(monthsBetween(goal.targetMonth, goal.finishMonth));
+	};
+	return { finish, text: said(), warn };
+}
+
 /** The answer in a few words: "€180 a month short". */
 export function answerHeading(plan: MoneyPlan, view: PlanState): string {
 	const cash = (value: number) => amount(value, plan.currency, plan.approximate);

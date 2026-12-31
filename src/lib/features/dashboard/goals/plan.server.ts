@@ -1,8 +1,9 @@
 // Loading and saving the money plan. The texts are English sentences, which the
 // page translates.
-import { fail, redirect, type Actions, type RequestEvent } from '@sveltejs/kit';
+import { error, fail, redirect, type Actions, type RequestEvent } from '@sveltejs/kit';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { formValue } from '#lib/form-value.js';
+import { translate } from '#lib/i18n/index.js';
 import {
 	goalFields,
 	newGoal,
@@ -12,7 +13,7 @@ import {
 	readableReason,
 	validISODate
 } from './form.server.js';
-import { fullNote, GOAL_TEXT, parkedNote, upgradeNote } from './goal-form.js';
+import { fraction, fullNote, GOAL_TEXT, parkedNote, upgradeNote } from './goal-form.js';
 import { goalUpdate, settingsInput } from './plan-input.js';
 import type {
 	MoneyPlan,
@@ -22,9 +23,16 @@ import type {
 	YearlyCostInput
 } from './plan-types.js';
 import type {
+	GoalContribution,
 	GoalPlan,
 	GoalPlanInput,
+	GoalProjection,
+	PlanningGoalContributionInput,
 	PlanningGoalOverview,
+	PlanningGoalProgress,
+	PlanningGoalSuggestion,
+	PlanningGoalWhatIfRequest,
+	PlanningGoalWhatIfResponse,
 	PortfolioListSummary
 } from './types.js';
 import { atGoalLimit } from './view.js';
@@ -64,6 +72,15 @@ export const PLAN_TEXT = {
 	balanceFailed: 'Could not save the balance. Try again.',
 	datePassed: "This goal's date has passed. Choose a new date first.",
 	debtTarget: 'A debt has no target amount to change',
+	logFailed: 'Could not log the money. Try again.',
+	contributionInvalid: 'Enter a valid monthly contribution',
+	returnInvalid: 'Enter a valid annual return',
+	returnTooFar: 'Choose a return at most one point away from the one of this goal.',
+	whatIfFailed: 'Could not calculate the scenario.',
+	accepted: 'Review draft created. No budget or portfolio changes were applied.',
+	acceptPro: 'This adjustment is part of Pro.',
+	acceptGone: 'This adjustment is no longer open.',
+	acceptFailed: 'Could not prepare the adjustment draft.',
 	previewInvalid: 'Could not read the changes.',
 	previewTooLarge: 'Too many changes at once.',
 	previewFailed: 'Could not work out the new figures. Try again.'
@@ -103,13 +120,47 @@ export function loadPlan(event: RequestEvent): Promise<MoneyPlan> {
 	return apiJSON<MoneyPlan>(event, 'GET', '/v1/financial-goals/plan');
 }
 
-/** For a page that works without the plan: null when it does not load. */
-export function planOrNull(event: RequestEvent): Promise<MoneyPlan | null> {
-	return loadPlan(event).catch((err: unknown) => {
+/** For a part of a page that works without it: null when it does not load. */
+const orNull = <T>(event: RequestEvent, loading: Promise<T>): Promise<T | null> =>
+	loading.catch((err: unknown) => {
 		if (isAPIError(err) && err.status === 401) signInAgain(event);
 		return null;
 	});
+
+/** For a page that works without the plan: null when it does not load. */
+export const planOrNull = (event: RequestEvent): Promise<MoneyPlan | null> =>
+	orNull(event, loadPlan(event));
+
+const goalPath = (id: string) => `/v1/financial-goals/${encodeURIComponent(id)}`;
+
+/** Also for a goal of someone else: the API makes no difference. */
+export const noSuchGoal = (event: RequestEvent): never =>
+	error(404, translate(event.locals.locale, 'This goal does not exist.'));
+
+/** Null when it does not load. Without such a goal it ends in the page of a 404. */
+export async function goalOrNull(event: RequestEvent, id: string): Promise<GoalPlan | null> {
+	const goal = await orNull(
+		event,
+		apiJSON<GoalPlan>(event, 'GET', goalPath(id)).catch((err: unknown) => {
+			if (isAPIError(err) && err.status === 404) return 'missing' as const;
+			throw err;
+		})
+	);
+	return goal === 'missing' ? noSuchGoal(event) : goal;
 }
+
+/** How a goal is doing. Each part is null when it does not load. */
+export async function projectionOf(event: RequestEvent, id: string): Promise<GoalProjection> {
+	const [progress, suggestions] = await Promise.all([
+		orNull(event, apiJSON<PlanningGoalProgress>(event, 'GET', `${goalPath(id)}/progress`)),
+		orNull(event, apiJSON<PlanningGoalSuggestion[]>(event, 'GET', `${goalPath(id)}/suggestions`))
+	]);
+	return { progress, suggestions };
+}
+
+/** The money logged to a goal. Null when it does not load. */
+export const loggedOrNull = (event: RequestEvent, id: string) =>
+	orNull(event, apiJSON<GoalContribution[]>(event, 'GET', `${goalPath(id)}/contributions`));
 
 /** Null when it does not load. */
 export function overviewOrNull(event: RequestEvent): Promise<PlanningGoalOverview | null> {
@@ -155,8 +206,6 @@ export async function saveSettings(
 	);
 }
 
-const goalPath = (id: string) => `/v1/financial-goals/${encodeURIComponent(id)}`;
-
 async function updateGoal(
 	event: RequestEvent,
 	goal: GoalPlan,
@@ -187,6 +236,30 @@ export async function createGoal(event: RequestEvent) {
 	return { done: limit === null ? GOAL_TEXT.savedParked : parkedNote(limit) };
 }
 
+/** Saves the GoalForm of a goal that is there, on top of what is stored now. */
+export async function saveGoal(event: RequestEvent, id: string) {
+	const read = goalFields(await event.request.formData(), true);
+	if ('problem' in read) return invalid(read.problem);
+	let sent = false;
+	try {
+		const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+		const input = goalUpdate(goal, read.fields);
+		// The server would choose a portfolio itself.
+		if (input.kind === 'invest' && input.portfolioAllocations.length === 0)
+			return invalid(GOAL_TEXT.portfolio);
+		sent = true;
+		await apiJSON(event, 'PUT', goalPath(id), input);
+	} catch (err) {
+		const problem = planProblem(err, GOAL_TEXT.failed);
+		return answer(
+			sent && problem.status === 502
+				? { status: 502, problem: GOAL_TEXT.unsure, reload: true }
+				: problem
+		);
+	}
+	return { done: GOAL_TEXT.saved };
+}
+
 /** The server takes a goal only with a date after now, both read in UTC. */
 const datePassed = (goal: GoalPlan) => !(Date.parse(goal.targetDate) > Date.now());
 
@@ -200,6 +273,67 @@ const currencyField = (form: FormData) => {
 	const value = formValue(form, 'currency');
 	return /^[A-Z]{3}$/.test(value) ? value : null;
 };
+
+/** Records money that was put into a goal, or paid on top of a debt's smallest payment. */
+export async function logMoney(event: RequestEvent, id: string) {
+	const form = await event.request.formData();
+	const value = positive(form.get('amount'));
+	const occurredAt = form.get('occurredAt');
+	const note = formValue(form, 'note').trim();
+	if (value === null) return invalid(GOAL_TEXT.logAmount);
+	if (!validISODate(occurredAt)) return invalid(GOAL_TEXT.date);
+	const input: PlanningGoalContributionInput = { amount: value, occurredAt, ...(note && { note }) };
+	try {
+		await apiJSON(event, 'POST', `${goalPath(id)}/contributions`, input);
+	} catch (err) {
+		const problem = planProblem(err, PLAN_TEXT.logFailed);
+		// Without an answer it may be logged, and a second try would count it twice.
+		return answer(
+			problem.status === 502
+				? { status: 502, problem: GOAL_TEXT.logUnknown, reload: true }
+				: problem
+		);
+	}
+	return { done: GOAL_TEXT.logged };
+}
+
+/** Works out an invested goal with another amount a month and another return. Saves nothing. */
+export async function whatIf(event: RequestEvent, id: string) {
+	const form = await event.request.formData();
+	const monthlyContribution = amount(form.get('monthlyContribution'));
+	if (monthlyContribution === null) return invalid(PLAN_TEXT.contributionInvalid);
+	const annualReturn = parseBoundedFloat(form.get('expectedAnnualReturn'), -50, 50);
+	if (annualReturn === null) return invalid(PLAN_TEXT.returnInvalid);
+	const input: PlanningGoalWhatIfRequest = {
+		monthlyContribution,
+		expectedAnnualReturn: fraction(annualReturn)
+	};
+	try {
+		const path = `${goalPath(id)}/what-if`;
+		return { whatIf: await apiJSON<PlanningGoalWhatIfResponse>(event, 'POST', path, input) };
+	} catch (err) {
+		// The only one of the two that the server limits further.
+		const tooFar = isAPIError(err) && err.status === 400;
+		return refuse(err, tooFar ? PLAN_TEXT.returnTooFar : PLAN_TEXT.whatIfFailed);
+	}
+}
+
+/** Prepares the draft of a suggestion, and comes back to the goal. */
+export async function acceptSuggestion(event: RequestEvent, id: string) {
+	const form = await event.request.formData();
+	const suggestion = parseUUID(formValue(form, 'suggestionId'));
+	if (!suggestion) return invalid(PLAN_TEXT.acceptFailed);
+	try {
+		await apiJSON(event, 'POST', `${goalPath(id)}/suggestions/${suggestion}/accept`, {});
+	} catch (err) {
+		if (isAPIError(err) && err.code === 'upgrade_required')
+			return answer({ status: 403, problem: PLAN_TEXT.acceptPro });
+		if (isAPIError(err) && (err.status === 404 || err.status === 409))
+			return answer({ status: 409, problem: PLAN_TEXT.acceptGone, reload: true });
+		return refuse(err, PLAN_TEXT.acceptFailed);
+	}
+	redirect(303, `/goals/${id}?${new URLSearchParams({ notice: PLAN_TEXT.accepted }).toString()}`);
+}
 
 const checked = (form: FormData, name: string) => ['on', 'true'].includes(formValue(form, name));
 

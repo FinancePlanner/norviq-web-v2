@@ -135,7 +135,6 @@ describe('goals load', () => {
 describe('goals actions', () => {
 	test('has the actions of the plan and no bulk edit', () => {
 		expect(Object.keys(actions).toSorted()).toEqual([
-			'accept',
 			'closeMonth',
 			'confirmIncome',
 			'correctBalance',
@@ -143,8 +142,7 @@ describe('goals actions', () => {
 			'order',
 			'saveCost',
 			'saveTry',
-			'status',
-			'whatIf'
+			'status'
 		]);
 	});
 });

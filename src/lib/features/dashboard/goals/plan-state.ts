@@ -16,6 +16,13 @@ export function planState(plan: MoneyPlan): PlanState {
 	return Math.round(plan.difference ?? 0) === 0 ? 'exact' : 'spare';
 }
 
+/** Whether the plan can tell when a goal is reached. */
+export const knowsMoney = (plan: MoneyPlan) => !['setup', 'numbers'].includes(planState(plan));
+
+/** The goal in the plan, null when it is not one of those it counts. */
+export const planGoal = (plan: MoneyPlan | null, id: string): MoneyPlanGoal | null =>
+	plan?.goals.find((goal) => goal.id.toLowerCase() === id.toLowerCase()) ?? null;
+
 /** Coverage is rounded down by the server, so under 100 means not enough. */
 function isShort(plan: MoneyPlan): boolean {
 	return plan.coveragePercent !== null && plan.coveragePercent < 100;

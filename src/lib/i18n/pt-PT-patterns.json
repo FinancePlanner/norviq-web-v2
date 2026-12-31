@@ -184,5 +184,10 @@
 	"%dm ago": "há %d min",
 	"%dh ago": "há %d h",
 	"%dd ago": "há %d d",
-	"%d mo": "%d meses"
+	"%d mo": "%d meses",
+	"Adding %@ per month closes the projected shortfall at the current return assumption.": "Mais %@ por mês cobrem o que falta na projeção, com o retorno atual.",
+	"Adding %@ per month gets you there by your date.": "Com mais %@ por mês, chega lá na sua data.",
+	"Redirecting up to %@ per month from linked categories can fund this goal. Review the budget draft before applying it.": "Redirecionar até %@ por mês das categorias associadas pode financiar este objetivo. Reveja o rascunho do orçamento antes de o aplicar.",
+	"Extending the target by %@ months preserves the current contribution trajectory.": "Adiar a data %@ meses mantém o ritmo atual das contribuições.",
+	"You could reduce monthly contributions by %@ and remain on plan under current assumptions.": "Pode reduzir as contribuições mensais em %@ e continuar dentro do plano, com os pressupostos atuais."
 }

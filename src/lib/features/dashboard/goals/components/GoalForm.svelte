@@ -117,7 +117,7 @@
 
 	const sender = createSender(
 		(answer) => onanswer(answer),
-		untrack(() => (goal ? undefined : GOAL_TEXT.unknown))
+		untrack(() => (goal ? GOAL_TEXT.unsure : GOAL_TEXT.unknown))
 	);
 	let form: HTMLFormElement;
 	let alert: HTMLElement | undefined = $state();

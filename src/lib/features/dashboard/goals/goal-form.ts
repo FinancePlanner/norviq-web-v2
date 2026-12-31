@@ -7,6 +7,7 @@ export const GOAL_TEXT = {
 	savedParked: 'The goal is saved as parked.',
 	failed: 'Could not save the goal. Try again.',
 	unknown: 'Could not check that the goal is saved. Look at your goals before you try again.',
+	unsure: 'Could not check that the goal is saved. It is safe to save it again.',
 	full: 'Free has no room for another active goal. You can save this one as parked.',
 	name: 'Enter a name.',
 	price: 'Enter what it will cost.',
@@ -20,7 +21,11 @@ export const GOAL_TEXT = {
 	balance: 'Enter what you still owe.',
 	debtRate: 'Enter the interest for a year, from 0% to 100%.',
 	minimum: 'Enter the smallest payment allowed, or 0.',
-	unread: 'Could not read this number. Use digits, and a point for decimals.'
+	unread: 'Could not read this number. Use digits, and a point for decimals.',
+	logged: 'The money is logged.',
+	logAmount: 'Enter an amount above 0.',
+	logDay: 'Contribution must be positive and cannot be in the future',
+	logUnknown: 'Could not check that the money is logged. Look at the list before you try again.'
 } as const;
 
 /** The fields. A changed balance is posted as debtBalance, a new one as targetAmount. */
@@ -55,6 +60,8 @@ const ABOUT: Record<string, GoalField> = {
 	'Portfolio allocation percentages must be greater than 0 and at most 100': 'allocationPercentage',
 	'Active goal allocations for a portfolio cannot exceed 100%': 'portfolioId',
 	[GOAL_TEXT.share]: 'allocationPercentage',
+	'Expected return must remain within one percentage point of the selected risk profile':
+		'riskProfile',
 	[GOAL_TEXT.monthly]: 'monthlyContribution',
 	[GOAL_TEXT.minimum]: 'debtMinimumPayment'
 };
