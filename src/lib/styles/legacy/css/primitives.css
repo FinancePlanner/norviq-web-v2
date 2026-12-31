@@ -196,6 +196,11 @@
 	margin-bottom: var(--space-3);
 }
 
+/* The header's 12px is the whole distance to the content. */
+.nq-panel-header + :not(:where(dialog, .fixed, .absolute)) {
+	margin-top: 0;
+}
+
 .nq-panel-title {
 	margin: 0;
 	font-size: var(--label-size-lg);

@@ -93,7 +93,7 @@
 				</p>
 			</div>
 		</section>
-		<div id="api-access-feedback">
+		<div id="api-access-feedback" class="contents">
 			<ToastBanner message={tLabel(successMessage)} />
 			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>

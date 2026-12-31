@@ -56,7 +56,7 @@
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Edit profile')}>
-		<div id="profile-feedback">
+		<div id="profile-feedback" class="contents">
 			<ToastBanner message={tLabel(feedback.successMessage)} />
 			<FormErrorBanner message={tLabel(feedback.errorMessage)} />
 		</div>

@@ -1920,23 +1920,6 @@ html .vigil-form-deck {
 	gap: 1rem;
 }
 
-/* Header rhythm inside the settings shell.
- *
- * The 1rem stack gap is right for panel-to-panel, wrong for the two elements
- * around the title: the back link is the breadcrumb FOR the heading under it,
- * so it should read as attached, and the gap below the header was stacking on
- * top of the header's own margin for 2.5rem where every other page has 1.5rem.
- *
- * These are unlayered, so they win over the header's mb-6 utility by design —
- * see internal/pages/components/instrument.templ for why that ordering holds. */
-.vigil-settings-shell > .vigil-settings-back {
-	margin-bottom: -0.5rem;
-}
-
-.vigil-settings-shell > header {
-	margin-bottom: 0.5rem;
-}
-
 /* STRUCTURE, NOT SURFACE — deliberately unscoped.
  *
  * These rules used to be scoped to html[data-brand='vigil'], which meant the

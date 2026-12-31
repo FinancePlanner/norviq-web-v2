@@ -38,7 +38,7 @@
 
 <div class="app-page-content vigil-document-page settings-export settings-modern-page">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Data export')}>
-		<div id="export-feedback">
+		<div id="export-feedback" class="contents">
 			<ToastBanner message={tLabel(successMessage)} />
 			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>

@@ -239,6 +239,24 @@
 		{/snippet}
 	</vigil.ModernPageHeader>
 
+	<!-- Spacing: two cards side by side, and the title-to-content step -->
+	<div class="card-row">
+		<vigil.Panel titleID="g-row-short">
+			<vigil.PanelHeader
+				id="g-row-short"
+				title="Card row"
+				desc="Same height and top; one column below 1024px"
+			/>
+			<p class="text-sm">A short card.</p>
+		</vigil.Panel>
+		<vigil.Panel titleID="g-row-tall">
+			<vigil.PanelHeader id="g-row-tall" title="Beside it" />
+			<p class="text-sm">A card with more in it.</p>
+			<p class="mt-2 text-sm">Lines are 8px apart.</p>
+			<p class="mt-4 text-sm">Groups are 16px apart.</p>
+		</vigil.Panel>
+	</div>
+
 	<!-- Fields -->
 	<vigil.Panel titleID="g-fields">
 		<vigil.PanelHeader id="g-fields" title="Fields" desc="field.templ" />

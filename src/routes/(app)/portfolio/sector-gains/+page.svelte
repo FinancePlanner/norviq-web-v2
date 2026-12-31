@@ -29,18 +29,25 @@
 <ProGateWrap isPro={data.isPro} featureName="Sector gains">
 	<div class="app-page-content vigil-deck-page portfolio-sector-gains-page portfolio-modern-page">
 		<vigil.ModernPageHeader title={t('Sector Gains')} subtitle={tLabel(vm.subtitle)} />
-		{#if vm.totalUnrealizedPnl !== ''}
-			<p
-				class={[
-					'portfolio-sector-gains-total vigil-mono mt-2 text-2xl font-semibold tabular-nums',
-					totalClass
-				]}
-			>
-				{vm.totalUnrealizedPnl}
-			</p>
-		{/if}
-		{#if vm.totalMarketValue !== ''}
-			<p class="mt-1 text-sm text-muted-foreground">{t('%@ market value', vm.totalMarketValue)}</p>
+		<!-- One block: the caption belongs to the total above it. -->
+		{#if vm.totalUnrealizedPnl !== '' || vm.totalMarketValue !== ''}
+			<div>
+				{#if vm.totalUnrealizedPnl !== ''}
+					<p
+						class={[
+							'portfolio-sector-gains-total vigil-mono text-2xl font-semibold tabular-nums',
+							totalClass
+						]}
+					>
+						{vm.totalUnrealizedPnl}
+					</p>
+				{/if}
+				{#if vm.totalMarketValue !== ''}
+					<p class="mt-1 text-sm text-muted-foreground">
+						{t('%@ market value', vm.totalMarketValue)}
+					</p>
+				{/if}
+			</div>
 		{/if}
 		{#if vm.hasData}
 			<!-- Go called vigil.CommandDeck with no children block, so the deck is
