@@ -1,96 +1,50 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
 import {
 	financialGoalInputFromForm,
-	formChoice,
 	noteGuidedAction,
 	parseBoundedFloat,
 	parseUUID,
 	portfolioAPIErrorMessage,
 	redirectFinancialGoals
 } from '#lib/features/dashboard/goals/form.server.js';
+import { loadPlan, planActions, signInAgain } from '#lib/features/dashboard/goals/plan.server.js';
 import type {
-	GoalPlan,
-	GoalsPageViewModel,
-	PlanningFinancialGoalBulkUpdate,
 	PlanningGoalAdjustmentDraft,
 	PlanningGoalOverview,
-	PlanningGoalSuggestion,
-	PlanningGoalTemplate,
 	PlanningGoalWhatIfRequest,
-	PlanningGoalWhatIfResponse,
-	PortfolioListSummary
+	PlanningGoalWhatIfResponse
 } from '#lib/features/dashboard/goals/types.js';
 import { formValue } from '#lib/form-value.js';
 
-// Port of norviq-web internal/handlers/goal_planning.go.
-//
-// Soft-gated on purpose (server.go): goal planning is free up to two active
-// goals, so the page renders for everyone and the limit is enforced in-page
-// from PlanningGoalOverview.activeGoalLimit. No requireFeature here.
-
-const emptyOverview = (): PlanningGoalOverview => ({
-	items: [],
-	totalCurrentValue: 0,
-	totalTargetAmount: 0,
-	activeGoalCount: 0,
-	activeGoalLimit: null,
-	isPro: false
-});
-
-// loadGoalPlanningViewModel
+// Free for everyone up to the limit of active goals, so no requireFeature here.
 export const load: PageServerLoad = async (event) => {
-	const vm: GoalsPageViewModel = {
-		overview: emptyOverview(),
-		paused: [],
-		templates: [],
-		portfolios: [],
-		selected: null,
-		suggestions: [],
-		notice: '',
-		errorMessage: ''
-	};
 	const query = event.url.searchParams;
-	try {
-		vm.overview =
-			(await apiJSON<PlanningGoalOverview>(event, 'GET', '/v1/financial-goals/overview')) ??
-			emptyOverview();
-	} catch (err) {
-		vm.errorMessage = portfolioAPIErrorMessage(err, 'Could not load financial goals.');
-	}
-	if (!vm.errorMessage) {
-		const [goals, templates, portfolios] = await Promise.all([
-			apiJSON<GoalPlan[]>(event, 'GET', '/v1/financial-goals').catch(() => null),
-			apiJSON<PlanningGoalTemplate[]>(event, 'GET', '/v1/financial-goals/templates').catch(
-				() => null
-			),
-			apiJSON<{ id: string; name: string }[]>(event, 'GET', '/v1/portfolio/lists').catch(() => null)
-		]);
-		vm.paused = goals?.filter((goal) => goal.status === 'paused') ?? null;
-		vm.templates = templates ?? [];
-		// uuid.UUID.String() in Go: the option values are lower-case.
-		vm.portfolios = (portfolios ?? []).map((p): PortfolioListSummary => ({
-			id: p.id.toLowerCase(),
-			name: p.name
-		}));
-		const items = vm.overview.items ?? [];
-		let selectedID = query.get('goal') ?? '';
-		if (selectedID === '' && items.length > 0) selectedID = items[0].id;
-		vm.selected = items.find((item) => item.id === selectedID) ?? null;
-		if (vm.selected) {
-			const path = `/v1/financial-goals/${encodeURIComponent(vm.selected.id)}/suggestions`;
-			vm.suggestions =
-				(await apiJSON<PlanningGoalSuggestion[]>(event, 'GET', path).catch(() => null)) ?? [];
-		}
-	}
-	// FinancialGoals
-	vm.notice = query.get('notice') ?? '';
-	vm.errorMessage = vm.errorMessage || (query.get('error') ?? '');
-	return { vm };
+	const goal = parseUUID(query.get('goal'));
+	if (goal) redirect(303, `/goals/${goal}`);
+
+	const [plan, overview] = await Promise.all([
+		loadPlan(event).catch((err: unknown) => {
+			if (isAPIError(err) && err.status === 401) signInAgain(event);
+			return null;
+		}),
+		apiJSON<PlanningGoalOverview>(event, 'GET', '/v1/financial-goals/overview').catch(() => null)
+	]);
+	return {
+		plan,
+		/** Null without a limit, and when it could not be loaded: isPro is null then too. */
+		activeGoalLimit: overview?.activeGoalLimit ?? null,
+		isPro: overview?.isPro ?? null,
+		// Other endpoints redirect here with one of these.
+		notice: query.get('notice') ?? '',
+		error: query.get('error') ?? ''
+	};
 };
 
-export const actions: Actions = {
+export const actions = {
+	...planActions,
+
 	// POST /goals → FinancialGoalCreate
 	create: async (event) => {
 		const form = await event.request.formData();
@@ -106,26 +60,6 @@ export const actions: Actions = {
 		}
 		await noteGuidedAction(event, 'set_goal');
 		redirectFinancialGoals('Financial goal created.', '');
-	},
-
-	// POST /goals/bulk → FinancialGoalBulkUpdate
-	bulk: async (event) => {
-		const form = await event.request.formData();
-		const ids = form.getAll('goalId').map(String);
-		const status = formChoice(form.get('status'), 'active', 'paused', 'archived');
-		if (ids.length === 0) redirectFinancialGoals('', 'Select at least one financial goal.');
-		const request: PlanningFinancialGoalBulkUpdate = { goalIds: ids, status };
-		try {
-			await apiJSON(event, 'PATCH', '/v1/financial-goals/bulk', request);
-		} catch (err) {
-			redirectFinancialGoals(
-				'',
-				isAPIError(err) && err.code === 'upgrade_required'
-					? 'Free includes two active goals. Pause one before you activate another, or upgrade to Pro.'
-					: portfolioAPIErrorMessage(err, 'Could not update the selected goals.')
-			);
-		}
-		redirectFinancialGoals('Selected goals updated.', '');
 	},
 
 	// POST /goals/{id}/what-if → FinancialGoalWhatIf. Go answered with the
@@ -181,4 +115,4 @@ export const actions: Actions = {
 			''
 		);
 	}
-};
+} satisfies Actions;

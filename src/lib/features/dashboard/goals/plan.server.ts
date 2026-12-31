@@ -1,6 +1,6 @@
 // Loading and saving the money plan. The texts are English sentences, which the
 // page translates.
-import { fail, type Actions, type RequestEvent } from '@sveltejs/kit';
+import { fail, redirect, type Actions, type RequestEvent } from '@sveltejs/kit';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { formValue } from '#lib/form-value.js';
 import { parseBoundedFloat, parseUUID, readableReason, validISODate } from './form.server.js';
@@ -81,6 +81,14 @@ const invalid = (problem: string) => answer({ status: 400, problem });
 
 export function loadPlan(event: RequestEvent): Promise<MoneyPlan> {
 	return apiJSON<MoneyPlan>(event, 'GET', '/v1/financial-goals/plan');
+}
+
+/** The API refused the session: signs out and comes back here after signing in. */
+export function signInAgain(event: RequestEvent): never {
+	const { session } = event.locals;
+	if (session.mayBeSuperseded) session.signOutForRequest();
+	else session.destroy();
+	redirect(303, '/login?next=' + encodeURIComponent(event.url.pathname + event.url.search));
 }
 
 /** Puts `change` on a freshly read plan, so what was saved elsewhere survives. */

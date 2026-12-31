@@ -1,98 +1,676 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { GoalPlan, GoalsPageViewModel } from '#lib/features/dashboard/goals/types.js';
+import '../../layout.css';
+import belowZero from '#lib/features/dashboard/goals/__fixtures__/belowZero.json';
+import debt from '#lib/features/dashboard/goals/__fixtures__/debt.json';
+import exact from '#lib/features/dashboard/goals/__fixtures__/exact.json';
+import fourMonths from '#lib/features/dashboard/goals/__fixtures__/four-months.json';
+import leftOut from '#lib/features/dashboard/goals/__fixtures__/left-out.json';
+import mixedCurrencies from '#lib/features/dashboard/goals/__fixtures__/mixed-currencies.json';
+import noGoals from '#lib/features/dashboard/goals/__fixtures__/noGoals.json';
+import notSetUpEmpty from '#lib/features/dashboard/goals/__fixtures__/not-set-up-empty.json';
+import notSetUpWithGoals from '#lib/features/dashboard/goals/__fixtures__/not-set-up-with-goals.json';
+import numbers from '#lib/features/dashboard/goals/__fixtures__/numbers.json';
+import short from '#lib/features/dashboard/goals/__fixtures__/short.json';
+import sideBySide from '#lib/features/dashboard/goals/__fixtures__/side-by-side.json';
+import spare from '#lib/features/dashboard/goals/__fixtures__/spare.json';
+import type {
+	MoneyPlan,
+	MoneyPlanGoal,
+	MoneyPlanRealNumber,
+	MoneyPlanTypicalMonth
+} from '#lib/features/dashboard/goals/plan-types.js';
 import Page from './+page.svelte';
 
-const goal = (id: string, name: string, status: string) =>
-	({
-		id,
-		name,
-		status,
-		targetAmount: 10_000,
-		targetDate: '2027-12-01',
-		baseCurrency: 'EUR'
-	}) as GoalPlan;
-const active = {
-	id: 'g1',
-	goal: goal('g1', 'House', 'active'),
-	progress: { currentValue: 500, percentComplete: 0.05, driftState: 'on_track' }
-};
-const show = (items: unknown[], paused: GoalPlan[] | null) =>
-	render(Page, {
-		data: {
-			vm: {
-				overview: {
-					items,
-					totalCurrentValue: 0,
-					totalTargetAmount: 0,
-					activeGoalCount: items.length,
-					isPro: true
-				},
-				paused,
-				templates: [],
-				portfolios: [],
-				selected: null,
-				suggestions: [],
-				notice: '',
-				errorMessage: ''
-			} as unknown as GoalsPageViewModel
-		}
+const app = vi.hoisted(() => ({ page: { data: { locale: 'en' } } }));
+vi.mock('$app/state', () => app);
+
+const plan = (fixture: unknown) => structuredClone(fixture) as MoneyPlan;
+
+/** The short plan with some of its first goal changed, and the other goal gone. */
+function oneGoal(change: Partial<MoneyPlanGoal>): MoneyPlan {
+	const p = plan(short);
+	p.goals = [{ ...p.goals[0], ...change }];
+	return p;
+}
+function realNumber(change: Partial<MoneyPlanRealNumber>, fixture: unknown = short): MoneyPlan {
+	const p = plan(fixture);
+	Object.assign(p.realNumber, change);
+	return p;
+}
+function typicalMonth(change: Partial<MoneyPlanTypicalMonth>): MoneyPlan {
+	const p = plan(short);
+	Object.assign(p.typicalMonth!, change);
+	return p;
+}
+
+async function show(
+	shown: MoneyPlan | null,
+	{ form = null, ...data }: { form?: unknown; notice?: string; error?: string } = {}
+) {
+	const screen = await render(Page, {
+		data: { plan: shown, activeGoalLimit: 2, isPro: false, notice: '', error: '', ...data },
+		form
 	} as never);
+	return { ...screen, text: () => words(screen.container) };
+}
+const words = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+const answer = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
+const link = (name: string) => page.getByRole('link', { name, exact: true });
+/** The rows of the timeline, as text. */
+const rows = () => page.getByRole('list', { name: 'When you get there' }).getByRole('listitem');
+/** The amount beside a label. */
+const figure = (label: string) =>
+	[...document.querySelectorAll('dt')]
+		.filter((dt) => words(dt) === label)
+		.map((dt) => words(dt.nextElementSibling!));
 
 /** What the browser would post, caught before the form's own handler runs. */
-let posted: [string, FormDataEntryValue][] = [];
+let posted: { action: string | null; fields: [string, FormDataEntryValue][] } | null = null;
 const capture = (event: SubmitEvent) => {
 	event.preventDefault();
 	event.stopImmediatePropagation();
-	posted = [...new FormData(event.target as HTMLFormElement, event.submitter)];
+	const form = event.target as HTMLFormElement;
+	posted = {
+		action: form.getAttribute('action'),
+		fields: [...new FormData(form, event.submitter)]
+	};
 };
-beforeEach(() => {
-	posted = [];
+beforeEach(async () => {
+	app.page.data.locale = 'en';
+	posted = null;
 	document.addEventListener('submit', capture, true);
+	await page.viewport(1280, 900);
 });
 afterEach(() => document.removeEventListener('submit', capture, true));
 
-test('Pause selected posts the ticked goal', async () => {
-	show([active], []);
-	await page.getByRole('checkbox', { name: 'Select House' }).click();
-	await page.getByRole('button', { name: 'Pause selected' }).click();
-	expect(posted).toEqual([
-		['status', 'paused'],
-		['goalId', 'g1']
-	]);
+describe('the answer', () => {
+	test('short', async () => {
+		const { text } = await show(plan(short));
+		await expect.element(answer('€180 a month short')).toBeVisible();
+		expect(text()).toContain('Your 2 goals need €694 a month. You really have €514.');
+		expect(text()).toContain('74% covered');
+		expect(text()).not.toContain('≈');
+	});
+
+	test('exact', async () => {
+		const { text } = await show(plan(exact));
+		await expect.element(answer('Just enough each month')).toBeVisible();
+		expect(text()).toContain('100% covered');
+	});
+
+	test('spare', async () => {
+		const { text } = await show(plan(spare));
+		await expect.element(answer('€120 a month to spare')).toBeVisible();
+		expect(text()).toContain('Your 2 goals need €694 a month. You really have €814.');
+		expect(text()).toContain('100% covered');
+	});
+
+	test('three goals, one goal', async () => {
+		const three = await show(plan(debt));
+		expect(three.text()).toContain('Your 3 goals need €748 a month.');
+		await three.unmount();
+		const one = await show(plan(leftOut));
+		expect(one.text()).toContain('Your goal needs €417 a month. You really have €514.');
+	});
+
+	test('a goal that is done needs nothing and is not counted', async () => {
+		const p = plan(short);
+		p.goals[0].complete = true;
+		const { text } = await show(p);
+		expect(text()).toContain('Your goal needs €694 a month.');
+	});
+
+	test('nothing yet', async () => {
+		const { text } = await show(plan(notSetUpEmpty));
+		await expect.element(answer('What are you saving for?')).toBeVisible();
+		await expect.element(link('Set up my goals')).toHaveAttribute('href', '/goals/setup');
+		await expect.element(page.getByRole('list')).not.toBeInTheDocument();
+		expect(text()).not.toContain('not counted');
+	});
+
+	test('goals from before the plan are named, without a yes or no', async () => {
+		const p = plan(notSetUpWithGoals);
+		p.parked = plan(short).parked;
+		p.leftOut = plan(leftOut).leftOut;
+		p.goals[1].currency = 'USD';
+		const { text } = await show(p);
+		await expect.element(answer('Check your numbers first')).toBeVisible();
+		await expect.element(link('Set up my goals')).toHaveAttribute('href', '/goals/setup');
+		await expect
+			.element(link('Summer in Japan'))
+			.toHaveAttribute('href', `/goals/${p.goals[0].id}`);
+		expect(text()).toContain('€5,000 by Dec 2027');
+		expect(text()).toContain('$20,000 by Dec 2029');
+		expect(text()).toContain('Piano €4,000 by Sep 2028');
+		await expect.element(link('Early retirement')).toBeVisible();
+		expect(text()).not.toMatch(/covered|short|spare|late|early\b/);
+		await expect.element(answer('When you get there')).not.toBeInTheDocument();
+	});
+
+	test('numbers missing', async () => {
+		const { text } = await show(plan(numbers));
+		await expect.element(answer('Tell us two numbers')).toBeVisible();
+		await expect.element(link('Enter them now')).toHaveAttribute('href', '/goals/setup?step=2');
+		// The timeline stays, without a finish.
+		await expect.element(rows().first()).toHaveTextContent('Summer in Japan');
+		expect(words(rows().first().element())).toBe(
+			'Summer in Japan €5,000 by Dec 2027 €417 a month on its own'
+		);
+		expect(text()).not.toMatch(/covered|comes from/);
+	});
+
+	test('below zero', async () => {
+		const { text } = await show(plan(belowZero));
+		await expect.element(answer('€120 a month short of zero')).toBeVisible();
+		expect(text()).toContain('Over 12 months you spent €1,440 more than you received.');
+		expect(text()).toContain('Freeing up €120 a month gets you to zero.');
+		await expect.element(link('See where it goes')).toHaveAttribute('href', '/expenses');
+		expect(text()).not.toContain('covered');
+	});
+
+	test('no goals', async () => {
+		const p = plan(noGoals);
+		p.leftOut = plan(leftOut).leftOut;
+		const { text } = await show(p);
+		await expect.element(answer('You have €514 a month for goals')).toBeVisible();
+		await expect.element(link('New goal')).toHaveAttribute('href', '/goals/new');
+		expect(text()).toContain('Not counted, because there is no exchange rate: New York');
+		expect(text()).toContain('Not counted, because no holding has a price: Early retirement');
+	});
+
+	test.each([
+		['short', short],
+		['exact', exact],
+		['spare', spare],
+		['belowZero', belowZero],
+		['numbers', numbers],
+		['noGoals', noGoals],
+		['not set up, empty', notSetUpEmpty],
+		['not set up, with goals', notSetUpWithGoals]
+	])('has one main action for the guide: %s', async (_name, fixture) => {
+		const { container } = await show(plan(fixture));
+		const marked = [...container.querySelectorAll('[data-guide="goal-create"]')];
+		expect(marked).toHaveLength(1);
+		expect(['Set up my goals', 'New goal']).toContain(words(marked[0]));
+		expect(marked[0].getAttribute('href')).toMatch(/^\/goals\/(setup|new)$/);
+	});
 });
 
-test('a paused goal stays on the page and can be activated again', async () => {
-	show([active], [goal('g2', 'Car', 'paused')]);
-	await expect.element(page.getByRole('heading', { name: 'Paused goals' })).toBeVisible();
-	await page.getByRole('checkbox', { name: 'Select Car' }).click();
-	await page.getByRole('button', { name: 'Activate selected' }).click();
-	expect(posted).toEqual([
-		['status', 'active'],
-		['goalId', 'g2']
-	]);
+describe('the timeline', () => {
+	test('says in text when each goal finishes', async () => {
+		await show(plan(short));
+		await expect.element(rows().nth(1)).toBeVisible();
+		expect(rows().elements().map(words)).toEqual([
+			'Summer in Japan €5,000 by Dec 2027 €417 a month on its own Oct 2027 2 months early',
+			'New kitchen €20,000 by Dec 2029 €556 a month on its own Jan 2031 13 months late'
+		]);
+		await expect
+			.element(link('New kitchen'))
+			.toHaveAttribute('href', `/goals/${short.goals[1].id}`);
+	});
+
+	test.each<[string, Partial<MoneyPlanGoal>, string]>([
+		['one month late', { finishMonth: '2028-01', late: true }, 'Jan 2028 1 month late'],
+		['one month early', { finishMonth: '2027-11' }, 'Nov 2027 1 month early'],
+		['on time', { finishMonth: '2027-12' }, 'Dec 2027 On time'],
+		['done', { complete: true, finishMonth: null, monthlyNeed: 0 }, 'by Dec 2027 Done'],
+		['never', { finishMonth: null, late: true }, 'on its own Not at this pace'],
+		[
+			'date passed',
+			{ datePassed: true, targetMonth: '2026-10', finishMonth: '2027-10', late: true },
+			'Oct 2027 The date has passed'
+		],
+		['far beyond the scale', { finishMonth: '2061-03', late: true }, 'Mar 2061 399 months late'],
+		['invested', { kind: 'invest', isEstimate: true }, 'Oct 2027 2 months early, estimate']
+	])('%s', async (_name, change, expected) => {
+		await show(oneGoal(change));
+		await expect.element(rows().first()).toBeVisible();
+		expect(words(rows().first().element())).toMatch(new RegExp(`${expected}$`));
+	});
+
+	test('a debt says what comes on top of the payment', async () => {
+		await show(plan(debt));
+		await expect.element(rows().nth(1)).toBeVisible();
+		expect(words(rows().nth(1).element())).toBe(
+			'Credit card €2,400 to clear by Dec 2027 €160 a month on top of the €60 you pay Dec 2027 On time'
+		);
+	});
+
+	test('hides the drawing from screen readers', async () => {
+		const { container } = await show(plan(short));
+		const drawn = [...container.querySelectorAll('.track, .scale')];
+		expect(drawn).toHaveLength(3);
+		for (const element of drawn) expect(element.closest('[aria-hidden="true"]')).not.toBeNull();
+	});
+
+	test('draws the years, the bars and no bar without a finish', async () => {
+		const first = await show(plan(short));
+		expect([...first.container.querySelectorAll('.tick')].map(words)).toEqual([
+			'2027',
+			'2028',
+			'2029',
+			'2030',
+			'2031'
+		]);
+		expect(first.container.querySelectorAll('.bar')).toHaveLength(3);
+		expect(first.container.querySelectorAll('.bar.late')).toHaveLength(1);
+		await first.unmount();
+		const unknown = await show(plan(numbers));
+		expect(unknown.container.querySelectorAll('.bar')).toHaveLength(0);
+	});
+
+	test('explains the line and how the money is shared', async () => {
+		const nearest = await show(plan(short));
+		expect(nearest.text()).toContain(
+			'All your money goes to the goal with the nearest date first. The gold line is the date you set.'
+		);
+		await nearest.unmount();
+		const shared = await show(plan(sideBySide));
+		expect(shared.text()).toContain('Every goal gets a share each month.');
+		await shared.unmount();
+		// Without money there is nothing to share.
+		const none = await show(plan(belowZero));
+		expect(none.text()).toContain('The gold line is the date you set.');
+		expect(none.text()).not.toContain('All your money');
+	});
+
+	test('converted amounts carry ≈, the price of a goal does not', async () => {
+		const { text } = await show(plan(mixedCurrencies));
+		await expect.element(answer('≈ €97 a month to spare')).toBeVisible();
+		expect(text()).toContain('Your 2 goals need ≈ €417 a month. You really have ≈ €514.');
+		const [own, foreign] = rows().elements().map(words);
+		expect(own).toContain('€417 a month on its own');
+		expect(own).not.toContain('≈');
+		expect(foreign).toContain('$3,000 by Jun 2029 ≈ €91 a month on its own');
+	});
 });
 
-test('with every goal paused, the page does not say there are none', async () => {
-	show([], [goal('g2', 'Car', 'paused')]);
-	await expect.element(page.getByText('Car')).toBeVisible();
-	await expect.element(page.getByText('Build your first financial plan')).not.toBeInTheDocument();
+describe('parked goals', () => {
+	test('can be made active one by one', async () => {
+		const p = plan(short);
+		const { text } = await show(p);
+		expect(text()).toContain('Parked goals cost nothing until you make them active.');
+		await expect.element(link('Piano')).toHaveAttribute('href', `/goals/${p.parked[0].id}`);
+		await page.getByRole('button', { name: 'Make active: Electric car' }).click();
+		expect(posted).toEqual({
+			action: '?/status',
+			fields: [
+				['goalId', p.parked[1].id],
+				['status', 'active']
+			]
+		});
+	});
+
+	test('stay when no goal is active', async () => {
+		const p = plan(noGoals);
+		p.parked = plan(short).parked;
+		await show(p);
+		await expect.element(link('Piano')).toBeVisible();
+		await expect.element(page.getByText('The gold line')).not.toBeInTheDocument();
+	});
+
+	test('none, no list', async () => {
+		await show(plan(debt));
+		await expect.element(page.getByText('Parked')).not.toBeInTheDocument();
+	});
 });
 
-test('no paused goals, no paused section', async () => {
-	show([active], []);
-	await expect.element(page.getByText('House')).toBeVisible();
-	await expect.element(page.getByText('Paused goals')).not.toBeInTheDocument();
-	await expect
-		.element(page.getByRole('button', { name: 'Activate selected' }))
-		.not.toBeInTheDocument();
+describe('where the money comes from', () => {
+	test('the year behind the number', async () => {
+		const { text } = await show(plan(short));
+		await expect.element(answer('Where your €514 comes from')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Last 12 months' })).toBeVisible();
+		expect(figure('Money in, after tax')).toEqual(['€39,120']);
+		expect(figure('What you spent')).toEqual(['€32,952']);
+		expect(figure('Left over')).toEqual(['€6,168']);
+		expect(figure('A month, on average')).toEqual(['€514']);
+		expect(figure('Yearly costs not in your spending')).toEqual([]);
+		expect(text()).toContain('You guessed €700. The real number is €186 lower.');
+		expect(text()).toContain(
+			'You also put €300 a month aside for the future. It counts as money for goals.'
+		);
+		expect(text()).not.toContain('on top');
+	});
+
+	test('four months are four months', async () => {
+		await show(realNumber({ yearlyCostsNotInSpending: 100, amount: 414 }, fourMonths));
+		await expect.element(page.getByRole('heading', { name: 'Last 4 months' })).toBeVisible();
+		expect(figure('Money in, after tax')).toEqual(['€13,040']);
+		expect(figure('Yearly costs not in your spending')).toEqual(['€400']);
+		expect(figure('Left over')).toEqual(['€1,656']);
+	});
+
+	test('money added by hand is named apart from the real number', async () => {
+		const { text } = await show(plan(spare));
+		await expect.element(answer('Where your €514 comes from')).toBeVisible();
+		expect(text()).toContain(
+			'You add €300 a month on top. That makes €814 a month for your goals.'
+		);
+	});
+
+	test.each([
+		[186, 'You guessed €700. The real number is €186 higher.'],
+		[0.3, 'You guessed right.']
+	])('a guess that is off by %s', async (guessDifference, sentence) => {
+		const { text } = await show(realNumber({ guessDifference }));
+		expect(text()).toContain(sentence);
+	});
+
+	test('no guess, no sentence', async () => {
+		const { text } = await show(realNumber({ guess: null, guessDifference: null }));
+		expect(text()).not.toContain('guessed');
+	});
+
+	test('asks whether the salary of the budget is right', async () => {
+		const { text } = await show(plan(short));
+		expect(text()).toContain('Your income comes from the salary in your budget. Is it right?');
+		await expect.element(link('Change')).toHaveAttribute('href', '/goals/setup?step=2');
+		await page.getByRole('button', { name: "Yes, it's right" }).click();
+		expect(posted).toEqual({
+			action: '?/confirmIncome',
+			fields: [
+				['currency', 'EUR'],
+				['monthlyIncome', '3260']
+			]
+		});
+	});
+
+	test('asks again after a year', async () => {
+		const { text } = await show(
+			realNumber({
+				incomeSource: 'entered',
+				incomeConfirmedAt: '2025-12-30T12:00:00Z',
+				askIncomeAgain: true
+			})
+		);
+		expect(text()).toContain('You confirmed your income on 30 December 2025. Still right?');
+	});
+
+	test('does not ask about an income confirmed this year', async () => {
+		await show(plan(belowZero));
+		await expect
+			.element(page.getByRole('button', { name: "Yes, it's right" }))
+			.not.toBeInTheDocument();
+	});
+
+	test('a number below zero', async () => {
+		await show(plan(belowZero));
+		await expect.element(answer('Where the −€120 comes from')).toBeVisible();
+		expect(figure('Left over')).toEqual(['−€1,440']);
+	});
 });
 
-test('paused goals that did not load are said to be missing', async () => {
-	show([], null);
-	await expect
-		.element(page.getByText('Could not load your paused goals. Reload to try again.'))
-		.toBeVisible();
-	await expect.element(page.getByText('Build your first financial plan')).not.toBeInTheDocument();
+describe('a typical month', () => {
+	const parts = () =>
+		[...document.querySelectorAll<HTMLElement>('.month-bar > *')].map((part) => part.dataset.part);
+
+	test('adds up to the take-home pay', async () => {
+		const { text } = await show(plan(short));
+		await expect
+			.element(page.getByRole('heading', { name: 'A typical month: Take-home €3,260' }))
+			.toBeVisible();
+		expect(figure('Fundamentals')).toEqual(['€1,746']);
+		expect(figure('Fun')).toEqual(['€750']);
+		expect(figure('Other')).toEqual([]);
+		expect(figure('Yearly and unplanned costs')).toEqual(['€250']);
+		expect(figure('Really left')).toEqual(['€514']);
+		expect(text()).toContain(
+			"A normal month seems to leave €764. Costs that don't come every month take €250 of it."
+		);
+		expect(parts()).toEqual(['fundamentals', 'fun', 'gap', 'left']);
+	});
+
+	test('other costs only when there are any', async () => {
+		await show(typicalMonth({ other: 64, left: 700, gap: 186 }));
+		await expect.element(page.getByText('Really left')).toBeVisible();
+		expect(figure('Other')).toEqual(['€64']);
+		expect(figure('Really left')).toEqual(['€514']);
+	});
+
+	test('stays whole when less than nothing is left', async () => {
+		const { container, text } = await show(plan(belowZero));
+		await expect.element(page.getByText('Really left')).toBeVisible();
+		expect(figure('Really left')).toEqual(['−€120']);
+		expect(parts()).toEqual(['fundamentals', 'fun', 'gap']);
+		const bar = container.querySelector('.month-bar')!;
+		expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+		expect(text()).toContain("Costs that don't come every month come to €884.");
+		expect(text()).not.toContain('of it');
+	});
+
+	test.each([0, -40])('a gap of %s matches the year', async (gap) => {
+		const { text } = await show(typicalMonth({ gap, matchesYear: true }));
+		expect(text()).toContain('A normal month matches the year.');
+		expect(figure('Yearly and unplanned costs')).toEqual([]);
+		expect(parts()).toEqual(['fundamentals', 'fun', 'left']);
+	});
+
+	test('unknown, no section', async () => {
+		const p = plan(short);
+		p.typicalMonth = null;
+		await show(p);
+		await expect.element(answer('Where your €514 comes from')).toBeVisible();
+		await expect.element(page.getByText('A typical month')).not.toBeInTheDocument();
+	});
+});
+
+describe('notes', () => {
+	test('few months are named', async () => {
+		const { text } = await show(plan(fourMonths));
+		expect(text()).toContain(
+			'Based on 4 months, August to November. Costs that come once a year are probably missing.'
+		);
+		expect(text()).toContain(
+			'Months without spending are not counted: December 2025 to July 2026.'
+		);
+	});
+
+	test('one month, and months apart', async () => {
+		const one = await show(realNumber({ monthsUsed: ['2026-11'] }));
+		expect(one.text()).toContain('Based on 1 month, November.');
+		await one.unmount();
+		const apart = await show(realNumber({ monthsUsed: ['2026-03', '2026-06', '2026-11'] }));
+		expect(apart.text()).toContain('Based on 3 months, March, June, November.');
+	});
+
+	test('a whole year with nothing to say has no notes', async () => {
+		const { container } = await show(plan(short));
+		await expect.element(answer('€180 a month short')).toBeVisible();
+		expect(container.querySelector('.notes')).toBeNull();
+	});
+
+	test.each<[string, (p: MoneyPlan) => void, string]>([
+		[
+			'months without a rate',
+			(p) => (p.realNumber.monthsWithoutRate = ['2026-05']),
+			'Months without an exchange rate are not counted: May.'
+		],
+		[
+			'months with an amount too large',
+			(p) => (p.realNumber.monthsWithAmountTooLarge = ['2026-05', '2026-06']),
+			'Months with an amount that is too large: May, June.'
+		],
+		[
+			'months with a guessed currency',
+			(p) => (p.realNumber.monthsWithGuessedCurrency = ['2026-05']),
+			'Months without a budget, so their currency is a guess: May.'
+		],
+		[
+			'currencies without a rate',
+			(p) => (p.missingCurrencies = ['USD', 'GBP']),
+			'Amounts without an exchange rate are not counted: USD, GBP.'
+		],
+		[
+			'holdings without a price',
+			(p) => (p.goals[0].unpricedSymbols = ['ABC', 'XYZ']),
+			'Summer in Japan: holdings without a price are not counted: ABC, XYZ.'
+		],
+		[
+			'a goal with an amount too large',
+			(p) => (p.leftOut = [{ id: 'x', name: 'Moon', reason: 'amount_too_large' }]),
+			'Not counted, because an amount is too large: Moon'
+		],
+		['converted amounts', (p) => (p.approximate = true), '≈ marks amounts converted at ECB rates.']
+	])('%s', async (_name, change, sentence) => {
+		const p = plan(short);
+		change(p);
+		const { text, container } = await show(p);
+		await expect.element(answer('When you get there')).toBeVisible();
+		expect(text()).toContain(sentence);
+		expect(container.querySelector('.notes details')).toBeNull();
+	});
+
+	test('more than three: the rest opens on request', async () => {
+		const p = realNumber({
+			monthsWithoutRate: ['2026-05'],
+			monthsWithAmountTooLarge: ['2026-06'],
+			monthsWithGuessedCurrency: ['2026-07']
+		});
+		p.missingCurrencies = ['USD'];
+		p.approximate = true;
+		await show(p);
+		const last = page.getByText('≈ marks amounts converted at ECB rates.');
+		await expect.element(last).not.toBeVisible();
+		await page.getByText('2 more notes').click();
+		await expect.element(last).toBeVisible();
+	});
+});
+
+describe('the last line', () => {
+	const advice = 'General information, not financial advice.';
+	const savings = 'This money belongs in savings, because you need it within five years.';
+
+	test('says where the money belongs when every goal is near', async () => {
+		const { text } = await show(plan(short));
+		expect(text()).toMatch(new RegExp(`${advice} ${savings}$`));
+	});
+
+	test.each([
+		['a debt has no place', () => plan(debt)],
+		['no goals', () => plan(noGoals)],
+		['a goal far away', () => oneGoal({ suggestedPlace: 'invested' })]
+	])('only the general part: %s', async (_name, make) => {
+		const { text } = await show(make());
+		expect(text()).toMatch(new RegExp(`${advice}$`));
+	});
+});
+
+describe('messages', () => {
+	test('a plan that did not load can be tried again', async () => {
+		const { text } = await show(null);
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Goals' })).toBeVisible();
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+		expect(text()).not.toMatch(/€|\d/);
+	});
+
+	test('works without the limit', async () => {
+		await render(Page, {
+			data: { plan: plan(short), activeGoalLimit: null, isPro: null, notice: '', error: '' },
+			form: null
+		} as never);
+		await expect.element(answer('€180 a month short')).toBeVisible();
+	});
+
+	test('what an action did', async () => {
+		const done = await show(plan(short), { form: { done: 'The goal is active again.' } });
+		await expect.element(page.getByRole('status')).toHaveTextContent('The goal is active again.');
+		await done.unmount();
+		await show(plan(short), {
+			form: { problem: 'Could not change the goal. Try again.' },
+			notice: 'Contribution recorded.'
+		});
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Could not change the goal. Try again.');
+		await expect.element(page.getByText('Contribution recorded.')).not.toBeInTheDocument();
+	});
+
+	test('what another endpoint said', async () => {
+		const said = await show(plan(short), { notice: 'Contribution recorded.' });
+		await expect.element(page.getByRole('status')).toHaveTextContent('Contribution recorded.');
+		await said.unmount();
+		await show(plan(short), { error: 'Enter a positive contribution.' });
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Enter a positive contribution.');
+	});
+});
+
+describe('Portuguese', () => {
+	const NAMES = new Set(
+		[short, debt, mixedCurrencies].flatMap((p) =>
+			[...p.goals, ...p.parked].map((goal: { name: string }) => goal.name)
+		)
+	);
+	const texts = (container: Element) => {
+		const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+		const found = new Set<string>();
+		while (walker.nextNode()) {
+			const text = (walker.currentNode.nodeValue ?? '').replace(/\s+/g, ' ').trim();
+			if (/\p{L}/u.test(text) && !NAMES.has(text)) found.add(text);
+		}
+		return found;
+	};
+
+	test.each([
+		['short', short],
+		['spare', spare],
+		['belowZero', belowZero],
+		['numbers', numbers],
+		['noGoals', noGoals],
+		['debt', debt],
+		['four months', fourMonths],
+		['mixed currencies', mixedCurrencies],
+		['not set up, empty', notSetUpEmpty],
+		['not set up, with goals', notSetUpWithGoals]
+	])('leaves no English in %s', async (_name, fixture) => {
+		const english = await show(plan(fixture));
+		const before = texts(english.container);
+		await english.unmount();
+		app.page.data.locale = 'pt-PT';
+		const portuguese = await show(plan(fixture));
+		const after = texts(portuguese.container);
+		expect([...after].filter((text) => before.has(text))).toEqual([]);
+		expect(after.size).toBeGreaterThan(3);
+	});
+
+	test('reads as drawn', async () => {
+		app.page.data.locale = 'pt-PT';
+		const { text } = await show(plan(short));
+		await expect.element(answer('Faltam 180 € por mês')).toBeVisible();
+		expect(text()).toContain(
+			'Os seus 2 objetivos precisam de 694 € por mês. Na realidade tem 514 €.'
+		);
+		expect(text()).toContain('74% coberto');
+		expect(text()).toContain('out. 2027');
+		expect(text()).toContain('13 meses de atraso');
+	});
+
+	test('names months and days in Portuguese', async () => {
+		app.page.data.locale = 'pt-PT';
+		const months = await show(plan(fourMonths));
+		expect(months.text()).toContain('Com base em 4 meses, agosto a novembro.');
+		await months.unmount();
+		const income = await show(
+			realNumber({
+				incomeSource: 'entered',
+				incomeConfirmedAt: '2025-12-30T12:00:00Z',
+				askIncomeAgain: true
+			})
+		);
+		expect(income.text()).toContain('30 de dezembro de 2025');
+	});
+});
+
+test.each([390, 1024])('never scrolls sideways at %s px', async (width) => {
+	await page.viewport(width, 900);
+	const p = plan(debt);
+	p.parked = plan(short).parked;
+	p.goals[0].name = 'A very long name for a goal that nobody would ever want to read twice';
+	await show(p);
+	await expect.element(rows().first()).toBeVisible();
+	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 });

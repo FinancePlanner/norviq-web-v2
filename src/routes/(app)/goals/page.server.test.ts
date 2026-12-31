@@ -1,10 +1,11 @@
+import { isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { GoalsPageViewModel } from '#lib/features/dashboard/goals/types.js';
+import short from '#lib/features/dashboard/goals/__fixtures__/short.json';
 
 class FakeAPIError extends Error {
 	constructor(
 		public status: number,
-		public reason: string,
+		public reason = '',
 		public code?: string
 	) {
 		super(reason);
@@ -18,92 +19,133 @@ vi.mock('#lib/server/api.js', () => ({
 
 const { load, actions } = await import('./+page.server.js');
 
-const goal = (id: string, status: string) => ({ id, name: 'Goal ' + id, status });
-const overview = {
-	items: [{ id: 'g1', goal: goal('g1', 'active'), progress: {} }],
-	totalCurrentValue: 0,
-	totalTargetAmount: 0,
-	activeGoalCount: 1,
-	isPro: true
+const overview = { items: [], activeGoalCount: 2, activeGoalLimit: 2, isPro: false };
+const session = {
+	mayBeSuperseded: false,
+	destroy: vi.fn<() => void>(),
+	signOutForRequest: vi.fn<() => void>()
 };
 
-async function loadPage(list: () => Promise<unknown>) {
-	apiJSON.mockImplementation((_e, _m, path) => {
-		if (path === '/v1/financial-goals/overview') return Promise.resolve(overview);
-		if (path === '/v1/financial-goals') return list();
-		return Promise.resolve([]);
-	});
-	const event = { url: new URL('http://x/goals') } as unknown as Parameters<typeof load>[0];
-	return ((await load(event)) as { vm: GoalsPageViewModel }).vm;
+function backend(plan: () => Promise<unknown>, limits: () => Promise<unknown>) {
+	apiJSON.mockImplementation((_event, _method, path) =>
+		path === '/v1/financial-goals/plan' ? plan() : limits()
+	);
 }
+const loadPage = (query = '') =>
+	load({
+		url: new URL('http://x/goals' + query),
+		locals: { session }
+	} as unknown as Parameters<typeof load>[0]);
 
-/** Where the action redirects to, as its query. */
-async function bulk(...fields: [string, string][]): Promise<URLSearchParams> {
-	const body = new FormData();
-	for (const [name, value] of fields) body.append(name, value);
-	const request = new Request('http://x/goals', { method: 'POST', body });
+/** Where the load redirects to. */
+async function redirected(query = ''): Promise<{ status: number; location: string }> {
 	try {
-		await actions.bulk({ request } as unknown as Parameters<typeof actions.bulk>[0]);
+		await loadPage(query);
 	} catch (thrown) {
-		return new URL((thrown as { location: string }).location, 'http://x').searchParams;
+		if (isRedirect(thrown)) return { status: thrown.status, location: thrown.location };
+		throw thrown;
 	}
-	throw new Error('the action did not redirect');
+	throw new Error('the load did not redirect');
 }
 
 beforeEach(() => {
 	apiJSON.mockReset();
+	session.mayBeSuperseded = false;
+	session.destroy.mockReset();
+	session.signOutForRequest.mockReset();
+	backend(
+		() => Promise.resolve(short),
+		() => Promise.resolve(overview)
+	);
 });
 
 describe('goals load', () => {
-	test('lists paused goals, which the overview leaves out', async () => {
-		const vm = await loadPage(() =>
-			Promise.resolve([
-				goal('g1', 'active'),
-				goal('g2', 'paused'),
-				goal('g3', 'completed'),
-				goal('g4', 'archived')
-			])
-		);
-		expect(vm.paused?.map((g) => g.id)).toEqual(['g2']);
-		expect(vm.overview.items).toHaveLength(1);
-	});
-
-	test('a failed list is told apart from having no paused goals', async () => {
-		const vm = await loadPage(() => Promise.reject(new FakeAPIError(503, '')));
-		expect(vm.paused).toBeNull();
-		expect(vm.errorMessage).toBe('');
-	});
-});
-
-describe('goals bulk action', () => {
-	test.each(['paused', 'active'])('sends the selected goals as %s', async (status) => {
-		apiJSON.mockResolvedValue([]);
-		const query = await bulk(['goalId', 'g1'], ['goalId', 'g2'], ['status', status]);
-		expect(apiJSON.mock.calls[0].slice(1)).toEqual([
-			'PATCH',
-			'/v1/financial-goals/bulk',
-			{ goalIds: ['g1', 'g2'], status }
+	test('asks for the plan and the limit, and for nothing else', async () => {
+		expect(await loadPage()).toEqual({
+			plan: short,
+			activeGoalLimit: 2,
+			isPro: false,
+			notice: '',
+			error: ''
+		});
+		expect(apiJSON.mock.calls.map((call) => call[2])).toEqual([
+			'/v1/financial-goals/plan',
+			'/v1/financial-goals/overview'
 		]);
-		expect(query.get('notice')).toBe('Selected goals updated.');
 	});
 
-	test('nothing selected calls nothing', async () => {
-		expect((await bulk(['status', 'paused'])).get('error')).toBe(
-			'Select at least one financial goal.'
+	test('a plan that fails is null, never an empty one', async () => {
+		backend(
+			() => Promise.reject(new FakeAPIError(503)),
+			() => Promise.resolve(overview)
 		);
+		expect(await loadPage()).toMatchObject({ plan: null, activeGoalLimit: 2 });
+	});
+
+	test('without the overview the page works and the limit is unknown', async () => {
+		backend(
+			() => Promise.resolve(short),
+			() => Promise.reject(new FakeAPIError(503))
+		);
+		expect(await loadPage()).toMatchObject({ plan: short, activeGoalLimit: null, isPro: null });
+	});
+
+	test('passes on what another endpoint said', async () => {
+		expect(await loadPage('?notice=Contribution+recorded.')).toMatchObject({
+			notice: 'Contribution recorded.'
+		});
+		expect(await loadPage('?error=Enter+a+positive+contribution.')).toMatchObject({
+			error: 'Enter a positive contribution.'
+		});
+	});
+
+	test('sends an old link to the page of its goal', async () => {
+		expect(await redirected('?goal=9D6BFD76-5BC7-4FB6-908A-B57BE3FF4766')).toEqual({
+			status: 303,
+			location: '/goals/9d6bfd76-5bc7-4fb6-908a-b57be3ff4766'
+		});
 		expect(apiJSON).not.toHaveBeenCalled();
 	});
 
-	test('the free limit reads as a sentence, not as backend jargon', async () => {
-		apiJSON.mockRejectedValue(
-			new FakeAPIError(
-				403,
-				'Upgrade required. feature=goal_planning plan=free limit=1 current=2',
-				'upgrade_required'
-			)
+	test('ignores a goal that is not an id', async () => {
+		expect(await loadPage('?goal=//evil.example')).toMatchObject({ plan: short });
+	});
+
+	test('a session the backend no longer accepts signs in again', async () => {
+		backend(
+			() => Promise.reject(new FakeAPIError(401)),
+			() => Promise.reject(new FakeAPIError(401))
 		);
-		expect((await bulk(['goalId', 'g2'], ['status', 'active'])).get('error')).toBe(
-			'Free includes two active goals. Pause one before you activate another, or upgrade to Pro.'
+		expect(await redirected()).toEqual({ status: 303, location: '/login?next=%2Fgoals' });
+		expect(session.destroy).toHaveBeenCalledOnce();
+	});
+
+	test('keeps the cookie when another request may have renewed the session', async () => {
+		session.mayBeSuperseded = true;
+		backend(
+			() => Promise.reject(new FakeAPIError(401)),
+			() => Promise.resolve(overview)
 		);
+		expect((await redirected()).location).toBe('/login?next=%2Fgoals');
+		expect(session.signOutForRequest).toHaveBeenCalledOnce();
+		expect(session.destroy).not.toHaveBeenCalled();
+	});
+});
+
+describe('goals actions', () => {
+	test('has the actions of the plan and no bulk edit', () => {
+		expect(Object.keys(actions).toSorted()).toEqual([
+			'accept',
+			'closeMonth',
+			'confirmIncome',
+			'correctBalance',
+			'create',
+			'deleteCost',
+			'order',
+			'saveCost',
+			'saveTry',
+			'status',
+			'whatIf'
+		]);
 	});
 });
