@@ -49,7 +49,7 @@
 		onanswer: (answer: object) => void;
 		/** It is saved, and the page shows it. The place to move the focus. */
 		onsaved?: (answer: Answer) => void;
-		/** The goal is another one than the form started with, and the page shows it. */
+		/** The goal is another one than the form started with. The page says so. */
 		onchanged?: () => void;
 	}
 	let {
@@ -125,6 +125,11 @@
 		});
 	});
 
+	const startCurrency = untrack(() => inCurrency);
+	/** The goal has another currency than the form started with, and none was chosen here. */
+	export const currencyMoved = () =>
+		inCurrency === startCurrency && !!goal && goal.baseCurrency !== startCurrency;
+
 	const passed = $derived(!!goal && date !== '' && date <= today);
 	const noCurrency = untrack(() => inCurrency === '');
 
@@ -159,7 +164,10 @@
 		answered: () => (shownBalance = sentBalance),
 		settled: (answer) => onsaved?.(answer),
 		refused: () => {
-			if (sender.problem === GOAL_TEXT.changed) return onchanged?.();
+			if (sender.problem === GOAL_TEXT.changed) {
+				sender.clear();
+				return onchanged?.();
+			}
 			void tick().then(() => {
 				if (wrong) toField();
 				// The button that was pressed can be gone.

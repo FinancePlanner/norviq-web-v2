@@ -8,28 +8,31 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { percentage } from '../goal-form.js';
 	import { amount, lateness } from '../plan-text.js';
-	import type { PlanningGoalProgress, PlanningGoalWhatIfResponse } from '../types.js';
+	import type { GoalPlan, PlanningGoalProgress, PlanningGoalWhatIfResponse } from '../types.js';
 	import FormRow from './FormRow.svelte';
 
 	interface Props {
-		/** What the goal has now. A scenario belongs to the figures it was worked out from. */
-		progress: PlanningGoalProgress;
-		/** As a fraction. */
-		annualReturn: number;
+		goal: GoalPlan;
+		/**
+		 * A scenario belongs to the figures it was worked out from. Null when they could not be loaded
+		 * again.
+		 */
+		progress: PlanningGoalProgress | null;
 	}
-	let { progress, annualReturn }: Props = $props();
+	let { goal, progress }: Props = $props();
 
 	const id = $props.id();
-	const own = $derived(percentage(annualReturn));
+	const own = $derived(percentage(goal.expectedAnnualReturn));
 	let monthly = $state<number | null>(
-		untrack(() => Math.round(progress.plannedMonthlyContribution * 100) / 100)
+		untrack(() => Math.round(goal.monthlyContribution * 100) / 100)
 	);
 	let yearly = $state<number | null>(untrack(() => own));
 	let busy = $state(false);
 	let problem = $state('');
-	let result = $state.raw<{ of: PlanningGoalProgress; what: PlanningGoalWhatIfResponse } | null>(
-		null
-	);
+	let result = $state.raw<{
+		of: PlanningGoalProgress | null;
+		what: PlanningGoalWhatIfResponse;
+	} | null>(null);
 	const shown = $derived(result?.of === progress ? result.what : null);
 
 	const spinning = withSpinner(() => async ({ result: answer }) => {
@@ -62,7 +65,7 @@
 <vigil.Section title={t('What-if simulator')}>
 	<p>{t('See how a different contribution or return changes the plan.')}</p>
 	<form method="POST" action="?/whatIf" novalidate use:enhance={send}>
-		<FormRow id="{id}-monthly" label={t('Monthly contribution')} unit={progress.currency}>
+		<FormRow id="{id}-monthly" label={t('Monthly contribution')} unit={goal.baseCurrency}>
 			{#snippet control(attributes)}
 				<input
 					{...attributes}

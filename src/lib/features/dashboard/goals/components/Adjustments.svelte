@@ -11,10 +11,12 @@
 	interface Props {
 		/** Null when they could not be loaded. */
 		suggestions: PlanningGoalSuggestion[] | null;
+		/** The list is from before: it could not be loaded again. */
+		old: boolean;
 		/** An answer that is shown here. */
 		onanswer: (answer: object) => void;
 	}
-	let { suggestions, onanswer }: Props = $props();
+	let { suggestions, old, onanswer }: Props = $props();
 
 	const sender = createSender((answer) => onanswer(answer));
 	let alert: HTMLElement | undefined = $state();
@@ -55,6 +57,9 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+	{#if suggestions && old}
+		<p>{t('This list is from before. It may lack your last change.')}</p>
 	{/if}
 </vigil.Section>
 

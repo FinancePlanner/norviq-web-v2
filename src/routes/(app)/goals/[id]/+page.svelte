@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { FormErrorBanner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -9,7 +9,7 @@
 	import PlanSays from '#lib/features/dashboard/goals/components/PlanSays.svelte';
 	import Projection from '#lib/features/dashboard/goals/components/Projection.svelte';
 	import WhatIf from '#lib/features/dashboard/goals/components/WhatIf.svelte';
-	import { GOAL_TEXT } from '#lib/features/dashboard/goals/goal-form.js';
+	import { GOAL_TEXT, goalProblem } from '#lib/features/dashboard/goals/goal-form.js';
 	import { monthStarted } from '#lib/features/dashboard/goals/plan-state.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
@@ -17,15 +17,22 @@
 
 	let { data, form }: PageProps = $props();
 
-	let before: Pick<typeof data, 'id' | 'goal' | 'plan' | 'logged'> | undefined;
+	let before:
+		| Pick<typeof data, 'id' | 'goal' | 'plan' | 'logged' | 'projects' | 'progress' | 'suggestions'>
+		| undefined;
 	/** What loaded last of this goal: a form keeps its place and its warning when the next one fails. */
 	const last = $derived.by(() => {
 		const same = before?.id === data.id ? before : undefined;
+		// Only the two together can say that there is no projection.
+		const unsure = !data.goal || !data.plan ? same : undefined;
 		before = {
 			id: data.id,
 			goal: data.goal ?? same?.goal ?? null,
 			plan: data.plan ?? same?.plan ?? null,
-			logged: data.logged ?? same?.logged ?? null
+			logged: data.logged ?? same?.logged ?? null,
+			projects: data.projects || (unsure?.projects ?? false),
+			progress: data.progress ?? same?.progress ?? null,
+			suggestions: data.suggestions ?? unsure?.suggestions ?? null
 		};
 		return before;
 	});
@@ -47,13 +54,23 @@
 	const startAgain = () => {
 		if (data.goal) starts += 1;
 	};
+	let edit = $state<GoalForm>();
+	/** What was refused because of it: the edit form starts again once the goal is here. */
+	let changed = $state<'' | 'kind' | 'currency'>('');
+	$effect(() => {
+		if (!changed || !data.goal) return;
+		if (changed === 'kind' || untrack(() => edit?.currencyMoved())) untrack(startAgain);
+		changed = '';
+	});
 	/** What a form here did: '' once another one is sent, null before the first. */
 	let said = $state<string | null>(null);
 	let line: HTMLElement | undefined;
 
 	const other = $derived(form && !beside.has(form) ? form : null);
 	const done = $derived(said ?? (other && 'done' in other ? other.done : form ? '' : data.notice));
-	const problem = $derived(other && 'problem' in other ? other.problem : '');
+	const problem = $derived(
+		other && 'problem' in other ? goalProblem(other.problem ?? '', data.goal !== null) : ''
+	);
 
 	const onanswer = (answer: object) => void beside.add(answer);
 	async function onsaved(answer: Answer) {
@@ -110,6 +127,7 @@
 						<div class="edit">
 							{#key starts}
 								<GoalForm
+									bind:this={edit}
 									{goal}
 									currency={null}
 									currencies={data.currencies}
@@ -123,7 +141,7 @@
 										if (!('problem' in answer) || answer.problem !== GOAL_TEXT.changed)
 											onanswer(answer);
 									}}
-									onchanged={startAgain}
+									onchanged={() => (changed = 'kind')}
 									onsaved={(answer) => {
 										startAgain();
 										void onsaved(answer);
@@ -139,17 +157,25 @@
 							today={data.today}
 							logged={last.logged}
 							old={!data.logged}
+							loaded={data.goal !== null}
 							{onanswer}
 							{onsaved}
+							onchanged={() => (changed ||= 'currency')}
 						/>
-						<Projection id={data.id} {kind} progress={data.progress} projects={data.projects} />
-						{#if data.projects}
-							{#if kind === 'invest' && data.progress}
+						<!-- New figures are only a projection when the new plan says so. -->
+						<Projection
+							id={data.id}
+							{kind}
+							progress={data.progress}
+							projects={data.progress ? data.projects : last.projects}
+						/>
+						{#if last.projects}
+							{#if kind === 'invest' && last.progress}
 								{#key `${goal.monthlyContribution} ${goal.expectedAnnualReturn}`}
-									<WhatIf progress={data.progress} annualReturn={goal.expectedAnnualReturn} />
+									<WhatIf {goal} progress={data.progress} />
 								{/key}
 							{/if}
-							<Adjustments suggestions={data.suggestions} {onanswer} />
+							<Adjustments suggestions={last.suggestions} old={!data.suggestions} {onanswer} />
 						{/if}
 					{/if}
 				</div>

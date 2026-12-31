@@ -6,7 +6,7 @@
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { GOAL_TEXT } from '../goal-form.js';
+	import { GOAL_TEXT, goalProblem } from '../goal-form.js';
 	import { monthLabel } from '../plan-state.js';
 	import { exactAmount } from '../plan-text.js';
 	import type { GoalKind } from '../plan-types.js';
@@ -23,12 +23,17 @@
 		logged: GoalContribution[] | null;
 		/** The list is from before: it could not be loaded again. */
 		old: boolean;
+		/** Whether the goal itself loaded the last time. */
+		loaded: boolean;
 		/** An answer that is shown here. */
 		onanswer: (answer: object) => void;
 		/** It is logged, and the page shows it. */
 		onsaved: (answer: Answer) => void;
+		/** The goal has another currency than was shown here. */
+		onchanged: () => void;
 	}
-	let { kind, currency, today, logged, old, onanswer, onsaved }: Props = $props();
+	let { kind, currency, today, logged, old, loaded, onanswer, onsaved, onchanged }: Props =
+		$props();
 
 	const SHOWN = 5;
 
@@ -68,8 +73,10 @@
 			note = '';
 		},
 		settled: (answer) => onsaved(answer),
-		refused: () =>
-			void tick().then(() => form?.querySelector<HTMLElement>('[aria-invalid]')?.focus())
+		refused: () => {
+			if (sender.problem === GOAL_TEXT.changed) onchanged();
+			void tick().then(() => form?.querySelector<HTMLElement>('[aria-invalid]')?.focus());
+		}
 	});
 	function changed({ target }: Event) {
 		if (target instanceof HTMLElement && target.hasAttribute('aria-invalid')) sender.clear();
@@ -118,7 +125,7 @@
 			{/snippet}
 		</FormRow>
 		{#if sender.problem && !wrong}
-			<p class="problem" role="alert">{tLabel(sender.problem)}</p>
+			<p class="problem" role="alert">{tLabel(goalProblem(sender.problem, loaded))}</p>
 		{/if}
 		<NorviqButton kind="secondary" submit class="min-h-12" aria-disabled={sender.busy}
 			>{t('Log money')}</NorviqButton

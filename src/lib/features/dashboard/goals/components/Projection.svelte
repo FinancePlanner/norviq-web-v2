@@ -54,7 +54,9 @@
 		<p>
 			{projects
 				? t('The projection could not be loaded.')
-				: t('What is saved could not be loaded.')}
+				: kind === 'debt'
+					? t('What is paid off could not be loaded.')
+					: t('What is saved could not be loaded.')}
 		</p>
 	{:else}
 		<dl>

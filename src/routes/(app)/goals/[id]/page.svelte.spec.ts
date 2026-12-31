@@ -197,6 +197,20 @@ const success = (data: object) => ({ type: 'success', status: 200, data });
 const refused = (data: object) => ({ type: 'failure', status: 400, data });
 const failure = (problem: string) => refused({ problem });
 
+/** An outage: nothing of the goal loads again. */
+const nothing = {
+	goal: null,
+	plan: null,
+	portfolios: null,
+	projects: false,
+	progress: null,
+	suggestions: null,
+	logged: null
+};
+const CHANGED = 'This goal changed in the meantime.';
+const NOW = `${CHANGED} Here is what it is now.`;
+const count = (text: string, part: string) => text.split(part).length - 1;
+
 beforeEach(async () => {
 	sent.length = 0;
 	navigation.after.length = 0;
@@ -391,6 +405,15 @@ describe('parking', () => {
 	});
 });
 
+test('a refusal to park stays when nothing loads again', async () => {
+	const { again } = await show();
+	await button('Park').click();
+	const data = { problem: 'Your plan changed. Here are the new figures.', reload: true };
+	await sent[0].answer(refused(data), () => again(nothing, data));
+	await expect.element(region(PLAN).getByRole('alert')).toHaveTextContent(data.problem);
+	await expect.element(button('Park')).toBeVisible();
+});
+
 describe('the form', () => {
 	const done = { done: 'The goal is saved.' };
 
@@ -479,6 +502,37 @@ describe('the form', () => {
 		expect(document.activeElement?.textContent).toContain(data.problem);
 	});
 
+	test('without the goal it does not say what it is now, until it loads', async () => {
+		const { again, text } = await show();
+		await field('Price').fill('6000');
+		await button('Save changes').click();
+		const data = { problem: NOW, reload: true };
+		await sent[0].answer(refused(data), () => again(nothing, data));
+		await expect.element(page.getByText(CHANGED, { exact: true })).toBeVisible();
+		await vi.waitFor(() => expect(count(text(), CHANGED)).toBe(1));
+		expect(text()).not.toContain(NOW);
+		await expect.element(button('Try again')).toBeVisible();
+		await expect.element(field('Price')).toHaveValue(6000);
+
+		await again({ goal: invested }, data);
+		await expect.element(page.getByRole('radio', { name: 'Invested' })).toBeChecked();
+		await expect.element(field('Price')).toHaveValue(5000);
+		expect(count(text(), NOW)).toBe(1);
+		await button('Save changes').click();
+		expect(sent[1].fields).toMatchObject({ startedAs: 'invest' });
+	});
+
+	test('a lost answer about a portfolio stays when the portfolios are gone', async () => {
+		const { again } = await show({ goal: invested });
+		await field('Portfolio share (%)').fill('70');
+		await button('Save changes').click();
+		const data = { problem: unsure, reload: true };
+		await sent[0].answer(refused(data), () => again({ portfolios: null }, data));
+		await expect.element(region('Edit').getByRole('alert')).toHaveTextContent(unsure);
+		await again(nothing, data);
+		await expect.element(region('Edit').getByRole('alert')).toHaveTextContent(unsure);
+	});
+
 	test('no answer at all says the same', async () => {
 		await show();
 		await button('Save changes').click();
@@ -561,6 +615,58 @@ describe('logging money', () => {
 		await expect.element(field('Amount')).toHaveValue(50);
 		expect(said(LOG)).toContain('Bonus 2026');
 		expect(said(LOG)).toContain('This list is from before. It may lack your last change.');
+	});
+
+	test('a lost answer stays when nothing loads again', async () => {
+		const { again } = await show();
+		await field('Amount').fill('50');
+		await button(LOG).click();
+		const problem =
+			'Could not check that the money is logged. Look at the list before you try again.';
+		const data = { problem, reload: true };
+		await sent[0].answer(refused(data), () => again(nothing, data));
+		await expect.element(region(LOG).getByRole('alert')).toHaveTextContent(problem);
+		await expect.element(field('Amount')).toHaveValue(50);
+	});
+
+	describe('to a goal that has another currency now', () => {
+		const data = { problem: NOW, reload: true };
+		const dollars = { goal: { ...savings, baseCurrency: 'USD', targetAmount: 5400 } };
+		const send = async (load: () => Promise<void>) => {
+			await field('Amount').fill('50');
+			await button(LOG).click();
+			await sent[0].answer(refused(data), load);
+		};
+
+		test('starts the edit form again', async () => {
+			const { again } = await show();
+			await send(() => again(dollars, data));
+			await expect.element(field('Currency')).toHaveValue('USD');
+			await expect.element(field('Price')).toHaveValue(5400);
+			await expect.element(region(LOG).getByRole('alert')).toHaveTextContent(NOW);
+			await expect.element(field('Amount')).toHaveValue(50);
+		});
+
+		test('leaves an edit form alone in which the currency was chosen', async () => {
+			const { again } = await show();
+			await field('Currency').selectOptions('USD');
+			await field('Price').fill('6000');
+			await send(() => again({ goal: { ...savings, baseCurrency: 'GBP' } }, data));
+			await expect.element(region(LOG).getByRole('alert')).toHaveTextContent(NOW);
+			await expect.element(field('Currency')).toHaveValue('USD');
+			await expect.element(field('Price')).toHaveValue(6000);
+		});
+
+		test('does it when the goal loads later', async () => {
+			const { again, text } = await show();
+			await send(() => again(nothing, data));
+			await expect.element(region(LOG).getByText(CHANGED, { exact: true })).toBeVisible();
+			expect(text()).not.toContain(NOW);
+			await expect.element(field('Currency')).toHaveValue('EUR');
+			await again(dollars, data);
+			await expect.element(field('Currency')).toHaveValue('USD');
+			await expect.element(region(LOG).getByRole('alert')).toHaveTextContent(NOW);
+		});
 	});
 
 	test('a list that never loaded is not an empty one', async () => {
@@ -659,6 +765,11 @@ describe('the projection', () => {
 		expect(said('Progress')).toContain('What is saved could not be loaded.');
 	});
 
+	test('of a debt without numbers says what did not load', async () => {
+		await show({ ...aDebt, projects: false, progress: null, suggestions: null });
+		expect(said('Progress')).toContain('What is paid off could not be loaded.');
+	});
+
 	test.each([
 		[
 			120,
@@ -739,6 +850,32 @@ describe('what-if', () => {
 		await sent[0].answer(failure(problem));
 		await expect.element(region('What-if simulator').getByRole('alert')).toHaveTextContent(problem);
 	});
+
+	test.each([
+		['nothing', nothing],
+		['no projection', { goal: invested, progress: null }]
+	])('a refusal stays when another form loads %s', async (_name, change) => {
+		const { again } = await show({ goal: invested });
+		const form = region('What-if simulator');
+		await form.getByLabelText('Monthly contribution').fill('200');
+		await button('Run scenario').click();
+		await sent[0].answer(failure('Could not calculate the scenario.'));
+		await again(change);
+		await expect
+			.element(form.getByRole('alert'))
+			.toHaveTextContent('Could not calculate the scenario.');
+		await expect.element(form.getByLabelText('Monthly contribution')).toHaveValue(200);
+	});
+
+	test('a scenario from before is not shown without the new projection', async () => {
+		const { again } = await show({ goal: invested });
+		await button('Run scenario').click();
+		await sent[0].answer(success({ whatIf: { baseline: progress, scenario: progress } }));
+		const baseline = page.getByText('Baseline: €4,000');
+		await expect.element(baseline).toBeVisible();
+		await again({ progress: null });
+		await expect.element(baseline).not.toBeInTheDocument();
+	});
 });
 
 describe('adjustments', () => {
@@ -775,6 +912,31 @@ describe('adjustments', () => {
 		const data = { problem: 'This adjustment is no longer open.', reload: true };
 		await sent[0].answer(refused(data), () => again({}, data));
 		await expect.element(region(OPTIONS).getByRole('alert')).toHaveFocus();
+	});
+
+	test.each([
+		['nothing', nothing],
+		['no plan', { plan: null, projects: false, suggestions: null }]
+	])('a lost answer keeps its sentence and the focus when %s loads', async (_name, change) => {
+		const { again } = await show({ suggestions: [suggestion] });
+		await button('Prepare review draft: Increase monthly contributions').click();
+		const data = {
+			problem:
+				'Could not check that the draft is prepared. Try again only if the adjustment is still in the list.',
+			reload: true
+		};
+		await sent[0].answer(refused(data), () => again(change, data));
+		const alert = region(OPTIONS).getByRole('alert');
+		await expect.element(alert).toHaveTextContent(data.problem);
+		await expect.element(alert).toHaveFocus();
+		expect(said(OPTIONS)).toContain('Increase monthly contributions');
+		expect(said(OPTIONS)).toContain('This list is from before. It may lack your last change.');
+		await expect
+			.element(page.getByText('The new figures could not be loaded, so these are from before.'))
+			.toBeVisible();
+		// A plan that did load has the last word.
+		await again({ plan: numbers, projects: false, suggestions: null }, data);
+		await expect.element(region(OPTIONS)).not.toBeInTheDocument();
 	});
 
 	test('none', async () => {
