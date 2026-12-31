@@ -1598,7 +1598,7 @@ describe('try a change', () => {
 		const hint = page.getByText('Guarde ou anule primeiro a sua alteração.').element();
 		const range = document.createRange();
 		range.selectNodeContents(document.querySelector('.legend')!);
-		const right = Math.max(...[...range.getClientRects()].map((line) => line.right));
+		const right = Math.max(...[...range.getClientRects()].map((part) => part.right));
 		expect(right).toBeLessThan(hint.getBoundingClientRect().left);
 	});
 
