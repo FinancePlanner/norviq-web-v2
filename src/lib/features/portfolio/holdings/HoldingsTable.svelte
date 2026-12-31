@@ -64,6 +64,15 @@
 		positions.filter((p) => categoryFilter(p.category, filter)).toSorted(holdingsComparators[sort])
 	);
 
+	// A poll can reorder rows, and moving an open modal dialog takes it out of the
+	// top layer: close any open menu before its row moves.
+	let section = $state<HTMLElement>();
+	const order = $derived(rows.map((r) => r.id).join());
+	$effect.pre(() => {
+		void order;
+		section?.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+	});
+
 	const columns: { label: string; sort?: HoldingsSort; order?: 'ascending' | 'descending' }[] = [
 		{ label: 'Holding', sort: 'name', order: 'ascending' },
 		{ label: 'Price' },
@@ -161,7 +170,7 @@
 	</div>
 {:else}
 	<!-- One block: the controls and the refresh time belong to the list. -->
-	<section>
+	<section bind:this={section}>
 		<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
 			<!-- The grid's gap is the distance below the title here. -->
 			<div class="[&>div]:!mb-0">

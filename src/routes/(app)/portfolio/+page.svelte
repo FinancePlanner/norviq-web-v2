@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	// pages/portfolio/holdings.templ HoldingsPage (+ scripts.js holdingsPage()).
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -203,9 +204,9 @@
 		<dialog.Dialog id="position-action-dialog">
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
 				{#if deleteFailed}
-					<p role="alert" class="p-4 pr-10 text-subhead">
-						{t("Couldn't delete the position. Try again.")}
-					</p>
+					<div class="pr-8">
+						<FormErrorBanner message="Couldn't delete the position. Try again." />
+					</div>
 				{:else if actionPanel}
 					<PositionActionPanel
 						result={actionPanel}

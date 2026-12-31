@@ -281,6 +281,21 @@ describe('HoldingsTable on a desktop', () => {
 			.toBeVisible();
 	});
 
+	it('keeps an open menu modal and on its holding when a poll reorders the rows', async () => {
+		localStorage.setItem(HOLDINGS_SORT_KEY, 'gains');
+		const onaction = vi.fn<(row: PositionRowVM, path: string) => void>();
+		const at = (aaa: number, bbb: number) => [
+			row('AAA', { rawGain: aaa }),
+			row('BBB', { rawGain: bbb })
+		];
+		const view = await render(HoldingsTable, props({ positions: at(2, 1), onaction }));
+		await userEvent.click(tableRow('AAA').querySelector('button')!);
+		await view.rerender({ positions: at(1, 2) });
+		const menu = tableRow('AAA').querySelector('dialog')!;
+		expect(!menu.open || menu.matches(':modal')).toBe(true);
+		expect(document.querySelectorAll('dialog[open]')).toHaveLength(menu.open ? 1 : 0);
+	});
+
 	it('closes the menu on Escape and gives the trigger the focus back', async () => {
 		await render(HoldingsTable, props());
 		const trigger = tableRow('AAA').querySelector('button')!;
