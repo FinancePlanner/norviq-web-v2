@@ -95,6 +95,24 @@ describe('/portfolio/nvda/valuation', () => {
 });
 
 describe('/portfolio/nvda/valuation/edit', () => {
+	it('gives the form with the prices that are stored', async () => {
+		stored = { ...SAVED, bearCase: range(8, 1000), baseCase: range(0.5, 120.25) };
+		const res = await (edit.GET as Endpoint)(at('/portfolio/nvda/valuation/edit'));
+		expect(await res.json()).toMatchObject({
+			panel: 'form',
+			vm: {
+				exists: true,
+				bearLow: '8',
+				bearHigh: '1000',
+				baseLow: '0.5',
+				baseHigh: '120.25',
+				bullLow: '160',
+				bullHigh: '200.5',
+				targetDate: '2027-06-30'
+			}
+		});
+	});
+
 	it.each([
 		['a first valuation', undefined, 'POST'],
 		['a changed one', SAVED, 'PUT']

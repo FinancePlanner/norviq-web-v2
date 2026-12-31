@@ -113,11 +113,8 @@ export async function loadStockEarningsTranscript(
 	return vm;
 }
 
-/** formatFloatInput (stock_valuation.go). */
-function formatFloatInput(v: number): string {
-	const s = formatShares(v).replace(/0+$/, '').replace(/\.+$/, '');
-	return s === '' ? '0' : s;
-}
+/** A price for a number field: at most two decimals, "160" and "200.5". */
+const formatFloatInput = (v: number) => String(Number(v.toFixed(2)));
 
 export async function loadValuationForm(
 	event: RequestEvent,
