@@ -2,11 +2,13 @@
 	// DEV ONLY: every Norviq kit component, for checking markup/CSS parity in
 	// light and dark (use the Appearance toggle at the top).
 	import Plus from '@lucide/svelte/icons/plus';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Wallet from '@lucide/svelte/icons/wallet';
 	import * as card from '#lib/components/norviq/tui/card/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import * as intelligence from '#lib/components/norviq/vigil/intelligence.js';
 	import {
 		AIConsentCard,
 		AuthBrandPanel,
@@ -69,6 +71,7 @@
 		WatchlistCSVImportFormatHint,
 		withSpinner
 	} from '#lib/components/norviq/index.js';
+	import StreamedModule from './StreamedModule.svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import TodayHero from '#lib/features/dashboard/today/TodayHero.svelte';
@@ -78,6 +81,7 @@
 	import GoalsTile from '#lib/features/dashboard/today/GoalsTile.svelte';
 	import type { HeroVM } from '#lib/features/dashboard/today/types.js';
 	import { PORTFOLIO_RANGES, parseRange, type RangeKey } from '#lib/ranges.js';
+	import type { DataMeta } from '#lib/data-meta.js';
 	import { animateValue, flashOnChange, pageMotion, reveal, staggerOnMount } from '#lib/motion.js';
 
 	let email = $state('');
@@ -152,6 +156,59 @@
 	const kitNow = new Date('2026-11-25T12:00:00Z');
 	const asOfFresh = '2026-11-24';
 	const assetRange = $derived(parseRange(page.url.searchParams.get('tf'), ASSET_RANGES, '1Y'));
+
+	// Intelligence module: invented names and round figures only.
+	const sampleMeta: DataMeta = {
+		source: 'Sample source',
+		asOf: '2026-09-30',
+		updatedAt: '2026-10-01T06:00:00Z',
+		cadence: 'quarterly',
+		stale: false
+	};
+	const sampleMetrics: intelligence.ModuleMetric[] = [
+		{ label: 'Sample holders', value: '1,000', delta: 0.02, basis: 'since last quarter' },
+		{ label: 'Sample shares', value: '200 M', delta: -0.01, basis: 'since last quarter' },
+		{ label: 'Largest ten', value: '30%', delta: 0, basis: 'since last quarter' },
+		{ label: 'New holders', value: '50', caption: 'this quarter' }
+	];
+	const sampleHolders = [
+		{ name: 'Sample Fund A', added: 0.04, reduced: -0.06 },
+		{ name: 'Sample Fund B', added: 0.03, reduced: -0.05 },
+		{ name: 'Sample Fund C', added: 0.02, reduced: -0.04 }
+	];
+	const sampleTabs = [
+		{ label: 'Added', path: '/__dev/kit?kit_list=added' },
+		{ label: 'Reduced', path: '/__dev/kit?kit_list=reduced' }
+	];
+	const sampleList = $derived(
+		page.url.searchParams.get('kit_list') === 'reduced' ? 'reduced' : 'added'
+	);
+	let sampleFiltered = $state(true);
+	// Fails again after a moment, to show the pending button.
+	const sampleRetry = () =>
+		new Promise((resolve) => {
+			setTimeout(resolve, 1500);
+		});
+
+	// Streamed data. The second tab fails until Try again is pressed once.
+	const streamTabs = [
+		{ label: 'Added', path: '/__dev/kit?kit_stream=added' },
+		{ label: 'Reduced', path: '/__dev/kit?kit_stream=reduced' }
+	];
+	const streamList = $derived(
+		page.url.searchParams.get('kit_stream') === 'reduced' ? 'reduced' : 'added'
+	);
+	let streamTurn = $state(0);
+	const loadSample = async (list: 'added' | 'reduced', turn: number) => {
+		await sampleRetry();
+		if (list === 'reduced' && turn === 0) throw new Error('sample failure');
+		return sampleHolders.map((holder) => ({ name: holder.name, change: holder[list] }));
+	};
+	const streamed = $derived(loadSample(streamList, streamTurn));
+	const reloadStream = () => {
+		streamTurn += 1;
+		return Promise.allSettled([streamed]);
+	};
 
 	const options = [
 		{ value: 'house', label: 'Home' },
@@ -716,3 +773,175 @@
 
 	<ProGatePage featureName="Research" />
 </div>
+
+<!-- DS 2.0 · Intelligence module. Wider than the rest of the page: the grid has its twelve
+     columns from 1100px. -->
+<section class="mx-auto max-w-7xl space-y-6 p-4 sm:p-6" id="intelligence-module">
+	<div class="space-y-2">
+		<h2 class="text-lg font-semibold">Intelligence module</h2>
+		<p class="text-sm text-muted-foreground">
+			intelligence.Module, ModuleGrid, RegimeBadge, InsightLine and SourceFooter. Every name and
+			figure here is an invented sample.
+		</p>
+	</div>
+
+	<p class="text-caption text-muted-foreground">With everything, and with no code or actions</p>
+	<intelligence.ModuleGrid>
+		<intelligence.Module
+			title="Sample ownership"
+			code="SMPL"
+			badge={{ text: 'Sample stance', tone: 'info' }}
+			insight="Sample sentence: more funds added shares than sold them."
+			metrics={sampleMetrics}
+			meta={sampleMeta}
+			expandHref="/__dev/kit"
+		>
+			{#snippet actions()}
+				<IconButton aria-label="Share Sample ownership"><Share2 aria-hidden="true" /></IconButton>
+			{/snippet}
+			{#snippet tabs()}
+				<SegmentedControl
+					items={sampleTabs}
+					activePath="/__dev/kit?kit_list={sampleList}"
+					label="Biggest sample changes"
+				/>
+			{/snippet}
+			<vigil.DataTable>
+				<thead><tr><th>Holder</th><th>Change</th></tr></thead>
+				<tbody>
+					{#each sampleHolders as holder (holder.name)}
+						<tr>
+							<td>{holder.name}</td>
+							<td><vigil.DeltaText fraction={holder[sampleList]} basis="since last quarter" /></td>
+						</tr>
+					{/each}
+				</tbody>
+			</vigil.DataTable>
+		</intelligence.Module>
+		<intelligence.Module title="How to read this sample">
+			<p class="text-sm">
+				A module needs a title and a body. This one has no code, actions, figures or source, and
+				leaves no gap for them.
+			</p>
+		</intelligence.Module>
+	</intelligence.ModuleGrid>
+
+	<p class="text-caption text-muted-foreground">The six states, at one height</p>
+	<intelligence.ModuleGrid>
+		<intelligence.Module
+			title="Loading sample"
+			code="SMPL"
+			span="small"
+			minHeight="20rem"
+			state={{ kind: 'loading' }}
+			expandHref="/__dev/kit"
+		/>
+		<intelligence.Module
+			title="Empty sample"
+			code="SMPL"
+			span="small"
+			minHeight="20rem"
+			state={{
+				kind: 'empty',
+				message: 'No sample fund holds this yet.',
+				actionLabel: 'Find another sample',
+				actionHref: '/__dev/kit'
+			}}
+			meta={sampleMeta}
+			expandHref="/__dev/kit"
+		/>
+		<intelligence.Module
+			title="Filtered sample"
+			code="SMPL"
+			span="small"
+			minHeight="20rem"
+			state={sampleFiltered
+				? { kind: 'filtered', onClear: () => (sampleFiltered = false) }
+				: { kind: 'ready' }}
+			meta={sampleMeta}
+			expandHref="/__dev/kit"
+		>
+			<p class="text-sm">Every sample row again.</p>
+		</intelligence.Module>
+		<intelligence.Module
+			title="Error sample"
+			code="SMPL"
+			span="small"
+			minHeight="20rem"
+			state={{
+				kind: 'error',
+				message: 'This sample could not be loaded.',
+				onRetry: sampleRetry
+			}}
+			expandHref="/__dev/kit"
+		/>
+		<intelligence.Module
+			title="Out of date sample"
+			code="SMPL"
+			span="small"
+			minHeight="20rem"
+			badge={{ text: 'Sample stance', tone: 'warning' }}
+			insight="Not shown: the data is old."
+			metrics={sampleMetrics}
+			meta={{ ...sampleMeta, stale: true }}
+			expandHref="/__dev/kit"
+		/>
+		<intelligence.Module
+			title="Pro sample"
+			span="small"
+			minHeight="20rem"
+			state={{ kind: 'pro', benefit: 'See every sample fund, not only the largest ten.' }}
+		/>
+	</intelligence.ModuleGrid>
+
+	<p class="text-caption text-muted-foreground">Three widths, three badges, source lines</p>
+	<intelligence.ModuleGrid>
+		<intelligence.Module
+			title="Small sample"
+			code="SMPL"
+			span="small"
+			badge={{ text: 'Flat', tone: 'flat' }}
+			metrics={sampleMetrics.slice(0, 2)}
+			meta={{ ...sampleMeta, cadence: 'daily' }}
+		/>
+		<intelligence.Module
+			title="Medium sample"
+			code="SMPL"
+			span="medium"
+			badge={{ text: 'Info', tone: 'info' }}
+			metrics={sampleMetrics}
+			meta={{
+				...sampleMeta,
+				sourceUrl: 'https://example.com/',
+				cadence: 'monthly',
+				notice: 'A sample notice from the source.'
+			}}
+		/>
+		<intelligence.Module
+			title="Large sample"
+			code="SMPL"
+			span="large"
+			badge={{ text: 'Warning', tone: 'warning' }}
+			metrics={sampleMetrics}
+			meta={{ ...sampleMeta, cadence: 'a word this app does not know' }}
+		/>
+	</intelligence.ModuleGrid>
+
+	<p class="text-caption text-muted-foreground">
+		Streamed data: one module that stays. The second tab fails first, then Try again works.
+	</p>
+	<intelligence.ModuleGrid>
+		<StreamedModule rows={streamed} onRetry={reloadStream}>
+			{#snippet tabs()}
+				<SegmentedControl
+					items={streamTabs}
+					activePath="/__dev/kit?kit_stream={streamList}"
+					label="Streamed sample list"
+				/>
+			{/snippet}
+		</StreamedModule>
+	</intelligence.ModuleGrid>
+
+	<p class="text-caption text-muted-foreground">SourceFooter without a module</p>
+	<intelligence.SourceFooter meta={sampleMeta} />
+</section>

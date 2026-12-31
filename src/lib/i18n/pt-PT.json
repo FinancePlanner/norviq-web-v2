@@ -5149,5 +5149,15 @@
 	"New stocks get their price history once a day.": "As ações novas recebem o histórico de preços uma vez por dia.",
 	"Watch a stock and it appears here after the next daily price update.": "Observe uma ação e ela aparece aqui após a próxima atualização diária de preços.",
 	"Add a position and it appears here after the next daily price update.": "Adicione uma posição e ela aparece aqui após a próxima atualização diária de preços.",
-	"Distances use closing prices, adjusted for splits. Dividends are not counted. A fall can have a good reason: check what changed at the company. Not financial advice.": "As distâncias usam preços de fecho, ajustados a desdobramentos. Os dividendos não contam. Uma queda pode ter boas razões: veja o que mudou na empresa. Não é aconselhamento financeiro."
+	"Distances use closing prices, adjusted for splits. Dividends are not counted. A fall can have a good reason: check what changed at the company. Not financial advice.": "As distâncias usam preços de fecho, ajustados a desdobramentos. Os dividendos não contam. Uma queda pode ter boas razões: veja o que mudou na empresa. Não é aconselhamento financeiro.",
+	"May be delayed": "Pode ter atraso",
+	"Daily": "Diário",
+	"Twice a month": "Duas vezes por mês",
+	"Fixed": "Fixo",
+	"Quarter to %@": "Trimestre até %@",
+	"Out of date": "Desatualizado",
+	"Nothing matches": "Nada corresponde",
+	"Clear filters": "Limpar filtros",
+	"Open %@ full screen": "Abrir %@ em ecrã completo",
+	"Loaded": "Carregado"
 }

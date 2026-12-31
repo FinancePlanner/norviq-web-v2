@@ -225,7 +225,7 @@ Separate from brand, defined per scope, each ≥4.5:1 as text on the page and on
 
 **The Tabular Rule.** Any number that can sit next to another number (prices, P&L, percentages, budgets, dates in a column) uses tabular figures and right alignment in tables. A changing value in a table is never animated.
 
-**The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections.
+**The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections. A module's code in the [Intelligence register](#intelligence-register) is an exception.
 
 **The Brief Masthead Exception.** Uppercase tracked labels are allowed only in the brief's masthead, its section headers and its exports (owner-approved 2026-11-24). Nowhere else in the product.
 
@@ -259,7 +259,7 @@ Flat by default. Depth comes from tonal steps on one hue axis (page → card →
 
 ### Named Rules
 
-**The Rule-Over-Card Rule.** If content is read rather than acted on, separate it with a hairline, not a card. Nested cards are never allowed.
+**The Rule-Over-Card Rule.** If content is read rather than acted on, separate it with a hairline, not a card. Nested cards are never allowed. A module in the [Intelligence register](#intelligence-register) is the exception to the first sentence.
 
 **The No-Glow Rule.** No glow, blur-as-decoration, mesh gradients or neon in either scope.
 
@@ -303,6 +303,34 @@ Restrained and exact: one filled gold action per view, everything else quiet.
 - **Border:** 1px hairline.
 - **Internal Padding:** 1rem, 1.25rem from 768px.
 
+### Intelligence register
+
+A second register for screens that are about market data: one bordered **module** per question, each with its own source.
+
+**Where it applies.** Markets, Economy, Calendar, News, Rates, stock detail and Who Owns?. Never Today, Money, Wealth or Plan.
+
+**Exceptions.** A module is a card around content that is read, so this register is the one exception to the Rule-Over-Card Rule. A module's code (3 or 4 capital letters) is its exception to the Sentence-Case Rule: the code only, never translated and never read aloud. JetBrains Mono may set the code. Titles and labels stay sentence case.
+
+**Look.** `surface/card`, a 1px `border/separator`, radius 16, no shadow, no glass. No new colour or size token.
+
+- Padding 12px on phones, 16px from 600px. Gap 12px inside a module; between modules 12px on phones, 16px wider.
+- Code: mono 12px semibold, no extra letter spacing. Title: 15px semibold. Figures: label 12px regular, value 17px semibold tabular, change 12px semibold. Insight: 13px. Source line: 12px.
+- `text/tertiary` is too faint for anything small in a module; `text/secondary` is the floor.
+- The direction colours keep their one job, so an arrow (▲ or ▼) comes with them and a badge picks from flat, info and warning. No figure is ever set in gold.
+- Figures sit straight on the module surface, divided by hairlines. A boxed tile there would be a card inside a card.
+
+**Body.** One module has one body (a chart, a table or a list) and never a card inside it.
+
+**Source line.** `intelligence.SourceFooter` says who the data is from, what date it describes and how often it changes. Any module with data on screen prints it in plain sight, not behind a hover. When the API names a cadence this build has no word for, the line simply stops after the date. A 1px `border/separator` rule sets it off from the body.
+
+**States.** A module handles [the six states](#the-six-states) in one card that stays mounted. The caller passes its final height as `minHeight`, so nothing below it moves when data arrives. Where a module differs from the general list:
+
+- While loading, its header is already there and only the body is a placeholder.
+- With nothing to show, it says so in the middle of the card. A failure and the Pro gate have an icon above the words.
+- A failure affects that module alone and offers its own retry; the rest of the page carries on.
+- Old data (including after a failed refresh) stays readable: the source line adds the words "Out of date" after the date, both in the warning colour, and the changes and the insight are withheld. The caller keeps changes out of the body too.
+- Behind Pro, the reader gets the title and the benefit in a sentence before the gate, never made-up or blurred numbers.
+
 ### Inputs / Fields
 
 - **Style:** grouped-field look: a 4% foreground fill, transparent 1px border, 0.75rem radius, subhead size.
@@ -338,6 +366,11 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 | Buttons                           | `PrimaryButton`, `SecondaryButton`, `GhostButton`, `IconButton` | canonical; `NativeButton` and `SecondarySubmitButton` are legacy (P4/P5)              |
 | Toast                             | `UnlockToast` on the `.achievement-toast` layer                 | placement canonical; `ToastBanner` (inline) and the sonner wrapper are legacy (P4/P5) |
 | Floating action zone              | `QuickAssistant` on `--float-offset`                            | canonical; at 1024px and up Q is the "Ask Q" button in `DesktopTopBar`                |
+| Module (Intelligence register)    | `intelligence.Module`                                           | canonical                                                                             |
+| SourceFooter                      | `intelligence.SourceFooter`                                     | canonical                                                                             |
+| RegimeBadge                       | `intelligence.RegimeBadge`                                      | canonical                                                                             |
+| InsightLine                       | `intelligence.InsightLine`                                      | canonical                                                                             |
+| ModuleGrid                        | `intelligence.ModuleGrid`                                       | canonical                                                                             |
 
 ### Money, change and staleness
 
@@ -353,7 +386,7 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 
 ### The six states
 
-Every data view handles each of these, or says why it cannot occur:
+Every data view handles each of these, or says why it cannot occur. A module in the [Intelligence register](#intelligence-register) draws its own error and uses `SourceFooter`, instead of `ErrorRetry` and `AsOf`:
 
 1. **Loading:** a skeleton at the final size.
 2. **Empty (first-time):** what the view is for and the one action that fills it.
@@ -446,7 +479,7 @@ Charts follow spec § 5.5; ECharts on web (slim bundle).
 - **Don't** use gold to mean profit, or green and red as decoration.
 - **Don't** put white text on champagne gold (1.96:1).
 - **Don't** add glow, neon, mesh gradients, gradient text or decorative circuitry.
-- **Don't** nest cards, or wrap every section in a card by default.
+- **Don't** nest cards, or wrap every section in a card by default (modules in the [Intelligence register](#intelligence-register) are the exception to the second).
 - **Don't** add shadows to resting surfaces beyond the Panel level.
 - **Don't** put uppercase tracked eyebrows above sections (outside the Brief Masthead Exception).
 - **Don't** set a number in Brygada 1918, or use the serif for controls, tables or body text.
