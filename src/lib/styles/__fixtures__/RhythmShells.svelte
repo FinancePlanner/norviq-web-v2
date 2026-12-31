@@ -1,5 +1,7 @@
 <script lang="ts">
 	// Real shells that sit between a page's blocks without taking room.
+	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
+	import ToastBanner from '#lib/components/norviq/ToastBanner.svelte';
 	import PinesModalShell from '#lib/components/norviq/PinesModalShell.svelte';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -13,6 +15,11 @@
 		<dialog.Content><p>Body</p></dialog.Content>
 	</dialog.Dialog>
 	<div id="{id}-feedback"></div>
+	<!-- As the settings pages write it: banners with nothing to say. -->
+	<div id="{id}-banners" class="contents">
+		<ToastBanner message="" />
+		<FormErrorBanner message="" />
+	</div>
 	<div class="portfolio-modal fixed inset-0" style="display: none">Body</div>
 {/snippet}
 

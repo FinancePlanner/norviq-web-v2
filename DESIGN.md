@@ -252,7 +252,7 @@ Every signed-in page follows one spacing rule. The allowed steps are 4, 8, 12, 1
 | Cards side by side (`.card-row`)                                       | Same height and top edge; one column below 1024px                                                                           |
 | Numbers                                                                | Right-aligned and tabular; label above or to the left, never mixed in one card                                              |
 
-The space between a page's blocks is set once, on the direct children of `.app-page-content` (and of the settings shell inside it), in `shell.css`. It wins over `mt-*`, `mb-*` and `space-y-*`, so do not add them there. Things that belong closer together than 24px, such as a total and its caption, go in one wrapper element. A link that opens a page leads back and stays 8px above what follows. A wrapper that shows nothing must be empty with no class, or hidden, so that it takes no room.
+The space between a page's blocks is set once, on the direct children of `.app-page-content` (and of the settings shell inside it), in `shell.css`. It wins over `mt-*`, `mb-*` and `space-y-*`, so do not add them there. Things that belong closer together than 24px, such as a total and its caption, go in one wrapper element. A link that opens a page leads back and stays 8px above what follows. A wrapper that shows nothing must be empty with no class, or hidden, so that it takes no room. In the settings shell, a wrapper around conditional messages takes `class="contents"`.
 
 Full-height pages keep their own layout: the assistant (`.assistant-page`), the terminal (`.terminal-page`) and group chat (`.groups-page`).
 

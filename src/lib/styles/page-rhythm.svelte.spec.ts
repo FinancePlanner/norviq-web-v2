@@ -43,8 +43,9 @@ describe('the blocks of a page', () => {
 	});
 
 	it('do not start below a gap when the first child is hidden', () => {
+		// A flow root, so that a margin on the block cannot collapse out of the page.
 		mount(`
-			<div class="app-page-content">
+			<div class="app-page-content flow-root">
 				<div hidden>Error</div>
 				<div style="display: none;">Modal</div>
 				<div class="hidden">Gone</div>

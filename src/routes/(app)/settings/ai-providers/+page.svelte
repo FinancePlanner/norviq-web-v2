@@ -38,7 +38,7 @@
 		)}
 	>
 		<AIConsentSettingsCard vm={data.consent} />
-		<div id="ai-providers-feedback">
+		<div id="ai-providers-feedback" class="contents">
 			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
 		<div
