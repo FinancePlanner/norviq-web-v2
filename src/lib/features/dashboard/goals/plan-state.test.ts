@@ -15,6 +15,8 @@ import sideBySide from './__fixtures__/side-by-side.json';
 import spare from './__fixtures__/spare.json';
 import type { MoneyPlan, MoneyPlanClosedMonth, MoneyPlanGoal } from './plan-types.js';
 import {
+	costsFrom,
+	costsNotFound,
 	countedMonths,
 	dialGoal,
 	dialMarks,
@@ -29,7 +31,8 @@ import {
 	needsNewDate,
 	planState,
 	shownFigures,
-	timeline
+	timeline,
+	typedAmount
 } from './plan-state.js';
 
 // The fixtures are real server answers for an invented user. JSON widens the
@@ -627,5 +630,78 @@ describe('leftToLog', () => {
 
 	it('is 0 without goals', () => {
 		expect(leftToLog(plan(noGoals))).toBe(0);
+	});
+});
+
+describe('typedAmount', () => {
+	it.each([
+		['514', 514],
+		['0', 0],
+		['513.5', 513.5],
+		['.05', 0.05],
+		['20.', 20],
+		['0.29', 0.29],
+		['1000000000000', 1_000_000_000_000]
+	])('reads %s', (text, value) => {
+		expect(typedAmount(text)).toBe(value);
+	});
+
+	it.each(['', ' ', '-5', '1.005', '12,5', '1e3', 'ten', '1000000000001'])(
+		'%j is no amount',
+		(text) => {
+			expect(typedAmount(text)).toBeNull();
+		}
+	);
+});
+
+describe('costsFrom', () => {
+	const cost = (name: string, month: number) => ({
+		id: name,
+		name,
+		amount: 1,
+		currency: 'EUR',
+		month
+	});
+	const names = (month: string) =>
+		costsFrom([cost('Dec', 12), cost('Mar', 3), cost('Jun', 6), cost('Mar 2', 3)], month).map(
+			(c) => c.name
+		);
+
+	it.each([
+		['2026-12', ['Mar', 'Mar 2', 'Jun', 'Dec']],
+		['2027-01', ['Mar', 'Mar 2', 'Jun', 'Dec']],
+		['2027-02', ['Mar', 'Mar 2', 'Jun', 'Dec']],
+		['2027-03', ['Jun', 'Dec', 'Mar', 'Mar 2']],
+		['2027-11', ['Dec', 'Mar', 'Mar 2', 'Jun']]
+	])('starts after %s', (month, expected) => {
+		expect(names(month)).toEqual(expected);
+	});
+
+	it('leaves the list it was given alone', () => {
+		const costs = plan(short).yearlyCosts.toReversed();
+		costsFrom(costs, '2026-12');
+		expect(costs.map((c) => c.month)).toEqual([12, 6, 3]);
+	});
+});
+
+describe('costsNotFound', () => {
+	it('is a year of the costs without a name', () => {
+		expect(costsNotFound(plan(short))).toBe(1300);
+	});
+
+	it('is 0 where the typical month shows no such costs', () => {
+		const none = plan(short);
+		none.typicalMonth!.notFound = 0;
+		expect(costsNotFound(none)).toBe(0);
+		const negative = plan(short);
+		negative.typicalMonth!.notFound = -20;
+		expect(costsNotFound(negative)).toBe(0);
+		const better = plan(short);
+		better.realNumber.amount = 900;
+		expect(costsNotFound(better)).toBe(0);
+		const twoIncomes = plan(short);
+		twoIncomes.realNumber.monthlyIncome = 3500;
+		expect(costsNotFound(twoIncomes)).toBe(0);
+		expect(costsNotFound(plan(numbers))).toBe(0);
 	});
 });

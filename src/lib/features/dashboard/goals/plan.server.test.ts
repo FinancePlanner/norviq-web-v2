@@ -4,6 +4,7 @@ import sentences from '#lib/i18n/pt-PT-patterns.json';
 import { translateLabel } from '#lib/i18n/index.js';
 import short from './__fixtures__/short.json';
 import close from './__fixtures__/close.json';
+import { isDateRefusal } from './plan-state.js';
 
 class FakeAPIError extends Error {
 	constructor(
@@ -508,6 +509,12 @@ describe('correctBalance', () => {
 		const result = await act('correctBalance', { goalId: GOAL, balance: '1', shown: '2' });
 		expect(result).toMatchObject({ status: 422, data: { problem: passed } });
 		expect(calls()).toEqual([GET_GOAL]);
+	});
+
+	test('the page knows a refusal about the date', () => {
+		expect(isDateRefusal(PLAN_TEXT.datePassed)).toBe(true);
+		expect(SHOWN_REASONS.filter(isDateRefusal)).toEqual(['Target date must be in the future']);
+		expect(isDateRefusal(PLAN_TEXT.balanceFailed)).toBe(false);
 	});
 
 	test('does not give a balance to a goal that is no debt', async () => {

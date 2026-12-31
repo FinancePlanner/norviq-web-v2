@@ -121,6 +121,14 @@ export interface MoneyPlanClosedMonth {
 	plan: MoneyPlan;
 }
 
+/** A debt after closing a month, to ask whether its balance is right. */
+export interface DebtToCheck {
+	id: string;
+	name: string;
+	balance: number;
+	currency: string;
+}
+
 export interface MoneyPlanSettingsInput {
 	currency?: string;
 	monthlyIncome?: number | null;

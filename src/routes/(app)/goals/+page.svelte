@@ -4,13 +4,22 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Answer from '#lib/features/dashboard/goals/components/Answer.svelte';
 	import Dials from '#lib/features/dashboard/goals/components/Dials.svelte';
+	import MoneyDate, {
+		type Closed
+	} from '#lib/features/dashboard/goals/components/MoneyDate.svelte';
 	import OrderSwitch from '#lib/features/dashboard/goals/components/OrderSwitch.svelte';
 	import ParkedGoals from '#lib/features/dashboard/goals/components/ParkedGoals.svelte';
 	import PlanNotes from '#lib/features/dashboard/goals/components/PlanNotes.svelte';
 	import RealNumber from '#lib/features/dashboard/goals/components/RealNumber.svelte';
 	import Timeline from '#lib/features/dashboard/goals/components/Timeline.svelte';
 	import TypicalMonth from '#lib/features/dashboard/goals/components/TypicalMonth.svelte';
-	import { planState, shownFigures } from '#lib/features/dashboard/goals/plan-state.js';
+	import YearlyCosts from '#lib/features/dashboard/goals/components/YearlyCosts.svelte';
+	import {
+		costsNotFound,
+		planMonth,
+		planState,
+		shownFigures
+	} from '#lib/features/dashboard/goals/plan-state.js';
 	import { amount } from '#lib/features/dashboard/goals/plan-text.js';
 	import { createPreview, sendPreview } from '#lib/features/dashboard/goals/preview.svelte.js';
 	import type { PageProps } from './$types';
@@ -23,9 +32,14 @@
 	const trying = $derived(preview.busy || preview.plan !== null || preview.problem !== '');
 	/** The plan with the changes of a try. */
 	const tried = $derived(preview.plan ?? plan);
+	let closed = $state.raw<Closed | null>(null);
+	/** The last answer that is shown beside its form. */
+	let beside = $state.raw<unknown>(null);
+	const onanswer = (answer: unknown) => (beside = answer);
+	const said = $derived(form === beside ? null : form);
 	// What an action just said replaces what the address says.
-	const done = $derived(form ? ('done' in form ? form.done : '') : data.notice);
-	const problem = $derived(form ? ('problem' in form ? form.problem : '') : data.error);
+	const done = $derived(form ? (said && 'done' in said ? said.done : '') : data.notice);
+	const problem = $derived(form ? (said && 'problem' in said ? said.problem : '') : data.error);
 	const shown = $derived(plan && shownFigures(plan));
 	const answered = $derived(view === 'short' || view === 'exact' || view === 'spare');
 	const unfinished = $derived(plan?.goals.filter((goal) => !goal.complete).length ?? 0);
@@ -83,6 +97,7 @@
 					<ParkedGoals goals={plan.parked} />
 				{/if}
 				{#if answered && unfinished > 0}<Dials {plan} {preview} />{/if}
+				<MoneyDate {plan} bind:closed {onanswer} />
 				{#if shown.real !== null}
 					<vigil.Section
 						title={shown.real > 0
@@ -101,6 +116,13 @@
 						</div>
 					</vigil.Section>
 				{/if}
+				<YearlyCosts
+					costs={plan.yearlyCosts}
+					currency={plan.currency}
+					month={planMonth(plan)}
+					notFound={costsNotFound(plan)}
+					{onanswer}
+				/>
 			{/if}
 			<p class="advice">
 				{t('General information, not financial advice.')}

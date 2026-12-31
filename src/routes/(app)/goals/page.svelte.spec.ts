@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../layout.css';
 import belowZero from '#lib/features/dashboard/goals/__fixtures__/belowZero.json';
+import close from '#lib/features/dashboard/goals/__fixtures__/close.json';
 import debt from '#lib/features/dashboard/goals/__fixtures__/debt.json';
 import exact from '#lib/features/dashboard/goals/__fixtures__/exact.json';
 import fourMonths from '#lib/features/dashboard/goals/__fixtures__/four-months.json';
@@ -18,6 +19,7 @@ import sideBySide from '#lib/features/dashboard/goals/__fixtures__/side-by-side.
 import spare from '#lib/features/dashboard/goals/__fixtures__/spare.json';
 import type {
 	MoneyPlan,
+	MoneyPlanClosedMonth,
 	MoneyPlanGoal,
 	MoneyPlanPreviewInput,
 	MoneyPlanRealNumber,
@@ -87,6 +89,8 @@ async function show(
 const words = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
 const answer = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
 const link = (name: string) => page.getByRole('link', { name, exact: true });
+const button = (name: string | RegExp) =>
+	page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
 /** The rows of the timeline, as text. */
 const rows = () => page.getByRole('list', { name: 'When you get there' }).getByRole('listitem');
 /** The amount beside a label. */
@@ -227,7 +231,7 @@ describe('the answer', () => {
 		await expect.element(answer('Nothing left for goals each month')).toBeVisible();
 		expect(text()).toContain('No goal can be funded yet.');
 		await expect.element(link('See where it goes')).toHaveAttribute('href', '/expenses');
-		expect(text()).not.toMatch(/Freeing up|went out|short of zero|−€0/);
+		expect(text()).not.toMatch(/Freeing up|more went out|short of zero|−€0/);
 		await expect.element(answer('Where your money goes')).toBeVisible();
 	});
 
@@ -676,7 +680,6 @@ describe('try a change', () => {
 	const below = (name: string) =>
 		dial(name).element().getBoundingClientRect().top -
 		page.getByRole('heading', { name: 'Try a change' }).element().getBoundingClientRect().top;
-	const button = (name: string) => page.getByRole('button', { name, exact: true });
 	const says = (name: string) => dial(name).element().getAttribute('aria-valuetext');
 
 	test('starts at the saved plan, with what each dial can do alone', async () => {
@@ -1209,6 +1212,770 @@ describe('the order', () => {
 	});
 });
 
+/** Forms are sent with the mock of enhance, not only captured. */
+function sending() {
+	beforeEach(() => {
+		sent.length = 0;
+		document.removeEventListener('submit', capture, true);
+	});
+}
+
+/** A click that does not wait until the button can be used. */
+const pressAgain = (name: string) => (button(name).element() as HTMLElement).click();
+
+/** The money date and the yearly costs. */
+const lastTwo = (container: Element) => {
+	const sections = [...container.querySelectorAll('section')];
+	return [sections[3], sections[sections.length - 1]];
+};
+
+type Screen = Awaited<ReturnType<typeof show>>;
+/** Answers a sent form as SvelteKit does: the plan, then the answer, then no focus. */
+async function settle(
+	screen: Screen,
+	at: number,
+	result: { type: 'success' | 'failure'; data: object },
+	next?: MoneyPlan
+) {
+	await sent[at].answer(result, async () => {
+		if (next) await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+		await screen.rerender({ form: result.data } as never);
+		if (result.type === 'success') (document.activeElement as HTMLElement | null)?.blur();
+	});
+	await tick();
+}
+
+describe('the money date', () => {
+	/** January is open and has begun. */
+	const january = (fixture: unknown = short, now = '2027-01-15T12:00:00Z') => {
+		const p = plan(fixture);
+		p.calculatedAt = now;
+		return p;
+	};
+	const amountField = () =>
+		page.getByRole('spinbutton', { name: 'Put aside for your goals, in EUR' });
+	const section = () => page.getByRole('region', { name: 'Money date' });
+	const said = () => words(section().element());
+	const box = (name: string) => page.getByRole('checkbox', { name, exact: true });
+	const TRANSFERS = 'The transfers to your goals went out';
+	const NORMAL = 'Spending was close to a normal month';
+	const NEXT = 'You know which yearly costs come next';
+
+	const closed = (change: Partial<MoneyPlanClosedMonth> = {}): MoneyPlanClosedMonth => ({
+		...(structuredClone(close) as unknown as MoneyPlanClosedMonth),
+		...change
+	});
+	const card = { id: 'card-id', name: 'Credit card', balance: 2180.1234, currency: 'EUR' };
+	const success = (month = closed(), debts: object[] = []) =>
+		({ type: 'success', data: { done: 'The month is closed.', closed: month, debts } }) as const;
+	const failure = (problem: string, reload?: true) =>
+		({ type: 'failure', data: { problem, reload } }) as const;
+
+	describe('before it is sent', () => {
+		test('waits for the first day of the month', async () => {
+			await show(plan(short));
+			await expect.element(section()).toBeVisible();
+			expect(said()).toContain('Once a month, about five minutes.');
+			await expect.element(page.getByRole('heading', { name: 'Close January' })).toBeVisible();
+			await expect.element(button('Log €514')).toBeDisabled();
+			await expect.element(button('Log €514')).toHaveAccessibleDescription('Opens on 1 January');
+		});
+
+		test('is open from the first day on', async () => {
+			await show(january(short, '2027-01-01T00:00:00Z'));
+			await expect.element(button('Log €514')).toBeEnabled();
+			expect(said()).not.toMatch(/Opens on|is open until/);
+		});
+
+		test('says how long last month stays open', async () => {
+			await show(january(short, '2027-02-03T12:00:00Z'));
+			await expect.element(button('Log €514')).toBeEnabled();
+			expect(said()).toContain('January is open until 7 February.');
+		});
+
+		test('sends the month, the boxes and the amount', async () => {
+			await show(january());
+			for (const name of [TRANSFERS, NORMAL, NEXT])
+				await expect.element(box(name)).not.toBeChecked();
+			await button('Log €514').click();
+			expect(posted).toEqual({
+				action: '?/closeMonth',
+				fields: [
+					['month', '2027-01'],
+					['currency', 'EUR'],
+					['amount', '514']
+				]
+			});
+			for (const name of [TRANSFERS, NORMAL, NEXT]) await box(name).click();
+			await button('Log €514').click();
+			expect(posted?.fields).toEqual([
+				['month', '2027-01'],
+				['currency', 'EUR'],
+				['transfersDone', 'on'],
+				['spendingNormal', 'on'],
+				['yearlyCostsKnown', 'on'],
+				['amount', '514']
+			]);
+		});
+
+		test('says what each box is about', async () => {
+			await show(january());
+			await expect.element(box(TRANSFERS)).toHaveAccessibleDescription('€514 a month');
+			await expect.element(box(NORMAL)).toHaveAccessibleDescription('Normal is €2,496');
+			await expect.element(box(NEXT)).toHaveAccessibleDescription('Car insurance in March, €620');
+			for (const checkbox of page.getByRole('checkbox').all())
+				await expect.element(checkbox).not.toBeRequired();
+		});
+
+		test('no amount for the transfers when the goals take less than there is', async () => {
+			const p = january();
+			p.goals[0].thisMonth = 100;
+			await show(p);
+			await expect.element(button('Log €100')).toBeVisible();
+			await expect.element(box(TRANSFERS)).toHaveAccessibleDescription('');
+		});
+
+		test('no typical month, no question about it', async () => {
+			const p = january();
+			p.typicalMonth = null;
+			await show(p);
+			await expect.element(box(TRANSFERS)).toBeVisible();
+			await expect.element(box(NORMAL)).not.toBeInTheDocument();
+		});
+
+		test('without yearly costs the third box speaks in general', async () => {
+			await show(january(debt));
+			await expect
+				.element(box(NEXT))
+				.toHaveAccessibleDescription("Costs that don't come every month, such as insurance.");
+		});
+
+		test('a cost of this month is next while last month is still open', async () => {
+			const p = january(short, '2027-03-03T12:00:00Z');
+			Object.assign(p, { openMonth: '2027-02', openUntil: '2027-03-07' });
+			await show(p);
+			await expect.element(box(NEXT)).toHaveAccessibleDescription('Car insurance in March, €620');
+		});
+
+		test('money that is logged already', async () => {
+			const p = january();
+			p.goals[0].loggedThisMonth = 300;
+			await show(p);
+			await expect.element(amountField()).toHaveValue(214);
+			await expect.element(button('Log €214')).toBeEnabled();
+			await expect
+				.element(amountField())
+				.toHaveAccessibleDescription('€300 is logged already. This comes on top.');
+		});
+
+		test('nothing logged, no sentence about it', async () => {
+			await show(january());
+			await expect.element(amountField()).toHaveValue(514);
+			expect(said()).not.toContain('logged already');
+		});
+
+		test.each([
+			['300', 'Log €300'],
+			['300.5', 'Log €300.50'],
+			['0', 'Close the month']
+		])('the button follows the amount: %s', async (typed, name) => {
+			await show(january());
+			await amountField().fill(typed);
+			await expect.element(button(name)).toBeEnabled();
+			await button(name).click();
+			expect(posted?.fields).toContainEqual(['amount', typed]);
+		});
+
+		test.each([
+			['', 'Enter the amount you put aside.'],
+			['-5', 'Enter 0 or more, with at most two decimals.'],
+			['1.005', 'Enter 0 or more, with at most two decimals.']
+		])('no amount, no button: %j', async (typed, reason) => {
+			await show(january());
+			await amountField().fill(typed);
+			await expect.element(button('Close the month')).toBeDisabled();
+			await expect.element(button('Close the month')).toHaveAccessibleDescription(reason);
+			await expect.element(section().getByText(reason)).toBeVisible();
+		});
+
+		test('an unknown amount is empty, not 0', async () => {
+			await show(january(numbers));
+			await expect.element(amountField()).toHaveValue(null);
+			await expect.element(button('Close the month')).toBeDisabled();
+			expect(said()).toContain('Enter the amount you put aside.');
+			expect(said()).not.toContain('€0');
+		});
+
+		test('cents of the plan stay', async () => {
+			await show(january(exact));
+			await expect.element(amountField()).toHaveValue(694.5);
+			await expect.element(button('Log €694.50')).toBeEnabled();
+		});
+
+		test('an amount that was not touched follows the plan, a typed one stays', async () => {
+			const screen = await show(january());
+			const next = january();
+			next.goals[0].thisMonth = 400;
+			await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+			await expect.element(amountField()).toHaveValue(400);
+			await amountField().fill('250');
+			await screen.rerender({ data: { plan: january(), notice: '', error: '' } } as never);
+			await expect.element(button('Log €250')).toBeVisible();
+			await expect.element(amountField()).toHaveValue(250);
+		});
+
+		test('never speaks of one goal or of two', async () => {
+			for (const count of [1, 2, 5]) {
+				const p = january();
+				const one = p.goals[0];
+				p.goals = Array.from({ length: count }, (_, i) => ({
+					...one,
+					id: `goal ${i}`,
+					thisMonth: i === 0 ? 514 : 0
+				}));
+				const screen = await show(p);
+				await expect.element(button('Log €514')).toBeVisible();
+				expect(said()).not.toMatch(/both|two|Japan/i);
+				await screen.unmount();
+			}
+		});
+
+		test.each([
+			['belowZero', belowZero],
+			['numbers', numbers],
+			['exact', exact],
+			['spare', spare],
+			['debt', debt]
+		])('is there: %s', async (_name, fixture) => {
+			await show(plan(fixture));
+			await expect.element(section()).toBeVisible();
+		});
+
+		test.each([
+			['not set up', () => plan(notSetUpWithGoals)],
+			['no goals', () => plan(noGoals)],
+			['only finished goals', () => oneGoal({ complete: true })]
+		])('is not there: %s', async (_name, make) => {
+			await show(make());
+			await expect.element(section()).not.toBeInTheDocument();
+		});
+
+		test('comes after the dials', async () => {
+			const { container } = await show(plan(short));
+			expect([...container.querySelectorAll('section h2')].map(words)).toEqual([
+				'€180 a month short',
+				'When you get there',
+				'Try a change',
+				'Money date',
+				'Where your €514 comes from',
+				'Costs that come once a year'
+			]);
+		});
+	});
+
+	/** January closed with €514, and the plan of the answer loaded. */
+	async function close514(result = success(), next: MoneyPlan = result.data.closed.plan) {
+		const screen = await show(january());
+		await button('Log €514').click();
+		await settle(screen, 0, result, next);
+		await expect.element(page.getByRole('heading', { name: 'January is closed' })).toBeVisible();
+		return screen;
+	}
+
+	describe('when it is sent', () => {
+		sending();
+
+		test('two quick presses send one request', async () => {
+			await show(january());
+			await button('Log €514').click();
+			pressAgain('Log €514');
+			await amountField().click();
+			await userEvent.keyboard('{Enter}');
+			expect(sent).toHaveLength(1);
+			await expect.element(button('Log €514')).toHaveAttribute('aria-disabled', 'true');
+		});
+
+		test('says what went where, and when the next one is', async () => {
+			await close514();
+			expect(said()).toBe(
+				'Money date Once a month, about five minutes. Next one: 1 February. January is closed Summer in Japan €514'
+			);
+			await expect.element(page.getByRole('heading', { name: 'January is closed' })).toHaveFocus();
+			await expect.element(button(/^Log/)).not.toBeInTheDocument();
+			// Said here, so not at the top as well.
+			await expect.element(page.getByRole('status')).toHaveTextContent('');
+		});
+
+		test('each goal in its own currency, a goal that is gone, and what is left over', async () => {
+			const month = closed({ unallocated: 20 });
+			month.logged = [
+				{ goalId: month.plan.goals[0].id, amount: 300, currency: 'EUR' },
+				{ goalId: month.plan.goals[1].id, amount: 215.46, currency: 'USD' },
+				{ goalId: 'gone', amount: 10, currency: 'EUR' }
+			];
+			await close514(success(month));
+			expect([...section().element().querySelectorAll('.logged li')].map(words)).toEqual([
+				'Summer in Japan €300',
+				'New kitchen $215.46',
+				'A goal no longer in your plan €10'
+			]);
+			expect(said()).toContain('€20 is left over. No goal needed it.');
+		});
+
+		test('nothing put aside', async () => {
+			await close514(success(closed({ logged: [] })));
+			expect(said()).toContain('January is closed No money was logged.');
+			expect(said()).not.toContain('left over');
+		});
+
+		test('the result stays when the plan loads again', async () => {
+			const screen = await close514();
+			const later = closed().plan;
+			later.goals = [later.goals[1]];
+			await screen.rerender({
+				data: { plan: later, notice: '', error: '' },
+				form: { done: 'The order is saved.' }
+			} as never);
+			await expect.element(page.getByRole('status')).toHaveTextContent('The order is saved.');
+			expect(said()).toContain('January is closed Summer in Japan €514');
+		});
+
+		test('the result stays when the last goal is finished, or the plan fails for a moment', async () => {
+			const screen = await close514(success(), oneGoal({ complete: true }));
+			expect(said()).toContain('January is closed');
+			expect(said()).not.toContain('Close');
+			await screen.rerender({ data: { plan: null, notice: '', error: '' } } as never);
+			await expect.element(section()).not.toBeInTheDocument();
+			await screen.rerender({ data: { plan: closed().plan, notice: '', error: '' } } as never);
+			expect(said()).toContain('January is closed');
+		});
+
+		test('the month just closed is not offered again while the plan loads', async () => {
+			const screen = await show(january());
+			await button('Log €514').click();
+			void sent[0].answer(success(), () => new Promise(() => {}));
+			await expect.element(page.getByRole('heading', { name: 'January is closed' })).toBeVisible();
+			await expect.element(button(/^Log/)).not.toBeInTheDocument();
+			await screen.unmount();
+		});
+
+		test('a second month starts empty and has its own name', async () => {
+			const next = closed().plan;
+			next.calculatedAt = '2027-02-03T12:00:00Z';
+			const screen = await show(january(short, '2027-02-03T12:00:00Z'));
+			await box(TRANSFERS).click();
+			await amountField().fill('300');
+			await button('Log €300').click();
+			await settle(screen, 0, success(), next);
+			await expect.element(page.getByRole('heading', { name: 'Close February' })).toBeVisible();
+			await expect.element(box(TRANSFERS)).not.toBeChecked();
+			await button('Log €514').click();
+			expect(sent[1].fields).toEqual([
+				['month', '2027-02'],
+				['currency', 'EUR'],
+				['amount', '514']
+			]);
+			const february = closed({ month: '2027-02' });
+			february.plan.openMonth = '2027-03';
+			february.plan.calculatedAt = next.calculatedAt;
+			await settle(screen, 1, success(february), february.plan);
+			await expect.element(page.getByRole('heading', { name: 'February is closed' })).toBeVisible();
+			expect(said()).not.toContain('January');
+		});
+
+		test('a failed send keeps what was typed', async () => {
+			const screen = await show(january());
+			await box(NORMAL).click();
+			await amountField().fill('300');
+			await button('Log €300').click();
+			await settle(screen, 0, failure('Could not close the month. Try again.'));
+			await expect
+				.element(page.getByRole('alert'))
+				.toHaveTextContent('Could not close the month. Try again.');
+			expect(said()).toContain('Could not close the month.');
+			await expect.element(box(NORMAL)).toBeChecked();
+			await expect.element(amountField()).toHaveValue(300);
+			await expect.element(button('Log €300')).not.toHaveAttribute('aria-disabled', 'true');
+			await expect.element(button('Log €300')).toHaveFocus();
+		});
+
+		test('a lost answer asks to look first, and keeps what was typed', async () => {
+			const lost =
+				'Could not check that the month is closed. Look at the new figures before you try again.';
+			const screen = await show(january());
+			await amountField().fill('300');
+			await button('Log €300').click();
+			await settle(screen, 0, failure(lost, true), january());
+			await expect.element(page.getByRole('alert')).toHaveTextContent(lost);
+			await expect.element(amountField()).toHaveValue(300);
+		});
+
+		test('no answer at all stays on the page', async () => {
+			await show(january());
+			await amountField().fill('300');
+			await button('Log €300').click();
+			await sent[0].answer({ type: 'error', data: {} });
+			await expect
+				.element(page.getByRole('alert'))
+				.toHaveTextContent('Something went wrong. Load the page again to see what was saved.');
+			await expect.element(amountField()).toHaveValue(300);
+		});
+
+		test('a month that was closed elsewhere: the reason, and the next month', async () => {
+			const screen = await show(january());
+			await amountField().fill('300');
+			await button('Log €300').click();
+			const reason =
+				'2027-01 is closed already, with the amount you confirmed then. Load the plan again.';
+			await settle(screen, 0, failure(reason, true), closed().plan);
+			await expect.element(page.getByRole('alert')).toHaveTextContent(reason);
+			await expect.element(page.getByRole('heading', { name: 'Close February' })).toBeVisible();
+			await expect.element(amountField()).toHaveValue(514);
+			// The button that had the focus is gone.
+			await expect.element(page.getByRole('alert')).toHaveFocus();
+			expect(page.getByRole('heading', { name: /is closed$/ }).elements()).toHaveLength(0);
+		});
+
+		describe('what is still owed', () => {
+			const question = 'Is €2,180.12 what you still owe?';
+			const owed = () => page.getByRole('spinbutton', { name: 'What you still owe, in EUR' });
+
+			test('is asked only after closing', async () => {
+				const screen = await show(january(debt));
+				await expect.element(section()).toBeVisible();
+				expect(said()).not.toContain('owe');
+				await screen.unmount();
+				await close514(
+					success(closed(), [card, { ...card, id: 'loan', name: 'Loan', balance: 90 }])
+				);
+				expect(said()).toContain(`Credit card ${question}`);
+				expect(said()).toContain('Loan Is €90 what you still owe?');
+			});
+
+			test('yes sends nothing', async () => {
+				await close514(success(closed(), [card]));
+				await button('Yes').click();
+				await expect.element(section().getByText('Thanks.')).toBeVisible();
+				expect(said()).not.toContain('owe');
+				expect(sent).toHaveLength(1);
+				expect(document.activeElement?.textContent).toContain('Thanks.');
+			});
+
+			test('no sends the right balance and the one asked about', async () => {
+				const screen = await close514(success(closed(), [card]));
+				const before = words(screen.container);
+				await button("No, it's …").click();
+				await expect.element(owed()).toHaveFocus();
+				await owed().fill('2100.5');
+				await button('Save').click();
+				pressAgain('Save');
+				expect(sent).toHaveLength(2);
+				expect(sent[1].fields).toEqual([
+					['goalId', 'card-id'],
+					['shown', '2180.1234'],
+					['balance', '2100.5']
+				]);
+				await settle(
+					screen,
+					1,
+					{ type: 'success', data: { done: 'The balance is saved.' } },
+					closed().plan
+				);
+				await expect.element(section().getByText('The balance is saved.')).toBeVisible();
+				expect(words(screen.container)).toBe(
+					before.replace(`${question} Yes No, it's …`, 'The balance is saved.')
+				);
+				expect(document.activeElement?.textContent).toContain('The balance is saved.');
+			});
+
+			test('a refusal stays beside the field', async () => {
+				const screen = await close514(success(closed(), [card]));
+				await button("No, it's …").click();
+				await owed().fill('5');
+				await button('Save').click();
+				await settle(screen, 1, failure('Could not save the balance. Try again.'));
+				await expect
+					.element(page.getByRole('alert'))
+					.toHaveTextContent('Could not save the balance. Try again.');
+				await expect.element(owed()).toHaveValue(5);
+				await expect.element(link('Choose a new date')).not.toBeInTheDocument();
+				expect(said()).toContain('January is closed');
+				await button('Cancel').click();
+				await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+				expect(said()).toContain(question);
+			});
+
+			test('a date that has passed gets a link to the goal', async () => {
+				const screen = await close514(success(closed(), [card]));
+				await button("No, it's …").click();
+				await owed().fill('5');
+				await button('Save').click();
+				await settle(screen, 1, failure("This goal's date has passed. Choose a new date first."));
+				await expect.element(link('Choose a new date')).toHaveAttribute('href', '/goals/card-id');
+			});
+		});
+	});
+
+	test('in Portuguese', async () => {
+		app.page.data.locale = 'pt-PT';
+		await show(january(short, '2027-02-03T12:00:00Z'));
+		const text = words(page.getByRole('region', { name: 'Encontro com o dinheiro' }).element());
+		expect(text).toContain('O mês de janeiro está aberto até 7 de fevereiro.');
+		expect(text).toContain('O normal são 2496 €');
+		expect(text).toContain('Car insurance em março, 620 €');
+		await expect.element(button('Registar 514 €')).toBeEnabled();
+	});
+});
+
+describe('yearly costs', () => {
+	const section = () => page.getByRole('region', { name: 'Costs that come once a year' });
+	const said = () => words(section().element());
+	const items = () => [...section().element().querySelectorAll('.costs > li')].map(words);
+	const name = () => page.getByRole('textbox', { name: 'Name' });
+	const value = () => page.getByRole('spinbutton', { name: /^Amount in/ });
+	const month = () => page.getByRole('combobox', { name: 'Month' });
+	const ADD = 'Add a yearly cost';
+
+	test('come in order, the next one first', async () => {
+		const first = await show(plan(short));
+		expect(items()).toEqual([
+			'Car insurance, March €620 Edit Remove',
+			'Home insurance, June €180 Edit Remove',
+			'Christmas and birthdays, December €900 Edit Remove',
+			'€1,300 a year not found yet'
+		]);
+		await first.unmount();
+		const p = plan(short);
+		p.calculatedAt = '2027-03-31T12:00:00Z';
+		await show(p);
+		expect(items().map((text) => text.split(',')[0])).toEqual([
+			'Home insurance',
+			'Christmas and birthdays',
+			'Car insurance',
+			'€1'
+		]);
+	});
+
+	test.each([
+		['a year that keeps more', () => realNumber({ amount: 900 })],
+		['nothing missing', () => typicalMonth({ notFound: 0 })],
+		['no typical month', () => plan(numbers)]
+	])('says nothing is missing when that is not known: %s', async (_name, make) => {
+		await show(make());
+		await expect.element(section()).toBeVisible();
+		expect(said()).not.toContain('not found');
+	});
+
+	test('none yet', async () => {
+		await show(plan(numbers));
+		expect(said()).toContain(
+			"Add the costs that don't come every month, such as insurance or gifts."
+		);
+		await expect.element(button(ADD)).toBeVisible();
+	});
+
+	test.each([
+		['belowZero', belowZero],
+		['numbers', numbers],
+		['noGoals', noGoals],
+		['spare', spare]
+	])('are there: %s', async (_name, fixture) => {
+		await show(plan(fixture));
+		await expect.element(section()).toBeVisible();
+	});
+
+	test('are not there before set-up', async () => {
+		await show(plan(notSetUpWithGoals));
+		await expect.element(section()).not.toBeInTheDocument();
+	});
+
+	test('a new one is sent with the currency of the plan', async () => {
+		await show(plan(short));
+		await button(ADD).click();
+		await expect.element(name()).toHaveFocus();
+		await expect.element(name()).toHaveAttribute('maxlength', '80');
+		await name().fill('Tyres');
+		await value().fill('240.50');
+		await month().selectOptions('October');
+		await button('Save').click();
+		expect(posted).toEqual({
+			action: '?/saveCost',
+			fields: [
+				['currency', 'EUR'],
+				['name', 'Tyres'],
+				['amount', '240.50'],
+				['month', '10']
+			]
+		});
+	});
+
+	test('one is changed in its place', async () => {
+		await show(plan(short));
+		await button('Edit: Home insurance').click();
+		await expect.element(name()).toHaveValue('Home insurance');
+		await expect.element(name()).toHaveFocus();
+		await expect.element(value()).toHaveValue(180);
+		await expect.element(month()).toHaveValue('6');
+		await value().fill('190');
+		await button('Save').click();
+		expect(posted?.fields).toEqual([
+			['id', short.yearlyCosts[1].id],
+			['currency', 'EUR'],
+			['name', 'Home insurance'],
+			['amount', '190'],
+			['month', '6']
+		]);
+		await button('Cancel').click();
+		await expect.element(name()).not.toBeInTheDocument();
+		await expect.element(button('Edit: Home insurance')).toHaveFocus();
+	});
+
+	test('a cost keeps the currency it was entered in', async () => {
+		await show(plan(mixedCurrencies));
+		expect(items()[0]).toBe('Travel insurance, May $110 Edit Remove');
+		await button('Edit: Travel insurance').click();
+		await expect.element(page.getByRole('spinbutton', { name: 'Amount in USD' })).toHaveValue(110);
+		await button('Save').click();
+		expect(posted?.fields).toContainEqual(['currency', 'USD']);
+	});
+
+	test('one is removed after a question in its place', async () => {
+		const asked = vi.spyOn(window, 'confirm');
+		await show(plan(short));
+		await button('Remove: Car insurance').click();
+		const question = page.getByRole('group', { name: 'Remove Car insurance?' });
+		await expect.element(question).toBeVisible();
+		await expect.element(button('Keep it')).toHaveFocus();
+		await button('Keep it').click();
+		expect(posted).toBeNull();
+		await expect.element(button('Remove: Car insurance')).toHaveFocus();
+		await button('Remove: Car insurance').click();
+		await button('Remove').click();
+		expect(posted).toEqual({ action: '?/deleteCost', fields: [['id', short.yearlyCosts[0].id]] });
+		expect(asked).not.toHaveBeenCalled();
+		asked.mockRestore();
+	});
+
+	/** A new cost, sent. */
+	async function add() {
+		const screen = await show(plan(short));
+		await button(ADD).click();
+		await name().fill('Tyres');
+		await value().fill('240.5');
+		await month().selectOptions('October');
+		await button('Save').click();
+		return screen;
+	}
+
+	describe('when it is sent', () => {
+		sending();
+		const saved = { type: 'success', data: { done: 'The yearly cost is saved.' } } as const;
+
+		test('a saved one joins the list', async () => {
+			const screen = await add();
+			pressAgain('Save');
+			expect(sent).toHaveLength(1);
+			const next = plan(short);
+			next.yearlyCosts.push({
+				id: 'tyres',
+				name: 'Tyres',
+				amount: 240.5,
+				currency: 'EUR',
+				month: 10
+			});
+			await settle(screen, 0, saved, next);
+			await expect.element(name()).not.toBeInTheDocument();
+			expect(items()[2]).toBe('Tyres, October €240.50 Edit Remove');
+			expect(said()).toContain('The yearly cost is saved.');
+			await expect.element(page.getByRole('status')).toHaveTextContent('');
+			await expect.element(button(ADD)).toHaveFocus();
+			await button(ADD).click();
+			await expect.element(name()).toHaveValue('');
+			expect(said()).not.toContain('is saved');
+		});
+
+		test('a refusal stays beside its form, with what was typed', async () => {
+			const screen = await add();
+			await settle(screen, 0, {
+				type: 'failure',
+				data: { problem: 'You can have at most 100 yearly costs' }
+			});
+			const alert = page.getByRole('alert');
+			await expect.element(alert).toHaveTextContent('You can have at most 100 yearly costs');
+			expect(alert.element().closest('form')).toBe(name().element().closest('form'));
+			await expect.element(name()).toHaveValue('Tyres');
+			await expect.element(value()).toHaveValue(240.5);
+			await expect.element(month()).toHaveValue('10');
+			await expect.element(button('Save')).toHaveFocus();
+			await button('Edit: Car insurance').click();
+			await expect.element(alert).not.toBeInTheDocument();
+		});
+
+		test('a lost answer shows the list again and keeps the form', async () => {
+			const screen = await add();
+			const next = plan(short);
+			next.yearlyCosts.push({
+				id: 'tyres',
+				name: 'Tyres',
+				amount: 240.5,
+				currency: 'EUR',
+				month: 10
+			});
+			const lost = 'Could not check that the cost is saved. Look at the list before you try again.';
+			await settle(screen, 0, { type: 'failure', data: { problem: lost, reload: true } }, next);
+			await expect.element(page.getByRole('alert')).toHaveTextContent(lost);
+			expect(items()[2]).toContain('Tyres, October');
+			await expect.element(name()).toHaveValue('Tyres');
+		});
+
+		test('a changed one gives the focus back to its button', async () => {
+			const screen = await show(plan(short));
+			await button('Edit: Home insurance').click();
+			await value().fill('190');
+			await button('Save').click();
+			const next = plan(short);
+			next.yearlyCosts[1].amount = 190;
+			await settle(screen, 0, saved, next);
+			expect(items()[1]).toBe('Home insurance, June €190 Edit Remove');
+			await expect.element(button('Edit: Home insurance')).toHaveFocus();
+		});
+
+		test('a removed one leaves the focus on the list', async () => {
+			const screen = await show(plan(short));
+			await button('Remove: Car insurance').click();
+			await button('Remove').click();
+			pressAgain('Remove');
+			expect(sent).toHaveLength(1);
+			await settle(screen, 0, {
+				type: 'failure',
+				data: { problem: 'Could not remove the yearly cost. Try again.' }
+			});
+			await expect
+				.element(page.getByRole('alert'))
+				.toHaveTextContent('Could not remove the yearly cost. Try again.');
+			await button('Remove').click();
+			const next = plan(short);
+			next.yearlyCosts.shift();
+			await settle(
+				screen,
+				1,
+				{ type: 'success', data: { done: 'The yearly cost is removed.' } },
+				next
+			);
+			expect(items()[0]).toContain('Home insurance');
+			expect(said()).toContain('The yearly cost is removed.');
+			await expect.element(button(ADD)).toHaveFocus();
+		});
+
+		test('another form cannot open while one is being sent', async () => {
+			await add();
+			await button('Edit: Car insurance').click();
+			await button('Cancel').click();
+			await expect.element(name()).toHaveValue('Tyres');
+		});
+	});
+});
+
 describe('notes', () => {
 	test('few months are named', async () => {
 		const { text } = await show(plan(fourMonths));
@@ -1423,6 +2190,72 @@ describe('Portuguese', () => {
 		expect(after.size).toBeGreaterThan(3);
 	});
 
+	/** Every text of the two sections, with each form open once. */
+	async function everyText(locale: 'en' | 'pt-PT') {
+		app.page.data.locale = locale;
+		sent.length = 0;
+		const found = new Set<string>();
+		const p = plan(short);
+		p.calculatedAt = '2027-02-03T12:00:00Z';
+		p.goals[0].loggedThisMonth = 100;
+		const screen = await show(p);
+		const look = () => {
+			for (const section of lastTwo(screen.container))
+				for (const text of texts(section)) found.add(text);
+		};
+		look();
+		const press = async (selector: string) => {
+			const pressed = screen.container.querySelector<HTMLElement>(selector);
+			expect(pressed, selector).not.toBeNull();
+			pressed!.click();
+			await tick();
+			look();
+		};
+		await press('.costs li button');
+		await press('.costs form button[type=button]');
+		await press('.costs li button + button');
+		await press('.add');
+		const field = screen.container.querySelector<HTMLInputElement>('input[name=amount]')!;
+		for (const text of ['', '-1', '0', '400']) {
+			field.value = text;
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			await tick();
+			look();
+		}
+		await press('form[action="?/closeMonth"] button');
+		const month = structuredClone(close) as unknown as MoneyPlanClosedMonth;
+		month.unallocated = 20;
+		month.logged.push({ goalId: 'gone', amount: 1, currency: 'EUR' });
+		const debts = ['a', 'b'].map((id) => ({
+			id,
+			name: 'Credit card',
+			balance: 9,
+			currency: 'EUR'
+		}));
+		const data = { done: 'The month is closed.', closed: month, debts };
+		await settle(screen, 0, { type: 'success', data }, month.plan);
+		look();
+		await press('.debts button');
+		await press('.debts button + button');
+		await press('.debts form button');
+		const problem = "This goal's date has passed. Choose a new date first.";
+		await settle(screen, 1, { type: 'failure', data: { problem } });
+		look();
+		await screen.unmount();
+		return found;
+	}
+
+	describe('of the money date and the yearly costs', () => {
+		sending();
+
+		test('leaves no English', async () => {
+			const before = await everyText('en');
+			const after = await everyText('pt-PT');
+			expect(before.size).toBeGreaterThan(40);
+			expect([...after].filter((text) => before.has(text))).toEqual([]);
+		});
+	});
+
 	test('reads as drawn', async () => {
 		app.page.data.locale = 'pt-PT';
 		const { text } = await show(plan(short));
@@ -1485,4 +2318,57 @@ test.each([390, 1024])('never scrolls sideways at %s px', async (width) => {
 	await show(p);
 	await expect.element(rows().first()).toBeVisible();
 	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+});
+
+describe.each(['en', 'pt-PT'])('the last two sections on a phone, %s', (locale) => {
+	sending();
+
+	test('fit, and are large enough to touch', async () => {
+		app.page.data.locale = locale;
+		await page.viewport(390, 900);
+		const p = plan(short);
+		p.calculatedAt = '2027-01-15T12:00:00Z';
+		p.goals[0].loggedThisMonth = 100;
+		const long = 'A very long name for a cost that nobody would ever want to read twice, not once';
+		p.yearlyCosts[0].name = p.yearlyCosts[1].name = long;
+		p.yearlyCosts[1].amount = 1_234_567.89;
+		p.yearlyCosts[2].name = 'x'.repeat(80);
+		const screen = await show(p);
+		const press = async (selector: string) => {
+			screen.container.querySelector<HTMLElement>(selector)!.click();
+			await tick();
+		};
+		const check = () => {
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+			for (const target of lastTwo(screen.container).flatMap((section) => [
+				...section.querySelectorAll(
+					'button, a, .check, input:not([type=checkbox], [type=hidden]), select'
+				)
+			])) {
+				const { width, height } = target.getBoundingClientRect();
+				expect(Math.min(width, height), words(target)).toBeGreaterThanOrEqual(44);
+			}
+		};
+		check();
+		await press('.costs li button');
+		check();
+		await press('.costs form button[type=button]');
+		await press('.costs li button + button');
+		check();
+		await press('.add');
+		check();
+		await press('form[action="?/closeMonth"] button');
+		const month = structuredClone(close) as unknown as MoneyPlanClosedMonth;
+		month.plan.goals[0].name = long;
+		const debts = [{ id: 'a', name: 'x'.repeat(80), balance: 1_234_567.89, currency: 'EUR' }];
+		await settle(
+			screen,
+			0,
+			{ type: 'success', data: { done: 'x', closed: month, debts } },
+			month.plan
+		);
+		check();
+		await press('.debts button + button');
+		check();
+	});
 });

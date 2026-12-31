@@ -1,7 +1,7 @@
 // What the goals page says about a money plan. The server does the maths; this
 // only picks the page's state, rounds, and places things on a time scale.
 import { intlLocale, type AppLocale } from '#lib/money.js';
-import type { MoneyPlan, MoneyPlanGoal } from './plan-types.js';
+import type { MoneyPlan, MoneyPlanGoal, YearlyCost } from './plan-types.js';
 
 export type PlanState = 'setup' | 'numbers' | 'belowZero' | 'noGoals' | 'short' | 'exact' | 'spare';
 
@@ -297,6 +297,35 @@ export function leftToLog(plan: MoneyPlan): number | null {
 		cents += Math.max(0, Math.round(((goal.thisMonth ?? 0) - goal.loggedThisMonth) * 100));
 	}
 	return cents / 100;
+}
+
+const MAX_AMOUNT = 1_000_000_000_000;
+
+/** An amount from a number field, null when it is empty, below 0 or finer than cents. */
+export function typedAmount(text: string): number | null {
+	if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(text)) return null;
+	const value = Number(text);
+	return value <= MAX_AMOUNT ? value : null;
+}
+
+/** Yearly costs by month, starting after the given one: its own costs come last. */
+export function costsFrom(costs: YearlyCost[], month: string): YearlyCost[] {
+	const away = (cost: YearlyCost) => (cost.month - Number(month.slice(5, 7)) + 11) % 12;
+	return costs.toSorted((a, b) => away(a) - away(b));
+}
+
+/** What a year costs beyond the named yearly costs, 0 when the typical month shows no such row. */
+export function costsNotFound(plan: MoneyPlan): number {
+	const shown = (shownFigures(plan).month?.gap ?? 0) > 0;
+	return shown ? Math.max(0, whole((plan.typicalMonth?.notFound ?? 0) * 12)) : 0;
+}
+
+/** Whether only a new date for the goal helps against this refusal. */
+export function isDateRefusal(problem: string): boolean {
+	return [
+		"This goal's date has passed. Choose a new date first.",
+		'Target date must be in the future'
+	].includes(problem);
 }
 
 /** The goal the dials start with: the first late one, else the last by date. */

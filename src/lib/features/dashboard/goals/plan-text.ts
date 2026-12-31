@@ -1,12 +1,19 @@
 // Small texts that more than one part of the goals page writes.
 import { locale, t } from '#lib/i18n/context.svelte.js';
-import { intlLocale, wholeMoney } from '#lib/money.js';
+import { intlLocale, money, wholeMoney } from '#lib/money.js';
 import { gap, monthLabel, monthsBetween, shownFigures, type PlanState } from './plan-state.js';
 import type { MoneyPlan, MoneyPlanGoal, MoneyPlanParkedGoal } from './plan-types.js';
 
 /** A whole amount, with ≈ when it was converted. */
 export function amount(value: number, currency: string, converted = false): string {
 	const text = wholeMoney(value, currency, locale());
+	return converted ? `≈\u00a0${text}` : text;
+}
+
+/** An amount someone logged or still owes: "€514", and cents only when it has them. */
+export function exactAmount(value: number, currency: string, converted = false): string {
+	const cents = Math.round(value * 100);
+	const text = (cents % 100 === 0 ? wholeMoney : money)(cents / 100, currency, locale());
 	return converted ? `≈\u00a0${text}` : text;
 }
 
@@ -59,4 +66,19 @@ export function monthNames(months: string[]): string {
 	return months.length > 2 && inARow
 		? t('%@ to %@', names[0], names[names.length - 1])
 		: names.join(', ');
+}
+
+/** "March", from its number. */
+export function yearMonth(month: number): string {
+	return monthNames([`2000-${String(month).padStart(2, '0')}`]);
+}
+
+/** "7 February", from 'YYYY-MM-DD'. */
+export function dayAndMonth(day: string): string {
+	const language = locale() === 'pt-PT' ? 'pt-PT' : 'en-GB';
+	return new Intl.DateTimeFormat(language, {
+		day: 'numeric',
+		month: 'long',
+		timeZone: 'UTC'
+	}).format(new Date(`${day}T00:00:00Z`));
 }
