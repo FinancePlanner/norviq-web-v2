@@ -84,6 +84,7 @@
 	li {
 		display: flex;
 		flex-wrap: wrap;
+		align-content: flex-start;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-4);

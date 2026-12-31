@@ -579,6 +579,8 @@ describe('parked goals', () => {
 
 		test('no connection stays on the page, beside the goal', async () => {
 			await activate();
+			const top = () => button('Make active: Piano').element().getBoundingClientRect().top;
+			const before = top();
 			const update = vi.fn<() => Promise<void>>();
 			await sent[0].answer({ type: 'error' }, update);
 			// It would show the error page.
@@ -586,6 +588,8 @@ describe('parked goals', () => {
 			await expect
 				.element(list.getByRole('listitem').nth(1).getByRole('alert'))
 				.toHaveTextContent(STATUS_UNSURE);
+			// The goal beside it stays where it is.
+			expect(top()).toBe(before);
 			await expect.element(button(PRESS)).toHaveFocus();
 			await button(PRESS).click();
 			expect(sent).toHaveLength(2);
