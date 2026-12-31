@@ -432,6 +432,66 @@ describe('a refusal', () => {
 	});
 });
 
+describe('when the plan loads again', () => {
+	const asks = (code: string) => `What you typed is not converted. Is it in ${code}?`;
+	const now = (change: object) => ({ data: { ...base, ...change } }) as never;
+
+	test('a price that was not touched follows it, a typed one stays', async () => {
+		const screen = await show({ kind: 'emergency' });
+		await screen.rerender(now({ kind: 'emergency', emergencyPrice: 6000 }));
+		await expect.element(field('Price')).toHaveValue(6000);
+		expect(described('Price')).toBe('EUR Three months of what you spend.');
+		await screen.rerender(now({ kind: 'emergency', emergencyPrice: null }));
+		await expect.element(field('Price')).toHaveValue(6000);
+		await field('Price').fill('7000');
+		await screen.rerender(now({ kind: 'emergency', emergencyPrice: 9000 }));
+		await expect.element(field('Price')).toHaveValue(7000);
+	});
+
+	test('in another currency, that is the one of a form without amounts', async () => {
+		const screen = await show({ kind: 'emergency' });
+		await screen.rerender(now({ kind: 'emergency', currency: 'USD', emergencyPrice: 9000 }));
+		await expect.element(field('Currency')).toHaveValue('USD');
+		await expect.element(field('Price')).toHaveValue(9000);
+		expect(screen.text()).not.toContain('not converted');
+		await button('Add this goal').click();
+		expect(sent[0].fields).toMatchObject({ baseCurrency: 'USD', targetAmount: '9000' });
+	});
+
+	test.each([
+		['goal', 'Price'],
+		['goal', 'Saved so far'],
+		['debt', 'Smallest payment allowed']
+	])(
+		'in another currency, amounts are asked about before they are sent: %s, %s',
+		async (kind, name) => {
+			const screen = await show({ kind });
+			await field(name).fill('60');
+			await screen.rerender(now({ kind, currency: 'USD' }));
+			await expect.element(field('Currency')).toHaveValue('USD');
+			expect(screen.text()).toContain(asks('USD'));
+			await expect.element(button(/^Add this/)).not.toBeInTheDocument();
+			await button('Yes, it is in USD').click();
+			expect(sent).toHaveLength(0);
+			expect(screen.text()).not.toContain('not converted');
+			await expect.element(field(name)).toHaveValue(60);
+			await button(/^Add this/).click();
+			expect(sent[0].fields).toMatchObject({ baseCurrency: 'USD' });
+		}
+	);
+
+	test('a currency that is chosen answers for the amounts, and stays', async () => {
+		const screen = await show();
+		await field('Price').fill('900');
+		await screen.rerender(now({ currency: 'USD' }));
+		await field('Currency').selectOptions('EUR');
+		expect(screen.text()).not.toContain('not converted');
+		await screen.rerender(now({ currency: 'USD', today: '2027-01-01' }));
+		await expect.element(field('Currency')).toHaveValue('EUR');
+		await expect.element(button('Add this goal')).toBeVisible();
+	});
+});
+
 describe('a lost answer', () => {
 	const lost = 'Could not check that the goal is saved. Look at your goals before you try again.';
 

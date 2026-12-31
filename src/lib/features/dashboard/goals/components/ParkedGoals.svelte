@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { submitPlan } from '../plan-form.js';
 	import type { MoneyPlanParkedGoal } from '../plan-types.js';
 
-	let { goals }: { goals: MoneyPlanParkedGoal[] } = $props();
+	let { goals, submit = submitPlan }: { goals: MoneyPlanParkedGoal[]; submit?: SubmitFunction } =
+		$props();
 
 	const id = $props.id();
 </script>
@@ -17,11 +18,14 @@
 		{#each goals as goal (goal.id)}
 			<li>
 				<a href="/goals/{goal.id}">{goal.name}</a>
-				<form method="POST" action="?/status" use:enhance={submitPlan}>
+				<form method="POST" action="?/status" use:enhance={submit}>
 					<input type="hidden" name="goalId" value={goal.id} />
 					<input type="hidden" name="status" value="active" />
-					<NorviqButton kind="secondary" submit aria-label="{t('Make active')}: {goal.name}"
-						>{t('Make active')}</NorviqButton
+					<NorviqButton
+						kind="secondary"
+						submit
+						class="min-h-11"
+						aria-label="{t('Make active')}: {goal.name}">{t('Make active')}</NorviqButton
 					>
 				</form>
 			</li>
@@ -57,11 +61,14 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-4);
-		padding-block: var(--space-2);
+		padding-block: var(--space-1);
 		border-bottom: 1px solid var(--hairline);
 	}
 	a {
+		display: inline-flex;
+		align-items: center;
 		min-width: 0;
+		min-height: 2.75rem;
 		overflow-wrap: anywhere;
 		font-size: var(--text-subhead);
 	}

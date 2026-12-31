@@ -126,6 +126,32 @@
 	});
 
 	const startCurrency = untrack(() => inCurrency);
+	/** The reader chose the currency of a new goal. */
+	let chosen = false;
+	/** The currency the amounts were typed in, null when none was. */
+	let typedIn = $state<string | null>(null);
+	/** The plan moved to another currency. The amounts are not in it until the reader says so. */
+	const unsure = $derived(!goal && typedIn !== null && typedIn !== inCurrency);
+	/** What the plan gave a new goal to start with. */
+	let given = untrack(() => start.price ?? null);
+	$effect.pre(() => {
+		const price = start.price ?? null;
+		const now = currency;
+		if (goal || now === null || startCurrency === '') return;
+		untrack(() => {
+			const untouched = amounts.targetAmount === given;
+			const moves = !chosen && inCurrency !== now;
+			if (moves) inCurrency = now;
+			if (inCurrency !== now || (price === null && !moves)) return;
+			if (untouched) amounts.targetAmount = price;
+			given = price;
+		});
+	});
+	function choose(code: string) {
+		inCurrency = code;
+		chosen = true;
+		if (typedIn !== null) typedIn = code;
+	}
 	/** The goal has another currency than the form started with, and none was chosen here. */
 	export const currencyMoved = () =>
 		inCurrency === startCurrency && !!goal && goal.baseCurrency !== startCurrency;
@@ -176,6 +202,11 @@
 		}
 	});
 	const submit: SubmitFunction = (input) => {
+		if (unsure && !sender.busy) {
+			input.cancel();
+			typedIn = inCurrency;
+			return;
+		}
 		if (!sender.busy)
 			unread = [...form.querySelectorAll('input')]
 				.filter((field) => field.type === 'number' && field.validity.badInput)
@@ -219,6 +250,9 @@
 				step="0.01"
 				inputmode="decimal"
 				bind:value={amounts[key]}
+				oninput={() => {
+					if (key !== 'interest' && key !== 'allocationPercentage') typedIn ??= inCurrency;
+				}}
 				{@attach (input) => () => forget(input.id)}
 			/>
 		{/snippet}
@@ -281,7 +315,7 @@
 
 	<FormRow id="{id}-currency" label={t('Currency')} problem={problemOf('baseCurrency')}>
 		{#snippet control(attributes)}
-			<select {...attributes} name="baseCurrency" bind:value={inCurrency}>
+			<select {...attributes} name="baseCurrency" bind:value={() => inCurrency, choose}>
 				{#if noCurrency}<option value="">{t('Choose a currency')}</option>{/if}
 				{#each currencies as { value, label } (value)}<option {value}>{label}</option>{/each}
 			</select>
@@ -402,15 +436,19 @@
 			{/if}
 		</div>
 	{/if}
+	{#if unsure}
+		<p role="status">{t('What you typed is not converted. Is it in %@?', inCurrency)}</p>
+	{/if}
 	<NorviqButton
 		kind="primary"
 		submit
 		class="min-h-12"
 		name={goal ? undefined : 'status'}
 		value={parkedLimit === null ? 'active' : 'paused'}
-		aria-disabled={sender.busy}>{submitLabel}</NorviqButton
+		aria-disabled={sender.busy}
+		>{unsure ? t('Yes, it is in %@', inCurrency) : submitLabel}</NorviqButton
 	>
-	{#if offersParking(sender.problem)}
+	{#if offersParking(sender.problem) && !unsure}
 		<!-- Not before the main button: Enter in a field presses the first one. -->
 		<NorviqButton kind="secondary" submit class="min-h-12" name="status" value="paused"
 			>{t('Save it as parked')}</NorviqButton

@@ -303,6 +303,12 @@ export const knowsTheYear = (plan: MoneyPlan): boolean => loggedMonths(plan) ===
 export const countedMonths = (plan: MoneyPlan): number =>
 	isEntered(plan) ? 1 : Math.max(1, plan.realNumber.monthsUsed.length);
 
+const EMERGENCY_MONTHS = 3;
+
+/** Three months of spending, null when that is not known. */
+export const emergencyPrice = (plan: MoneyPlan | null): number | null =>
+	Math.round(EMERGENCY_MONTHS * (plan?.realNumber.monthlySpending ?? 0)) || null;
+
 /** The month the server worked out the plan in. */
 export function planMonth(plan: MoneyPlan): string {
 	return new Date(plan.calculatedAt).toISOString().slice(0, 7);

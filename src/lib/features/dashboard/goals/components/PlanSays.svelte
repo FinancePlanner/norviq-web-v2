@@ -6,7 +6,7 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { planProblem } from '../goal-form.js';
 	import { knowsMoney, monthLabel, planGoal } from '../plan-state.js';
-	import { amount, debtText, goalNeed, goalPrice, verdict } from '../plan-text.js';
+	import { amount, debtText, goalNeed, goalPrice, verdict, whyLeftOut } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 	import { createSender, type Answer } from '../sender.svelte.js';
 	import type { GoalPlan } from '../types.js';
@@ -50,17 +50,7 @@
 			return t('This goal is completed, so the plan does not count it.');
 		if (!active) return t('This goal is archived, so the plan does not count it.');
 		if (!plan) return t('The plan could not be loaded.');
-		const id = goal.id.toLowerCase();
-		switch (plan.leftOut.find((one) => one.id.toLowerCase() === id)?.reason) {
-			case 'no_exchange_rate':
-				return t('Not counted, because there is no exchange rate.');
-			case 'no_price':
-				return t('Not counted, because no holding has a price.');
-			case 'amount_too_large':
-				return t('Not counted, because an amount is too large.');
-			default:
-				return '';
-		}
+		return whyLeftOut(plan, goal.id);
 	});
 </script>
 

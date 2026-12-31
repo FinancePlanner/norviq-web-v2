@@ -2,65 +2,185 @@
 	// Setting up a money plan, one step at a time. The step is in the address, so the browser's Back
 	// button works and a reload stays where it was.
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { FormErrorBanner } from '#lib/components/norviq/index.js';
+	import { FormErrorBanner, NorviqButton, PrimaryButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import GoalForm from '#lib/features/dashboard/goals/components/GoalForm.svelte';
+	import GoalResult from '#lib/features/dashboard/goals/components/setup/GoalResult.svelte';
 	import NumbersStep from '#lib/features/dashboard/goals/components/setup/NumbersStep.svelte';
+	import PlaceForm from '#lib/features/dashboard/goals/components/setup/PlaceForm.svelte';
 	import RestStep from '#lib/features/dashboard/goals/components/setup/RestStep.svelte';
+	import WantStep from '#lib/features/dashboard/goals/components/setup/WantStep.svelte';
+	import { GOAL_TEXT } from '#lib/features/dashboard/goals/goal-form.js';
 	import { hasRest, type TypedNumbers } from '#lib/features/dashboard/goals/numbers.js';
+	import { emergencyPrice } from '#lib/features/dashboard/goals/plan-state.js';
+	import { emergencyStart } from '#lib/features/dashboard/goals/plan-text.js';
 	import type { MoneyPlan } from '#lib/features/dashboard/goals/plan-types.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
+	import type { NewGoal } from '#lib/features/dashboard/goals/setup.js';
+	import type { GoalPlan } from '#lib/features/dashboard/goals/types.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	/** In their order, by their number in the address. */
-	const STEPS = [2, 3];
+	const STEPS = 4;
+	const id = $props.id();
 
 	let last: typeof data.plan = null;
 	/** The last plan that loaded: a form keeps its place and its warning when the next one does not. */
 	const plan = $derived((last = data.plan ?? last));
-
-	const asked = $derived(Number(page.url.searchParams.get('step')));
-	const skipsRest = $derived(plan !== null && !hasRest(plan));
-	const step = $derived(STEPS.includes(asked) && !(asked === 3 && skipsRest) ? asked : STEPS[0]);
-	const at = $derived(STEPS.indexOf(step));
+	let lastGoals: typeof data.goals = null;
+	const goals = $derived((lastGoals = data.goals ?? lastGoals));
 
 	/** Of the first plan that loaded: the first save sets a plan up. */
 	let setUpBefore = $state(untrack(() => data.plan?.isSetUp));
+	/** The invested goals of the first list that loaded: later ones were made here. */
+	let investedBefore = $state.raw(untrack(() => invested(data.goals)));
 	$effect.pre(() => {
 		setUpBefore ??= data.plan?.isSetUp;
+		investedBefore ??= invested(data.goals);
 	});
+	function invested(list: GoalPlan[] | null) {
+		return list
+			?.filter(
+				({ kind, status }) =>
+					(kind ?? 'invest') === 'invest' && (status === 'active' || status === 'paused')
+			)
+			.map((goal) => goal.id);
+	}
+
+	let typed = $state.raw<TypedNumbers>({});
+	let names = $state.raw<NewGoal[]>([]);
+	let named = 0;
+	/** What was saved in the last step, by the key of its turn. */
+	let saved = $state.raw<Record<string, { id: string; parked: boolean }>>({});
+
+	/** What the last step asks, one at a time: each new name, then each invested goal from before. */
+	type Turn = { key: string; name: string } & (
+		{ added: NewGoal; goal?: undefined } | { goal: GoalPlan; added?: undefined }
+	);
+	const turns = $derived.by((): Turn[] => {
+		// A plan that was set up has asked where the money of its goals lives.
+		const old = setUpBefore === false ? (investedBefore ?? []) : [];
+		return [
+			...names.map((added) => ({ key: added.key, name: added.name, added })),
+			...old.flatMap((key) => {
+				const goal = goals?.find((one) => one.id === key);
+				return goal ? [{ key, name: goal.name, goal }] : [];
+			})
+		];
+	});
+
+	const shown = $derived([
+		1,
+		2,
+		...(plan && hasRest(plan) ? [3] : []),
+		...(turns.length > 0 ? [4] : [])
+	]);
+	const asked = $derived(Number(page.url.searchParams.get('step')));
+	/** One that is skipped gives the one before it. */
+	const step = $derived(
+		[1, 2, 3, 4].includes(asked) ? (shown.findLast((one) => one <= asked) ?? 1) : 1
+	);
+	const turn = $derived.by(() => {
+		if (step !== 4) return undefined;
+		const key = page.url.searchParams.get('goal');
+		return turns.find((one) => one.key === key) ?? turns[0];
+	});
+	const isLast = (one: Turn) => one.key === turns.at(-1)?.key;
+	/** They stay in the page, so that Back finds what was typed and what went wrong. */
+	let reached = $state.raw<string[]>([]);
+	$effect.pre(() => {
+		const key = turn?.key;
+		if (key !== undefined && !untrack(() => reached).includes(key))
+			reached = [...untrack(() => reached), key];
+	});
+
+	const title = $derived.by(() => {
+		if (!turn) return t('Set up goals');
+		const goalId = saved[turn.key]?.id.toLowerCase();
+		const now = [...(plan?.goals ?? []), ...(plan?.parked ?? []), ...(plan?.leftOut ?? [])];
+		return now.find((one) => one.id.toLowerCase() === goalId)?.name ?? turn.name;
+	});
+	/** "2 of 3", among the new names or among the goals from before. */
+	const count = $derived.by(() => {
+		if (!turn) return '';
+		const alike = turns.filter((one) => !one.goal === !turn.goal);
+		return alike.length > 1
+			? t('%@ of %@', alike.findIndex((one) => one.key === turn.key) + 1, alike.length)
+			: '';
+	});
+
 	/** Someone who only came from the goals to correct the numbers. */
 	const onlyNumbers = $derived(
 		step === 2 && page.url.searchParams.get('from') === 'goals' && setUpBefore === true
 	);
 
-	let typed = $state.raw<TypedNumbers>({});
-
-	const address = (to: number) => `/goals/setup?step=${to}`;
-	const open = (to: number) => goto(address(to), { state: { fromStep: true } });
+	const address = (to: number, one?: Turn) =>
+		`/goals/setup?step=${to}${one ? `&goal=${one.key}` : ''}`;
+	const open = (to: string) => goto(to, { state: { fromStep: true } });
+	const openStep = (to: number) => void open(address(to));
 	function back() {
-		if (page.state.fromStep) history.back();
-		else void goto(address(STEPS[at - 1]), { replaceState: true });
+		if (page.state.fromStep) return history.back();
+		const at = turns.findIndex((one) => one.key === turn?.key);
+		const to =
+			turn && at > 0
+				? address(4, turns[at - 1])
+				: address(shown.findLast((one) => one < step) ?? 1);
+		void goto(to, { replaceState: true });
 	}
+	function nextTurn(one: Turn) {
+		const next = turns[turns.findIndex(({ key }) => key === one.key) + 1];
+		void (next ? open(address(4, next)) : goto('/goals'));
+	}
+	/** The second click of a double click would act on the next goal. */
+	const once = (act: () => void) => (event: MouseEvent) => {
+		if (event.detail < 2) act();
+	};
 
 	function numbersSaved(answer: Answer) {
 		if (onlyNumbers) void goto(`/goals?notice=${encodeURIComponent(String(answer.done))}`);
-		else if (hasRest(answer.plan as MoneyPlan)) void open(3);
+		else if (hasRest(answer.plan as MoneyPlan)) openStep(3);
+		else if (turns.length > 0) openStep(4);
 		else void goto('/goals');
 	}
+
+	function goalSaved(one: Turn, answer: Answer) {
+		saved = {
+			...saved,
+			[one.key]: {
+				id: one.goal?.id ?? String(answer.id),
+				parked: one.goal ? one.goal.status === 'paused' : answer.done !== GOAL_TEXT.saved
+			}
+		};
+		if (turn?.key === one.key) void tick().then(focusHeading);
+	}
+	/** Someone can have parked it, or made it active, since it was saved. */
+	const isParked = ({ id: goalId, parked }: { id: string; parked: boolean }) =>
+		data.plan
+			? data.plan.parked.some((one) => one.id.toLowerCase() === goalId.toLowerCase())
+			: parked;
+
+	const startOf = ({ kind, name }: NewGoal) => {
+		if (kind === 'debt') return { kind: 'debt' as const };
+		return kind === 'emergency' ? emergencyStart(emergencyPrice(plan)) : { name };
+	};
 
 	/** The answers that are shown beside their form. Each is added before it becomes `form`. */
 	const beside = new WeakSet<object>();
 	const onanswer = (answer: object) => void beside.add(answer);
 
-	let heading: HTMLElement | undefined = $state();
+	let main: HTMLElement | undefined;
+	function focusHeading() {
+		// SvelteKit only scrolls the window, and the pages of the app scroll in their <main>.
+		main?.closest('main')?.scrollTo(0, 0);
+		main?.querySelector<HTMLElement>('.step:not([hidden]) h2')?.focus();
+	}
 	afterNavigate(({ type }) => {
-		if (type !== 'enter') heading?.focus();
+		if (type !== 'enter') focusHeading();
 	});
 </script>
 
@@ -70,28 +190,29 @@
 </svelte:head>
 
 <div class="app-page-content goals-setup">
-	<div class="setup">
+	<div class="setup" bind:this={main}>
 		<header>
 			<div class="top">
-				{#if at > 0}
+				{#if step > 1 && !onlyNumbers}
 					<button type="button" aria-label={t('Back')} onclick={back}>
 						<ChevronLeft class="size-5" aria-hidden="true" />
 					</button>
 				{/if}
-				<h1>{t('Set up goals')}</h1>
+				<h1 id="{id}-title">{title}</h1>
 				<a href="/goals">{t('Close')}</a>
 			</div>
+			{#if count}<p class="count" id="{id}-count">{count}</p>{/if}
 			{#if !onlyNumbers}
 				<div
 					class="bar"
 					role="progressbar"
 					aria-label={t('Set up goals')}
 					aria-valuemin={1}
-					aria-valuemax={STEPS.length}
-					aria-valuenow={at + 1}
-					aria-valuetext={t('Step %@ of %@', at + 1, STEPS.length)}
+					aria-valuemax={STEPS}
+					aria-valuenow={step}
+					aria-valuetext={t('Step %@ of %@', step, STEPS)}
 				>
-					{#each STEPS as one, i (one)}<span class:reached={i <= at}></span>{/each}
+					{#each { length: STEPS }, i}<span class:reached={i < step}></span>{/each}
 				</div>
 			{/if}
 		</header>
@@ -99,7 +220,7 @@
 		{#if form && 'problem' in form && !beside.has(form)}
 			<FormErrorBanner message={form.problem} />
 		{/if}
-		{#if !plan}
+		{#if !plan || (!goals && !setUpBefore)}
 			<vigil.ErrorRetry message={t('Could not load your goals.')} />
 		{:else}
 			{#if !data.plan}
@@ -110,25 +231,115 @@
 					/>
 				</div>
 			{/if}
-			{#key step}
-				<div class="step">
-					<h2 tabindex="-1" bind:this={heading}>
-						{step === 2 ? t('What do you really have?') : t('Where does the rest go?')}
-					</h2>
-					{#if step === 2}
-						<NumbersStep
-							{plan}
-							old={!data.plan}
-							bind:typed
-							currencies={data.currencies}
-							{onanswer}
-							onsaved={numbersSaved}
-						/>
-					{:else}
-						<RestStep {plan} old={!data.plan} {onanswer} />
-					{/if}
-				</div>
-			{/key}
+			{#if !turn}
+				{#key step}
+					<div class="step">
+						<h2 tabindex="-1">
+							{#if step === 1}
+								{t('What do you want?')}
+							{:else}
+								{step === 2 ? t('What do you really have?') : t('Where does the rest go?')}
+							{/if}
+						</h2>
+						{#if step === 1}
+							<WantStep
+								{plan}
+								old={!data.plan}
+								limit={data.activeGoalLimit}
+								offers={{
+									fund:
+										!!goals &&
+										!goals.some((goal) => goal.goalType === 'emergency_fund') &&
+										!names.some((one) => one.kind === 'emergency'),
+									debt: !names.some((one) => one.kind === 'debt')
+								}}
+								names={names.filter((one) => !saved[one.key])}
+								onadd={(kind, name) => (names = [...names, { key: String(++named), kind, name }])}
+								onremove={(key) => (names = names.filter((one) => one.key !== key))}
+								{onanswer}
+								onnext={() => openStep(2)}
+							/>
+						{:else if step === 2}
+							<NumbersStep
+								{plan}
+								old={!data.plan}
+								bind:typed
+								currencies={data.currencies}
+								{onanswer}
+								onsaved={numbersSaved}
+							/>
+						{:else}
+							<RestStep
+								{plan}
+								old={!data.plan}
+								{onanswer}
+								onnext={turns.length > 0 ? () => openStep(4) : undefined}
+							/>
+						{/if}
+					</div>
+				{/key}
+			{/if}
+			{#each turns as one (one.key)}
+				{@const done = saved[one.key]}
+				{#if one.key === turn?.key || reached.includes(one.key)}
+					<div class="step" hidden={one.key !== turn?.key}>
+						<h2 tabindex="-1" aria-describedby="{id}-title{count ? ` ${id}-count` : ''}">
+							{#if done}
+								{isParked(done) ? t('The goal is saved as parked.') : t('The goal is saved.')}
+							{:else if one.goal}
+								{t('Where does this money live?')}
+							{:else}
+								{one.added.kind === 'debt'
+									? t('What do you owe?')
+									: t('What will it cost, and when?')}
+							{/if}
+						</h2>
+						{#if done}
+							{#if data.plan}
+								<GoalResult id={done.id} parked={isParked(done)} plan={data.plan} />
+							{/if}
+							{#if isLast(one)}
+								<PrimaryButton href="/goals" class="min-h-12">{t('See my plan')}</PrimaryButton>
+							{:else}
+								<NorviqButton kind="primary" class="min-h-12" onclick={once(() => nextTurn(one))}
+									>{t('Continue')}</NorviqButton
+								>
+							{/if}
+						{:else if one.goal}
+							<PlaceForm
+								goal={one.goal}
+								old={!data.goals}
+								today={data.today}
+								nextLabel={isLast(one) ? t('See my plan') : t('Continue')}
+								onnext={() => nextTurn(one)}
+								{onanswer}
+								onsaved={() => goalSaved(one, {})}
+							/>
+						{:else}
+							<p>
+								{one.added.kind === 'debt'
+									? t('Norviq adds the interest, so the date is realistic.')
+									: t('A guess is fine. You can change it any time.')}
+							</p>
+							<GoalForm
+								start={startOf(one.added)}
+								currency={plan.currency}
+								currencies={data.goalCurrencies}
+								portfolios={data.portfolios}
+								today={data.today}
+								parkedLimit={data.parkedLimit}
+								action="?/create"
+								submitLabel={one.added.kind === 'debt' ? t('Add this debt') : t('Add this goal')}
+								{onanswer}
+								onsaved={(answer) => goalSaved(one, answer)}
+							/>
+							<button type="button" class="skip" onclick={once(() => nextTurn(one))}
+								>{t('Skip this one')}</button
+							>
+						{/if}
+					</div>
+				{/if}
+			{/each}
 		{/if}
 	</div>
 </div>
@@ -146,7 +357,7 @@
 	}
 	.top {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
 		align-items: center;
 		min-height: 2.75rem;
 	}
@@ -156,6 +367,9 @@
 	h1 {
 		grid-column: 2;
 		margin: 0;
+		overflow-wrap: anywhere;
+		text-align: center;
+		text-wrap: balance;
 		font-size: var(--text-body);
 		font-weight: 600;
 	}
@@ -201,6 +415,26 @@
 	.step {
 		display: grid;
 		gap: var(--space-6);
+	}
+	.count {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: var(--text-footnote);
+		text-align: center;
+	}
+	.step > p {
+		color: var(--muted-foreground);
+		font-size: var(--text-subhead);
+	}
+	.skip {
+		justify-self: center;
+		min-height: 2.75rem;
+		padding-inline: var(--space-4);
+		font-size: var(--text-subhead);
+		font-weight: 600;
+	}
+	.skip:hover {
+		text-decoration: underline;
 	}
 	h2 {
 		margin: 0;

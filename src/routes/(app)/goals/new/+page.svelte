@@ -3,6 +3,7 @@
 	import { FormErrorBanner } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GoalForm from '#lib/features/dashboard/goals/components/GoalForm.svelte';
+	import { emergencyStart } from '#lib/features/dashboard/goals/plan-text.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -12,13 +13,7 @@
 	const isDebt = $derived(data.kind === 'debt');
 	const start = $derived.by(() => {
 		if (data.kind === 'debt') return { kind: 'debt' as const };
-		if (data.kind === 'goal') return {};
-		return {
-			name: t('Emergency fund'),
-			goalType: 'emergency_fund',
-			price: data.emergencyPrice,
-			priceHint: data.emergencyPrice === null ? '' : t('Three months of what you spend.')
-		};
+		return data.kind === 'goal' ? {} : emergencyStart(data.emergencyPrice);
 	});
 </script>
 

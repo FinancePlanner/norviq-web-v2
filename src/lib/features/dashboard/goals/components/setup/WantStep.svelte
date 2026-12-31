@@ -1,0 +1,279 @@
+<script lang="ts">
+	// Set-up: the goals that are there, and the names of new ones. A name is saved as a goal once it
+	// has a price.
+	import { tick } from 'svelte';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { NorviqButton } from '#lib/components/norviq/index.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { planProblem } from '../../goal-form.js';
+	import { whyLeftOut } from '../../plan-text.js';
+	import type { MoneyPlan } from '../../plan-types.js';
+	import { createSender } from '../../sender.svelte.js';
+	import type { NewGoal } from '../../setup.js';
+	import FormRow from '../FormRow.svelte';
+	import ParkedGoals from '../ParkedGoals.svelte';
+
+	interface Props {
+		plan: MoneyPlan;
+		/** The plan is from before: it could not be loaded again. */
+		old: boolean;
+		/** The free limit of active goals. Null without one, and when it is not known. */
+		limit: number | null;
+		/** What was not taken yet. */
+		offers: { fund: boolean; debt: boolean };
+		/** The ones that are not saved. */
+		names: NewGoal[];
+		onadd: (kind: NewGoal['kind'], name: string) => void;
+		onremove: (key: string) => void;
+		/** An answer that is shown here. */
+		onanswer: (answer: object) => void;
+		onnext: () => void;
+	}
+	let { plan, old, limit, offers, names, onadd, onremove, onanswer, onnext }: Props = $props();
+
+	const id = $props.id();
+	const sender = createSender((answer) => onanswer(answer));
+	/** What was parked or made active. */
+	let done = $state('');
+	let line: HTMLElement;
+	const send = sender.submit({
+		settled: (answer) => {
+			done = String(answer.done ?? '');
+			void tick().then(() => line.focus());
+		}
+	});
+
+	const submit: SubmitFunction = (input) => {
+		if (!sender.busy) done = '';
+		return send(input);
+	};
+
+	const intro = $derived.by(() => {
+		if (limit === null) return t('Pick what you want now. The rest can wait, parked.');
+		return limit === 1
+			? t('Free includes 1 active goal. The rest can wait, parked.')
+			: t('Free includes %@ active goals. The rest can wait, parked.', limit);
+	});
+
+	const place = (n: number) =>
+		[t('First'), t('Second'), t('Third'), t('Fourth'), t('Fifth')][n - 1] ?? t('Number %@', n);
+	const active = $derived.by(() => {
+		let turn = 0;
+		return [
+			...plan.goals.map((goal) => {
+				let says = '';
+				if (goal.complete) says = t('Done');
+				// Debts are paid first, whatever their date.
+				else if (plan.fundingOrder === 'nearest_first' && goal.kind !== 'debt')
+					says = place(++turn);
+				return { id: goal.id, name: goal.name, says };
+			}),
+			...plan.leftOut.map((goal) => ({
+				id: goal.id,
+				name: goal.name,
+				says: whyLeftOut(plan, goal.id)
+			}))
+		];
+	});
+
+	let typed = $state('');
+	const field = () => document.getElementById(`${id}-name`);
+	const row = (key: string) => document.getElementById(`${id}-${key}`);
+
+	function addTyped() {
+		const name = typed.trim();
+		if (name !== '') onadd('goal', name);
+		typed = '';
+	}
+	/** The button that was pressed goes away. */
+	async function offer(kind: 'emergency' | 'debt', name: string) {
+		onadd(kind, name);
+		await tick();
+		row(names.at(-1)!.key)?.focus();
+	}
+	async function remove(key: string) {
+		const at = names.findIndex((one) => one.key === key);
+		onremove(key);
+		await tick();
+		const next = names[at] ?? names.at(-1);
+		(next ? row(next.key) : field())?.focus();
+	}
+	function goOn() {
+		addTyped();
+		onnext();
+	}
+</script>
+
+<p class="intro">{intro}</p>
+<div class="line" role="status" tabindex="-1" bind:this={line}>
+	{#if done}<p class="done">{tLabel(done)}</p>{/if}
+</div>
+
+{#if active.length + names.length > 0}
+	<ul aria-label={t('Goals')}>
+		{#each active as goal (goal.id)}
+			<li>
+				<div>
+					<strong>{goal.name}</strong>
+					{#if goal.says}<span>{goal.says}</span>{/if}
+				</div>
+				<form method="POST" action="?/status" use:enhance={submit}>
+					<input type="hidden" name="goalId" value={goal.id} />
+					<input type="hidden" name="status" value="paused" />
+					<button aria-label="{t('Park')}: {goal.name}" aria-disabled={sender.busy}
+						>{t('Park')}</button
+					>
+				</form>
+				<a href="/goals/{goal.id}" aria-label="{t('Edit')}: {goal.name}">{t('Edit')}</a>
+			</li>
+		{/each}
+		{#each names as { key, name } (key)}
+			<li id="{id}-{key}" tabindex="-1">
+				<div><strong>{name}</strong></div>
+				<button type="button" aria-label="{t('Remove')}: {name}" onclick={() => remove(key)}
+					>{t('Remove')}</button
+				>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+<form
+	class="add"
+	onsubmit={(event) => {
+		event.preventDefault();
+		addTyped();
+	}}
+>
+	<FormRow id="{id}-name" label={t('New goal')}>
+		{#snippet control(attributes)}
+			<input {...attributes} autocomplete="off" bind:value={typed} />
+		{/snippet}
+	</FormRow>
+	<NorviqButton kind="secondary" submit class="min-h-12">{t('Add')}</NorviqButton>
+</form>
+
+{#if sender.problem}
+	<p class="problem" role="alert">{tLabel(planProblem(sender.problem, !old))}</p>
+{/if}
+{#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} {submit} />{/if}
+
+{#if offers.fund || offers.debt}
+	<section aria-label={offers.fund ? t('Three months of costs saved?') : t('Add a debt')}>
+		{#if offers.fund}<h3>{t('Three months of costs saved?')}</h3>{/if}
+		<p>
+			{offers.fund
+				? t('An emergency fund, or a card with high interest, usually comes first.')
+				: t('A card with high interest usually comes first.')}
+		</p>
+		{#if offers.fund}
+			<button type="button" class="gold" onclick={() => offer('emergency', t('Emergency fund'))}
+				>{t('Add emergency fund')}</button
+			>
+		{/if}
+		{#if offers.debt}
+			<button type="button" class="gold" onclick={() => offer('debt', t('A debt'))}
+				>{t('Add a debt')}</button
+			>
+		{/if}
+	</section>
+{/if}
+
+<NorviqButton kind="primary" class="min-h-12" onclick={goOn}>{t('Continue')}</NorviqButton>
+
+<style>
+	p {
+		margin: 0;
+	}
+	.intro,
+	section p,
+	li span {
+		color: var(--muted-foreground);
+	}
+	.line:empty {
+		display: none;
+	}
+	.line:focus,
+	li:focus {
+		outline: none;
+	}
+	.done,
+	ul,
+	section {
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-control);
+		background: var(--color-card-bg);
+	}
+	.done {
+		padding: var(--space-3) var(--space-4);
+		font-size: var(--text-subhead);
+	}
+	ul {
+		margin: 0;
+		padding: 0 var(--space-4);
+		/* Not none: Safari would no longer announce a list. */
+		list-style-type: '';
+	}
+	li {
+		display: flex;
+		align-items: center;
+		gap: 0 var(--space-2);
+		padding-block: var(--space-2);
+	}
+	li + li {
+		border-top: 1px solid var(--hairline);
+	}
+	li > div {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	strong {
+		font-size: var(--text-body);
+		font-weight: 600;
+	}
+	li span {
+		font-size: var(--text-footnote);
+	}
+	li :is(a, button),
+	.gold {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		padding-inline: var(--space-2);
+		font-size: var(--text-subhead);
+		font-weight: 600;
+	}
+	:is(li a, li button, .gold):hover {
+		text-decoration: underline;
+	}
+	.gold {
+		margin-inline: calc(-1 * var(--space-2)) var(--space-4);
+		color: var(--color-tint);
+	}
+	.add {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: var(--text-subhead);
+	}
+	section {
+		padding: var(--space-4);
+	}
+	h3 {
+		margin: 0 0 var(--space-1);
+		font-size: var(--text-body);
+		font-weight: 600;
+	}
+	section p {
+		font-size: var(--text-footnote);
+	}
+	.problem {
+		color: var(--color-loss);
+		font-size: var(--text-subhead);
+	}
+</style>

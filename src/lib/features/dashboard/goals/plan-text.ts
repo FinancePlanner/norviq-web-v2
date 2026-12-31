@@ -31,9 +31,38 @@ export function goalPrice(goal: MoneyPlanGoal | MoneyPlanParkedGoal, planCurrenc
 const ownNeed = (goal: MoneyPlanGoal, plan: MoneyPlan) =>
 	Math.round(goal.monthlyNeed === plan.need ? (shownFigures(plan).need ?? 0) : goal.monthlyNeed);
 
+const cashIn = (plan: MoneyPlan, goal: MoneyPlanGoal) => (value: number) =>
+	amount(value, plan.currency, goal.currency !== plan.currency);
+
+/** "€417", what a goal needs each month. */
+export const monthlyNeed = (goal: MoneyPlanGoal, plan: MoneyPlan): string =>
+	cashIn(plan, goal)(ownNeed(goal, plan));
+
+/** Why the plan does not count an active goal, or ''. */
+export function whyLeftOut(plan: MoneyPlan, id: string): string {
+	switch (plan.leftOut.find((one) => one.id.toLowerCase() === id.toLowerCase())?.reason) {
+		case 'no_exchange_rate':
+			return t('Not counted, because there is no exchange rate.');
+		case 'no_price':
+			return t('Not counted, because no holding has a price.');
+		case 'amount_too_large':
+			return t('Not counted, because an amount is too large.');
+		default:
+			return '';
+	}
+}
+
+/** What the form of an emergency fund starts with. */
+export const emergencyStart = (price: number | null) => ({
+	name: t('Emergency fund'),
+	goalType: 'emergency_fund',
+	price,
+	priceHint: price === null ? '' : t('Three months of what you spend.')
+});
+
 /** "€417 a month on its own". A debt says it next to what is paid already. */
 export function goalNeed(goal: MoneyPlanGoal, plan: MoneyPlan): string {
-	const cash = (value: number) => amount(value, plan.currency, goal.currency !== plan.currency);
+	const cash = cashIn(plan, goal);
 	const own = ownNeed(goal, plan);
 	return goal.debt
 		? t('%@ a month on top of the %@ you pay', cash(own), cash(goal.debt.minimumPayment))
@@ -58,7 +87,7 @@ export interface DebtText {
 export function debtText(goal: MoneyPlanGoal, plan: MoneyPlan): DebtText | null {
 	const { debt } = goal;
 	if (!debt || goal.complete || goal.datePassed) return null;
-	const cash = (value: number) => amount(value, plan.currency, goal.currency !== plan.currency);
+	const cash = cashIn(plan, goal);
 	const own = ownNeed(goal, plan);
 	const least = Math.round(debt.minimumPayment);
 	const interest = Math.round(debt.interest);

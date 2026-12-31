@@ -180,6 +180,13 @@ export const suggestionsOrNull = (event: RequestEvent, id: string) =>
 export const loggedOrNull = (event: RequestEvent, id: string) =>
 	orNull(event, apiJSON<GoalContribution[]>(event, 'GET', `${goalPath(id)}/contributions`));
 
+/** All goals. Null when they do not load. */
+export const goalsOrNull = (event: RequestEvent): Promise<GoalPlan[] | null> =>
+	orNull(
+		event,
+		apiJSON<GoalPlan[] | null>(event, 'GET', '/v1/financial-goals').then((goals) => goals ?? [])
+	);
+
 /** Null when it does not load. */
 export function overviewOrNull(event: RequestEvent): Promise<PlanningGoalOverview | null> {
 	return apiJSON<PlanningGoalOverview>(event, 'GET', '/v1/financial-goals/overview').catch(
@@ -240,8 +247,9 @@ export async function createGoal(event: RequestEvent) {
 	if ('problem' in read) return invalid(read.problem);
 	const parked = formValue(form, 'status') === 'paused';
 	const input = newGoal(read.fields, parked ? 'paused' : 'active');
+	let id: string;
 	try {
-		await apiJSON(event, 'POST', '/v1/financial-goals', input);
+		({ id } = await apiJSON<GoalPlan>(event, 'POST', '/v1/financial-goals', input));
 	} catch (err) {
 		if (isAPIError(err) && err.code === 'upgrade_required')
 			return answer({ status: 403, problem: fullNote(limitOf(err)) });
@@ -250,30 +258,24 @@ export async function createGoal(event: RequestEvent) {
 		return answer({ status, problem: status === 502 ? GOAL_TEXT.unknown : problem });
 	}
 	await noteGuidedAction(event, 'set_goal');
-	if (!parked) return { done: GOAL_TEXT.saved };
+	if (!parked) return { done: GOAL_TEXT.saved, id };
 	const limit = fullLimit(await overviewOrNull(event));
-	return { done: limit === null ? GOAL_TEXT.savedParked : parkedNote(limit) };
+	return { done: limit === null ? GOAL_TEXT.savedParked : parkedNote(limit), id };
 }
 
-/** Saves the GoalForm of a goal that is there, on top of what is stored now. */
-export async function saveGoal(event: RequestEvent, id: string) {
-	const form = await event.request.formData();
-	const read = goalFields(form, true);
-	if ('problem' in read) return invalid(read.problem);
+/**
+ * Saves a goal that is there, on top of what is stored now. `change` answers with the whole input,
+ * or with a refusal.
+ */
+async function resaveGoal<R>(
+	event: RequestEvent,
+	id: string,
+	change: (goal: GoalPlan) => GoalPlanInput | { refused: R }
+) {
 	let sent = false;
 	try {
-		const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
-		// An old page must not turn it back. A form that is sent again after a lost answer finds the
-		// kind and the currency it asked for.
-		const kind = goal.kind ?? 'invest';
-		if (kind !== formValue(form, 'startedAs') && kind !== read.fields.kind) return goalChanged();
-		const { baseCurrency } = goal;
-		if (baseCurrency !== formValue(form, 'startedIn') && baseCurrency !== read.fields.baseCurrency)
-			return goalChanged();
-		const input = goalUpdate(goal, read.fields);
-		// The server would choose a portfolio itself.
-		if (input.kind === 'invest' && input.portfolioAllocations.length === 0)
-			return invalid(GOAL_TEXT.portfolio);
+		const input = change(await apiJSON<GoalPlan>(event, 'GET', goalPath(id)));
+		if ('refused' in input) return input.refused;
 		sent = true;
 		await apiJSON(event, 'PUT', goalPath(id), input);
 	} catch (err) {
@@ -285,6 +287,50 @@ export async function saveGoal(event: RequestEvent, id: string) {
 		);
 	}
 	return { done: GOAL_TEXT.saved };
+}
+
+/** Saves the GoalForm of a goal that is there. */
+export async function saveGoal(event: RequestEvent, id: string) {
+	const form = await event.request.formData();
+	const read = goalFields(form, true);
+	if ('problem' in read) return invalid(read.problem);
+	return resaveGoal(event, id, (goal) => {
+		// An old page must not turn it back. A form that is sent again after a lost answer finds the
+		// kind and the currency it asked for.
+		const kind = goal.kind ?? 'invest';
+		if (kind !== formValue(form, 'startedAs') && kind !== read.fields.kind)
+			return { refused: goalChanged() };
+		const { baseCurrency } = goal;
+		if (baseCurrency !== formValue(form, 'startedIn') && baseCurrency !== read.fields.baseCurrency)
+			return { refused: goalChanged() };
+		const input = goalUpdate(goal, read.fields);
+		// The server would choose a portfolio itself.
+		return input.kind === 'invest' && input.portfolioAllocations.length === 0
+			? { refused: invalid(GOAL_TEXT.portfolio) }
+			: input;
+	});
+}
+
+/** An invested goal is savings after all: says how much is there today. */
+export async function toSavings(event: RequestEvent) {
+	const form = await event.request.formData();
+	const id = parseUUID(formValue(form, 'goalId'));
+	const startingCapital = amount(form.get('startingCapital'));
+	const targetDate = form.get('targetDate') ?? undefined;
+	if (!id) return invalid(PLAN_TEXT.goalInvalid);
+	if (startingCapital === null) return invalid(GOAL_TEXT.saving);
+	if (targetDate !== undefined && !validISODate(targetDate)) return invalid(GOAL_TEXT.date);
+	return resaveGoal(event, id, (goal) => {
+		if (goal.kind === 'debt' || goal.baseCurrency !== formValue(form, 'startedIn'))
+			return { refused: goalChanged() };
+		return goalUpdate(goal, {
+			kind: 'savings',
+			startingCapital,
+			targetDate,
+			// One that is savings already may pay interest.
+			expectedAnnualReturn: goal.kind === 'savings' ? undefined : 0
+		});
+	});
 }
 
 /** The server takes a goal only with a date after now, both read in UTC. */
