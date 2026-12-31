@@ -115,16 +115,18 @@
 		/>
 	{:else if vm.activeTab === 'financials'}
 		<!-- The ids are where the addresses of the old tabs lead to (oldStockTab). -->
-		<div id="charts"><ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} /></div>
-		<div id="statements"><StatementsTab vm={vm.statements} /></div>
+		<div id="charts" class="scroll-mt-6">
+			<ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} />
+		</div>
+		<div id="statements" class="scroll-mt-6"><StatementsTab vm={vm.statements} /></div>
 	{:else if vm.activeTab === 'valuation'}
-		<div id="analysis"><AnalysisTab vm={vm.analysis} symbol={vm.symbol} /></div>
-		<div id="forecast"><ForecastTab vm={vm.forecast} /></div>
+		<div id="analysis" class="scroll-mt-6"><AnalysisTab vm={vm.analysis} symbol={vm.symbol} /></div>
+		<div id="forecast" class="scroll-mt-6"><ForecastTab vm={vm.forecast} /></div>
 	{:else if vm.activeTab === 'compare'}
 		<CompareTab vm={vm.compare} symbol={vm.symbol} portfolio={vm.portfolio} />
 	{:else if vm.activeTab === 'news'}
 		<NewsTab vm={vm.news} />
-		<div id="sentiment">
+		<div id="sentiment" class="scroll-mt-6">
 			<ProGateWrap isPro={isPro || vm.billingUnknown} featureName={t('Sentiment')}>
 				<SentimentTab vm={vm.sentiment} />
 			</ProGateWrap>
