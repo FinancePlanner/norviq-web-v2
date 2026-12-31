@@ -10,26 +10,41 @@ import type { DipAside, DipItemDTO, DipListDTO, DipModel, DipRef, DipRow } from 
 
 export { parseScope } from '#lib/features/cadence/zones/model.js';
 
-/** One whole sentence per reference: Portuguese words around it differ. */
-const SUMMARIES: Record<DipRef, (t: Tr) => string> = {
-	sma200: (t) => t('%@ of %@ are below their 200-day average'),
-	sma100: (t) => t('%@ of %@ are below their 100-day average'),
-	sma50: (t) => t('%@ of %@ are below their 50-day average'),
-	sma10: (t) => t('%@ of %@ are below their 10-day average'),
-	high52w: (t) => t('%@ of %@ are below their 52-week high'),
-	d1: (t) => t('%@ of %@ fell over 1 day'),
-	w1: (t) => t('%@ of %@ fell over 1 week'),
-	m1: (t) => t('%@ of %@ fell over 1 month'),
-	m3: (t) => t('%@ of %@ fell over 3 months'),
-	m6: (t) => t('%@ of %@ fell over 6 months'),
-	y1: (t) => t('%@ of %@ fell over 1 year')
+/**
+ * Whole sentences per reference, for one stock and for any other count:
+ * Portuguese words around the reference differ.
+ */
+const SUMMARIES: Record<DipRef, (t: Tr) => [one: string, many: string]> = {
+	sma200: (t) => [
+		t('1 of %@ is below its 200-day average'),
+		t('%@ of %@ are below their 200-day average')
+	],
+	sma100: (t) => [
+		t('1 of %@ is below its 100-day average'),
+		t('%@ of %@ are below their 100-day average')
+	],
+	sma50: (t) => [
+		t('1 of %@ is below its 50-day average'),
+		t('%@ of %@ are below their 50-day average')
+	],
+	sma10: (t) => [
+		t('1 of %@ is below its 10-day average'),
+		t('%@ of %@ are below their 10-day average')
+	],
+	high52w: (t) => [
+		t('1 of %@ is below its 52-week high'),
+		t('%@ of %@ are below their 52-week high')
+	],
+	d1: (t) => [t('1 of %@ fell over 1 day'), t('%@ of %@ fell over 1 day')],
+	w1: (t) => [t('1 of %@ fell over 1 week'), t('%@ of %@ fell over 1 week')],
+	m1: (t) => [t('1 of %@ fell over 1 month'), t('%@ of %@ fell over 1 month')],
+	m3: (t) => [t('1 of %@ fell over 3 months'), t('%@ of %@ fell over 3 months')],
+	m6: (t) => [t('1 of %@ fell over 6 months'), t('%@ of %@ fell over 6 months')],
+	y1: (t) => [t('1 of %@ fell over 1 year'), t('%@ of %@ fell over 1 year')]
 };
 
 /** References that are an earlier close, worded as a change: "Fell", "down". */
 const CHANGES: ReadonlySet<DipRef> = new Set(['d1', 'w1', 'm1', 'm3', 'm6', 'y1']);
-
-/** A distance closer to zero than this prints as 0.0% and is not "below". */
-const LEVEL = 0.0005;
 
 /** The `?ref=` value; anything unknown reads as the 200-day average. */
 export function parseRef(raw: string | null | undefined): DipRef {
@@ -67,7 +82,9 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 		}
 		const distance = item.distances[ref];
 		if (distance === null || distance === undefined) {
-			tooFew.push(aside(format(t('%@ trading days'), item.sessions)));
+			const { sessions } = item;
+			const note = sessions === 1 ? t('1 trading day') : format(t('%@ trading days'), sessions);
+			tooFew.push(aside(note));
 			continue;
 		}
 		ranked.push({ item, close, distance });
@@ -85,8 +102,8 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 		return format(distance < 0 ? t('%@ below') : t('%@ above'), size);
 	};
 	const rows = ranked.map(({ item, close, distance }): DipRow => {
-		const below = distance < -LEVEL;
 		const printed = signedPercent(distance, locale);
+		const below = distance < 0 && printed !== zero;
 		const asOf = day(item.asOf);
 		const zone: CadenceZoneKind = zoneKind(item.cadenceZone);
 		const href = stockHref(item.symbol);
@@ -106,10 +123,13 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 		};
 	});
 	const below = rows.filter((r) => r.below);
+	const [one, many] = SUMMARIES[ref](t);
+	const sentence =
+		below.length === 1 ? format(one, rows.length) : format(many, below.length, rows.length);
 
 	return {
 		asOf: listDay || null,
-		summary: rows.length ? format(SUMMARIES[ref](t), below.length, rows.length) : '',
+		summary: rows.length ? sentence : '',
 		belowTitle: change ? t('Fell') : t('Below'),
 		aboveTitle: change ? t('Unchanged or up') : t('At or above'),
 		below,

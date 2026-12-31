@@ -1219,7 +1219,7 @@
 	"Not available": "Indisponível",
 	"up %@": "subiu %@",
 	"down %@": "desceu %@",
-	"unchanged": "sem alteração",
+	"unchanged": "inalterado",
 	"As of %@": "A %@",
 	"Try again": "Tentar novamente",
 	"Could not load your portfolio history.": "Não foi possível carregar o histórico do seu portefólio.",
@@ -5111,5 +5111,17 @@
 	"%@ below": "%@ abaixo",
 	"%@ above": "%@ acima",
 	"%@ trading days": "%@ dias de negociação",
-	"level": "ao mesmo nível"
+	"level": "ao mesmo nível",
+	"1 of %@ is below its 200-day average": "1 de %@ está abaixo da média de 200 dias",
+	"1 of %@ is below its 100-day average": "1 de %@ está abaixo da média de 100 dias",
+	"1 of %@ is below its 50-day average": "1 de %@ está abaixo da média de 50 dias",
+	"1 of %@ is below its 10-day average": "1 de %@ está abaixo da média de 10 dias",
+	"1 of %@ is below its 52-week high": "1 de %@ está abaixo do máximo de 52 semanas",
+	"1 of %@ fell over 1 day": "1 de %@ desceu em 1 dia",
+	"1 of %@ fell over 1 week": "1 de %@ desceu em 1 semana",
+	"1 of %@ fell over 1 month": "1 de %@ desceu em 1 mês",
+	"1 of %@ fell over 3 months": "1 de %@ desceu em 3 meses",
+	"1 of %@ fell over 6 months": "1 de %@ desceu em 6 meses",
+	"1 of %@ fell over 1 year": "1 de %@ desceu em 1 ano",
+	"1 trading day": "1 dia de negociação"
 }

@@ -57,7 +57,7 @@ describe('dipModel', () => {
 		expect(symbols(m.below)).toEqual(['DOWN']);
 		expect(symbols(m.above)).toEqual(['FLAT']);
 		expect(m.above[0]).toMatchObject({ distance: signedPercent(0, 'en'), below: false });
-		expect(m.summary).toBe('1 of 2 are below their 200-day average');
+		expect(m.summary).toBe('1 of 2 is below its 200-day average');
 	});
 
 	it('lists a stock without the chosen figure apart, not as 0', () => {
@@ -166,7 +166,7 @@ describe('dipModel', () => {
 		['high52w', 'en', [`${ten} below`, 'level', `${four} above`]],
 		['m1', 'en', [`down ${ten}`, 'unchanged', `up ${four}`]],
 		['sma200', 'pt-PT', [`${dez} abaixo`, 'ao mesmo nível', `${quatro} acima`]],
-		['m1', 'pt-PT', [`desceu ${dez}`, 'sem alteração', `subiu ${quatro}`]]
+		['m1', 'pt-PT', [`desceu ${dez}`, 'inalterado', `subiu ${quatro}`]]
 	] as const)('says the distance for %s in %s', (ref, locale, spoken) => {
 		const m = model([item('A', -0.1), item('B', 0.0004), item('C', 0.04)], ref, locale);
 		expect([...m.below, ...m.above].map((r) => r.spoken)).toEqual(spoken);
@@ -217,7 +217,7 @@ describe('dipModel', () => {
 		expect(m.summary).toBe('1 of 2 fell over 1 month');
 		const level = model([item('A', -0.1)], 'high52w');
 		expect([level.belowTitle, level.aboveTitle]).toEqual(['Below', 'At or above']);
-		expect(level.summary).toBe('1 of 1 are below their 52-week high');
+		expect(level.summary).toBe('1 of 1 is below its 52-week high');
 	});
 
 	it('is empty only for an answer without stocks', () => {
@@ -232,7 +232,7 @@ describe('dipModel', () => {
 			item('C', null, { sessions: 64 })
 		];
 		const m = model(items, 'sma200', 'pt-PT');
-		expect(m.summary).toBe('1 de 2 estão abaixo da média de 200 dias');
+		expect(m.summary).toBe('1 de 2 está abaixo da média de 200 dias');
 		expect([m.belowTitle, m.aboveTitle]).toEqual(['Abaixo', 'Ao nível ou acima']);
 		expect(m.asOf).toBe('18 dez 2026');
 		expect(m.above[0].asOf).toBe('17 dez 2026');
@@ -244,11 +244,103 @@ describe('dipModel', () => {
 		]);
 	});
 
-	it.each(REFS)('has a Portuguese summary for %s', (ref) => {
-		const english = model([item('A', -0.1)], ref).summary;
-		const portuguese = model([item('A', -0.1)], ref, 'pt-PT').summary;
-		expect(english).toMatch(/^1 of 1 /);
-		expect(portuguese).toMatch(/^1 de 1 /);
+	it.each([
+		[
+			'sma200',
+			'1 of 3 is below its 200-day average',
+			'2 of 3 are below their 200-day average',
+			'1 de 3 está abaixo da média de 200 dias',
+			'2 de 3 estão abaixo da média de 200 dias'
+		],
+		[
+			'sma100',
+			'1 of 3 is below its 100-day average',
+			'2 of 3 are below their 100-day average',
+			'1 de 3 está abaixo da média de 100 dias',
+			'2 de 3 estão abaixo da média de 100 dias'
+		],
+		[
+			'sma50',
+			'1 of 3 is below its 50-day average',
+			'2 of 3 are below their 50-day average',
+			'1 de 3 está abaixo da média de 50 dias',
+			'2 de 3 estão abaixo da média de 50 dias'
+		],
+		[
+			'sma10',
+			'1 of 3 is below its 10-day average',
+			'2 of 3 are below their 10-day average',
+			'1 de 3 está abaixo da média de 10 dias',
+			'2 de 3 estão abaixo da média de 10 dias'
+		],
+		[
+			'high52w',
+			'1 of 3 is below its 52-week high',
+			'2 of 3 are below their 52-week high',
+			'1 de 3 está abaixo do máximo de 52 semanas',
+			'2 de 3 estão abaixo do máximo de 52 semanas'
+		],
+		[
+			'd1',
+			'1 of 3 fell over 1 day',
+			'2 of 3 fell over 1 day',
+			'1 de 3 desceu em 1 dia',
+			'2 de 3 desceram em 1 dia'
+		],
+		[
+			'w1',
+			'1 of 3 fell over 1 week',
+			'2 of 3 fell over 1 week',
+			'1 de 3 desceu em 1 semana',
+			'2 de 3 desceram em 1 semana'
+		],
+		[
+			'm1',
+			'1 of 3 fell over 1 month',
+			'2 of 3 fell over 1 month',
+			'1 de 3 desceu em 1 mês',
+			'2 de 3 desceram em 1 mês'
+		],
+		[
+			'm3',
+			'1 of 3 fell over 3 months',
+			'2 of 3 fell over 3 months',
+			'1 de 3 desceu em 3 meses',
+			'2 de 3 desceram em 3 meses'
+		],
+		[
+			'm6',
+			'1 of 3 fell over 6 months',
+			'2 of 3 fell over 6 months',
+			'1 de 3 desceu em 6 meses',
+			'2 de 3 desceram em 6 meses'
+		],
+		[
+			'y1',
+			'1 of 3 fell over 1 year',
+			'2 of 3 fell over 1 year',
+			'1 de 3 desceu em 1 ano',
+			'2 de 3 desceram em 1 ano'
+		]
+	] as const)('words the count for %s', (ref, one, two, um, dois) => {
+		const of3 = (second: number, locale: 'en' | 'pt-PT') =>
+			model([item('A', -0.1), item('B', second), item('C', 0.1)], ref, locale).summary;
+		expect([of3(0.1, 'en'), of3(-0.1, 'en')]).toEqual([one, two]);
+		expect([of3(0.1, 'pt-PT'), of3(-0.1, 'pt-PT')]).toEqual([um, dois]);
+	});
+
+	it('counts one trading day in the singular', () => {
+		const items = [item('A', null, { sessions: 1 })];
+		expect(model(items).tooFew[0].note).toBe('1 trading day');
+		expect(model(items, 'sma200', 'pt-PT').tooFew[0].note).toBe('1 dia de negociação');
+	});
+
+	it('lets the printed figure decide what is below', () => {
+		const m = model([item('HALF', -0.0005), item('LESS', -0.0004)]);
+		expect(m.below.map((r) => [r.symbol, r.distance])).toEqual([
+			['HALF', signedPercent(-0.001, 'en')]
+		]);
+		expect(m.above.map((r) => [r.symbol, r.distance])).toEqual([['LESS', '0.0%']]);
 	});
 
 	it('links a symbol with a slash or dot safely', () => {
