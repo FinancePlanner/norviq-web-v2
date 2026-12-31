@@ -5465,5 +5465,5 @@
 	"This goal was removed.": "Este objetivo foi removido.",
 	"This goal is savings now, with %@ saved at the start.": "Este objetivo agora é poupança, com %@ poupados no início.",
 	"Could not check that the goal changed. It is safe to try again.": "Não foi possível confirmar se o objetivo mudou. Pode tentar novamente sem risco.",
-	"%@ is added.": "%@ foi adicionado."
+	"%@ is added.": "Adicionado: %@"
 }

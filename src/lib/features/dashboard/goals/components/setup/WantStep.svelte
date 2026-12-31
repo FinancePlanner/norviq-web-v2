@@ -78,7 +78,8 @@
 
 	let typed = $state('');
 	let nameless = $state(false);
-	let added = $state('');
+	/** The name that was added last. */
+	let added = $state.raw<NewGoal | null>(null);
 	const field = () => document.getElementById(`${id}-name`);
 	const row = (key: string) => document.getElementById(`${id}-${key}`);
 
@@ -88,12 +89,13 @@
 		typed = '';
 		return name;
 	}
-	function add(event: SubmitEvent) {
+	async function add(event: SubmitEvent) {
 		event.preventDefault();
-		const name = addTyped();
-		nameless = name === '';
-		added = nameless ? '' : t('%@ is added.', name);
-		if (nameless) field()?.focus();
+		nameless = addTyped() === '';
+		added = null;
+		if (nameless) return field()?.focus();
+		await tick();
+		added = names.at(-1) ?? null;
 	}
 	/** The button that was pressed goes away. */
 	async function offer(kind: 'emergency' | 'debt', name: string) {
@@ -103,6 +105,7 @@
 	}
 	async function remove(key: string) {
 		const at = names.findIndex((one) => one.key === key);
+		if (added?.key === key) added = null;
 		onremove(key);
 		await tick();
 		const next = names[at] ?? names.at(-1);
@@ -155,7 +158,10 @@
 	</ul>
 {/if}
 
-<p class="sr-only" role="status">{added}</p>
+<div class="sr-only" role="status">
+	<!-- The same name again is a new line, so that it is announced again. -->
+	{#key added}{#if added}<p>{t('%@ is added.', added.name)}</p>{/if}{/key}
+</div>
 <form class="add" onsubmit={add}>
 	<FormRow id="{id}-name" label={t('New goal')} problem={nameless ? t('Enter a name.') : ''}>
 		{#snippet control(attributes)}

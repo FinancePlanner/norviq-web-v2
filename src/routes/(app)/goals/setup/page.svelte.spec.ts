@@ -953,7 +953,8 @@ describe('what do you want', () => {
 		await inHere('New goal').fill('  Boat ');
 		await press('Add');
 		await expect.element(inHere('New goal')).toHaveValue('');
-		await expect.element(page.getByText('Boat is added.')).toHaveAttribute('role', 'status');
+		const says = (text: string) => page.getByText(text).element();
+		expect(says('Boat is added.').closest('[role=status]')).not.toBeNull();
 		await press('Add');
 		await expect.element(inHere('New goal')).toHaveFocus();
 		await expect.element(inHere('New goal')).toHaveAccessibleDescription('Enter a name.');
@@ -965,11 +966,33 @@ describe('what do you want', () => {
 		await expect.element(page.getByText('Piano is added.')).toBeInTheDocument();
 		expect(list()).toEqual(['Boat Remove', 'Piano Remove']);
 		await press('Remove: Boat');
+		await expect.element(page.getByText('Piano is added.')).toBeInTheDocument();
 		expect(list()).toEqual(['Piano Remove']);
 		expect(focused()).toBe('Piano Remove');
 		await press('Remove: Piano');
 		await expect.element(inHere('New goal')).toHaveFocus();
+		await expect.element(page.getByText('Piano is added.')).not.toBeInTheDocument();
 		expect(sent).toEqual([]);
+	});
+
+	test('the same name twice is announced twice', async () => {
+		await want(plan(empty));
+		const add = async () => {
+			await inHere('New goal').fill('Boat');
+			await press('Add');
+			await settled();
+			return page.getByText('Boat is added.').element();
+		};
+		const first = await add();
+		const region = first.closest('[role=status]');
+		const second = await add();
+		// A screen reader hears what is new in the region.
+		expect(first.isConnected).toBe(false);
+		expect(second.closest('[role=status]')).toBe(region);
+		await here().getByRole('button', { name: 'Remove: Boat' }).first().click();
+		expect(second.isConnected, 'that was the other one').toBe(true);
+		await press('Remove: Boat');
+		expect(second.isConnected).toBe(false);
 	});
 
 	test('a name that was typed and not added goes along', async () => {
@@ -1687,6 +1710,26 @@ describe('what will it cost', () => {
 				await expect.element(here().getByRole('alert')).toHaveTextContent(unsure.problem);
 				await expect.element(inHere('Saved at the start')).toHaveValue(950.5);
 				await expect.element(button('Save')).toBeVisible();
+			});
+
+			test('of our own server stays until the goal has loaded again', async () => {
+				const isSavings = () => now({ kind: 'savings', startingCapital: 900 });
+				const { again } = await ask();
+				await again(next(), null, isSavings());
+				const alert = () => here().getByRole('alert');
+				await inHere('Saved at the start').fill('950');
+				await press('Save');
+				await sent[0].answer({ type: 'error', error: new Error('offline') });
+				await settled();
+				await expect.element(alert()).toHaveTextContent(unsure.problem);
+				// Not what is stored: 950 may be.
+				await inHere('Saved at the start').fill('900');
+				await expect.element(button('Continue')).toBeVisible();
+				await expect.element(alert()).toHaveTextContent(unsure.problem);
+				await again(null);
+				await expect.element(alert()).toHaveTextContent(unsure.problem);
+				await again(next(), null, isSavings());
+				await expect.element(alert()).not.toBeInTheDocument();
 			});
 
 			test('that was not saved can be sent again', async () => {

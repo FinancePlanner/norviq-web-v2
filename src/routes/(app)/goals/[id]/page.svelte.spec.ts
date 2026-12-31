@@ -502,6 +502,28 @@ describe('the form', () => {
 			.toBeVisible();
 	});
 
+	test('its currency stays in the list when the goal does not load again', async () => {
+		const others = ['EUR', 'USD'].map((value) => ({ value, label: value }));
+		const cfa = { value: 'XAF', label: 'Central African CFA Franc (XAF)' };
+		const { again } = await show({
+			goal: { ...savings, baseCurrency: 'XAF' },
+			currencies: [others[0], cfa, others[1]]
+		});
+		const offered = () =>
+			[...field('Currency').element().querySelectorAll('option')].map((one) => one.label);
+		expect(offered()).toEqual(['EUR', cfa.label, 'USD']);
+		await button('Save changes').click();
+		const data = { problem: unsure, reload: true };
+		await sent[0].answer(refused(data), () => again({ ...nothing, currencies: others }, data));
+		await expect.element(field('Currency')).toHaveValue('XAF');
+		expect(offered()).toEqual([cfa.label, 'EUR', 'USD']);
+		await button('Save changes').click();
+		expect(sent[1].fields).toMatchObject({ baseCurrency: 'XAF', startedIn: 'XAF' });
+		// Also after another one was tried.
+		await field('Currency').selectOptions('USD');
+		expect(offered()).toEqual([cfa.label, 'EUR', 'USD']);
+	});
+
 	test('a goal that became another kind starts a new form, and says so at the top', async () => {
 		const { again } = await show();
 		await field('Price').fill('6000');

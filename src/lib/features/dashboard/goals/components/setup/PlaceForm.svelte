@@ -63,9 +63,12 @@
 	const asksDate = $derived(!goesOn && (storedDate <= day || storedDate === refusedDate));
 
 	let unread = $state(false);
-	// The goals that load after a lost answer can answer it.
+	/** The goal as it was loaded when the form was sent. */
+	let sentFrom: GoalPlan | undefined;
+	// Only a goal that loads after a lost answer can answer it.
 	$effect.pre(() => {
-		if (sender.problem === GOAL_TEXT.unsure && isSavings && !old && goesOn) sender.clear();
+		if (sender.problem === GOAL_TEXT.unsure && goal !== sentFrom && isSavings && !old && goesOn)
+			sender.clear();
 	});
 	const wrong = $derived(problemField(sender.problem));
 	const about = (field: string) => (wrong === field ? tLabel(sender.problem) : '');
@@ -101,7 +104,10 @@
 		}
 		unread =
 			form.querySelector<HTMLInputElement>('[name=startingCapital]')?.validity.badInput ?? false;
-		if (!unread) return send(input);
+		if (!unread) {
+			sentFrom = goal;
+			return send(input);
+		}
 		input.cancel();
 		clearProblem();
 		void tick().then(toField);

@@ -490,6 +490,41 @@ describe('when the plan loads again', () => {
 		await expect.element(button('Add this goal')).toBeVisible();
 	});
 
+	test('an amount that is not asked for any more is no question, until it is back', async () => {
+		const screen = await show();
+		await choose('Invested');
+		await field('Monthly contribution').fill('50');
+		await choose('Savings');
+		await screen.rerender(now({ currency: 'USD' }));
+		await expect.element(field('Currency')).toHaveValue('USD');
+		expect(screen.text()).not.toContain('not converted');
+		await expect.element(button('Add this goal')).toBeVisible();
+		await choose('Invested');
+		expect(screen.text()).toContain(asks('USD'));
+	});
+
+	test('the answer is about the amounts that are there', async () => {
+		const screen = await show();
+		await field('Price').fill('900');
+		await choose('Invested');
+		await field('Monthly contribution').fill('50');
+		await choose('Savings');
+		await screen.rerender(now({ currency: 'USD' }));
+		await button('Yes, it is in USD').click();
+		expect(screen.text()).not.toContain('not converted');
+		await choose('Invested');
+		expect(screen.text()).toContain(asks('USD'));
+	});
+
+	test('its currency stays in the list when the plan does not load', async () => {
+		const others = base.currencies;
+		const cfa = { value: 'XAF', label: 'Central African CFA Franc (XAF)' };
+		const screen = await show({ currency: 'XAF', currencies: [cfa, ...others] });
+		await screen.rerender(now({ currency: null, currencies: others }));
+		await expect.element(field('Currency')).toHaveValue('XAF');
+		await expect.element(field('Currency')).toHaveDisplayValue(cfa.label);
+	});
+
 	test('a currency that is chosen answers for the amounts, and stays', async () => {
 		const screen = await show();
 		await field('Price').fill('900');

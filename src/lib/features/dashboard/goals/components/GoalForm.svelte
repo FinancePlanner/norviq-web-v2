@@ -129,10 +129,33 @@
 	const startCurrency = untrack(() => inCurrency);
 	/** The reader chose the currency of a new goal. */
 	let chosen = false;
+	const asksInvested = $derived(kind === 'invest' && (!!portfolios?.length || first.keeps));
+	/** An amount of the other kind is kept, but not shown. */
+	const isAsked = (key: string) =>
+		key === 'monthlyContribution'
+			? asksInvested
+			: key !== 'startingCapital' || asksInvested || kind === 'savings';
 	/** The currency of each amount that was typed. */
 	let typedIn = $state.raw<Record<string, string>>({});
 	/** The plan moved to another currency. The amounts are not in it until the reader says so. */
-	const unsure = $derived(!goal && Object.values(typedIn).some((code) => code !== inCurrency));
+	const unsure = $derived(
+		!goal && Object.entries(typedIn).some(([key, code]) => isAsked(key) && code !== inCurrency)
+	);
+	const firstCurrencies = untrack(() => currencies);
+	/** The list has the currency of a goal or a plan only when that one loaded. */
+	const offered = $derived.by(() => {
+		const own = new Set([goal ? startCurrency : '', inCurrency]);
+		const missing = [...own].filter(
+			(code) => code !== '' && !currencies.some(({ value }) => value === code)
+		);
+		return [
+			...missing.map(
+				(code) =>
+					firstCurrencies.find(({ value }) => value === code) ?? { value: code, label: code }
+			),
+			...currencies
+		];
+	});
 	/** What the plan gave a new goal to start with. */
 	let given = untrack(() => start.price ?? null);
 	$effect.pre(() => {
@@ -148,8 +171,11 @@
 			given = price;
 		});
 	});
+	/** Says it of the amounts that are shown. */
 	const allIn = (code: string) =>
-		(typedIn = Object.fromEntries(Object.keys(typedIn).map((key) => [key, code])));
+		(typedIn = Object.fromEntries(
+			Object.entries(typedIn).map(([key, was]) => [key, isAsked(key) ? code : was])
+		));
 	function choose(code: string) {
 		inCurrency = code;
 		chosen = true;
@@ -335,7 +361,7 @@
 		{#snippet control(attributes)}
 			<select {...attributes} name="baseCurrency" bind:value={() => inCurrency, choose}>
 				{#if noCurrency}<option value="">{t('Choose a currency')}</option>{/if}
-				{#each currencies as { value, label } (value)}<option {value}>{label}</option>{/each}
+				{#each offered as { value, label } (value)}<option {value}>{label}</option>{/each}
 			</select>
 		{/snippet}
 	</FormRow>
@@ -427,7 +453,7 @@
 				{/if}
 			</p>
 		{/if}
-		{#if portfolios?.length || first.keeps}
+		{#if asksInvested}
 			<FormRow id="{id}-risk" label={t('Risk profile')} problem={problemOf('riskProfile')}>
 				{#snippet control(attributes)}
 					<select {...attributes} name="riskProfile" bind:value={risk}>
