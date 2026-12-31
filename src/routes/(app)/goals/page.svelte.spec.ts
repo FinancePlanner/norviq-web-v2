@@ -1587,6 +1587,20 @@ describe('try a change', () => {
 		expect(text()).toContain('Guarde ou anule primeiro a sua alteração.');
 	});
 
+	test('the longest line about the order leaves room for the one under the switch', async () => {
+		app.page.data.locale = 'pt-PT';
+		const p = plan(short);
+		const kinds = ['savings', 'debt', 'invest', 'savings', 'savings'] as const;
+		p.goals = kinds.map((kind, i) => ({ ...p.goals[0], id: `g${i}`, kind }));
+		await open(p, { earning: ['g0'] });
+		await move('Dinheiro para objetivos por mês', 10);
+		const hint = page.getByText('Guarde ou anule primeiro a sua alteração.').element();
+		const range = document.createRange();
+		range.selectNodeContents(document.querySelector('.legend')!);
+		const right = Math.max(...[...range.getClientRects()].map((line) => line.right));
+		expect(right).toBeLessThan(hint.getBoundingClientRect().left);
+	});
+
 	test('the order waits until the try is saved or undone', async () => {
 		await open(plan(short));
 		await move(MONEY, 10);

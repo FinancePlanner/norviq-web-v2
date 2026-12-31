@@ -97,6 +97,8 @@
 		opacity: 0.8;
 	}
 	.legend {
+		/* Leaves room for the line under the order switch. */
+		max-width: 44rem;
 		margin: var(--space-1) 0 var(--space-4);
 		color: var(--muted-foreground);
 		font-size: var(--text-footnote);
