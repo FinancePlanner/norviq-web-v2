@@ -380,6 +380,28 @@ describe('shownFigures', () => {
 	});
 
 	it.each([
+		['down', 1000.4, 700.6, null, 299.8, [1000, 700, 0, 300]],
+		['up', 1000.5, 700.4, 0, 300.1, [1001, 701, 0, 300]],
+		['below zero', 2000.4, 2120.6, 0, -120.2, [2000, 2120, 0, -120]],
+		['with yearly costs', 1000.4, 600.6, 100.4, 299.4, [1000, 601, 100, 299]]
+	])(
+		'what is left of one month is the real number, and the rows add up: %s',
+		(_, monthlyIncome, monthlySpending, yearlyCostsNotInSpending, amount, expected) => {
+			const one = { monthlyIncome, monthlySpending, yearlyCostsNotInSpending, amount };
+			const {
+				income,
+				spent,
+				yearly,
+				left,
+				real: shown
+			} = shownFigures(real({ ...one, spendingSource: 'entered' }));
+			expect([income, spent, yearly, left]).toEqual(expected);
+			expect(left).toBe(shown);
+			expect(income! - spent! - yearly).toBe(left);
+		}
+	);
+
+	it.each([
 		[699.6, 514.4, 700, 514, -186],
 		[514.4, 513.6, 514, 514, 0],
 		[-0.5, 0.4, -1, 0, 1]
@@ -580,12 +602,12 @@ describe('countedMonths', () => {
 		expect(countedMonths(plan(fourMonths))).toBe(4);
 	});
 
-	it('is 12 when spending is entered or no month was used', () => {
-		expect(countedMonths(plan(belowZero))).toBe(12);
-		expect(countedMonths(plan(numbers))).toBe(12);
+	it('is 1 when spending is entered or no month was used', () => {
+		expect(countedMonths(plan(belowZero))).toBe(1);
+		expect(countedMonths(plan(numbers))).toBe(1);
 		const p = plan(fourMonths);
 		p.realNumber.spendingSource = 'entered';
-		expect(countedMonths(p)).toBe(12);
+		expect(countedMonths(p)).toBe(1);
 	});
 });
 
@@ -703,5 +725,8 @@ describe('costsNotFound', () => {
 		twoIncomes.realNumber.monthlyIncome = 3500;
 		expect(costsNotFound(twoIncomes)).toBe(0);
 		expect(costsNotFound(plan(numbers))).toBe(0);
+		const entered = plan(short);
+		entered.realNumber.spendingSource = 'entered';
+		expect(costsNotFound(entered)).toBe(0);
 	});
 });

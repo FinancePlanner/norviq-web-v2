@@ -4,7 +4,7 @@ import empty from './__fixtures__/not-set-up-empty.json';
 import notSetUp from './__fixtures__/not-set-up-with-goals.json';
 import numbers from './__fixtures__/numbers.json';
 import short from './__fixtures__/short.json';
-import { askedMonths, hasRest, storedNumbers, typedSettings } from './numbers.js';
+import { hasRest, storedNumbers, typedSettings } from './numbers.js';
 import type { MoneyPlan, MoneyPlanRealNumber } from './plan-types.js';
 
 const plan = (fixture: unknown, real: Partial<MoneyPlanRealNumber> = {}) => {
@@ -12,20 +12,6 @@ const plan = (fixture: unknown, real: Partial<MoneyPlanRealNumber> = {}) => {
 	Object.assign(p.realNumber, real);
 	return p;
 };
-
-describe('askedMonths', () => {
-	it.each([
-		['a whole year', plan(short), 12],
-		['the counted months', plan(fourMonths), 4],
-		['one month without any', plan(numbers), 1],
-		[
-			'one month without any, also for what was entered',
-			plan(numbers, { spendingSource: 'entered' }),
-			1
-		],
-		['a year for entered spending', plan(fourMonths, { spendingSource: 'entered' }), 12]
-	])('is %s', (_name, p, months) => expect(askedMonths(p)).toBe(months));
-});
 
 describe('storedNumbers', () => {
 	it('multiplies by the months, in cents', () => {

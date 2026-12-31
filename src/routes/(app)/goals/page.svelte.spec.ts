@@ -195,13 +195,25 @@ describe('the answer', () => {
 			'Summer in Japan €5,000 by Dec 2027 €417 a month on its own'
 		);
 		expect(text()).not.toMatch(/covered|comes from/);
+		expect(text()).toContain('What came in, and what went out. Your bank statement has both.');
+		expect(text()).not.toContain('12 months');
+	});
+
+	test('only the income is missing, next to 12 months in the log', async () => {
+		const p = realNumber({ monthlyIncome: null, incomeSource: null, amount: null });
+		p.needs = ['income'];
+		const { text } = await show(p);
+		await expect.element(link('Enter them now')).toBeVisible();
+		expect(text()).toContain('What came in over the last 12 months, and what went out.');
 	});
 
 	test('below zero', async () => {
 		const { text } = await show(plan(belowZero));
 		await expect.element(answer('€120 a month short of zero')).toBeVisible();
-		expect(text()).toContain('Over 12 months, €1,440 more went out than came in.');
-		expect(text()).toContain('Freeing up €120 a month gets you to zero.');
+		expect(text()).toContain(
+			'No goal can be funded yet. Freeing up €120 a month gets you to zero.'
+		);
+		expect(text()).not.toMatch(/more went out|1,440/);
 		await expect.element(link('See where it goes')).toHaveAttribute('href', '/expenses');
 		expect(text()).not.toContain('covered');
 	});
@@ -215,6 +227,14 @@ describe('the answer', () => {
 		const { text } = await show(p);
 		await expect.element(answer('€50 a month short of zero')).toBeVisible();
 		expect(text()).toContain('Over 4 months, €200 more went out than came in.');
+	});
+
+	test('below zero over a year', async () => {
+		const p = realNumber({ monthlySpending: 3380, amount: -120 });
+		p.available = -120;
+		const { text } = await show(p);
+		await expect.element(answer('€120 a month short of zero')).toBeVisible();
+		expect(text()).toContain('Over 12 months, €1,440 more went out than came in.');
 	});
 
 	test('below zero after one month', async () => {
@@ -424,12 +444,49 @@ describe('where the money comes from', () => {
 		expect(text()).not.toContain('on top');
 	});
 
+	const YEARLY = /12 months|year|on average|Over \d/i;
+	test.each([0, 4, 12])('entered with %i months in the log is a month', async (used) => {
+		const p = realNumber({
+			spendingSource: 'entered',
+			yearlyCostsNotInSpending: used === 0 ? null : 0
+		});
+		p.realNumber.monthsUsed.length = used;
+		p.typicalMonth = null;
+		await show(p);
+		await expect.element(page.getByRole('heading', { name: 'A normal month' })).toBeVisible();
+		expect(figure('Money in, after tax')).toEqual(['€3,260']);
+		expect(figure('What you spend')).toEqual(['€2,746']);
+		expect(figure('What you spent')).toEqual([]);
+		expect(figure('Left over')).toEqual(['€514']);
+		const section = page.getByRole('region', { name: 'Where your €514 comes from' });
+		expect(words(section.element())).not.toMatch(YEARLY);
+		expect(words(section.element())).toContain('You guessed €700. The real number is €186 lower.');
+	});
+
+	test('one recorded month has no average', async () => {
+		await show(realNumber({ monthsUsed: ['2026-11'] }));
+		await expect.element(page.getByRole('heading', { name: 'Over 1 month' })).toBeVisible();
+		expect(figure('What you spent')).toEqual(['€2,746']);
+		expect(figure('Left over')).toEqual(['€514']);
+		expect(figure('A month, on average')).toEqual([]);
+	});
+
+	test('what is left of a converted month carries ≈', async () => {
+		const p = realNumber({ spendingSource: 'entered' });
+		p.approximate = true;
+		await show(p);
+		await expect.element(answer('Where your ≈ €514 comes from')).toBeVisible();
+		expect(figure('Left over')).toEqual(['≈ €514']);
+		expect(figure('What you spend')).toEqual(['€2,746']);
+	});
+
 	test('four months are four months', async () => {
 		await show(realNumber({ yearlyCostsNotInSpending: 100, amount: 414 }, fourMonths));
 		await expect.element(page.getByRole('heading', { name: 'Over 4 months' })).toBeVisible();
 		expect(figure('Money in, after tax')).toEqual(['€13,040']);
 		expect(figure('Yearly costs not in your spending')).toEqual(['€400']);
 		expect(figure('Left over')).toEqual(['€1,656']);
+		expect(figure('A month, on average')).toEqual(['€414']);
 	});
 
 	test('money added by hand is named apart from the real number', async () => {
@@ -500,7 +557,7 @@ describe('where the money comes from', () => {
 	test('a number below zero', async () => {
 		await show(plan(belowZero));
 		await expect.element(answer('Where your money goes')).toBeVisible();
-		expect(figure('Left over')).toEqual(['−€1,440']);
+		expect(figure('Left over')).toEqual(['−€120']);
 	});
 });
 
@@ -585,6 +642,21 @@ describe('a typical month', () => {
 		expect(text()).toContain('A normal month matches the year.');
 		expect(figure('Really left')).toEqual(['€764']);
 		expect(figure('Yearly and unplanned costs')).toEqual([]);
+	});
+
+	test.each([
+		[764, 'A normal month matches what you entered.'],
+		[900, 'With what you entered you keep more: €900 a month.'],
+		[-20, 'With what you entered you are €20 a month short.'],
+		[0.3, 'With what you entered you break even.']
+	])('next to entered spending there is no year: %s left', async (amount, says) => {
+		const p = realNumber({ amount, spendingSource: 'entered' });
+		if (amount < 764) p.typicalMonth!.fun = 1564;
+		await show(p);
+		const section = page.getByRole('region', { name: /^Where your/ });
+		await expect.element(section).toBeVisible();
+		expect(words(section.element())).toContain(says);
+		expect(words(section.element())).not.toMatch(/year|on average/i);
 	});
 
 	test('a budget with another income than the year', async () => {
@@ -1814,6 +1886,7 @@ describe('yearly costs', () => {
 	test.each([
 		['a year that keeps more', () => realNumber({ amount: 900 })],
 		['nothing missing', () => typicalMonth({ notFound: 0 })],
+		['entered spending', () => realNumber({ spendingSource: 'entered' })],
 		['no typical month', () => plan(numbers)]
 	])('says nothing is missing when that is not known: %s', async (_name, make) => {
 		await show(make());
@@ -2426,7 +2499,10 @@ describe('Portuguese', () => {
 	test('says what is missing', async () => {
 		app.page.data.locale = 'pt-PT';
 		const missing = await show(
-			realNumber({ monthlyIncome: 3260, monthlySpending: 3380 }, belowZero)
+			realNumber(
+				{ monthlyIncome: 3260, monthlySpending: 3380, spendingSource: 'recorded' },
+				belowZero
+			)
 		);
 		expect(missing.text()).toContain('Em 12 meses, saíram mais 1440 € do que entraram.');
 		await missing.unmount();
@@ -2434,6 +2510,20 @@ describe('Portuguese', () => {
 		p.available = 0;
 		await show(p);
 		await expect.element(answer('Não sobra nada por mês para objetivos')).toBeVisible();
+	});
+
+	test('says what a month is with entered spending', async () => {
+		app.page.data.locale = 'pt-PT';
+		const month = await show(realNumber({ spendingSource: 'entered', amount: 764 }));
+		await expect.element(page.getByRole('heading', { name: 'Um mês normal' })).toBeVisible();
+		expect(figure('O que gasta')).toEqual(['2496 €']);
+		expect(month.text()).toContain('Um mês normal corresponde ao que introduziu.');
+		await month.unmount();
+		const more = await show(realNumber({ spendingSource: 'entered', amount: 900 }));
+		expect(more.text()).toContain('Com o que introduziu, fica com mais: 900 € por mês.');
+		await more.unmount();
+		const { text } = await show(plan(numbers));
+		expect(text()).toContain('O que recebeu e o que gastou. O extrato bancário tem os dois.');
 	});
 
 	test('a parked goal waits, in every message', async () => {

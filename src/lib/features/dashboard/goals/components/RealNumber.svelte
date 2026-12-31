@@ -1,11 +1,11 @@
 <script lang="ts">
-	// How the real number came about: the counted months, less what was spent.
+	// How the real number came about: what came in, less what was spent.
 	import { enhance } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import { formatLongDate } from '#lib/features/public/brief/edition/format.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { submitPlan } from '../plan-form.js';
-	import { countedMonths, shownFigures } from '../plan-state.js';
+	import { countedMonths, isEntered, shownFigures } from '../plan-state.js';
 	import { amount } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
@@ -17,18 +17,21 @@
 	const cash = (value: number | null) => amount(value ?? 0, plan.currency);
 
 	const heading = $derived.by(() => {
+		if (isEntered(plan)) return t('A normal month');
 		if (months === 12) return t('Last 12 months');
 		return months === 1 ? t('Over 1 month') : t('Over %@ months', months);
 	});
 
 	const rows = $derived([
 		{ label: t('Money in, after tax'), value: shown.income },
-		{ label: t('What you spent'), value: shown.spent },
+		{ label: isEntered(plan) ? t('What you spend') : t('What you spent'), value: shown.spent },
 		...(shown.yearly > 0
 			? [{ label: t('Yearly costs not in your spending'), value: shown.yearly }]
 			: []),
-		{ label: t('Left over'), value: shown.left },
-		{ label: t('A month, on average'), value: shown.real, converted: plan.approximate }
+		{ label: t('Left over'), value: shown.left, converted: months === 1 && plan.approximate },
+		...(months > 1
+			? [{ label: t('A month, on average'), value: shown.real, converted: plan.approximate }]
+			: [])
 	]);
 
 	const guess = $derived.by(() => {
@@ -60,7 +63,7 @@
 		{/each}
 	</dl>
 	{#if guess}<p>{guess}</p>{/if}
-	{#if (real.futureYou ?? 0) > 0 && real.spendingSource !== 'entered'}
+	{#if (real.futureYou ?? 0) > 0 && !isEntered(plan)}
 		<p>
 			{t(
 				'You also put %@ a month aside for the future. It counts as money for goals.',

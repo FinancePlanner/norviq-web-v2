@@ -59,6 +59,8 @@ export interface ShownMonth {
 	left: number;
 	/** The monthly income of the real number, when the budget counts on another one. */
 	otherIncome: number | null;
+	/** What is really left comes from entered spending. */
+	entered: boolean;
 }
 
 export interface ShownFigures {
@@ -68,7 +70,7 @@ export interface ShownFigures {
 	extra: number;
 	/** real and extra. */
 	total: number | null;
-	/** What came in, went out and is left over all counted months. */
+	/** What came in, went out and is left over all counted months. For one month left is real. */
 	income: number | null;
 	spent: number | null;
 	yearly: number;
@@ -100,10 +102,13 @@ export function shownFigures(plan: MoneyPlan): ShownFigures {
 	const months = countedMonths(plan);
 	const inTotal = (value: number | null) => (value === null ? null : whole(value * months));
 	const income = inTotal(realNumber.monthlyIncome);
-	const spent = inTotal(realNumber.monthlySpending);
+	let spent = inTotal(realNumber.monthlySpending);
 	const yearly = inTotal(realNumber.yearlyCostsNotInSpending) ?? 0;
 
 	const real = known(realNumber.amount);
+	// What is left of one month is the real number itself, so the spending takes the rounding.
+	if (months === 1 && income !== null && spent !== null && real !== null)
+		spent = income - yearly - real;
 	const guess = known(realNumber.guess);
 	const extra = whole(plan.extraPerMonth);
 	return {
@@ -144,7 +149,8 @@ function shownMonth(plan: MoneyPlan, real: number | null): ShownMonth | null {
 		real,
 		gap: gapShown,
 		left: gapShown > 0 ? real : planned,
-		otherIncome
+		otherIncome,
+		entered: isEntered(plan)
 	};
 }
 
@@ -277,11 +283,12 @@ export function timeline(plan: MoneyPlan): Timeline {
 	return { ticks, rows };
 }
 
+/** Entered spending is an amount a month: nobody knows how many months it comes from. */
+export const isEntered = (plan: MoneyPlan): boolean => plan.realNumber.spendingSource === 'entered';
+
 /** How many months the income and spending totals stand for. */
-export function countedMonths(plan: MoneyPlan): number {
-	const used = plan.realNumber.monthsUsed.length;
-	return plan.realNumber.spendingSource === 'entered' || used === 0 ? 12 : used;
-}
+export const countedMonths = (plan: MoneyPlan): number =>
+	isEntered(plan) ? 1 : Math.max(1, plan.realNumber.monthsUsed.length);
 
 /** The month the server worked out the plan in. */
 export function planMonth(plan: MoneyPlan): string {
@@ -321,9 +328,12 @@ export function costsFrom(costs: YearlyCost[], month: string): YearlyCost[] {
 	return costs.toSorted((a, b) => away(a) - away(b));
 }
 
-/** What a year costs beyond the named yearly costs, 0 when the typical month shows no such row. */
+/**
+ * What a year costs beyond the named yearly costs, 0 when the typical month shows no such row.
+ * Entered spending says nothing about a year.
+ */
 export function costsNotFound(plan: MoneyPlan): number {
-	const shown = (shownFigures(plan).month?.gap ?? 0) > 0;
+	const shown = !isEntered(plan) && (shownFigures(plan).month?.gap ?? 0) > 0;
 	return shown ? Math.max(0, whole((plan.typicalMonth?.notFound ?? 0) * 12)) : 0;
 }
 

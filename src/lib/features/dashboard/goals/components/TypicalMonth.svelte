@@ -42,7 +42,16 @@
 				cash(month.takeHome),
 				cash(month.otherIncome)
 			);
-		if (month.gap === 0) return t('A normal month matches the year.');
+		if (month.gap === 0)
+			return month.entered
+				? t('A normal month matches what you entered.')
+				: t('A normal month matches the year.');
+		if (month.gap < 0 && month.entered) {
+			if (month.real === 0) return t('With what you entered you break even.');
+			return month.real < 0
+				? t('With what you entered you are %@ a month short.', kept(-month.real))
+				: t('With what you entered you keep more: %@ a month.', kept(month.real));
+		}
 		if (month.gap < 0) {
 			if (month.real === 0) return t('Over the year you break even.');
 			return month.real < 0

@@ -147,6 +147,9 @@ const REST = 'Where does the rest go?';
 const GUESS = 'Your guess, each month';
 const IN = 'Money in, after tax, 12 months';
 const OUT = 'What you spent, 12 months';
+const IN_A_MONTH = 'Money in, after tax, a month';
+const OUT_A_MONTH = 'What you spend, a month';
+const SHARE = 'Include a share of what comes once a year, such as insurance.';
 const success = (p: MoneyPlan) => ({
 	type: 'success',
 	status: 200,
@@ -288,6 +291,27 @@ describe('the numbers', () => {
 		await expect.element(button('Save')).toBeVisible();
 	});
 
+	test.each([0, 4, 12])('of a month when entered before, with %i in the log', async (used) => {
+		const p = plan(notSetUp, { incomeSource: 'entered', spendingSource: 'entered' });
+		p.realNumber.monthsUsed.length = used;
+		const { text } = await show(p);
+		await expect.element(field(IN_A_MONTH)).toHaveValue(3260);
+		await expect.element(field(OUT_A_MONTH)).toHaveValue(2746);
+		await expect.element(field(OUT_A_MONTH)).toHaveAccessibleDescription(`EUR ${SHARE}`);
+		expect(text()).toContain('First a guess, then a normal month. Most people guess too high.');
+		expect(text()).not.toMatch(/\d+ months/);
+		await field(OUT_A_MONTH).fill('2500');
+		await waited();
+		expect(asked[0].settings).toEqual({ currency: 'EUR', monthlySpending: 2500 });
+	});
+
+	test('of the one month in the log', async () => {
+		const { text } = await show(plan(notSetUp, { monthsUsed: ['2026-11'] }));
+		await expect.element(field(IN_A_MONTH)).toHaveValue(3260);
+		await expect.element(field(OUT_A_MONTH)).toHaveValue(2746);
+		expect(text()).toContain('From your spending log, 1 of 12 months.');
+	});
+
 	test.each([
 		[
 			{ monthlyIncome: null, incomeSource: null },
@@ -384,7 +408,6 @@ describe('the numbers', () => {
 		expect(result()).toBe('You really have €514 a month');
 	});
 
-	const SHARE = 'Include a share of what comes once a year, such as insurance.';
 	test('a total for fewer months than a year asks for a share of the yearly costs', async () => {
 		const four = await show(plan(fourMonths));
 		const spent = field('What you spent, 4 months');
@@ -400,14 +423,14 @@ describe('the numbers', () => {
 			.element(field('What you spend, a month'))
 			.toHaveAccessibleDescription(`EUR ${SHARE}`);
 		await one.unmount();
-		await show(plan(belowZero));
+		await show(plan(short));
 		await field(OUT).fill('1');
 		await expect.element(field(OUT)).toHaveAccessibleDescription('EUR');
 	});
 
 	test('no figure for a field that clears what was entered: the preview keeps it', async () => {
 		await show(plan(belowZero));
-		await field(OUT).fill('');
+		await field(OUT_A_MONTH).fill('');
 		await waited();
 		expect(asked).toEqual([]);
 		expect(result()).toBe('An empty field clears what you entered before.');

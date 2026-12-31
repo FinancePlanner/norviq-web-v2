@@ -1,6 +1,5 @@
 // The numbers of the set-up: the form asks for the total of some months, the plan has amounts a
 // month.
-import { countedMonths } from './plan-state.js';
 import type { MoneyPlan, MoneyPlanSettingsInput } from './plan-types.js';
 
 export type NumberKey = 'guess' | 'income' | 'spending';
@@ -17,10 +16,6 @@ export interface TypedNumbers {
 	/** What the typed totals are for: the plan can count other months later. */
 	months?: number;
 }
-
-/** How many months the form asks for. */
-export const askedMonths = (plan: MoneyPlan): number =>
-	plan.realNumber.monthsUsed.length === 0 ? 1 : countedMonths(plan);
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 

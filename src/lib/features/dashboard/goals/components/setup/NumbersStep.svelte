@@ -9,13 +9,12 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { GOAL_TEXT } from '../../goal-form.js';
 	import {
-		askedMonths,
 		storedNumbers,
 		typedSettings,
 		type NumberKey,
 		type TypedNumbers
 	} from '../../numbers.js';
-	import { shownFigures } from '../../plan-state.js';
+	import { countedMonths, shownFigures } from '../../plan-state.js';
 	import { amount, monthNames } from '../../plan-text.js';
 	import type { MoneyPlan } from '../../plan-types.js';
 	import { createPreview, sendPreview } from '../../preview.svelte.js';
@@ -57,7 +56,7 @@
 		if (currency === plan.currency) return plan;
 		return preview.plan?.currency === currency ? preview.plan : null;
 	});
-	const months = $derived(typed.months ?? askedMonths(source ?? plan));
+	const months = $derived(typed.months ?? countedMonths(source ?? plan));
 	const stored = $derived(source && storedNumbers(source, months));
 	const value = (key: NumberKey) => {
 		const own = typed[key];

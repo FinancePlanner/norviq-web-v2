@@ -2,7 +2,7 @@
 	// The answer at the top of the goals page: enough, or how much is missing.
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
-	import { countedMonths, gap, shownFigures, type PlanState } from '../plan-state.js';
+	import { countedMonths, gap, isEntered, shownFigures, type PlanState } from '../plan-state.js';
 	import { amount, answerHeading, goalPrice } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
@@ -70,13 +70,17 @@
 		>
 	{:else if view === 'numbers'}
 		<p>
-			{t('What came in over the last 12 months, and what went out. Your bank statement has both.')}
+			{months === 12
+				? t(
+						'What came in over the last 12 months, and what went out. Your bank statement has both.'
+					)
+				: t('What came in, and what went out. Your bank statement has both.')}
 		</p>
 		<SecondaryButton href="/goals/setup?step=2&from=goals">{t('Enter them now')}</SecondaryButton>
 	{:else if view === 'belowZero'}
 		<p>
 			{t('No goal can be funded yet.')}
-			{#if overspent > 0}
+			{#if overspent > 0 && !isEntered(plan)}
 				{months === 1
 					? t('In 1 month, %@ more went out than came in.', cash(overspent))
 					: t('Over %@ months, %@ more went out than came in.', months, cash(overspent))}
