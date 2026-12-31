@@ -254,6 +254,14 @@ describe('sends', () => {
 });
 
 describe('to invest', () => {
+	test('the amount counts only while the portfolio is empty', async () => {
+		await show();
+		await choose('Invested');
+		expect(described('Starting capital')).toBe(
+			'EUR The goal is worth its share of the portfolio. While the portfolio is empty, this amount counts instead. The planned line starts here.'
+		);
+	});
+
 	test('there has to be a portfolio', async () => {
 		const { text } = await show({ portfolios: [] });
 		await choose('Invested');
@@ -290,7 +298,8 @@ describe('a refusal', () => {
 		['This currency is not supported', 'Currency'],
 		['Enter a name.', 'Name'],
 		['Enter what it will cost.', 'Price'],
-		['A savings rate must be between 0% and 10%', 'Interest, a year']
+		['A savings rate must be between 0% and 10%', 'Interest, a year'],
+		['Enter an amount, or 0.', 'Saved so far']
 	])('%s shows by its field and moves there', async (problem, name) => {
 		const screen = await show();
 		await field('Name').fill('Boat');
@@ -320,6 +329,45 @@ describe('a refusal', () => {
 		await choose('Invested');
 		await expect.element(field('Portfolio')).toBeVisible();
 		await expect.element(alert()).not.toBeInTheDocument();
+	});
+
+	test('about the share shows by the share', async () => {
+		const screen = await show();
+		await choose('Invested');
+		await field('Portfolio').selectOptions('Growth');
+		await button('Add this goal').click();
+		await refuse(
+			screen,
+			0,
+			'Portfolio allocation percentages must be greater than 0 and at most 100'
+		);
+		await expect.element(field('Portfolio share (%)')).toHaveFocus();
+	});
+
+	test('a number the browser cannot read is not sent as nothing', async () => {
+		await show();
+		await field('Name').fill('Boat');
+		for (const name of ['Interest, a year', 'Price']) {
+			await field(name).clear();
+			await field(name).click();
+			// Not at once: Svelte clears a number field that gets two keys in one tick.
+			for (const key of '2e') {
+				await userEvent.keyboard(key);
+				await tick();
+			}
+		}
+		await button('Add this goal').click();
+		expect(sent).toHaveLength(0);
+		const unread = 'Could not read this number. Use digits, and a point for decimals.';
+		expect(alert().elements().map(words)).toEqual([unread, unread]);
+		expect(described('Price')).toContain(unread);
+		expect(described('Interest, a year')).toContain(unread);
+		await expect.element(field('Price')).toHaveFocus();
+		await field('Price').fill('900');
+		await field('Interest, a year').fill('');
+		await button('Add this goal').click();
+		await expect.element(alert()).not.toBeInTheDocument();
+		expect(sent.map((one) => one.fields)).toMatchObject([{ targetAmount: '900', interest: '' }]);
 	});
 
 	test('about a field that is not there shows beside the button', async () => {
@@ -407,10 +455,12 @@ describe('the free limit', () => {
 			1,
 			'Free has no room for another active goal. You can save this one as parked.'
 		);
+		await button('Add this goal').click();
+		await refuse(screen, 2, 'Free includes 5 active goals. You can save this one as parked.');
 		await button('Save it as parked').click();
-		expect(sent).toHaveLength(3);
-		expect(sent[2].fields).toMatchObject({ name: 'Boat', status: 'paused' });
-		await refuse(screen, 2, 'Could not save the goal. Try again.');
+		expect(sent).toHaveLength(4);
+		expect(sent[3].fields).toMatchObject({ name: 'Boat', status: 'paused' });
+		await refuse(screen, 3, 'Could not save the goal. Try again.');
 		await expect.element(page.getByRole('alert')).toHaveFocus();
 	});
 });

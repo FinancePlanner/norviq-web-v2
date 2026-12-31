@@ -10,7 +10,7 @@ export const GOAL_TEXT = {
 	full: 'Free has no room for another active goal. You can save this one as parked.',
 	name: 'Enter a name.',
 	price: 'Enter what it will cost.',
-	saving: 'Enter what is saved so far, or 0.',
+	saving: 'Enter an amount, or 0.',
 	currency: 'Choose a currency.',
 	date: 'Choose a date.',
 	savingsRate: 'A savings rate must be between 0% and 10%',
@@ -19,7 +19,8 @@ export const GOAL_TEXT = {
 	monthly: 'Enter what you put in each month, or 0.',
 	balance: 'Enter what you still owe.',
 	debtRate: 'Enter the interest for a year, from 0% to 100%.',
-	minimum: 'Enter the smallest payment allowed, or 0.'
+	minimum: 'Enter the smallest payment allowed, or 0.',
+	unread: 'Could not read this number. Use digits, and a point for decimals.'
 } as const;
 
 /** The fields. A changed balance is posted as debtBalance, a new one as targetAmount. */
@@ -51,7 +52,7 @@ const ABOUT: Record<string, GoalField> = {
 	[GOAL_TEXT.portfolio]: 'portfolioId',
 	'Create a portfolio before creating a financial goal': 'portfolioId',
 	'Portfolio not found': 'portfolioId',
-	'Portfolio allocation percentages must be greater than 0 and at most 100': 'portfolioId',
+	'Portfolio allocation percentages must be greater than 0 and at most 100': 'allocationPercentage',
 	'Active goal allocations for a portfolio cannot exceed 100%': 'portfolioId',
 	[GOAL_TEXT.share]: 'allocationPercentage',
 	[GOAL_TEXT.monthly]: 'monthlyContribution',
@@ -65,10 +66,23 @@ export function problemField(problem: string): GoalField | null {
 	return ABOUT[problem] ?? null;
 }
 
+const included = (limit: number) => `Free includes ${limit} active goal${limit === 1 ? '' : 's'}.`;
+
 /** Before and after a goal is saved as parked, because the plan has no room for it. */
-export function parkedNote(limit: number): string {
-	return `Free includes ${limit} active goal${limit === 1 ? '' : 's'}. This one is saved as parked.`;
-}
+export const parkedNote = (limit: number): string =>
+	`${included(limit)} This one is saved as parked.`;
+
+const PARK_IT = 'You can save this one as parked.';
+
+/** The server had no room for a new active goal. The limit is null when it did not say it. */
+export const fullNote = (limit: number | null): string =>
+	limit === null ? GOAL_TEXT.full : `${included(limit)} ${PARK_IT}`;
+
+export const offersParking = (problem: string): boolean => problem.endsWith(PARK_IT);
+
+/** The server had no room to make a goal active again. */
+export const upgradeNote = (limit: number | null): string =>
+	`${limit === null ? 'Free has no room for another active goal.' : included(limit)} Park one, or see Pro.`;
 
 /** 18 → 0.18. Counted in ten-thousandths of a percent, so that 14.5 is exactly 0.145. */
 export const fraction = (percent: number): number => Math.round(percent * 10_000) / 1_000_000;

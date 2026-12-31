@@ -12,7 +12,7 @@ import {
 	readableReason,
 	validISODate
 } from './form.server.js';
-import { GOAL_TEXT, parkedNote } from './goal-form.js';
+import { fullNote, GOAL_TEXT, parkedNote, upgradeNote } from './goal-form.js';
 import { goalUpdate, settingsInput } from './plan-input.js';
 import type {
 	MoneyPlan,
@@ -32,7 +32,6 @@ import { atGoalLimit } from './view.js';
 export const PLAN_TEXT = {
 	planChanged: 'Your plan changed. Here are the new figures.',
 	sessionExpired: 'Your session expired. Sign in and try again.',
-	upgrade: 'Free includes two active goals. Park one, or see Pro.',
 	orderSaved: 'The order is saved.',
 	orderInvalid: 'Choose how the goals share the money.',
 	orderFailed: 'Could not save the order. Try again.',
@@ -79,12 +78,18 @@ export interface PlanProblem {
 /** The currency the reader was shown is no longer the plan's. */
 class PlanChangedError extends Error {}
 
+/** The free limit in a refusal that asks for Pro, null when it is not there. */
+function limitOf({ body }: { body?: unknown }): number | null {
+	const limit = (body as { limit?: unknown } | null | undefined)?.limit;
+	return typeof limit === 'number' ? limit : null;
+}
+
 export function planProblem(err: unknown, fallback: string): PlanProblem {
 	const changed = { status: 409, problem: PLAN_TEXT.planChanged, reload: true } as const;
 	if (err instanceof PlanChangedError) return changed;
 	if (!isAPIError(err)) return { status: 502, problem: fallback };
 	if (err.status === 401) return { status: 401, problem: PLAN_TEXT.sessionExpired };
-	if (err.code === 'upgrade_required') return { status: 403, problem: PLAN_TEXT.upgrade };
+	if (err.code === 'upgrade_required') return { status: 403, problem: upgradeNote(limitOf(err)) };
 	if (err.status === 409) return changed;
 	const status = err.status >= 400 && err.status < 500 ? err.status : 502;
 	return { status, problem: readableReason(err) ?? fallback };
@@ -171,7 +176,7 @@ export async function createGoal(event: RequestEvent) {
 		await apiJSON(event, 'POST', '/v1/financial-goals', input);
 	} catch (err) {
 		if (isAPIError(err) && err.code === 'upgrade_required')
-			return answer({ status: 403, problem: GOAL_TEXT.full });
+			return answer({ status: 403, problem: fullNote(limitOf(err)) });
 		const { status, problem } = planProblem(err, GOAL_TEXT.failed);
 		// Without an answer the goal may be saved, and a second try would add it twice.
 		return answer({ status, problem: status === 502 ? GOAL_TEXT.unknown : problem });

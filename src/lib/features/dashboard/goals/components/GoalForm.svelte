@@ -1,12 +1,13 @@
 <script lang="ts">
 	// One form for savings, invested money and debts, for a new goal and for one that is there.
 	import { tick, untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import type { Option } from '#lib/components/norviq/types.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		GOAL_TEXT,
+		offersParking,
 		parkedNote,
 		percentage,
 		problemField,
@@ -111,7 +112,7 @@
 	/** An estimate that was not touched must not go back: it would count as a correction. */
 	let shownBalance = $state(amounts.targetAmount);
 
-	const passed = $derived(!!goal && goal.targetDate.slice(0, 10) <= today);
+	const passed = $derived(!!goal && date !== '' && date <= today);
 	const noCurrency = untrack(() => inCurrency === '');
 
 	const sender = createSender(
@@ -121,29 +122,50 @@
 	let form: HTMLFormElement;
 	let alert: HTMLElement | undefined = $state();
 
-	/** The field of the problem. Without a list there is none to choose a portfolio in. */
+	const asksShare = $derived(!!portfolios?.length && (portfolioId !== '' || !first.keeps));
+	/** The field of the problem, null when it is not on the page. */
 	const wrong = $derived.by((): GoalField | null => {
 		const about = problemField(sender.problem);
-		return about === 'portfolioId' && !portfolios?.length ? null : about;
+		if (about === 'portfolioId' && !portfolios?.length) return null;
+		return about === 'allocationPercentage' && !asksShare ? null : about;
 	});
+	/** The ids of the numbers that the browser cannot read. It would send them as nothing. */
+	let unread = $state<string[]>([]);
 	const problemOf = (field: GoalField) => (wrong === field ? tLabel(sender.problem) : '');
 
-	const submit = sender.submit({
+	const toField = () => form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+	const send = sender.submit({
 		answered: () => (shownBalance = amounts.targetAmount),
 		settled: (answer) => onsaved?.(answer),
 		refused: () =>
 			void tick().then(() => {
-				if (wrong) form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+				if (wrong) toField();
 				// The button that was pressed can be gone.
 				else if (document.activeElement === document.body) alert?.focus();
 			})
 	});
+	const submit: SubmitFunction = (input) => {
+		if (!sender.busy)
+			unread = [...form.querySelectorAll('input')]
+				.filter((field) => field.type === 'number' && field.validity.badInput)
+				.map((field) => field.id);
+		if (unread.length === 0) return send(input);
+		input.cancel();
+		sender.clear();
+		void tick().then(toField);
+	};
 </script>
 
 {#snippet number(
 	key: keyof typeof amounts,
 	label: string,
-	more: { unit?: string; hint?: string; field?: GoalField; posted?: string } = {}
+	more: {
+		unit?: string;
+		hint?: string;
+		field?: GoalField;
+		posted?: string;
+		about?: string;
+	} = {}
 )}
 	{@const field = more.field ?? (key as GoalField)}
 	<FormRow
@@ -151,7 +173,8 @@
 		{label}
 		unit={more.unit ?? inCurrency}
 		hint={more.hint}
-		problem={problemOf(field)}
+		more={more.about}
+		problem={unread.includes(`${id}-${key}`) ? tLabel(GOAL_TEXT.unread) : problemOf(field)}
 	>
 		{#snippet control(attributes)}
 			<input
@@ -187,12 +210,15 @@
 	{:else}
 		{@render number('targetAmount', t('Balance'), {
 			hint: t('An estimate since the last balance you gave.'),
-			posted: amounts.targetAmount === shownBalance ? '' : 'debtBalance'
+			posted: amounts.targetAmount === shownBalance ? '' : 'debtBalance',
+			about: closeFirst ? `${id}-close` : ''
 		})}
 		{#if closeFirst}
 			{@const month = monthNames([closeFirst])}
 			<p class="small">
-				{t('Already paid this month? Close %@ first, then correct the balance.', month)}
+				<span id="{id}-close"
+					>{t('Already paid this month? Close %@ first, then correct the balance.', month)}</span
+				>
 				<a href="/goals">{t('Close %@', month)}</a>
 			</p>
 		{/if}
@@ -206,7 +232,11 @@
 	{:else if kind === 'savings' && first.kind === 'invest'}
 		{@render number('savedToday', t('How much is saved today?'), { field: 'startingCapital' })}
 	{:else if kind === 'savings'}
-		{@render number('startingCapital', t('Saved so far'))}
+		{@render number(
+			'startingCapital',
+			goal ? t('Saved at the start') : t('Saved so far'),
+			goal ? { hint: t('Money you logged comes on top of this.') } : {}
+		)}
 	{/if}
 
 	<FormRow id="{id}-currency" label={t('Currency')} problem={problemOf('baseCurrency')}>
@@ -248,7 +278,10 @@
 							name="kind"
 							{value}
 							bind:group={kind}
-							onchange={() => sender.clear()}
+							onchange={() => {
+								unread = [];
+								sender.clear();
+							}}
 						/>
 						{label}
 					</label>
@@ -272,8 +305,10 @@
 			<ul>
 				{#each first.allocations as part (part.id)}
 					<li>
-						{portfolios?.find((list) => list.id === part.portfolioListId.toLowerCase())?.name ??
-							t('A portfolio not in your list')}, {part.allocationPercentage}%
+						{portfolios
+							? (portfolios.find((list) => list.id === part.portfolioListId.toLowerCase())?.name ??
+								t('A portfolio not in your list'))
+							: t('Portfolio')}, {part.allocationPercentage}%
 					</li>
 				{/each}
 			</ul>
@@ -289,7 +324,7 @@
 					</select>
 				{/snippet}
 			</FormRow>
-			{#if portfolioId !== '' || !first.keeps}
+			{#if asksShare}
 				{@render number('allocationPercentage', t('Portfolio share (%)'), { unit: '' })}
 			{/if}
 		{:else}
@@ -316,7 +351,7 @@
 			{@render number('monthlyContribution', t('Monthly contribution'))}
 			{@render number('startingCapital', t('Starting capital'), {
 				hint: t(
-					'The goal is worth what its portfolio is worth. This amount is only where the planned line starts.'
+					'The goal is worth its share of the portfolio. While the portfolio is empty, this amount counts instead. The planned line starts here.'
 				)
 			})}
 		{/if}
@@ -338,7 +373,7 @@
 		value={parkedLimit === null ? 'active' : 'paused'}
 		aria-disabled={sender.busy}>{submitLabel}</NorviqButton
 	>
-	{#if sender.problem === GOAL_TEXT.full}
+	{#if offersParking(sender.problem)}
 		<!-- Not before the main button: Enter in a field presses the first one. -->
 		<NorviqButton kind="secondary" submit class="min-h-12" name="status" value="paused"
 			>{t('Save it as parked')}</NorviqButton

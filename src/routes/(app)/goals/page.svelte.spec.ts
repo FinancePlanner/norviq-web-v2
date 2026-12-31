@@ -2419,7 +2419,7 @@ describe('Portuguese', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('O objetivo está em espera.');
 		await parked.unmount();
 		await show(plan(short), {
-			form: { problem: 'Free includes two active goals. Park one, or see Pro.' }
+			form: { problem: 'Free includes 2 active goals. Park one, or see Pro.' }
 		});
 		await expect
 			.element(page.getByRole('alert'))

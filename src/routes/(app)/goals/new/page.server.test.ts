@@ -7,7 +7,8 @@ class FakeAPIError extends Error {
 	constructor(
 		public status: number,
 		public reason = '',
-		public code?: string
+		public code?: string,
+		public body?: unknown
 	) {
 		super(reason);
 	}
@@ -328,7 +329,7 @@ describe('create sends nothing and says what is missing', () => {
 		['a name', goal, { name: '  ' }, 'Enter a name.'],
 		['a price', goal, { targetAmount: '' }, 'Enter what it will cost.'],
 		['a price above 0', goal, { targetAmount: '0' }, 'Enter what it will cost.'],
-		['what is saved', goal, { startingCapital: '' }, 'Enter what is saved so far, or 0.'],
+		['what is saved', goal, { startingCapital: '' }, 'Enter an amount, or 0.'],
 		['a currency', goal, { baseCurrency: '' }, 'Choose a currency.'],
 		['a date', goal, { targetDate: '' }, 'Choose a date.'],
 		['a real date', goal, { targetDate: '2027-02-30' }, 'Choose a date.'],
@@ -397,6 +398,16 @@ describe('the free limit', () => {
 		expect(await create(goal)).toEqual({
 			status: 403,
 			problem: 'Free has no room for another active goal. You can save this one as parked.'
+		});
+	});
+
+	test('with the limit of the server when it names one', async () => {
+		answer({
+			[CREATE]: new FakeAPIError(403, 'Upgrade required.', 'upgrade_required', { limit: 5 })
+		});
+		expect(await create(goal)).toEqual({
+			status: 403,
+			problem: 'Free includes 5 active goals. You can save this one as parked.'
 		});
 	});
 });

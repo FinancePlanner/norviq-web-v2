@@ -10,7 +10,8 @@ class FakeAPIError extends Error {
 	constructor(
 		public status: number,
 		public reason: string,
-		public code?: string
+		public code?: string,
+		public body?: unknown
 	) {
 		super(reason);
 	}
@@ -311,8 +312,19 @@ describe('status', () => {
 		answer({ 'PATCH /v1/financial-goals/bulk': upgrade });
 		expect(await act('status', { goalId: GOAL, status: 'active' })).toMatchObject({
 			status: 403,
-			data: { problem: 'Free includes two active goals. Park one, or see Pro.' }
+			data: { problem: 'Free has no room for another active goal. Park one, or see Pro.' }
 		});
+	});
+
+	test.each([
+		[{ limit: 1 }, 'Free includes 1 active goal. Park one, or see Pro.'],
+		[{ limit: 2 }, 'Free includes 2 active goals. Park one, or see Pro.'],
+		[{ limit: 5 }, 'Free includes 5 active goals. Park one, or see Pro.'],
+		[{ limit: '5' }, 'Free has no room for another active goal. Park one, or see Pro.'],
+		['Forbidden', 'Free has no room for another active goal. Park one, or see Pro.']
+	])('names the limit the server gave: %o', (body, problem) => {
+		const error = new FakeAPIError(403, 'Upgrade required.', 'upgrade_required', body);
+		expect(planProblem(error, 'x')).toEqual({ status: 403, problem });
 	});
 
 	test.each([

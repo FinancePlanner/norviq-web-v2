@@ -100,6 +100,13 @@ async function show(goal: GoalPlan, change: object = {}) {
 	};
 }
 const field = (name: string) => page.getByLabelText(name, { exact: true });
+/** What a screen reader says after the name of a field. */
+const described = (name: string) =>
+	(field(name).element().getAttribute('aria-describedby') ?? '')
+		.split(' ')
+		.filter(Boolean)
+		.map((id) => (document.getElementById(id)!.textContent ?? '').replace(/\s+/g, ' ').trim())
+		.join(' ');
 const choose = (name: string) => page.getByText(name, { exact: true }).click();
 const save = async () => {
 	await page.getByRole('button', { name: 'Save changes' }).click();
@@ -125,6 +132,15 @@ test('savings come back as they are, in their own currency', async () => {
 	expect(text()).not.toContain('Not sure?');
 });
 
+test('the amount of savings is what they started with, before the logged money', async () => {
+	const { text } = await show(savings);
+	await expect.element(field('Saved at the start')).toHaveValue(250);
+	expect(described('Saved at the start')).toBe('USD Money you logged comes on top of this.');
+	expect(text()).not.toContain('Saved so far');
+	await choose('Invested');
+	expect(text()).not.toContain('Money you logged');
+});
+
 test.each(['2026-12-31', '2026-02-01'])(
 	'a date that has passed (%s) is said by its field',
 	async (targetDate) => {
@@ -133,6 +149,10 @@ test.each(['2026-12-31', '2026-02-01'])(
 		expect(document.getElementById(id)).toHaveTextContent(
 			"This goal's date has passed. Choose a new date first."
 		);
+		await field('By').fill('2027-01-01');
+		expect(described('By')).toBe('');
+		await field('By').fill('2026-12-31');
+		expect(described('By')).toContain('has passed');
 	}
 );
 
@@ -172,6 +192,9 @@ test('an open month is closed before the balance is corrected', async () => {
 	expect(text()).toContain(
 		'Already paid this month? Close December first, then correct the balance.'
 	);
+	expect(described('Balance')).toBe(
+		'USD An estimate since the last balance you gave. Already paid this month? Close December first, then correct the balance.'
+	);
 	await expect
 		.element(page.getByRole('link', { name: 'Close December' }))
 		.toHaveAttribute('href', '/goals');
@@ -196,12 +219,13 @@ test('an invested goal shows its portfolio and what it sends', async () => {
 });
 
 test('moved to savings it asks what is saved today, and starts without a rate', async () => {
-	await show(invested);
+	const { text } = await show(invested);
 	await choose('Savings');
 	await expect.element(field('How much is saved today?')).toHaveValue(null);
+	expect(text()).not.toMatch(/Money you logged|Saved at the start|Saved so far/);
 	await expect.element(field('Interest, a year')).toHaveValue(0);
 	expect(await save()).toMatchObject({ kind: 'savings', startingCapital: '', interest: '0' });
-	await sent[0].answer({ type: 'failure', data: { problem: 'Enter what is saved so far, or 0.' } });
+	await sent[0].answer({ type: 'failure', data: { problem: 'Enter an amount, or 0.' } });
 	await expect.element(field('How much is saved today?')).toHaveFocus();
 	await field('How much is saved today?').fill('900');
 	expect(await save()).toMatchObject({ startingCapital: '900' });
@@ -227,7 +251,9 @@ test('several portfolios are shown and kept, unless another one is picked', asyn
 	const kept = await save();
 	expect(kept).toMatchObject({ kind: 'invest', portfolioId: '' });
 	expect(kept).not.toHaveProperty('allocationPercentage');
-	await sent[0].answer({ type: 'failure', data: { problem: 'No' } });
+	const about = 'Portfolio allocation percentages must be greater than 0 and at most 100';
+	await sent[0].answer({ type: 'failure', data: { problem: about } });
+	await expect.element(page.getByRole('alert')).toHaveTextContent(about);
 	await field('Portfolio').selectOptions('Income');
 	expect(await save()).toMatchObject({ portfolioId: INCOME, allocationPercentage: '100' });
 });
@@ -235,6 +261,8 @@ test('several portfolios are shown and kept, unless another one is picked', asyn
 test('a portfolio stays when the list did not load', async () => {
 	const { text } = await show(invested, { portfolios: null });
 	expect(text()).toContain('Your portfolios could not be loaded.');
+	expect(text()).toContain('Portfolio, 40%');
+	expect(text()).not.toContain('not in your list');
 	expect(await save()).toMatchObject({
 		kind: 'invest',
 		portfolioId: '',

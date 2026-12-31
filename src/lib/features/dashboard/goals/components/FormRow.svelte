@@ -15,12 +15,14 @@
 		unit?: string;
 		hint?: string;
 		problem?: string;
+		/** The id of a text below the row that belongs to it too. */
+		more?: string;
 		control: Snippet<[Control]>;
 	}
-	let { id, label, unit = '', hint = '', problem = '', control }: Props = $props();
+	let { id, label, unit = '', hint = '', problem = '', more = '', control }: Props = $props();
 
 	const about = $derived(
-		[unit && `${id}-unit`, hint && `${id}-hint`, problem && `${id}-problem`]
+		[unit && `${id}-unit`, hint && `${id}-hint`, more, problem && `${id}-problem`]
 			.filter(Boolean)
 			.join(' ') || undefined
 	);
