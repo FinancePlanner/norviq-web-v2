@@ -298,6 +298,29 @@ describe('Try again after a load that failed', () => {
 	});
 });
 
+describe('a way out of a portfolio that cannot open', () => {
+	const other = () =>
+		[...document.querySelectorAll('.portfolio-error a')].filter(
+			(a) => a.getAttribute('href') === '/portfolio' && !a.hasAttribute('data-sveltekit-reload')
+		);
+
+	it.each([
+		['en', 'Open the default portfolio'],
+		['pt-PT', 'Abrir o portefólio predefinido']
+	] as const)('is offered in %s when the address names one', async (locale, label) => {
+		app.locale = locale;
+		app.url = 'http://x/portfolio?portfolio=p2';
+		await mount({ hasLoadError: true, errorMessage: 'No.' });
+		expect(other().map((a) => a.textContent.trim())).toEqual([label]);
+	});
+
+	it('is not there when the address names none', async () => {
+		app.url = 'http://x/portfolio?range=1Y';
+		await mount({ hasLoadError: true, errorMessage: 'No.' });
+		expect(document.querySelectorAll('.portfolio-error a')).toHaveLength(1);
+	});
+});
+
 const updatedLine = () => text('#portfolio-quotes-updated').trim();
 
 describe('the line that says how fresh the figures are', () => {

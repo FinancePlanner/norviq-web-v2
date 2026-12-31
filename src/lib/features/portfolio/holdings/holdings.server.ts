@@ -175,12 +175,12 @@ const MINOR_UNITS: Record<string, string> = { GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR'
 /** The unit a stored currency code is priced in by the P&L: pence in pounds. */
 const isoCurrency = (c: string | null | undefined) => MINOR_UNITS[(c ?? '').trim()] ?? upper(c);
 
-/** An unpriced holding's cost in its own stored currency; nothing when it names none. */
-function ownCost(stock: HeldStock, locale: AppLocale) {
+/** An unpriced holding's cost in its own stored currency; null when it names none. */
+function ownCost(stock: HeldStock): HoldingValue | null {
 	const currency = isoCurrency(stock.currency);
-	if (!currency) return {};
+	if (!currency) return null;
 	const unit = (stock.currency ?? '').trim() in MINOR_UNITS ? 0.01 : 1;
-	return { costBasis: money(stock.shares * stock.buyPrice * unit, currency, locale) };
+	return { currency, value: stock.shares * stock.buyPrice * unit };
 }
 
 /**
@@ -381,7 +381,13 @@ export function mapPositionRow(
 	}
 	row.hasPrice = hasPrice(stock, quotes, pnl, fmt.unpriced);
 	// What the blocks above derived without a price is the purchase cost or 0.
-	return row.hasPrice ? row : { ...row, ...NO_PRICE, ...ownCost(stock, fmt.locale) };
+	if (row.hasPrice) return row;
+	const own = ownCost(stock);
+	return {
+		...row,
+		...NO_PRICE,
+		...(own && { costBasis: money(own.value, own.currency, fmt.locale) })
+	};
 }
 
 function emptyAddPosition(range: string): AddPositionFormVM {
@@ -406,6 +412,9 @@ function holdingValue(
 	pnl: Pnl | null,
 	totals: PnlTotals
 ): HoldingValue {
+	// Counted only without a summary, at cost: the same cost as its row prints.
+	const own = hasPrice(stock, quotes, pnl) ? null : ownCost(stock);
+	if (own) return own;
 	const item = matchPnl(stock, pnl);
 	const p = item ? positionPnl(stock, item, totals.get(item)) : undefined;
 	if (p?.currentPrice != null && p.marketValue != null)
@@ -1024,9 +1033,12 @@ interface PortfolioShareLink {
 	createdAt: string;
 }
 
+/** The API answers ids in upper case; an address may carry them in either. */
+const sameScope = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
 function otherShareLinks(links: PortfolioShareLink[], scope: string): OtherShareLinkVM[] {
 	return links
-		.filter((l) => l.scope !== scope)
+		.filter((l) => !sameScope(l.scope, scope))
 		.map((l) => ({
 			scope: l.scope,
 			url: l.url,
@@ -1043,7 +1055,7 @@ export async function loadShareLink(event: RequestEvent, scope: string): Promise
 		console.warn('load portfolio share links', err);
 		return vm;
 	}
-	vm.url = links.find((l) => l.scope === scope)?.url ?? '';
+	vm.url = links.find((l) => sameScope(l.scope, scope))?.url ?? '';
 	vm.others = otherShareLinks(links, scope);
 	return vm;
 }

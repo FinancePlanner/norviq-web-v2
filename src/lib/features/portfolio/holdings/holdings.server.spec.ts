@@ -545,6 +545,20 @@ describe('the currency of a row and of the subtotals', () => {
 		expect(vm.positions.find((r) => r.symbol === 'VTI')?.hasPrice).toBe(false);
 	});
 
+	it('counts an unpriced holding at its own cost when the summary is missing', async () => {
+		api.responses.delete('/v1/portfolio/summary');
+		api.responses.delete('/v1/market/quote/batch');
+		api.responses.set('/v1/stocks', [
+			stock(1, 'VTI', 10, 90),
+			// Stored in pence, so is its cost.
+			{ ...stock(3, 'ASML', 2, 3000), currency: 'GBp' }
+		]);
+		api.responses.set('/v1/pnl', { items: [item('VTI', 'USD', 10, 100)] });
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.positions.find((r) => r.symbol === 'ASML')?.costBasis).toBe('£60.00');
+		expect(vm.hero?.subtotals).toEqual(['£60.00', '$1,000.00']);
+	});
+
 	describe('for a symbol with P&L in two currencies', () => {
 		const load = async (currency: string | null) => {
 			api.responses.set('/v1/stocks', [{ ...stock(1, 'VTI', 10, 90), currency }]);
