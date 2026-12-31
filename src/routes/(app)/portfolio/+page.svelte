@@ -1,5 +1,4 @@
 <script lang="ts">
-	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	// pages/portfolio/holdings.templ HoldingsPage (+ scripts.js holdingsPage()).
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -16,13 +15,10 @@
 	import { defaultPortfolioID } from '#lib/features/portfolio/holdings/hero-vm.js';
 	import HeroCard from '#lib/features/portfolio/holdings/HeroCard.svelte';
 	import HoldingsTable from '#lib/features/portfolio/holdings/HoldingsTable.svelte';
-	import PositionActionPanel from '#lib/features/portfolio/holdings/PositionActionPanel.svelte';
+	import PositionDialog from '#lib/features/portfolio/holdings/PositionDialog.svelte';
 	import {
-		failureSentence,
 		holdingsChanged,
-		positionAction,
 		withPoll,
-		type Change,
 		type HoldingsPollAnswer
 	} from '#lib/features/portfolio/holdings/client.js';
 	import { navContextFrom } from '#lib/nav/context.js';
@@ -74,18 +70,19 @@
 		pollQuery.errorUpdatedAt > pollQuery.dataUpdatedAt || pollQuery.fetchStatus === 'paused'
 	);
 
-	// Dialogs. The add panel starts from the server form; a failed submit
-	// replaces it (hx-swap outerHTML). The action panel holds whatever the
-	// last row action answered (hx-target #position-action-panel).
-	let addOverride = $state<AddPositionFormVM | null>(null);
-	const addForm = $derived(addOverride ?? vm.addPosition);
+	// Dialogs. The add panel starts from the server form, which a failed submit
+	// replaces. The other one holds what the last row action answered.
+	let position = $state<PositionDialog>();
+	let actionOpen = $state(false);
+	// A load starts it afresh, also when what it was refused with is saved by then.
+	let addForm = $derived<AddPositionFormVM>(vm.addPosition);
 	// svelte-ignore state_referenced_locally
 	let addOpen = $state(data.vm.showAddPosition);
-	let actionPanel = $state<Exclude<
-		PositionActionResult,
-		{ redirect: string } | { panel: 'add' }
-	> | null>(null);
-	let actionOpen = $state(false);
+	// Closing the add form leaves it: an answer to it is then for `position` to tell.
+	let addVisit = 0;
+	$effect(() => {
+		if (!addOpen) addVisit++;
+	});
 
 	// Holdings added or sold elsewhere need a reload, which would reset what is
 	// typed in an open dialog: it waits until the dialog is closed.
@@ -93,53 +90,22 @@
 		if (holdingsChanged(vm, poll) && !addOpen && !actionOpen) void invalidateAll();
 	});
 
-	async function apply(result: PositionActionResult) {
+	async function applyAdd(result: PositionActionResult) {
 		if ('redirect' in result) {
 			// HX-Redirect was a full navigation; close what it would have discarded.
 			dialog.closeDialog('add-position-dialog');
-			dialog.closeDialog('position-action-dialog');
-			addOverride = null;
 			await goto(result.redirect, { invalidateAll: true });
-			return;
-		}
-		if (result.panel === 'add') addOverride = result.form;
-		else actionPanel = result;
+		} else if (result.panel === 'add') addForm = result.form;
 	}
 
-	/** Sends a form of a panel. When that fails, it answers what the panel has to say. */
-	async function submit(change: Change, ...request: Parameters<typeof positionAction>) {
-		const result = await positionAction(...request);
-		if (typeof result !== 'string') await apply(result);
-		return failureSentence(change, result);
-	}
-
-	/** The action dialog then holds this error instead of a panel. */
-	let actionError = $state('');
-	// The dialog's latest request: an answer to an earlier one is dropped.
-	let actionRequest = 0;
-
-	// A refused delete answers with the edit panel and the reason; anything else
-	// that did not work answers nothing.
-	async function remove(url: string) {
-		const result = await positionAction(url, 'DELETE');
-		if (typeof result === 'string' || !('redirect' in result)) {
-			actionRequest++;
-			actionPanel = null;
-			actionError = failureSentence('delete', result);
-			dialog.openDialog('position-action-dialog');
-		}
-		if (typeof result !== 'string') await apply(result);
-	}
-
-	async function openAction(url: string) {
-		const request = ++actionRequest;
-		actionPanel = null;
-		actionError = '';
-		dialog.openDialog('position-action-dialog');
-		const result = await positionAction(url);
-		if (request !== actionRequest) return;
-		if (typeof result === 'string') actionError = "Couldn't load the form. Try again.";
-		else await apply(result);
+	function add(form: HTMLFormElement) {
+		const sent = addVisit;
+		return position?.send(
+			'add',
+			['/portfolio/positions', 'POST', form],
+			() => sent !== addVisit,
+			applyAdd
+		);
 	}
 
 	const scopeOptions = $derived(
@@ -230,34 +196,15 @@
 			{stockPortfolio}
 			{importHref}
 			onadd={() => dialog.openDialog('add-position-dialog')}
-			onaction={openAction}
-			ondelete={remove}
+			onaction={(url) => position?.load(url)}
+			ondelete={(url) => position?.remove(url)}
 		/>
 		<dialog.Dialog id="add-position-dialog" bind:open={addOpen}>
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				<AddPositionPanel
-					form={addForm}
-					onsubmit={(form) => submit('add', '/portfolio/positions', 'POST', form)}
-				/>
+				<AddPositionPanel form={addForm} onsubmit={add} />
 			</dialog.Content>
 		</dialog.Dialog>
-		<dialog.Dialog id="position-action-dialog" bind:open={actionOpen}>
-			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				{#if actionError}
-					<div class="pr-8">
-						<FormErrorBanner message={actionError} />
-					</div>
-				{:else if actionPanel}
-					<PositionActionPanel
-						result={actionPanel}
-						onsubmit={(change, form, method, url) => submit(change, url, method, form)}
-						onrequest={(change, method, url) => submit(change, url, method)}
-					/>
-				{:else}
-					<div id="position-action-panel"></div>
-				{/if}
-			</dialog.Content>
-		</dialog.Dialog>
+		<PositionDialog bind:this={position} bind:open={actionOpen} blocked={addOpen} />
 	{/if}
 </div>
 

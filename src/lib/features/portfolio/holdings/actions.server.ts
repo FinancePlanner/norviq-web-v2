@@ -15,10 +15,10 @@ import {
 	normalizePortfolioTimeRange,
 	parseAddPositionRequest,
 	pilotManagedReason,
-	portfolioListOf,
 	portfolioRedirectURLForPortfolio,
 	rawCall,
 	sellStockErrorMessage,
+	storedHolding,
 	targetAlertDirection,
 	today,
 	updateStockErrorMessage,
@@ -141,13 +141,13 @@ export async function updatePosition(event: RequestEvent, id: string): Promise<R
 		portfolioID: portfolioOf(formValue(f, 'return_portfolio')),
 		error: ''
 	};
-	const parsed = parseAddPositionRequest(f);
-	if (!parsed.req) return panel({ panel: 'edit', form: { ...form, error: parsed.error } });
-	// The holding's own list, last: whatever the address or the form names. Without
-	// one the API takes the default list and moves the holding there.
-	const portfolioListId = await portfolioListOf(event, stockID);
-	if (!portfolioListId)
+	const stored = await storedHolding(event, stockID);
+	if (!stored)
 		return panel({ panel: 'edit', form: { ...form, error: failureSentence('edit', 'refused') } });
+	const parsed = parseAddPositionRequest(f, stored.category);
+	if (!parsed.req) return panel({ panel: 'edit', form: { ...form, error: parsed.error } });
+	// The holding's own portfolio, last: whatever the address or the form names.
+	const { portfolioListId } = stored;
 	const req = { ...parsed.req, symbol: form.symbol, portfolioListId };
 
 	const res = await rawCall(event, 'PUT', `/v1/stocks/id/${stockID}`, req);

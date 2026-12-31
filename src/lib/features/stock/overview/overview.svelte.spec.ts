@@ -605,19 +605,41 @@ describe('the dialog of the holding', () => {
 			expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
 		});
 
-		it.each([true, false])(
-			'loads the page again when it was saved (next form: %s)',
-			async (next) => {
-				const { page, slow } = await left();
-				const untouched = next ? await selling(page) : () => !isOpen();
-				slow.give({ redirect: '/portfolio' });
-				await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
-				await settle();
-				expect(untouched()).toBe(true);
-				expect(nav.goto).not.toHaveBeenCalled();
-				expect(alerts()).toEqual([]);
-			}
-		);
+		it('loads the page again when it was saved', async () => {
+			const { slow } = await left();
+			slow.give({ redirect: '/portfolio' });
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			await settle();
+			expect(isOpen()).toBe(false);
+			expect(nav.goto).not.toHaveBeenCalled();
+			expect(alerts()).toEqual([]);
+		});
+
+		// The load can take the holding, and its dialog, off the page.
+		it('loads it again only after the next form', async () => {
+			const { page, slow } = await left();
+			const untouched = await selling(page);
+			slow.give({ redirect: '/portfolio' });
+			await settle();
+			expect(untouched()).toBe(true);
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			expect(nav.goto).not.toHaveBeenCalled();
+		});
+
+		// Two loads at once: the second would stop the way to Holdings.
+		it('leaves the load to the next form when that was saved too', async () => {
+			const { page, slow } = await left();
+			await selling(page);
+			slow.give({ redirect: '/portfolio' });
+			await settle();
+			answers[SELL] = { redirect: '/portfolio' };
+			dialog().querySelector('form')!.requestSubmit();
+			await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledTimes(1));
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+		});
 	});
 
 	it('warns in Portuguese of a sale without an answer', async () => {

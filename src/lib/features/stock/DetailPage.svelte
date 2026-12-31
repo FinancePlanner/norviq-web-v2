@@ -5,11 +5,13 @@
 	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import { stockTabFeature } from '#lib/nav.js';
+	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
+	import PositionDialog from '#lib/features/portfolio/holdings/PositionDialog.svelte';
 	import AnalysisTab from './analysis/AnalysisTab.svelte';
 	import ChartBuilderTab from './builder/ChartBuilderTab.svelte';
 	import CadenceTab from './cadence/CadenceTab.svelte';
-	import PositionDialog from './PositionDialog.svelte';
 	import StockHeader from './StockHeader.svelte';
+	import type { PositionActionKind } from './PositionActionsMenu.svelte';
 	import StockToolbar from './StockToolbar.svelte';
 	import { panels } from './panels.svelte.js';
 	import { PRICE_CURRENCY } from './figures.js';
@@ -47,6 +49,10 @@
 
 	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
 	let position = $state<PositionDialog>();
+	const act = (kind: PositionActionKind) =>
+		position?.load(
+			positionActionURL(`/portfolio/positions/${vm.positionID}/${kind}`, '', vm.portfolio)
+		);
 
 	// The closes once they are here, for the header and the chart. Undefined until
 	// then, and on the tabs that do not load them.
@@ -140,7 +146,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
-	<StockToolbar {vm} {isPro} {shareURL} onaction={(kind) => position?.run(kind)} />
+	<StockToolbar {vm} {isPro} {shareURL} onaction={act} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">
 			<p class="font-semibold">{t('Could not load %@', vm.symbol)}</p>
@@ -159,14 +165,7 @@
 			{today}
 		/>
 		{#if overview}
-			<OverviewTab
-				{vm}
-				{isPro}
-				{quote}
-				series={closes}
-				{today}
-				onedit={() => position?.run('edit')}
-			/>
+			<OverviewTab {vm} {isPro} {quote} series={closes} {today} onedit={() => act('edit')} />
 		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro}
 			<ProGateWrap {isPro} featureName={tabFeatureName(vm.activeTab)}
 				>{@render tabContent()}</ProGateWrap
@@ -178,7 +177,7 @@
 	{#if vm.positionID !== ''}
 		<!-- Another holding is another dialog: nothing of the last one stays in it. -->
 		{#key vm.positionID}
-			<PositionDialog bind:this={position} positionID={vm.positionID} portfolio={vm.portfolio} />
+			<PositionDialog bind:this={position} class="md:p-8" />
 		{/key}
 	{/if}
 	<dialog.Dialog id="transcript-dialog">

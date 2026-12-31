@@ -49,6 +49,7 @@ import type {
 	ShareLinkVM
 } from './types.js';
 import { formValue } from '#lib/form-value.js';
+import { NEW_CATEGORIES } from './category.js';
 import { failureSentence } from './client.js';
 import { parseRange } from '#lib/ranges.js';
 
@@ -835,8 +836,11 @@ export interface StockRequest {
 	portfolioListId?: string;
 }
 
-/** parseAddPositionRequest */
-export function parseAddPositionRequest(f: FormData): {
+/** parseAddPositionRequest. An edit can keep the category its holding is `stored` under. */
+export function parseAddPositionRequest(
+	f: FormData,
+	stored?: string
+): {
 	req: StockRequest | null;
 	form: AddPositionFormVM;
 	error: string;
@@ -865,7 +869,7 @@ export function parseAddPositionRequest(f: FormData): {
 	if (buyPrice === null || !(buyPrice > 0))
 		return { req: null, form, error: 'Enter a valid buy price.' };
 	if (!validDate(form.buyDate)) return { req: null, form, error: 'Enter a valid buy date.' };
-	if (!['stock', 'etf', 'crypto'].includes(form.category))
+	if (![...NEW_CATEGORIES, stored].includes(form.category))
 		return { req: null, form, error: 'Choose a valid category.' };
 
 	const req: StockRequest = {
@@ -969,14 +973,15 @@ export async function loadPositionForm(
 	};
 }
 
-/** The portfolio a holding is in now; null when that cannot be read. */
-export async function portfolioListOf(
+/** The portfolio and the category a holding has now; null when they cannot be read. */
+export async function storedHolding(
 	event: RequestEvent,
 	stockID: string
-): Promise<string | null> {
+): Promise<{ portfolioListId: string; category: string } | null> {
 	try {
 		const stock = await apiJSON<StockListItem | null>(event, 'GET', `/v1/stocks/id/${stockID}`);
-		return parseUUID(stock?.portfolioListId);
+		const portfolioListId = parseUUID(stock?.portfolioListId);
+		return stock && portfolioListId ? { portfolioListId, category: stock.category } : null;
 	} catch {
 		return null;
 	}

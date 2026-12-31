@@ -9,8 +9,7 @@
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { stockDetailTabs } from '#lib/nav.js';
 	import type { DetailViewModel } from './detail.js';
-	import PositionActionsMenu from './PositionActionsMenu.svelte';
-	import type { PositionActionKind } from './PositionDialog.svelte';
+	import PositionActionsMenu, { type PositionActionKind } from './PositionActionsMenu.svelte';
 	import ShareButton from './ShareButton.svelte';
 	import WatchButton from './WatchButton.svelte';
 

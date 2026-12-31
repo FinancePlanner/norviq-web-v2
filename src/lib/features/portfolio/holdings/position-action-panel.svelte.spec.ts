@@ -1,9 +1,20 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AddPositionPanel from './AddPositionPanel.svelte';
 import { failureSentence, positionAction, type Change } from './client.js';
 import PositionActionPanel from './PositionActionPanel.svelte';
+// oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
+import '#lib/i18n/register-pt-PT.js';
+
+const app = vi.hoisted(() => ({ locale: 'en' as 'en' | 'pt-PT' }));
+vi.mock('$app/state', () => ({
+	page: {
+		get data() {
+			return { locale: app.locale };
+		}
+	}
+}));
 
 const form = {
 	id: 'id-a',
@@ -56,6 +67,60 @@ describe('the panels of a portfolio named in the address', () => {
 			url
 		);
 		confirm.mockRestore();
+	});
+});
+
+describe('the category in the edit form', () => {
+	const field = () => document.querySelector<HTMLElement>('select[name="category"]')!;
+	const select = () => field() as unknown as HTMLSelectElement;
+	const names = () => [...select().options].map((o) => o.text);
+	const chosen = () => new FormData(document.querySelector('form')!).get('category');
+	const three = ['Stock', 'ETF', 'Crypto'];
+	const open = (category: string) =>
+		render(PositionActionPanel, {
+			result: { panel: 'edit', form: { ...form, category } },
+			onsubmit: vi.fn<() => void>(),
+			onrequest: vi.fn<() => void>()
+		});
+	afterEach(() => {
+		app.locale = 'en';
+	});
+
+	it.each([
+		['bond', 'Bond', 'Obrigação'],
+		['mutual_fund', 'Mutual fund', 'Fundo de investimento'],
+		['cash', 'Cash', 'Liquidez'],
+		['real_estate', 'Real estate / REIT', 'Imobiliário / REIT'],
+		['commodity', 'Commodity', 'Matéria-prima'],
+		// Newer than this page: its own word, in both languages.
+		['private_equity', 'Private equity', 'Private equity']
+	])('keeps the stored one (%s)', async (category, english, portuguese) => {
+		const { unmount } = await open(category);
+		expect(names()).toEqual([...three, english]);
+		expect([select().value, chosen()]).toEqual([category, category]);
+		await unmount();
+		app.locale = 'pt-PT';
+		await open(category);
+		expect(select().selectedOptions[0].text).toBe(portuguese);
+	});
+
+	it.each(['stock', 'etf', 'crypto'])(
+		'has only the three for one of them (%s)',
+		async (category) => {
+			await open(category);
+			expect(names()).toEqual(three);
+			expect(chosen()).toBe(category);
+		}
+	);
+
+	it('still offers the stored one after another was refused', async () => {
+		const { rerender } = await open('bond');
+		await userEvent.selectOptions(field(), 'etf');
+		expect(chosen()).toBe('etf');
+		const refused = { ...form, category: 'etf', error: 'No.' };
+		await rerender({ result: { panel: 'edit', form: refused } });
+		expect(chosen()).toBe('etf');
+		expect(names()).toEqual([...three, 'Bond']);
 	});
 });
 

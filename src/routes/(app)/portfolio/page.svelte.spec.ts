@@ -109,7 +109,7 @@ const good = {
 	}
 };
 
-type Reply = () => Response | Promise<Response>;
+type Reply = (url: string, method: string) => Response | Promise<Response>;
 const server = {
 	get: null as Reply | null,
 	poll: (() => new Response(null, { status: 503 })) as Reply,
@@ -133,10 +133,10 @@ beforeEach(() => {
 			calls.push({ url, method });
 			if (method === 'DELETE') {
 				if (!server.del) throw new TypeError('offline');
-				return server.del();
+				return server.del(url, method);
 			}
-			if (!url.startsWith('/portfolio/quotes') && server.get) return server.get();
-			return server.poll();
+			if (!url.startsWith('/portfolio/quotes') && server.get) return server.get(url, method);
+			return server.poll(url, method);
 		})
 	);
 });
@@ -518,6 +518,240 @@ describe('opening a second holding’s action', () => {
 		await edit('BBB');
 		await expect.element(page.getByRole('alert')).toHaveTextContent("Couldn't load the form.");
 		expect(action().querySelector('form')).toBeNull();
+	});
+});
+
+describe('a change whose form was left', () => {
+	beforeEach(() => page.viewport(1280, 900));
+
+	const PUT = '/portfolio/positions/id-aaa';
+	const failed = 'Failed to update position. Check your connection and try again.';
+	const maybe =
+		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+	const redirect = () => Response.json({ redirect: '/portfolio' });
+	const refused = () => new Response(null, { status: 500 });
+	const offline = () => Promise.reject(new TypeError('offline'));
+	const form = (id: string, over = {}) => ({
+		id,
+		symbol: id.slice(3).toUpperCase(),
+		category: 'stock',
+		shares: '4',
+		buyPrice: '10',
+		buyDate: '2026-01-02',
+		notes: '',
+		range: '1M',
+		error: '',
+		...over
+	});
+	const two = { positions: [position, { ...position, id: 'id-bbb', symbol: 'BBB' }] };
+	const dialogOf = (name: string) =>
+		document.querySelector<HTMLDialogElement>(`#${name}-dialog dialog`)!;
+	const action = () => dialogOf('position-action');
+	const add = () => dialogOf('add-position');
+	const alerts = () =>
+		[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim());
+	const settle = () =>
+		new Promise((done) => {
+			setTimeout(done, 60);
+		});
+	const close = async (dialog: HTMLDialogElement) => {
+		dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(dialog.open).toBe(false));
+	};
+
+	/** The answer to a change, given when the test wants. */
+	let give!: (answer: () => Response | Promise<Response>) => void;
+	beforeEach(() => {
+		const slow = new Promise<() => Response | Promise<Response>>((resolve) => {
+			give = resolve;
+		});
+		const change = async () => (await slow)();
+		server.del = change;
+		server.get = (url, method) => {
+			if (method !== 'GET') return change();
+			return Response.json({ panel: 'edit', form: form(url.split('/')[3]) });
+		};
+	});
+
+	const openEdit = async (symbol: string) => {
+		await userEvent.click(page.getByRole('button', { name: 'Actions for ' + symbol }));
+		await userEvent.click(page.getByRole('button', { name: 'Edit' }));
+		await vi.waitFor(() => expect(action().textContent).toContain('Edit ' + symbol));
+	};
+	const type = (dialog: HTMLDialogElement) => {
+		const shares = dialog.querySelector<HTMLInputElement>('input[name="shares"]')!;
+		shares.value = '7';
+		shares.dispatchEvent(new Event('input', { bubbles: true }));
+		return () => dialog.open && shares.isConnected && shares.value === '7';
+	};
+	/** The next form, with something typed; it answers whether that is as it was. */
+	const next = {
+		'the next edit': async () => {
+			await openEdit('BBB');
+			return { untouched: type(action()), dialog: action() };
+		},
+		'the add form': async () => {
+			await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+			await vi.waitFor(() => expect(add().open).toBe(true));
+			return { untouched: type(add()), dialog: add() };
+		}
+	};
+	const nexts = Object.keys(next) as (keyof typeof next)[];
+
+	/** What was sent, and left before its answer. */
+	const sent = {
+		edit: async () => {
+			await openEdit('AAA');
+			action().querySelector('form')!.requestSubmit();
+			await vi.waitFor(() => expect(calls).toContainEqual({ url: PUT, method: 'PUT' }));
+			await close(action());
+		},
+		add: async () => {
+			await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+			await vi.waitFor(() => expect(add().open).toBe(true));
+			for (const [name, value] of Object.entries({ symbol: 'NEW', shares: '1', buy_price: '2' })) {
+				const field = add().querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+				field.value = value;
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+			add().querySelector<HTMLInputElement>('input[name="buy_date"]')!.value = '2026-01-02';
+			add().querySelector('form')!.requestSubmit();
+			await vi.waitFor(() =>
+				expect(calls).toContainEqual({ url: '/portfolio/positions', method: 'POST' })
+			);
+			await close(add());
+		},
+		'row delete': async () => {
+			vi.spyOn(window, 'confirm').mockReturnValue(true);
+			await userEvent.click(page.getByRole('button', { name: 'Actions for AAA' }));
+			await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
+			await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+		}
+	};
+	const changes = Object.keys(sent) as (keyof typeof sent)[];
+	const undeleted = "Couldn't delete the position. Try again.";
+	const pairs = changes.flatMap((change) => nexts.map((name) => [change, name] as const));
+
+	it.each([
+		['edit', 'a 500', refused, failed],
+		[
+			'edit',
+			'a reason',
+			() => Response.json({ panel: 'edit', form: form('id-aaa', { error: 'No.' }) }),
+			'No.'
+		],
+		['add', 'no answer', offline, maybe],
+		[
+			'add',
+			'a reason',
+			() => Response.json({ panel: 'add', form: { ...vm().addPosition, error: 'Twice.' } }),
+			'Twice.'
+		]
+	] as const)('is told of once when it failed (%s, %s)', async (change, _how, answer, sentence) => {
+		await mount(two);
+		await sent[change]();
+		give(answer);
+		await vi.waitFor(() => expect(alerts()).toEqual([sentence]));
+		expect(action().open).toBe(true);
+		expect(action().querySelector('form')).toBeNull();
+		await close(action());
+		await openEdit('BBB');
+		expect(alerts()).toEqual([]);
+		await close(action());
+		await settle();
+		expect(action().open).toBe(false);
+	});
+
+	it.each(pairs)('fails without a touch on what is open (%s, then %s)', async (change, name) => {
+		await mount(two);
+		await sent[change]();
+		const { untouched, dialog } = await next[name]();
+		give(refused);
+		await settle();
+		expect(untouched()).toBe(true);
+		expect(alerts()).toEqual([]);
+		dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+		const sentences = {
+			edit: failed,
+			add: 'Failed to create position. Check your connection and try again.',
+			'row delete': undeleted
+		};
+		await vi.waitFor(() => expect(alerts()).toEqual([sentences[change]]));
+		expect(action().open).toBe(true);
+		await vi.waitFor(() => expect(add().open).toBe(false));
+	});
+
+	// A load resets what is typed.
+	it.each(pairs)('loads the page only after what is open (%s, then %s)', async (change, name) => {
+		await mount(two);
+		await sent[change]();
+		const { untouched, dialog } = await next[name]();
+		give(redirect);
+		await settle();
+		expect(untouched()).toBe(true);
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		await close(dialog);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		expect(nav.goto).not.toHaveBeenCalled();
+		expect(alerts()).toEqual([]);
+	});
+
+	it('does not put the form of a refused delete over the next one', async () => {
+		await mount(two);
+		await sent['row delete']();
+		const { untouched, dialog } = await next['the next edit']();
+		give(() => Response.json({ panel: 'edit', form: form('id-aaa', { error: 'A pilot’s.' }) }));
+		await settle();
+		expect(untouched()).toBe(true);
+		dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(alerts()).toEqual(['A pilot’s.']));
+	});
+
+	// Sent again, it would be a second holding.
+	it('does not leave a saved holding in the add form', async () => {
+		const { rerender } = await mount(two);
+		const first = server.get!;
+		server.get = (url, method) =>
+			method === 'POST'
+				? Response.json({
+						panel: 'add',
+						form: { ...vm().addPosition, symbol: 'NEW', error: 'Twice.' }
+					})
+				: first(url, method);
+		const symbol = () => add().querySelector<HTMLInputElement>('input[name="symbol"]')!.value;
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		add().querySelector('form')!.noValidate = true;
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(alerts()).toEqual(['Twice.']));
+		expect(symbol()).toBe('NEW');
+		server.get = first;
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
+		await close(add());
+		give(redirect);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		await rerender({ props: { Page, props: { data: { vm: { ...vm(), ...two } } } } });
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(symbol()).toBe(''));
+		expect(alerts()).toEqual([]);
+	});
+
+	it.each(changes)('goes nowhere once the page is left (%s)', async (change) => {
+		const { unmount } = await mount(two);
+		await sent[change]();
+		await unmount();
+		give(redirect);
+		await settle();
+		expect(nav.goto).not.toHaveBeenCalled();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+	});
+
+	it('is loaded when nothing else is open', async () => {
+		await mount(two);
+		await sent.edit();
+		give(redirect);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		expect(nav.goto).not.toHaveBeenCalled();
 	});
 });
 

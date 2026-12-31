@@ -736,6 +736,27 @@ describe('which holding the page shows', () => {
 	});
 });
 
+describe('the category beside the notes', () => {
+	it.each([
+		['stock', 'Stock'],
+		['etf', 'ETF'],
+		['mutual_fund', 'Mutual fund'],
+		['private_equity', 'Private equity']
+	])('has the name the edit form gives it (%s)', async (category, name) => {
+		api.responses.set('/v1/stocks', [
+			{
+				id: '00000000-0000-0000-0000-0000000000aa',
+				symbol: 'ASML',
+				shares: 1,
+				buyPrice: 1,
+				category
+			}
+		]);
+		const vm = await loadStockDetailViewModel(event, 'ASML', null, '', '', '', false);
+		expect(vm.category).toBe(name);
+	});
+});
+
 describe('what the page asks for', () => {
 	const paths = () => vi.mocked(apiJSON).mock.calls.map((call) => call[2]);
 	const proOnly = ['/v1/market/grades-consensus/ASML', '/v1/market/basic-financials/ASML'];

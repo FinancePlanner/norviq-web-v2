@@ -1,10 +1,13 @@
+<script lang="ts" module>
+	export type PositionActionKind = 'edit' | 'sell' | 'alert';
+</script>
+
 <script lang="ts">
 	// What can be done with the holding. On a phone the trigger is three dots.
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ActionMenu from '#lib/features/portfolio/holdings/ActionMenu.svelte';
 	import { NativeButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
-	import type { PositionActionKind } from './PositionDialog.svelte';
 
 	let { isPro, onaction }: { isPro: boolean; onaction: (kind: PositionActionKind) => void } =
 		$props();

@@ -172,8 +172,6 @@ const sent = () => {
 	return call && (JSON.parse(call[3] as string) as Record<string, unknown>);
 };
 
-// Without a list the API takes the default one: it moves the holding there, or adds
-// it to the same stock and deletes the row.
 describe('an edit stays in the holding’s own portfolio', () => {
 	const THIRD = '33333333-3333-3333-3333-333333333333';
 
@@ -218,6 +216,39 @@ describe('an edit stays in the holding’s own portfolio', () => {
 			notes: 'typed'
 		});
 		expect(sent()).toBeUndefined();
+	});
+});
+
+describe('the category of an edited holding', () => {
+	const save = (stored: string, category: string) => {
+		api.stocks = { [ID]: { ...stock, category: stored } };
+		return answer(actions.updatePosition(event('', { ...edit, category, notes: 'new' }), ID));
+	};
+
+	it.each([
+		['bond', 'bond'],
+		['mutual_fund', 'mutual_fund'],
+		// Newer than this page.
+		['private_equity', 'private_equity'],
+		['bond', 'etf'],
+		['stock', 'stock']
+	])('is what was chosen (stored %s, chosen %s)', async (stored, chosen) => {
+		expect(await save(stored, chosen)).toHaveProperty('redirect');
+		expect(sent()).toMatchObject({ category: chosen, notes: 'new' });
+	});
+
+	it('is one of the three or the stored one', async () => {
+		for (const category of ['commodity', '']) {
+			const { form } = await save('bond', category);
+			expect(form).toMatchObject({ error: 'Choose a valid category.', category });
+		}
+		expect(sent()).toBeUndefined();
+	});
+
+	it('is one of the three for a new holding', async () => {
+		const { form } = await answer(actions.createPosition(event('', { ...edit, category: 'bond' })));
+		expect(form?.error).toBe('Choose a valid category.');
+		expect(api.fetch).not.toHaveBeenCalled();
 	});
 });
 

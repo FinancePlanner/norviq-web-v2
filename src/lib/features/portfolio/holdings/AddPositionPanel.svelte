@@ -13,6 +13,7 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
+	import { categoryOptions } from './category.js';
 	import { oneAtATime } from './client.js';
 	import type { AddPositionFormVM } from './types.js';
 
@@ -90,11 +91,7 @@
 				name="category"
 				label={t('Category')}
 				required
-				options={[
-					{ value: 'stock', label: t('Stock'), selected: form.category === 'stock' },
-					{ value: 'etf', label: 'ETF', selected: form.category === 'etf' },
-					{ value: 'crypto', label: t('Crypto'), selected: form.category === 'crypto' }
-				]}
+				options={categoryOptions(form.category)}
 				wrapperClass="space-y-2"
 			/>
 			<Field

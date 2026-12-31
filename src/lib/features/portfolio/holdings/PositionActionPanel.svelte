@@ -3,6 +3,7 @@
 	// and PriceAlertPanel — whichever the last position action answered. The
 	// form posts go through `onsubmit(change, form, method, url)`, the hx-delete
 	// buttons through `onrequest(change, method, url)` after the same confirm prompt.
+	import { untrack } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
@@ -15,6 +16,7 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
+	import { categoryOptions } from './category.js';
 	import { oneAtATime, positionActionURL, type Change } from './client.js';
 	import type { PositionActionResult } from './types.js';
 
@@ -33,6 +35,9 @@
 		onsubmit: (change: Change, form: HTMLFormElement, method: Method, url: string) => Outcome;
 		onrequest: (change: Change, method: Method, url: string) => Outcome;
 	} = $props();
+
+	// The category the form opened with stays on offer, whatever was sent since.
+	const category = untrack(() => (result.panel === 'edit' ? result.form.category : ''));
 
 	/** What failed, said in the form that is still on screen with what was typed. */
 	let failed = $state('');
@@ -88,11 +93,7 @@
 					name="category"
 					label={t('Category')}
 					required
-					options={[
-						{ value: 'stock', label: t('Stock'), selected: form.category === 'stock' },
-						{ value: 'etf', label: 'ETF', selected: form.category === 'etf' },
-						{ value: 'crypto', label: t('Crypto'), selected: form.category === 'crypto' }
-					]}
+					options={categoryOptions(form.category, category)}
 					wrapperClass="space-y-2"
 				/>
 				<VaultTextField

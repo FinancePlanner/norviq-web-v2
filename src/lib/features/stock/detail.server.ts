@@ -27,6 +27,7 @@ import {
 } from './figures.js';
 import { civil } from '#lib/as-of.js';
 import { money, type AppLocale } from '#lib/money.js';
+import { categoryName } from '#lib/features/portfolio/holdings/category.js';
 import { formatShares, parseUUID, stockPages } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
@@ -326,7 +327,7 @@ export async function loadStockDetailViewModel(
 		vm.positionID = position.id.toLowerCase();
 		vm.shares = formatShares(position.shares);
 		vm.buyDate = goDate(position.buyDate);
-		vm.category = labelTitle(String(position.category));
+		vm.category = categoryName(position.category);
 		const notes = (position.notes ?? '').trim();
 		if (notes) vm.notes = notes;
 	}
