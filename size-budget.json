@@ -1,9 +1,9 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1682126,
+	"lazyTotalGzip": 1682622,
 	"routes": {
 		"/__dev/charts": 99719,
-		"/__dev/kit": 216954,
+		"/__dev/kit": 217450,
 		"/(app)/__dev/digest": 215035,
 		"/(app)/[domain=domain]": 217489,
 		"/(app)/achievements": 219118,
