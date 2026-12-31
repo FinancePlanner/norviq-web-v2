@@ -324,6 +324,8 @@ export interface DialRanges {
 
 const PRICE_STEP = 50;
 const MIN_DIAL_MONTHS = 60;
+/** Room to move, also when nothing is needed or the price is below the first step. */
+const MIN_DIAL_STEPS = 10;
 
 /** Where the dials can go. Made from the saved plan, so that a scale stays put while dragging. */
 export function dialRanges(plan: MoneyPlan, goal: MoneyPlanGoal): DialRanges {
@@ -335,7 +337,7 @@ export function dialRanges(plan: MoneyPlan, goal: MoneyPlanGoal): DialRanges {
 	return {
 		money: {
 			min: 0,
-			max: Math.ceil(plan.extraPerMonth + more),
+			max: Math.max(MIN_DIAL_STEPS, Math.ceil(plan.extraPerMonth + more)),
 			step: 1,
 			value: plan.extraPerMonth
 		},
@@ -344,7 +346,7 @@ export function dialRanges(plan: MoneyPlan, goal: MoneyPlanGoal): DialRanges {
 				? null
 				: {
 						min: PRICE_STEP,
-						max: Math.ceil(highest / PRICE_STEP) * PRICE_STEP,
+						max: Math.max(MIN_DIAL_STEPS + 1, Math.ceil(highest / PRICE_STEP)) * PRICE_STEP,
 						step: PRICE_STEP,
 						value: goal.targetAmount
 					},
@@ -355,6 +357,17 @@ export function dialRanges(plan: MoneyPlan, goal: MoneyPlanGoal): DialRanges {
 			value: left
 		}
 	};
+}
+
+/** Where a mark stands on a scale, from 0 to 1. Null when it is not on it. */
+export function markAt(range: DialRange, mark: number | null): number | null {
+	if (mark === null || mark < range.min || mark > range.max || range.max <= range.min) return null;
+	return (mark - range.min) / (range.max - range.min);
+}
+
+/** The server saves no other change to a goal whose date is over. */
+export function needsNewDate(plan: MoneyPlan, goal: MoneyPlanGoal): boolean {
+	return goal.datePassed || goal.targetMonth < plan.openMonth || goal.targetMonth < planMonth(plan);
 }
 
 /** Where one dial alone covers everything. Null when no value of it does. */

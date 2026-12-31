@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One slider with its value in words, and a gold mark where it alone is enough.
 	import { t } from '#lib/i18n/context.svelte.js';
-	import type { DialRange } from '../plan-state.js';
+	import { markAt, type DialRange } from '../plan-state.js';
 
 	interface Props {
 		label: string;
@@ -12,20 +12,31 @@
 		/** On the scale of the range. */
 		mark: number | null;
 		hint: string;
+		/** The hint is about older figures: it keeps its room and is not shown. */
+		stale?: boolean;
+		/** This value cannot change yet, the hint says why. */
+		blocked?: boolean;
+		/** Nothing can change for a moment. */
 		disabled?: boolean;
 		onchange: (value: number) => void;
 	}
-	let { label, range, value, text, mark, hint, disabled = false, onchange }: Props = $props();
+	let {
+		label,
+		range,
+		value,
+		text,
+		mark,
+		hint,
+		stale = false,
+		blocked = false,
+		disabled = false,
+		onchange
+	}: Props = $props();
 
 	const id = $props.id();
 	let input: HTMLInputElement;
 
-	/** Where the mark is, from 0 to 1. A try can push it off the scale. */
-	const at = $derived(
-		mark === null || mark < range.min || mark > range.max
-			? null
-			: (mark - range.min) / (range.max - range.min)
-	);
+	const at = $derived(markAt(range, mark));
 
 	function useMark() {
 		if (mark !== null) onchange(mark);
@@ -52,16 +63,16 @@
 			max={range.max}
 			step={range.step}
 			{value}
-			{disabled}
+			disabled={blocked || disabled}
 			aria-valuetext={text}
-			aria-describedby="{id}-hint"
+			aria-describedby={stale ? undefined : `${id}-hint`}
 			oninput={(event) => onchange(event.currentTarget.valueAsNumber)}
 		/>
 	</div>
-	<div class="line">
+	<div class="line" class:stale>
 		<p id="{id}-hint">{hint}</p>
-		{#if at !== null && mark !== value && !disabled}
-			<button type="button" aria-label="{t('Use this')}: {label}" onclick={useMark}
+		{#if at !== null && mark !== value && !blocked}
+			<button type="button" aria-label="{t('Use this')}: {label}" {disabled} onclick={useMark}
 				>{t('Use this')}</button
 			>
 		{/if}
@@ -166,6 +177,7 @@
 	}
 	button {
 		flex-shrink: 0;
+		min-width: 2.75rem;
 		min-height: 2.75rem;
 		color: var(--color-tint);
 		font-size: var(--text-footnote);
@@ -173,5 +185,12 @@
 	}
 	button:hover {
 		text-decoration: underline;
+	}
+	button:disabled {
+		opacity: 0.65;
+		cursor: not-allowed;
+	}
+	.stale {
+		visibility: hidden;
 	}
 </style>

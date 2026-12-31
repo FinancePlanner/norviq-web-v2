@@ -6,7 +6,14 @@
 	import { amount, goalPrice } from '../plan-text.js';
 	import type { MoneyPlan, MoneyPlanGoal } from '../plan-types.js';
 
-	let { plan, label }: { plan: MoneyPlan; /** Names the list. */ label: string } = $props();
+	interface Props {
+		plan: MoneyPlan;
+		/** Names the list. */
+		label: string;
+		/** New figures are on their way. */
+		busy?: boolean;
+	}
+	let { plan, label, busy = false }: Props = $props();
 
 	const scale = $derived(timeline(plan));
 	const shown = $derived(shownFigures(plan));
@@ -48,7 +55,7 @@
 	);
 </script>
 
-<div class="timeline">
+<div class="timeline" aria-busy={busy}>
 	<p class="legend">
 		{#if plan.goals.length > 1 && (plan.available ?? 0) > 0}
 			{plan.fundingOrder === 'side_by_side'
@@ -107,6 +114,10 @@
 	.timeline {
 		container-type: inline-size;
 		font-variant-numeric: tabular-nums;
+		transition: opacity var(--motion-fast) var(--ease-standard);
+	}
+	.timeline[aria-busy='true'] {
+		opacity: 0.8;
 	}
 	.legend {
 		margin: var(--space-1) 0 var(--space-4);

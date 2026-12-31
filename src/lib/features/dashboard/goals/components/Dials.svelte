@@ -1,7 +1,9 @@
 <script lang="ts">
 	// Three dials that show a changed plan before it is saved. Every figure that follows from a
 	// change is the server's: a dial only knows its own value.
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
@@ -12,12 +14,14 @@
 		dialMarks,
 		dialRanges,
 		lastDay,
+		markAt,
 		monthLabel,
 		monthsBetween,
+		needsNewDate,
 		planMonth,
 		planState
 	} from '../plan-state.js';
-	import { amount } from '../plan-text.js';
+	import { amount, answerHeading } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 	import type { Preview } from '../preview.svelte.js';
 	import Dial from './Dial.svelte';
@@ -32,6 +36,7 @@
 	}
 	let touched = $state.raw<Touched>({});
 	let picked = $state('');
+	let saving = $state(false);
 	let dials: HTMLElement | undefined = $state();
 	let bar: HTMLElement | undefined = $state();
 
@@ -42,8 +47,18 @@
 	const marks = $derived(goal && dialMarks(preview.plan ?? plan, goal.id));
 	const markedMonths = $derived(marks?.month ? monthsBetween(planMonth(plan), marks.month) : null);
 	const trying = $derived(Object.keys(touched).length > 0);
-	/** The server saves a goal whose date has passed only with a new date. */
-	const needsDate = $derived(goal?.datePassed === true && touched.months === undefined);
+	/** The last figures are not about where the dials are now. */
+	const stale = $derived(preview.busy || preview.problem !== '');
+	const needsDate = $derived(!!goal && needsNewDate(plan, goal) && touched.months === undefined);
+	const marked = $derived(
+		!!ranges &&
+			(markAt(ranges.money, marks?.extra ?? null) !== null ||
+				(ranges.price !== null && markAt(ranges.price, marks?.price ?? null) !== null) ||
+				markAt(ranges.date, markedMonths) !== null)
+	);
+	const result = $derived(
+		preview.plan && !stale ? `${answerHeading(preview.plan, planState(preview.plan))}. ` : ''
+	);
 
 	const monthAt = (months: number) => addMonths(planMonth(plan), months);
 	const cash = (value: number) => amount(value, plan.currency, plan.approximate);
@@ -83,10 +98,25 @@
 	function end() {
 		const hadFocus = bar?.contains(document.activeElement);
 		touched = {};
+		saving = false;
 		preview.stop();
-		// The buttons go away.
-		if (hadFocus) dials?.querySelector('input')?.focus();
+		// The buttons go away. A dial takes the focus once it can move again.
+		if (hadFocus) void tick().then(() => dials?.querySelector('input')?.focus());
 	}
+
+	/** Save itself keeps the focus, so it is only marked as disabled. */
+	const save: SubmitFunction = async (input) => {
+		if (saving) return input.cancel();
+		saving = true;
+		const after = await submitPlan(input);
+		return async (options) => {
+			try {
+				await after?.(options);
+			} finally {
+				saving = false;
+			}
+		};
+	};
 
 	// A try belongs to the plan it started from: it ends when another one was saved, before the
 	// page changes, and when the dials go away.
@@ -105,8 +135,11 @@
 {#if goal && ranges}
 	<vigil.Section title={t('Try a change')}>
 		<p class="intro">
-			{#if planState(plan) === 'short'}{t('The gold line is where everything is covered.')}{/if}
 			{t('Nothing is saved until you press Save.')}
+			<!-- Keeps its room while a try covers everything, so that the dials stay put. -->
+			{#if marked || planState(plan) === 'short'}
+				<span class:unseen={!marked}>{t('The gold line is where everything is covered.')}</span>
+			{/if}
 		</p>
 		{#if unfinished.length > 1}
 			<div class="menu">
@@ -115,6 +148,7 @@
 					{id}
 					class="form-select"
 					value={goal.id}
+					disabled={saving}
 					onchange={(event) => pick(event.currentTarget.value)}
 				>
 					{#each unfinished as option (option.id)}
@@ -138,6 +172,8 @@
 								cash((preview.plan ?? plan).extraToCover ?? 0)
 							)
 				)}
+				{stale}
+				disabled={saving}
 				onchange={(extra) => set({ ...touched, extra })}
 			/>
 			{#if ranges.price}
@@ -155,7 +191,9 @@
 									? null
 									: t('At %@, everything is covered.', amount(marks.price, goal.currency))
 							)}
-					disabled={needsDate}
+					stale={stale && !needsDate}
+					blocked={needsDate}
+					disabled={saving}
 					onchange={(value) => set({ ...touched, price: value })}
 				/>
 			{/if}
@@ -170,13 +208,15 @@
 						? null
 						: t('By %@, everything is covered.', monthLabel(marks.month, locale()))
 				)}
+				{stale}
+				disabled={saving}
 				onchange={(months) => set({ ...touched, months })}
 			/>
 		</div>
 		{#if trying}
 			<div class="bar" bind:this={bar}>
-				<p>{t('Nothing is saved yet.')}</p>
-				<form method="POST" action="?/saveTry" use:enhance={submitPlan}>
+				<p data-testid="try-result">{result}{t('Nothing is saved yet.')}</p>
+				<form method="POST" action="?/saveTry" use:enhance={save}>
 					<input type="hidden" name="currency" value={plan.currency} />
 					{#if touched.extra !== undefined}
 						<input type="hidden" name="extraPerMonth" value={touched.extra} />
@@ -190,9 +230,11 @@
 					{#if touched.months !== undefined}
 						<input type="hidden" name="targetDate" value={lastDay(monthAt(touched.months))} />
 					{/if}
-					<NorviqButton kind="secondary" submit class="min-h-11">{t('Save changes')}</NorviqButton>
+					<NorviqButton kind="secondary" submit class="min-h-11" aria-disabled={saving}
+						>{t('Save changes')}</NorviqButton
+					>
 				</form>
-				<button type="button" onclick={end}>{t('Undo changes')}</button>
+				<button type="button" disabled={saving} onclick={end}>{t('Undo changes')}</button>
 				{#if preview.problem}
 					<p class="problem" role="alert">
 						{#if preview.problem === 'session'}
@@ -213,6 +255,9 @@
 		margin: var(--space-1) 0 var(--space-6);
 		color: var(--muted-foreground);
 		font-size: var(--text-footnote);
+	}
+	.unseen {
+		visibility: hidden;
 	}
 	.menu {
 		display: flex;
@@ -253,6 +298,10 @@
 	}
 	.bar button[type='button']:hover {
 		text-decoration: underline;
+	}
+	.bar button:disabled {
+		opacity: 0.65;
+		cursor: not-allowed;
 	}
 	.problem {
 		color: var(--color-loss);

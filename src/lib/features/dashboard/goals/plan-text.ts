@@ -1,8 +1,8 @@
 // Small texts that more than one part of the goals page writes.
 import { locale, t } from '#lib/i18n/context.svelte.js';
 import { intlLocale, wholeMoney } from '#lib/money.js';
-import { monthLabel, monthsBetween } from './plan-state.js';
-import type { MoneyPlanGoal, MoneyPlanParkedGoal } from './plan-types.js';
+import { gap, monthLabel, monthsBetween, shownFigures, type PlanState } from './plan-state.js';
+import type { MoneyPlan, MoneyPlanGoal, MoneyPlanParkedGoal } from './plan-types.js';
 
 /** A whole amount, with ≈ when it was converted. */
 export function amount(value: number, currency: string, converted = false): string {
@@ -18,6 +18,32 @@ export function goalPrice(goal: MoneyPlanGoal | MoneyPlanParkedGoal, planCurrenc
 		return t('%@ to clear by %@', owed, month);
 	}
 	return t('%@ by %@', amount(goal.targetAmount, goal.currency), month);
+}
+
+/** The answer in a few words: "€180 a month short". */
+export function answerHeading(plan: MoneyPlan, view: PlanState): string {
+	const cash = (value: number) => amount(value, plan.currency, plan.approximate);
+	const available = shownFigures(plan).available ?? 0;
+	switch (view) {
+		case 'setup':
+			return plan.goals.length + plan.parked.length + plan.leftOut.length > 0
+				? t('Check your numbers first')
+				: t('What are you saving for?');
+		case 'numbers':
+			return t('Tell us two numbers');
+		case 'belowZero':
+			return available === 0
+				? t('Nothing left for goals each month')
+				: t('%@ a month short of zero', cash(gap(plan)));
+		case 'noGoals':
+			return t('You have %@ a month for goals', cash(available));
+		case 'short':
+			return t('%@ a month short', cash(gap(plan)));
+		case 'exact':
+			return t('Just enough each month');
+		case 'spare':
+			return t('%@ a month to spare', cash(gap(plan)));
+	}
 }
 
 /** "August to November" for months in a row, else each by name. The year only when it differs. */

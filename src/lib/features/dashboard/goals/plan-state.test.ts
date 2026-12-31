@@ -22,9 +22,11 @@ import {
 	gap,
 	lastDay,
 	leftToLog,
+	markAt,
 	monthLabel,
 	monthsBetween,
 	monthStarted,
+	needsNewDate,
 	planState,
 	shownFigures,
 	timeline
@@ -491,6 +493,42 @@ describe('the dials', () => {
 		expect(dialRanges(p, p.goals[0]).price).toEqual({ min: 50, max: 9300, step: 50, value: 4010 });
 		p.goals[0].highestPrice = null;
 		expect(dialRanges(p, p.goals[0]).price?.max).toBe(8050);
+	});
+
+	it('always have room to move', () => {
+		const p = shortWith({ targetAmount: 20, highestPrice: null });
+		Object.assign(p, { need: 0, extraToCover: 0 });
+		const ranges = dialRanges(p, p.goals[0]);
+		expect(ranges.money).toEqual({ min: 0, max: 10, step: 1, value: 0 });
+		expect(ranges.price).toEqual({ min: 50, max: 550, step: 50, value: 20 });
+	});
+
+	it.each([
+		[181, 0.5],
+		[0, 0],
+		[362, 1],
+		[363, null],
+		[-1, null],
+		[null, null]
+	])('a mark of %s is at %s of the scale', (mark, at) => {
+		expect(markAt({ min: 0, max: 362, step: 1, value: 0 }, mark)).toBe(at);
+	});
+
+	it('a scale without a length has no mark', () => {
+		expect(markAt({ min: 50, max: 50, step: 50, value: 50 }, 50)).toBeNull();
+	});
+
+	it.each([
+		['this month', '2027-02', '2027-02-03', '2027-01', false],
+		['the month that is still open but over', '2027-01', '2027-02-03', '2027-01', true],
+		['before the open month', '2026-12', '2026-12-30', '2027-01', true],
+		['the open month', '2027-01', '2026-12-30', '2027-01', false]
+	])('a new date comes first: %s', (_, targetMonth, today, openMonth, needed) => {
+		const p = shortWith({ targetMonth });
+		Object.assign(p, { calculatedAt: `${today}T12:00:00Z`, openMonth });
+		expect(needsNewDate(p, p.goals[0])).toBe(needed);
+		p.goals[0].datePassed = true;
+		expect(needsNewDate(p, p.goals[0])).toBe(true);
 	});
 
 	it('a debt has no price', () => {

@@ -3,10 +3,19 @@
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { countedMonths, gap, shownFigures, type PlanState } from '../plan-state.js';
-	import { amount, goalPrice } from '../plan-text.js';
+	import { amount, answerHeading, goalPrice } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
-	let { plan, view }: { plan: MoneyPlan; view: PlanState } = $props();
+	let {
+		plan,
+		view,
+		busy = false
+	}: {
+		plan: MoneyPlan;
+		view: PlanState;
+		/** New figures are on their way. */
+		busy?: boolean;
+	} = $props();
 
 	const id = $props.id();
 	const shown = $derived(shownFigures(plan));
@@ -29,29 +38,10 @@
 	/** What went out above what came in, 0 when it did not. */
 	const overspent = $derived(nothingLeft ? 0 : Math.max(0, -(shown.left ?? 0)));
 
-	const heading = $derived.by(() => {
-		switch (view) {
-			case 'setup':
-				return known.length > 0 ? t('Check your numbers first') : t('What are you saving for?');
-			case 'numbers':
-				return t('Tell us two numbers');
-			case 'belowZero':
-				return nothingLeft
-					? t('Nothing left for goals each month')
-					: t('%@ a month short of zero', cash(gap(plan)));
-			case 'noGoals':
-				return t('You have %@ a month for goals', cash(shown.available ?? 0));
-			case 'short':
-				return t('%@ a month short', cash(gap(plan)));
-			case 'exact':
-				return t('Just enough each month');
-			case 'spare':
-				return t('%@ a month to spare', cash(gap(plan)));
-		}
-	});
+	const heading = $derived(answerHeading(plan, view));
 </script>
 
-<section class="answer" aria-labelledby={id}>
+<section class="answer" aria-labelledby={id} aria-busy={busy}>
 	<!-- Read out when a change gives another answer. -->
 	<h2 {id} aria-live="polite" class:warn={view === 'short' || view === 'belowZero'}>{heading}</h2>
 
@@ -128,6 +118,10 @@
 		display: grid;
 		justify-items: start;
 		gap: var(--space-3);
+		transition: opacity var(--motion-fast) var(--ease-standard);
+	}
+	.answer[aria-busy='true'] {
+		opacity: 0.8;
 	}
 	h2 {
 		margin: 0;

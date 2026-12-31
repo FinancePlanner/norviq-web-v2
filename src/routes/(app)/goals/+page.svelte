@@ -66,7 +66,7 @@
 	{:else}
 		<div class="plan">
 			<div class="top">
-				<Answer plan={tried} view={planState(tried)} />
+				<Answer plan={tried} view={planState(tried)} busy={preview.busy} />
 				{#if view !== 'setup'}<PlanNotes {plan} />{/if}
 			</div>
 			{#if view !== 'setup'}
@@ -76,7 +76,7 @@
 						title={t('When you get there')}
 						action={unfinished > 1 ? order : undefined}
 					>
-						<Timeline plan={tried} label={t('When you get there')} />
+						<Timeline plan={tried} label={t('When you get there')} busy={preview.busy} />
 						{#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} />{/if}
 					</vigil.Section>
 				{:else if plan.parked.length > 0}
