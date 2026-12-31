@@ -750,6 +750,49 @@ describe('a change whose form was left', () => {
 		expect(alerts()).toEqual([]);
 	});
 
+	const typed = () =>
+		['symbol', 'shares', 'buy_price', 'notes'].map(
+			(name) => add().querySelector<HTMLInputElement>(`[name="${name}"]`)!.value
+		);
+	const openAdd = async () => {
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(add().open).toBe(true));
+	};
+
+	it('opens an empty add form after one that was sent, and can send it at once', async () => {
+		await mount(two);
+		await sent.add();
+		await openAdd();
+		expect(typed()).toEqual(['', '', '', '']);
+		add().querySelector('form')!.noValidate = true;
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
+	});
+
+	it('opens an empty add form after one that failed, was told of and closed', async () => {
+		await mount(two);
+		await openAdd();
+		add().querySelector<HTMLInputElement>('input[name="symbol"]')!.value = 'NEW';
+		add().querySelector('form')!.noValidate = true;
+		give(offline);
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(alerts()).toEqual([maybe]));
+		expect(typed()[0]).toBe('NEW');
+		await close(add());
+		await openAdd();
+		expect(typed()).toEqual(['', '', '', '']);
+		expect(alerts()).toEqual([]);
+	});
+
+	it('keeps what was typed in an add form that was closed without sending it', async () => {
+		await mount(two);
+		await openAdd();
+		type(add());
+		await close(add());
+		await openAdd();
+		expect(typed()).toEqual(['', '7', '', '']);
+	});
+
 	it.each(changes)('goes nowhere once the page is left (%s)', async (change) => {
 		const { unmount } = await mount(two);
 		await sent[change]();

@@ -4,7 +4,7 @@
 	// The changes of the page go through it, because their answers can come late: with
 	// their form closed, or another one open. Such an answer touches nothing on screen.
 	// Once no form is open, what failed is told here and what was saved is loaded.
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
@@ -18,11 +18,14 @@
 	let {
 		open = $bindable(false),
 		blocked = false,
+		holding = '',
 		class: className = ''
 	}: {
 		open?: boolean;
 		/** Another form of the page is open. */
 		blocked?: boolean;
+		/** The page's one holding: its forms go with it, what they have to tell stays. */
+		holding?: string;
 		class?: string;
 	} = $props();
 
@@ -33,6 +36,9 @@
 	let opening = $state.raw({});
 	/** The dialog then holds this instead of a panel. */
 	let error = $state('');
+
+	/** That is why a change failed, which is to be read before it goes. */
+	let telling = false;
 
 	/** Why changes failed whose form was left, each to be told once. */
 	let missed = $state.raw<string[]>([]);
@@ -60,11 +66,21 @@
 		}
 	});
 
+	$effect.pre(() => {
+		void holding;
+		untrack(() => {
+			if (open && telling) return;
+			panel = null;
+			dialog.closeDialog('position-action-dialog');
+		});
+	});
+
 	function show(message = '') {
 		visit++;
 		opening = {};
 		panel = null;
 		error = message;
+		telling = message !== '';
 		dialog.openDialog('position-action-dialog');
 	}
 

@@ -78,6 +78,17 @@
 	let addForm = $derived<AddPositionFormVM>(vm.addPosition);
 	// svelte-ignore state_referenced_locally
 	let addOpen = $state(data.vm.showAddPosition);
+	// One that was sent is not opened again: sent once more, it adds a second holding.
+	let addDraft = $state.raw({});
+	let addSent = false;
+	function openAdd() {
+		if (addSent) {
+			addSent = false;
+			addDraft = {};
+			addForm = vm.addPosition;
+		}
+		dialog.openDialog('add-position-dialog');
+	}
 	// Closing the add form leaves it: an answer to it is then for `position` to tell.
 	let addVisit = 0;
 	$effect(() => {
@@ -100,6 +111,7 @@
 
 	function add(form: HTMLFormElement) {
 		const sent = addVisit;
+		addSent = true;
 		return position?.send(
 			'add',
 			['/portfolio/positions', 'POST', form],
@@ -176,7 +188,7 @@
 			<PrimaryButton
 				class="portfolio-add-btn holdings-add"
 				data-guide="holding-add"
-				onclick={() => dialog.openDialog('add-position-dialog')}
+				onclick={openAdd}
 			>
 				{t('Add position')}
 			</PrimaryButton>
@@ -195,13 +207,15 @@
 			portfolioKey={page.url.searchParams.get('portfolio') ?? ''}
 			{stockPortfolio}
 			{importHref}
-			onadd={() => dialog.openDialog('add-position-dialog')}
+			onadd={openAdd}
 			onaction={(url) => position?.load(url)}
 			ondelete={(url) => position?.remove(url)}
 		/>
 		<dialog.Dialog id="add-position-dialog" bind:open={addOpen}>
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				<AddPositionPanel form={addForm} onsubmit={add} />
+				{#key addDraft}
+					<AddPositionPanel form={addForm} onsubmit={add} />
+				{/key}
 			</dialog.Content>
 		</dialog.Dialog>
 		<PositionDialog bind:this={position} bind:open={actionOpen} blocked={addOpen} />

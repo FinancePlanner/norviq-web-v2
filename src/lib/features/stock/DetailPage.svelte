@@ -174,12 +174,11 @@
 			{@render tabContent()}
 		{/if}
 	{/if}
-	{#if vm.positionID !== ''}
-		<!-- Another holding is another dialog: nothing of the last one stays in it. -->
-		{#key vm.positionID}
-			<PositionDialog bind:this={position} class="md:p-8" />
-		{/key}
-	{/if}
+	<!-- Another stock is another dialog: nothing of the last one stays in it. It is there
+	without a holding too, to tell what failed before the last share was sold. -->
+	{#key vm.symbol}
+		<PositionDialog bind:this={position} holding={vm.positionID} class="md:p-8" />
+	{/key}
 	<dialog.Dialog id="transcript-dialog">
 		<dialog.Content
 			class="glass-card vigil-modal-panel stock-transcript-panel border-0 p-6 sm:max-w-2xl md:p-8"

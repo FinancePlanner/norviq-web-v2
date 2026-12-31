@@ -219,6 +219,15 @@ describe('an edit stays in the holding’s own portfolio', () => {
 	});
 });
 
+// The API reads a change without notes as one that has none.
+it('clears notes that were emptied', async () => {
+	api.stocks = { [ID]: { ...stock, notes: 'Bought for the long run' } };
+	const saved = await answer(actions.updatePosition(event('', { ...edit, notes: ' ' }), ID));
+	expect(saved).toHaveProperty('redirect');
+	expect(sent()).toHaveProperty('symbol', 'VTI');
+	expect(sent()).not.toHaveProperty('notes');
+});
+
 describe('the category of an edited holding', () => {
 	const save = (stored: string, category: string) => {
 		api.stocks = { [ID]: { ...stock, category: stored } };

@@ -501,6 +501,17 @@ describe('the dialog of the holding', () => {
 		expect(dialog().querySelector('form')).toBeNull();
 	});
 
+	it('closes the form of the holding in another portfolio', async () => {
+		answers[EDIT] = { panel: 'edit', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		expect(isOpen()).toBe(true);
+		await page.show({ ...held, positionID: 'position-2', portfolio: 'p2' });
+		await vi.waitFor(() => expect(isOpen()).toBe(false));
+		expect(dialog().querySelector('form')).toBeNull();
+	});
+
 	it('opens the forms of the holding in the portfolio on screen', async () => {
 		const forms = () => asked.map((a) => a.url).filter((url) => url.includes('/positions/'));
 		const page = open({ ...held, positionID: 'position-2', portfolio: 'p2' });
@@ -603,6 +614,43 @@ describe('the dialog of the holding', () => {
 			await vi.waitFor(() => expect(alerts()).toEqual([failed]));
 			expect(nav.goto).not.toHaveBeenCalled();
 			expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+		});
+
+		// The holding is gone with that load, and what failed is still to be read.
+		it.each(['before', 'after'])(
+			'tells of it when the next form sells it all (failed %s the load)',
+			async (when) => {
+				const { page, slow } = await left();
+				await selling(page);
+				if (when === 'before') slow.give(undefined);
+				await settle();
+				const load = async () => {
+					await settle();
+					await page.show({ ...flat, positionID: '' });
+				};
+				nav.invalidateAll.mockImplementationOnce(load);
+				nav.goto.mockImplementationOnce(load);
+				answers[SELL] = { redirect: '/portfolio' };
+				dialog().querySelector('form')!.requestSubmit();
+				await vi.waitFor(() => expect(page.root.textContent).not.toContain('Manage position'));
+				slow.give(undefined);
+				await vi.waitFor(() => expect(alerts()).toEqual([failed]));
+				await settle();
+				expect(alerts()).toEqual([failed]);
+				expect(isOpen()).toBe(true);
+				await close();
+				await settle();
+				expect(isOpen()).toBe(false);
+			}
+		);
+
+		it('says nothing of it on another stock', async () => {
+			const { page, slow } = await left();
+			await page.show({ ...held, symbol: 'OTHER', positionID: 'position-2' });
+			slow.give(undefined);
+			await settle();
+			expect(isOpen()).toBe(false);
+			expect(alerts()).toEqual([]);
 		});
 
 		it('loads the page again when it was saved', async () => {
