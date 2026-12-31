@@ -15,6 +15,10 @@ const app = vi.hoisted(() => {
 vi.mock('$app/state', () => app);
 const nav = vi.hoisted(() => ({ refreshAll: vi.fn<() => Promise<void>>(() => Promise.resolve()) }));
 vi.mock('$app/navigation', () => nav);
+const month = vi.hoisted(() => ({ context: (): unknown => ({ budget: null }) }));
+vi.mock('./month-budget.js', () => ({
+	lookUpMonthBudget: async () => ((await month.context()) as ReceiptContext).budget
+}));
 
 const draft = { source: 'qr', total: 12.3, currency: 'EUR' };
 const suggestion = { pillar: 'fun', basis: 'history' };
@@ -54,9 +58,10 @@ function scanner() {
 function mountControls(
 	context: () => ReceiptContext | Promise<ReceiptContext> = () => budgetIn('EUR')
 ) {
+	month.context = context;
 	const fields = new ExpenseFields({ pillar: 'fundamentals' });
 	const { unmount } = render(ReceiptScanControls, {
-		props: { fields, context, amountID: 'amount' }
+		props: { fields, amountID: 'amount' }
 	});
 	return { fields, unmount };
 }

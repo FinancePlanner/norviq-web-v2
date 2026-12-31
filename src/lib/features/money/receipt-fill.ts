@@ -7,8 +7,11 @@ import { receiptNotes } from './receipt-notes.js';
 
 /** What a form knows when a scan answers. */
 export interface ReceiptContext {
-	/** The budget the expense will be saved in; null when it could not be looked up. */
-	budget: MonthBudget | null;
+	/**
+	 * The budget the expense will be saved in; null when it could not be looked up,
+	 * undefined when there was nothing to look up (canCompare).
+	 */
+	budget: MonthBudget | null | undefined;
 	/** The categories the form offers. Without a picker, the suggestion's own name is shown. */
 	categories?: { id: string; pillarKey: string }[];
 }
@@ -36,12 +39,9 @@ export function fillFromReceipt(
 
 const receiptDate = (draft: ReceiptDraft) => draft.date || localToday();
 
-/** The month ("2026-12") the form's expense is saved in, '' without a date. */
-export const formMonth = (fields: ExpenseFields) => fields.date.slice(0, 7);
-
-/** That month once the receipt is filled in: a date the user typed stays. */
+/** The form's month once the receipt is filled in: a date the user typed stays. */
 export const receiptMonth = (fields: ExpenseFields, draft: ReceiptDraft) =>
-	fields.isUsers('date') ? formMonth(fields) : receiptDate(draft).slice(0, 7);
+	fields.isUsers('date') ? fields.month : receiptDate(draft).slice(0, 7);
 
 /**
  * The date moved to a month whose budget is not known yet: takes back the total and what
@@ -72,7 +72,7 @@ const code = (currency: string | null | undefined) => (currency ?? '').trim().to
 
 // Expenses have no currency of their own: a number saved here is in the budget's
 // currency, so a total in another one is never filled in.
-function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: MonthBudget | null) {
+function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: ReceiptContext['budget']) {
 	const receipt = code(draft.currency);
 	const own = code(budget?.currency);
 	const total = draft.total?.toFixed(2) ?? fields.start.amount;
@@ -80,7 +80,7 @@ function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: MonthBud
 	fields.budgetQuestion = null;
 	fields.budgetUnsure = false;
 	fields.write('amount', !receipt || (budget && [receipt, ''].includes(own)) ? total : '');
-	if (!receipt || receipt === own) return;
+	if (!receipt || receipt === own || budget === undefined) return;
 
 	if (!budget) noteUnknown(fields, receipt);
 	else if (!own) fields.amountNote = t('This receipt is in %@.', receipt);

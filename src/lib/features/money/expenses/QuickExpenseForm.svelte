@@ -14,7 +14,6 @@
 	import { resolvePillars } from '../pillars.js';
 	import ReceiptScanControls from '../ReceiptScanControls.svelte';
 	import { localToday } from '../local-today.js';
-	import { lookUpMonthBudget } from '../month-budget.js';
 	import { amountNoteClass, ExpenseFields } from './expense-fields.svelte.js';
 	import ReceiptHiddenFields from './ReceiptHiddenFields.svelte';
 
@@ -30,7 +29,7 @@
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		if (busy) return;
+		if (busy || fields.comparing) return;
 		const form = e.currentTarget as HTMLFormElement;
 		busy = true;
 		error = '';
@@ -56,17 +55,14 @@
 	}
 </script>
 
-<ReceiptScanControls
-	{fields}
-	context={async (month) => ({ budget: await lookUpMonthBudget(month) })}
-	amountID="quick-expense-amount"
-/>
+<ReceiptScanControls {fields} amountID="quick-expense-amount" />
 <form
 	id="quick-expense-form"
 	class={['quick-expense-form mt-4 space-y-4', busy && 'htmx-request']}
 	method="POST"
 	action="/dashboard/quick-expense"
 	onsubmit={submit}
+	novalidate={fields.comparing}
 >
 	<div id="quick-expense-feedback"><FormErrorBanner message={tLabel(error)} /></div>
 	<Field
@@ -132,7 +128,9 @@
 	/>
 	<ReceiptHiddenFields receipt={fields.receipt} />
 	<div class="flex flex-wrap gap-3 pt-2">
-		<SubmitButton class="w-auto px-6">{t('Save expense')}</SubmitButton>
+		<SubmitButton class="w-auto px-6" loading={fields.comparing} aria-disabled={fields.comparing}
+			>{t('Save expense')}</SubmitButton
+		>
 		<SecondaryButton class="px-6" onclick={onclose}>{t('Cancel')}</SecondaryButton>
 	</div>
 </form>

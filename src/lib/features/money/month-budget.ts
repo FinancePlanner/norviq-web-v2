@@ -1,8 +1,8 @@
 import type { MonthBudget } from './expenses/types.js';
 
 /**
- * The budget a month's expenses are saved in, '' for the current month's. null when the
- * lookup failed or took over 5 seconds. Asked for a scanned receipt, never on page load.
+ * The budget a month's expenses are saved in, null when the lookup failed or took over
+ * 5 seconds. Asked for a scanned receipt, never on page load.
  */
 export async function lookUpMonthBudget(month: string): Promise<MonthBudget | null> {
 	try {

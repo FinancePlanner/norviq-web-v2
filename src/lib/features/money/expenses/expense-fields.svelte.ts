@@ -19,6 +19,10 @@ export interface BudgetQuestion {
 	latest?: string;
 }
 
+/** A receipt that names a currency, and a month that is not half typed (0002-12, 0202-12). */
+export const canCompare = (receipt: ReceiptDraft | null, month: string) =>
+	!!receipt?.currency?.trim() && month >= '2000';
+
 /**
  * The fields of Record spend and Quick Add that a receipt scan can fill in
  * (receipt-fill.ts). Each form has its own instance, because both can be on the
@@ -40,13 +44,18 @@ export class ExpenseFields {
 	budgetUnsure = false;
 	/** The scan behind the fields, saved with the expense (ReceiptHiddenFields). */
 	receipt = $state.raw<ReceiptDraft | null>(null);
+	/** The month whose budget the receipt was compared with; null until it is compared again. */
+	comparedMonth = $state<string | null>(null);
 	/** What the form started with: a scan without a value goes back to it. */
 	readonly start: Readonly<ExpenseValues>;
 	/** What the form or the last scan wrote. A field with another value is the user's. */
 	#written: ExpenseValues;
 	#pillar = $state('');
+	#openMonth: string;
 
-	constructor(start: Pick<ExpenseValues, 'pillar'> & Partial<ExpenseValues>) {
+	/** `openMonth`: where an expense without a date is saved, for a form that allows one. */
+	constructor(start: Pick<ExpenseValues, 'pillar'> & Partial<ExpenseValues>, openMonth = '') {
+		this.#openMonth = openMonth;
 		const { pillar, title = '', amount = '', date = '', notes = '', category = '' } = start;
 		this.start = { pillar, title, amount, date, notes, category };
 		this.#written = { ...this.start };
@@ -68,6 +77,19 @@ export class ExpenseFields {
 		const suggested = this.category === category && category !== this.start.category;
 		if (key !== this.#pillar && suggested) this.category = this.categoryName = '';
 		this.#pillar = key;
+	}
+
+	/** The month ("2026-12") the expense is saved in; '' while a date that is needed is empty. */
+	get month(): string {
+		return this.date.slice(0, 7) || this.#openMonth;
+	}
+
+	/**
+	 * The date moved to a month whose budget the receipt is not compared with yet, so the
+	 * amount may be in another currency. The forms are not saved while this is true.
+	 */
+	get comparing(): boolean {
+		return this.month !== this.comparedMonth && canCompare(this.receipt, this.month);
 	}
 
 	/** Whether the user typed or picked what the field holds. */
