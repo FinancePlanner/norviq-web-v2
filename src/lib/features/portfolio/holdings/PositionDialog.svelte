@@ -29,6 +29,8 @@
 	let panel = $state<Exclude<PositionActionResult, { redirect: string } | { panel: 'add' }> | null>(
 		null
 	);
+	/** New each time: what a panel remembers is of one opening. */
+	let opening = $state.raw({});
 	/** The dialog then holds this instead of a panel. */
 	let error = $state('');
 
@@ -60,6 +62,7 @@
 
 	function show(message = '') {
 		visit++;
+		opening = {};
 		panel = null;
 		error = message;
 		dialog.openDialog('position-action-dialog');
@@ -133,11 +136,13 @@
 		{#if error}
 			<div class="pr-8"><FormErrorBanner message={error} /></div>
 		{:else if panel}
-			<PositionActionPanel
-				result={panel}
-				onsubmit={(change, form, method, url) => submit(change, url, method, form)}
-				onrequest={(change, method, url) => submit(change, url, method)}
-			/>
+			{#key opening}
+				<PositionActionPanel
+					result={panel}
+					onsubmit={(change, form, method, url) => submit(change, url, method, form)}
+					onrequest={(change, method, url) => submit(change, url, method)}
+				/>
+			{/key}
 		{:else}
 			<div id="position-action-panel"></div>
 		{/if}

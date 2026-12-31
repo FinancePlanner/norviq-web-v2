@@ -707,6 +707,20 @@ describe('a change whose form was left', () => {
 		await vi.waitFor(() => expect(alerts()).toEqual(['A pilot’s.']));
 	});
 
+	it('has the category of its own holding in the form of a refused delete', async () => {
+		vi.spyOn(window, 'confirm').mockReturnValue(true);
+		await mount(two);
+		await openEdit('AAA');
+		await close(action());
+		await userEvent.click(page.getByRole('button', { name: 'Actions for BBB' }));
+		await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
+		give(() =>
+			Response.json({ panel: 'edit', form: form('id-bbb', { category: 'bond', error: 'No.' }) })
+		);
+		await vi.waitFor(() => expect(alerts()).toEqual(['No.']));
+		expect(new FormData(action().querySelector('form')!).get('category')).toBe('bond');
+	});
+
 	// Sent again, it would be a second holding.
 	it('does not leave a saved holding in the add form', async () => {
 		const { rerender } = await mount(two);
