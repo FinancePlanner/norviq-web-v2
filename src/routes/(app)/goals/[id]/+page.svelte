@@ -9,7 +9,7 @@
 	import PlanSays from '#lib/features/dashboard/goals/components/PlanSays.svelte';
 	import Projection from '#lib/features/dashboard/goals/components/Projection.svelte';
 	import WhatIf from '#lib/features/dashboard/goals/components/WhatIf.svelte';
-	import { GOAL_TEXT, goalProblem } from '#lib/features/dashboard/goals/goal-form.js';
+	import { GOAL_TEXT, goalProblem, planProblem } from '#lib/features/dashboard/goals/goal-form.js';
 	import { monthStarted } from '#lib/features/dashboard/goals/plan-state.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
@@ -23,15 +23,17 @@
 	/** What loaded last of this goal: a form keeps its place and its warning when the next one fails. */
 	const last = $derived.by(() => {
 		const same = before?.id === data.id ? before : undefined;
+		const kindOf = (one: typeof data.goal | undefined) => one?.kind ?? 'invest';
+		const sameKind = !data.goal || kindOf(data.goal) === kindOf(same?.goal) ? same : undefined;
 		// Only the two together can say that there is no projection.
-		const unsure = !data.goal || !data.plan ? same : undefined;
+		const unsure = !data.goal || !data.plan ? sameKind : undefined;
 		before = {
 			id: data.id,
 			goal: data.goal ?? same?.goal ?? null,
 			plan: data.plan ?? same?.plan ?? null,
 			logged: data.logged ?? same?.logged ?? null,
 			projects: data.projects || (unsure?.projects ?? false),
-			progress: data.progress ?? same?.progress ?? null,
+			progress: data.progress ?? sameKind?.progress ?? null,
 			suggestions: data.suggestions ?? unsure?.suggestions ?? null
 		};
 		return before;
@@ -55,12 +57,14 @@
 		if (data.goal) starts += 1;
 	};
 	let edit = $state<GoalForm>();
-	/** What was refused because of it: the edit form starts again once the goal is here. */
-	let changed = $state<'' | 'kind' | 'currency'>('');
+	/** What was refused because of it: the edit form starts again once that goal is here. */
+	let changed = $state.raw<{ id: string; what: 'form' | 'currency' } | null>(null);
 	$effect(() => {
-		if (!changed || !data.goal) return;
-		if (changed === 'kind' || untrack(() => edit?.currencyMoved())) untrack(startAgain);
-		changed = '';
+		if (!changed || (changed.id === data.id && !data.goal)) return;
+		const { id, what } = changed;
+		if (id === data.id && (what === 'form' || untrack(() => edit?.currencyMoved())))
+			untrack(startAgain);
+		changed = null;
 	});
 	/** What a form here did: '' once another one is sent, null before the first. */
 	let said = $state<string | null>(null);
@@ -69,7 +73,9 @@
 	const other = $derived(form && !beside.has(form) ? form : null);
 	const done = $derived(said ?? (other && 'done' in other ? other.done : form ? '' : data.notice));
 	const problem = $derived(
-		other && 'problem' in other ? goalProblem(other.problem ?? '', data.goal !== null) : ''
+		other && 'problem' in other
+			? planProblem(goalProblem(other.problem ?? '', data.goal !== null), data.plan !== null)
+			: ''
 	);
 
 	const onanswer = (answer: object) => void beside.add(answer);
@@ -122,7 +128,7 @@
 			{/if}
 			{#key data.id}
 				<div class="parts" onsubmit={() => (said = '')}>
-					<PlanSays {goal} plan={last.plan} {onanswer} {onsaved} />
+					<PlanSays {goal} plan={last.plan} old={!data.plan} {onanswer} {onsaved} />
 					<vigil.Section title={t('Edit')}>
 						<div class="edit">
 							{#key starts}
@@ -141,7 +147,7 @@
 										if (!('problem' in answer) || answer.problem !== GOAL_TEXT.changed)
 											onanswer(answer);
 									}}
-									onchanged={() => (changed = 'kind')}
+									onchanged={() => (changed = { id: data.id, what: 'form' })}
 									onsaved={(answer) => {
 										startAgain();
 										void onsaved(answer);
@@ -160,7 +166,7 @@
 							loaded={data.goal !== null}
 							{onanswer}
 							{onsaved}
-							onchanged={() => (changed ||= 'currency')}
+							onchanged={() => (changed ??= { id: data.id, what: 'currency' })}
 						/>
 						<!-- New figures are only a projection when the new plan says so. -->
 						<Projection

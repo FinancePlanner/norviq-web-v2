@@ -405,13 +405,29 @@ describe('parking', () => {
 	});
 });
 
+const PLAN_CHANGED = 'Your plan changed.';
+const NEW_FIGURES = `${PLAN_CHANGED} Here are the new figures.`;
+
 test('a refusal to park stays when nothing loads again', async () => {
-	const { again } = await show();
+	const { again, text } = await show();
 	await button('Park').click();
-	const data = { problem: 'Your plan changed. Here are the new figures.', reload: true };
+	const data = { problem: NEW_FIGURES, reload: true };
 	await sent[0].answer(refused(data), () => again(nothing, data));
-	await expect.element(region(PLAN).getByRole('alert')).toHaveTextContent(data.problem);
+	const alert = region(PLAN).getByRole('alert');
+	await expect.element(alert.getByText(PLAN_CHANGED, { exact: true })).toBeVisible();
+	expect(text()).not.toContain(NEW_FIGURES);
+	await expect.element(button('Try again')).toBeVisible();
 	await expect.element(button('Park')).toBeVisible();
+	await again({}, data);
+	await expect.element(alert).toHaveTextContent(NEW_FIGURES);
+});
+
+test('at the top it says that there are new figures only when they are there', async () => {
+	const data = { problem: NEW_FIGURES };
+	const { again } = await show({ plan: null }, data);
+	await expect.element(page.getByText(PLAN_CHANGED, { exact: true })).toBeVisible();
+	await again({ plan: short }, data);
+	await expect.element(page.getByText(NEW_FIGURES)).toBeVisible();
 });
 
 describe('the form', () => {
@@ -490,7 +506,7 @@ describe('the form', () => {
 		const { again } = await show();
 		await field('Price').fill('6000');
 		await button('Save changes').click();
-		expect(sent[0].fields).toMatchObject({ startedAs: 'savings' });
+		expect(sent[0].fields).toMatchObject({ startedAs: 'savings', startedIn: 'EUR' });
 		const data = {
 			problem: 'This goal changed in the meantime. Here is what it is now.',
 			reload: true
@@ -876,6 +892,19 @@ describe('what-if', () => {
 		await again({ progress: null });
 		await expect.element(baseline).not.toBeInTheDocument();
 	});
+
+	test('a scenario goes when the goal has another price, also without a projection', async () => {
+		const { again } = await show({ goal: invested });
+		await again({ goal: invested, progress: null });
+		await button('Run scenario').click();
+		await sent[0].answer(success({ whatIf: { baseline: progress, scenario: progress } }));
+		const baseline = page.getByText('Baseline: €4,000');
+		await expect.element(baseline).toBeVisible();
+		await again({ goal: { ...invested }, progress: null });
+		await expect.element(baseline).toBeVisible();
+		await again({ goal: { ...invested, targetAmount: 9000 }, progress: null });
+		await expect.element(baseline).not.toBeInTheDocument();
+	});
 });
 
 describe('adjustments', () => {
@@ -936,6 +965,16 @@ describe('adjustments', () => {
 			.toBeVisible();
 		// A plan that did load has the last word.
 		await again({ plan: numbers, projects: false, suggestions: null }, data);
+		await expect.element(region(OPTIONS)).not.toBeInTheDocument();
+	});
+
+	test('those of another kind of goal go, also when the plan does not load', async () => {
+		const { again } = await show({ goal: invested, suggestions: [suggestion] });
+		const plan = { plan: null, projects: false, progress: null, suggestions: null };
+		await again({ goal: invested, ...plan });
+		expect(said(OPTIONS)).toContain('Increase monthly contributions');
+		await again({ goal: savings, ...plan });
+		await expect.element(region(PLAN)).toBeVisible();
 		await expect.element(region(OPTIONS)).not.toBeInTheDocument();
 	});
 

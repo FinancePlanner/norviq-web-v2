@@ -229,6 +229,7 @@
 	{#if parkedLimit !== null && !goal}<p>{tLabel(parkedNote(parkedLimit))}</p>{/if}
 	{#if goal}
 		<input type="hidden" name="startedAs" value={first.kind} />
+		<input type="hidden" name="startedIn" value={startCurrency} />
 	{:else}
 		<input type="hidden" name="goalType" value={start.goalType ?? 'custom'} />
 	{/if}

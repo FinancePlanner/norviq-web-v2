@@ -1591,6 +1591,17 @@ describe('the money date', () => {
 			await expect.element(amountField()).toHaveValue(300);
 		});
 
+		test('there are new figures only when they are there', async () => {
+			const changed = 'Your plan changed. Here are the new figures.';
+			const screen = await show(january());
+			await button('Log €514').click();
+			await settle(screen, 0, failure(changed, true), null);
+			const alert = section().getByRole('alert');
+			await expect.element(alert.getByText('Your plan changed.', { exact: true })).toBeVisible();
+			await screen.rerender({ data: { plan: january(), notice: '', error: '' } } as never);
+			await expect.element(alert).toHaveTextContent(changed);
+		});
+
 		test('the month just closed is not offered again while the plan loads', async () => {
 			const screen = await show(january());
 			await button('Log €514').click();
@@ -2246,6 +2257,16 @@ describe('messages', () => {
 		expect(screen.text()).toContain(
 			'Esta lista é a anterior. Pode faltar-lhe a sua última alteração.'
 		);
+	});
+
+	test('there are new figures only when they are there', async () => {
+		const form = { problem: 'Your plan changed. Here are the new figures.', reload: true };
+		const screen = await show(plan(short));
+		await screen.rerender({ data: { plan: null, notice: '', error: '' }, form } as never);
+		await expect.element(page.getByText('Your plan changed.', { exact: true })).toBeVisible();
+		await expect.element(button('Try again')).toBeVisible();
+		await screen.rerender({ data: { plan: plan(short), notice: '', error: '' }, form } as never);
+		await expect.element(page.getByText(form.problem)).toBeVisible();
 	});
 
 	test('works without the limit', async () => {

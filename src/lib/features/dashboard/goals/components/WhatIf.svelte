@@ -14,8 +14,8 @@
 	interface Props {
 		goal: GoalPlan;
 		/**
-		 * A scenario belongs to the figures it was worked out from. Null when they could not be loaded
-		 * again.
+		 * A scenario belongs to the goal and the figures it was worked out from. Null when they could
+		 * not be loaded again.
 		 */
 		progress: PlanningGoalProgress | null;
 	}
@@ -31,14 +31,20 @@
 	let problem = $state('');
 	let result = $state.raw<{
 		of: PlanningGoalProgress | null;
+		goal: string;
 		what: PlanningGoalWhatIfResponse;
 	} | null>(null);
-	const shown = $derived(result?.of === progress ? result.what : null);
+	const values = $derived(JSON.stringify(goal));
+	const shown = $derived(result?.of === progress && result.goal === values ? result.what : null);
 
 	const spinning = withSpinner(() => async ({ result: answer }) => {
 		busy = false;
 		if (answer.type === 'success' && answer.data?.whatIf)
-			result = { of: progress, what: answer.data.whatIf as PlanningGoalWhatIfResponse };
+			result = {
+				of: progress,
+				goal: values,
+				what: answer.data.whatIf as PlanningGoalWhatIfResponse
+			};
 		else
 			problem = String(
 				(answer.type === 'failure' && answer.data?.problem) || 'Could not calculate the scenario.'

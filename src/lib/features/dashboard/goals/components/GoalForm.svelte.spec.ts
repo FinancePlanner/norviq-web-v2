@@ -126,6 +126,7 @@ test('savings come back as they are, in their own currency', async () => {
 	expect(await save()).toEqual({
 		kind: 'savings',
 		startedAs: 'savings',
+		startedIn: 'USD',
 		name: 'Summer in Japan',
 		targetAmount: '5000.5',
 		startingCapital: '250',
@@ -169,6 +170,7 @@ test('a debt has no kind, and its balance is sent only when it was changed', asy
 	const unchanged = {
 		kind: 'debt',
 		startedAs: 'debt',
+		startedIn: 'USD',
 		name: 'Credit card',
 		baseCurrency: 'USD',
 		targetDate: '2027-12-01',
@@ -237,6 +239,7 @@ test('an invested goal shows its portfolio and what it sends', async () => {
 	expect(await save()).toEqual({
 		kind: 'invest',
 		startedAs: 'invest',
+		startedIn: 'USD',
 		name: 'Summer in Japan',
 		targetAmount: '5000.5',
 		startingCapital: '250',

@@ -311,6 +311,7 @@ const stored = {
 const savingsForm = {
 	kind: 'savings',
 	startedAs: 'savings',
+	startedIn: 'EUR',
 	name: ' Japan ',
 	targetAmount: '5500.5',
 	startingCapital: '300',
@@ -321,6 +322,7 @@ const savingsForm = {
 const investForm = {
 	kind: 'invest',
 	startedAs: 'invest',
+	startedIn: 'EUR',
 	name: 'Japan',
 	targetAmount: '6000',
 	startingCapital: '1500',
@@ -333,6 +335,7 @@ const investForm = {
 const debtForm = {
 	kind: 'debt',
 	startedAs: 'debt',
+	startedIn: 'EUR',
 	name: 'Card',
 	baseCurrency: 'EUR',
 	targetDate: '2028-01-31',
@@ -533,6 +536,26 @@ describe('a goal that became another kind in the meantime', () => {
 	test('by this form: the answer was lost, and saving again is safe', async () => {
 		const { result } = await save(invested, { ...investForm, startedAs: 'savings' });
 		expect(result).toEqual(done);
+	});
+});
+
+describe('a goal that has another currency in the meantime', () => {
+	const dollars = { ...savings, baseCurrency: 'USD' };
+
+	test.each([
+		['the form started with', dollars, { baseCurrency: 'EUR' }],
+		['nor the chosen one', { ...savings, baseCurrency: 'GBP' }, {}],
+		['a form that does not say it', dollars, { baseCurrency: 'EUR', startedIn: '' }]
+	])('is not written back when it is not what %s', async (_name, goal, change) => {
+		const { result, body } = await save(goal, { ...savingsForm, ...change });
+		expect(result).toEqual({ status: 409, problem: CHANGED, reload: true });
+		expect(body).toBeUndefined();
+	});
+
+	test('by this form: the answer was lost, and saving again is safe', async () => {
+		const { result, body } = await save(dollars, savingsForm);
+		expect(result).toEqual(done);
+		expect(body.baseCurrency).toBe('USD');
 	});
 });
 

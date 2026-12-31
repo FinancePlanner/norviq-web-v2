@@ -10,6 +10,8 @@ export const GOAL_TEXT = {
 	unsure: 'Could not check that the goal is saved. It is safe to save it again.',
 	changed: 'This goal changed in the meantime. Here is what it is now.',
 	changedOnly: 'This goal changed in the meantime.',
+	planChanged: 'Your plan changed. Here are the new figures.',
+	planChangedOnly: 'Your plan changed.',
 	full: 'Free has no room for another active goal. You can save this one as parked.',
 	name: 'Enter a name.',
 	price: 'Enter what it will cost.',
@@ -33,6 +35,10 @@ export const GOAL_TEXT = {
 /** A goal that did not load again cannot be shown as it is now. */
 export const goalProblem = (problem: string, loaded: boolean) =>
 	problem === GOAL_TEXT.changed && !loaded ? GOAL_TEXT.changedOnly : problem;
+
+/** Without the new plan there are no new figures. */
+export const planProblem = (problem: string, loaded: boolean) =>
+	problem === GOAL_TEXT.planChanged && !loaded ? GOAL_TEXT.planChangedOnly : problem;
 
 /** The fields. A changed balance is posted as debtBalance, a new one as targetAmount. */
 export type GoalField =

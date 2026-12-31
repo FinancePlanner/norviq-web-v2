@@ -37,7 +37,7 @@ import type {
 import { atGoalLimit } from './view.js';
 
 export const PLAN_TEXT = {
-	planChanged: 'Your plan changed. Here are the new figures.',
+	planChanged: GOAL_TEXT.planChanged,
 	sessionExpired: 'Your session expired. Sign in and try again.',
 	orderSaved: 'The order is saved.',
 	orderInvalid: 'Choose how the goals share the money.',
@@ -247,9 +247,12 @@ export async function saveGoal(event: RequestEvent, id: string) {
 	try {
 		const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
 		// An old page must not turn it back. A form that is sent again after a lost answer finds the
-		// kind it asked for.
+		// kind and the currency it asked for.
 		const kind = goal.kind ?? 'invest';
 		if (kind !== formValue(form, 'startedAs') && kind !== read.fields.kind) return goalChanged();
+		const { baseCurrency } = goal;
+		if (baseCurrency !== formValue(form, 'startedIn') && baseCurrency !== read.fields.baseCurrency)
+			return goalChanged();
 		const input = goalUpdate(goal, read.fields);
 		// The server would choose a portfolio itself.
 		if (input.kind === 'invest' && input.portfolioAllocations.length === 0)

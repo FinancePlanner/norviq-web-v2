@@ -6,6 +6,7 @@
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { planProblem } from '../goal-form.js';
 	import { costsFrom } from '../plan-state.js';
 	import { amount, exactAmount, yearMonth } from '../plan-text.js';
 	import type { YearlyCost } from '../plan-types.js';
@@ -72,7 +73,9 @@
 </script>
 
 {#snippet problem()}
-	{#if sender.problem}<p class="problem" role="alert">{tLabel(sender.problem)}</p>{/if}
+	{#if sender.problem}<p class="problem" role="alert">
+			{tLabel(planProblem(sender.problem, !old))}
+		</p>{/if}
 {/snippet}
 
 {#snippet fields(cost?: YearlyCost)}

@@ -4,6 +4,7 @@
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { planProblem } from '../goal-form.js';
 	import { knowsMoney, monthLabel, planGoal } from '../plan-state.js';
 	import { amount, debtText, goalNeed, goalPrice, verdict } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
@@ -14,12 +15,14 @@
 		goal: GoalPlan;
 		/** Null when it could not be loaded. */
 		plan: MoneyPlan | null;
+		/** The plan is from before, or not here: it could not be loaded again. */
+		old: boolean;
 		/** An answer that is shown here. */
 		onanswer: (answer: object) => void;
 		/** It is parked, or active again, and the page shows it. */
 		onsaved: (answer: Answer) => void;
 	}
-	let { goal, plan, onanswer, onsaved }: Props = $props();
+	let { goal, plan, old, onanswer, onsaved }: Props = $props();
 
 	const sender = createSender((answer) => onanswer(answer));
 	const send = sender.submit({ settled: (answer) => onsaved(answer) });
@@ -76,7 +79,9 @@
 	action={active || goal.status === 'paused' ? park : undefined}
 >
 	<div class="says">
-		{#if sender.problem}<p class="problem" role="alert">{tLabel(sender.problem)}</p>{/if}
+		{#if sender.problem}<p class="problem" role="alert">
+				{tLabel(planProblem(sender.problem, !old))}
+			</p>{/if}
 		<div class="row">
 			<div>
 				<strong>{price}</strong>

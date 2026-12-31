@@ -3,6 +3,7 @@
 	import { tick } from 'svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { planProblem } from '../goal-form.js';
 	import { monthsBetween, monthStarted, planMonth } from '../plan-state.js';
 	import { dayAndMonth, exactAmount, monthNames } from '../plan-text.js';
 	import type { DebtToCheck, MoneyPlan, MoneyPlanClosedMonth } from '../plan-types.js';
@@ -12,10 +13,12 @@
 
 	interface Props {
 		plan: MoneyPlan;
+		/** The plan is from before: it could not be loaded again. */
+		old: boolean;
 		/** An answer that is shown here. */
 		onanswer: (answer: object) => void;
 	}
-	let { plan, onanswer }: Props = $props();
+	let { plan, old, onanswer }: Props = $props();
 
 	/** A month that was closed here, as it was then: the plan goes on. */
 	interface Closed {
@@ -116,7 +119,7 @@
 			{/if}
 			{#if sender.problem}
 				<p class="problem" role="alert" tabindex="-1" bind:this={alert}>
-					{tLabel(sender.problem)}
+					{tLabel(planProblem(sender.problem, !old))}
 				</p>
 			{/if}
 		</div>

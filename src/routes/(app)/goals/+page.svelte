@@ -12,6 +12,7 @@
 	import Timeline from '#lib/features/dashboard/goals/components/Timeline.svelte';
 	import TypicalMonth from '#lib/features/dashboard/goals/components/TypicalMonth.svelte';
 	import YearlyCosts from '#lib/features/dashboard/goals/components/YearlyCosts.svelte';
+	import { planProblem } from '#lib/features/dashboard/goals/goal-form.js';
 	import {
 		costsNotFound,
 		planMonth,
@@ -70,7 +71,9 @@
 	</div>
 	{#if problem}
 		{#key form}
-			<div class="problem" {@attach reveal}><FormErrorBanner message={problem} /></div>
+			<div class="problem" {@attach reveal}>
+				<FormErrorBanner message={planProblem(problem, data.plan !== null)} />
+			</div>
 		{/key}
 	{/if}
 
@@ -123,7 +126,7 @@
 					</vigil.Section>
 				{/if}
 				<div class="pair">
-					<MoneyDate {plan} {onanswer} />
+					<MoneyDate {plan} old={!data.plan} {onanswer} />
 					<YearlyCosts
 						costs={plan.yearlyCosts}
 						currency={plan.currency}
