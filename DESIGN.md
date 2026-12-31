@@ -323,7 +323,7 @@ A second register for screens that are about market data: one bordered **module*
 
 **Source line.** `intelligence.SourceFooter` says who the data is from, what date it describes and how often it changes. Any module with data on screen prints it in plain sight, not behind a hover. When the API names a cadence this build has no word for, the line simply stops after the date. A 1px `border/separator` rule sets it off from the body.
 
-**States.** A module handles [the six states](#the-six-states) at its full height, so nothing below it moves when data arrives. Where a module differs from the general list:
+**States.** A module handles [the six states](#the-six-states) in one card that stays mounted. The caller passes its final height as `minHeight`, so nothing below it moves when data arrives. Where a module differs from the general list:
 
 - While loading, its header is already there and only the body is a placeholder.
 - With nothing to show, it says so in the middle of the card. A failure and the Pro gate have an icon above the words.
@@ -386,7 +386,7 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 
 ### The six states
 
-Every data view handles each of these, or says why it cannot occur:
+Every data view handles each of these, or says why it cannot occur. A module in the [Intelligence register](#intelligence-register) draws its own error and uses `SourceFooter`, instead of `ErrorRetry` and `AsOf`:
 
 1. **Loading:** a skeleton at the final size.
 2. **Empty (first-time):** what the view is for and the one action that fills it.

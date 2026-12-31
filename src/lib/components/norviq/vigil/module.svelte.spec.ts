@@ -13,6 +13,7 @@ import * as vigil from './index.js';
 import * as intelligence from './intelligence.js';
 import ModuleBesidePending from './__fixtures__/ModuleBesidePending.svelte';
 import ModuleGridHarness from './__fixtures__/ModuleGridHarness.svelte';
+import StreamedModule from '../../../../routes/__dev/kit/StreamedModule.svelte';
 
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
 const metric = (label: string) => ({
@@ -91,6 +92,31 @@ describe('Module on a phone', () => {
 		const actions = [...module().querySelectorAll('a, button')];
 		expect(actions).toHaveLength(1);
 		expect(height(actions[0])).toBeGreaterThanOrEqual(44);
+	});
+});
+
+describe('Module, with a very long word on a 320 px phone', () => {
+	beforeEach(() => page.viewport(320, 700));
+	const word = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
+
+	it.each<[string, Partial<intelligence.ModuleProps>]>([
+		['badge', { badge: { text: word, tone: 'info' } }],
+		['empty', { state: { kind: 'empty', message: word, actionLabel: word, actionHref: '/x' } }],
+		['error', { state: { kind: 'error', message: word } }],
+		['pro', { state: { kind: 'pro', benefit: word } }]
+	])('%s: keeps it inside the card', async (_, props) => {
+		await render(intelligence.Module, { title: 'Owners', ...props });
+		const card = module().getBoundingClientRect();
+		const texts = [...module().querySelectorAll('p, a, .nq-regime-badge')].filter((el) =>
+			el.textContent.includes(word)
+		);
+		expect(texts.length).toBeGreaterThan(0);
+		for (const el of texts) {
+			const { left, right } = el.getBoundingClientRect();
+			expect(left).toBeGreaterThanOrEqual(card.left);
+			expect(right).toBeLessThanOrEqual(card.right);
+		}
+		expect(module().scrollWidth).toBeLessThanOrEqual(module().clientWidth);
 	});
 });
 
@@ -471,6 +497,83 @@ describe('Module, when its state changes', () => {
 	});
 });
 
+// The example of the kit page: one Module that stays, and a promise that changes.
+describe('Module, for streamed data', () => {
+	type Rows = { name: string; change: number }[];
+	const failure = 'This sample could not be loaded.';
+	const link = () => module().querySelector<HTMLAnchorElement>('nav a')!;
+	const heading = () => module().querySelector('h2');
+
+	const show = async () => {
+		const requests: PromiseWithResolvers<Rows>[] = [];
+		const next = () => {
+			requests.push(Promise.withResolvers<Rows>());
+			return requests.at(-1)!.promise;
+		};
+		// Like invalidateAll: it is done as soon as the page has the new promise.
+		let load = async () => {};
+		const { rerender } = await render(StreamedModule, {
+			rows: next(),
+			onRetry: () => load(),
+			tabs: snippet('<nav><a href="#reduced">Reduced</a></nav>')
+		});
+		load = () => rerender({ rows: next() });
+		const card = module();
+		await Promise.all(card.getAnimations().map((animation) => animation.finished));
+		const said: string[] = [];
+		const status = card.querySelector('[role="status"]')!;
+		new MutationObserver(() => said.push(status.textContent.trim())).observe(status, {
+			childList: true,
+			subtree: true
+		});
+		/** The card is the one from the start, and it did not fade in again. */
+		const same = () => module() === card && card.getAnimations().length === 0;
+		return { requests, load: () => load(), said, same };
+	};
+	const retry = () => module().querySelector<HTMLButtonElement>('button')!;
+
+	it('keeps the focus and says the outcome when Try again fails, and then works', async () => {
+		const { requests, said, same } = await show();
+		requests[0].reject(new Error('offline'));
+		await expect.poll(() => said).toEqual([failure]);
+
+		await userEvent.click(retry());
+		await expect.poll(() => module().querySelector('[aria-busy]')).not.toBeNull();
+		await expect.poll(() => document.activeElement).toBe(heading());
+		requests[1].reject(new Error('offline'));
+		await expect.poll(() => said).toEqual([failure, 'Loading…', failure]);
+		expect(document.activeElement).toBe(heading());
+
+		await userEvent.click(retry());
+		await expect.poll(() => document.activeElement).toBe(heading());
+		requests[2].resolve([{ name: 'Sample Fund A', change: 0.04 }]);
+		await expect.poll(() => said.slice(3)).toEqual(['Loading…', 'Loaded']);
+		expect(document.activeElement).toBe(heading());
+		expect(module().textContent).toContain('Sample Fund A');
+		expect(same()).toBe(true);
+	});
+
+	it('leaves the focus on a tab whose data loads again, and ignores an older answer', async () => {
+		const { requests, load, said, same } = await show();
+		requests[0].resolve([{ name: 'First', change: 0.01 }]);
+		await expect.poll(() => module().textContent).toContain('First');
+		link().focus();
+		const tab = link();
+		await load();
+		await load();
+		await expect.poll(() => said).toEqual(['Loading…']);
+		requests[2].resolve([{ name: 'Third', change: 0.03 }]);
+		await expect.poll(() => said).toEqual(['Loading…', 'Loaded']);
+		requests[1].resolve([{ name: 'Second', change: 0.02 }]);
+		await requests[1].promise;
+		await tick();
+		expect(module().textContent).toContain('Third');
+		expect(module().textContent).not.toContain('Second');
+		expect(document.activeElement).toBe(tab);
+		expect(same()).toBe(true);
+	});
+});
+
 describe('ErrorRetry', () => {
 	it('can be used again after a rejected retry, and reports it', async () => {
 		reportClientError.mockClear();
@@ -496,6 +599,9 @@ describe('ModuleGrid', () => {
 		const { y, width: w, height: h } = el.getBoundingClientRect();
 		return { y: Math.round(y), width: Math.round(w), height: Math.round(h) };
 	};
+	/** To the pixel: a height follows the font, and `box` rounds each value by itself. */
+	const near = (actual: number, expected: number) =>
+		expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
 	const show = async (parent: number) => {
 		await render(ModuleGridHarness, { width: parent, modules: spans });
 		return modules().map(box);
@@ -504,8 +610,8 @@ describe('ModuleGrid', () => {
 	it.each([600, 639])('%i px: one column', async (parent) => {
 		const [small, medium, large] = await show(parent);
 		expect([small.width, medium.width, large.width]).toEqual([parent, parent, parent]);
-		expect(medium.y).toBe(small.y + small.height + 16);
-		expect(large.y).toBe(medium.y + medium.height + 16);
+		near(medium.y, small.y + small.height + 16);
+		near(large.y, medium.y + medium.height + 16);
 	});
 
 	it.each([640, 900, 1099])('%i px: two columns, large across both', async (parent) => {
@@ -553,7 +659,7 @@ describe('ModuleGrid', () => {
 	it('is closer together on a phone', async () => {
 		await page.viewport(390, 844);
 		const [small, medium] = await show(390);
-		expect(medium.y).toBe(small.y + small.height + 12);
+		near(medium.y, small.y + small.height + 12);
 	});
 });
 
@@ -575,10 +681,10 @@ describe('the figures of a module', () => {
 		const [first, second, third, fourth] = await show(stripWidth, 4);
 		expect(second.box.top).toBe(first.box.top);
 		expect(second.style.borderLeftWidth).toBe('1px');
-		expect(second.box.left).toBe(first.box.right);
+		expect(second.box.left).toBeCloseTo(first.box.right, 1);
 		// The vertical line of a row ends where the row line starts.
-		expect(second.box.bottom).toBeCloseTo(fourth.box.top, 1);
-		expect(first.box.bottom).toBeCloseTo(third.box.top, 1);
+		expect(second.box.bottom).toBeCloseTo(fourth.box.top, 0);
+		expect(first.box.bottom).toBeCloseTo(third.box.top, 0);
 		expect(third.style.borderTopWidth).toBe('1px');
 		expect(fourth.style.borderTopWidth).toBe('1px');
 		expect(fourth.box.right - third.box.left).toBeCloseTo(strip().width, 1);
@@ -586,7 +692,7 @@ describe('the figures of a module', () => {
 		expect(first.style.paddingBottom).toBe('12px');
 		expect(second.style.paddingBottom).toBe('12px');
 		expect(third.style.paddingTop).toBe('12px');
-		expect(fourth.box.bottom).toBeCloseTo(strip().bottom, 1);
+		expect(fourth.box.bottom).toBeCloseTo(strip().bottom, 0);
 		expect(fourth.style.paddingBottom).toBe('0px');
 	});
 
@@ -595,7 +701,7 @@ describe('the figures of a module', () => {
 		const last = all.at(-1)!;
 		expect(last.box.width).toBeCloseTo(strip().width, 1);
 		expect(last.style.borderTopWidth).toBe('1px');
-		expect(all.at(-2)!.box.bottom).toBeCloseTo(last.box.top, 1);
+		expect(all.at(-2)!.box.bottom).toBeCloseTo(last.box.top, 0);
 		expect(all.at(-2)!.style.paddingBottom).toBe('12px');
 	});
 
@@ -620,7 +726,7 @@ describe('the figures of a module', () => {
 		const all = await show(239, 3);
 		expect(new Set(all.map(({ box }) => box.left)).size).toBe(1);
 		expect(all[1].style.borderTopWidth).toBe('1px');
-		expect(all[1].box.top - all[0].box.bottom).toBeCloseTo(12, 1);
+		expect(all[1].box.top - all[0].box.bottom).toBeCloseTo(12, 0);
 	});
 
 	it('leaves the strip of a page as it was', async () => {

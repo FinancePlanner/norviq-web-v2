@@ -71,6 +71,7 @@
 		WatchlistCSVImportFormatHint,
 		withSpinner
 	} from '#lib/components/norviq/index.js';
+	import StreamedModule from './StreamedModule.svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import TodayHero from '#lib/features/dashboard/today/TodayHero.svelte';
@@ -188,6 +189,26 @@
 		new Promise((resolve) => {
 			setTimeout(resolve, 1500);
 		});
+
+	// Streamed data. The second tab fails until Try again is pressed once.
+	const streamTabs = [
+		{ label: 'Added', path: '/__dev/kit?kit_stream=added' },
+		{ label: 'Reduced', path: '/__dev/kit?kit_stream=reduced' }
+	];
+	const streamList = $derived(
+		page.url.searchParams.get('kit_stream') === 'reduced' ? 'reduced' : 'added'
+	);
+	let streamTurn = $state(0);
+	const loadSample = async (list: 'added' | 'reduced', turn: number) => {
+		await sampleRetry();
+		if (list === 'reduced' && turn === 0) throw new Error('sample failure');
+		return sampleHolders.map((holder) => ({ name: holder.name, change: holder[list] }));
+	};
+	const streamed = $derived(loadSample(streamList, streamTurn));
+	const reloadStream = () => {
+		streamTurn += 1;
+		return Promise.allSettled([streamed]);
+	};
 
 	const options = [
 		{ value: 'house', label: 'Home' },
@@ -904,6 +925,21 @@
 			metrics={sampleMetrics}
 			meta={{ ...sampleMeta, cadence: 'a word this app does not know' }}
 		/>
+	</intelligence.ModuleGrid>
+
+	<p class="text-caption text-muted-foreground">
+		Streamed data: one module that stays. The second tab fails first, then Try again works.
+	</p>
+	<intelligence.ModuleGrid>
+		<StreamedModule rows={streamed} onRetry={reloadStream}>
+			{#snippet tabs()}
+				<SegmentedControl
+					items={streamTabs}
+					activePath="/__dev/kit?kit_stream={streamList}"
+					label="Streamed sample list"
+				/>
+			{/snippet}
+		</StreamedModule>
 	</intelligence.ModuleGrid>
 
 	<p class="text-caption text-muted-foreground">SourceFooter without a module</p>

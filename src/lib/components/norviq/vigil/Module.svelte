@@ -36,8 +36,16 @@
 		title: string;
 		/** 3 or 4 capital letters: never translated, never read aloud. */
 		code?: string;
+		/**
+		 * Keep one Module mounted and change this. With streamed data, a Module in each branch
+		 * of `{#await}` is a new card for every promise: it loses the focus and the status, and
+		 * fades in again.
+		 */
 		state?: ModuleState;
-		/** With `stale`, the module leaves out the changes and the insight. */
+		/**
+		 * Required as soon as data is on screen. With `stale`, the module leaves out the changes
+		 * and the insight.
+		 */
 		meta?: DataMeta;
 		metrics?: ModuleMetric[];
 		badge?: ComponentProps<typeof RegimeBadge>;
@@ -49,6 +57,10 @@
 		/** A CSS length: the final height, so that no state moves the page. */
 		minHeight?: string;
 		actions?: Snippet;
+		/**
+		 * A SegmentedControl with `label`, because two modules on one page need two names, and
+		 * with `activePath`, because its default leaves out the query that these tabs live in.
+		 */
 		tabs?: Snippet;
 		/**
 		 * The body. The module cannot see inside it, so when `meta.stale` is true the caller
@@ -386,6 +398,7 @@
 		justify-items: center;
 		gap: 0.75rem;
 		text-align: center;
+		overflow-wrap: anywhere;
 		font-size: 0.9375rem; /* no message is larger than the title */
 	}
 	.nq-module-state p {

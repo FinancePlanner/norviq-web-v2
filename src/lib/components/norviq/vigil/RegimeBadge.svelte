@@ -9,11 +9,13 @@
 <style>
 	.nq-regime-badge {
 		display: inline-block;
+		max-width: 100%;
 		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.75rem;
 		line-height: 1rem;
 		font-weight: 600;
+		overflow-wrap: anywhere;
 		background: color-mix(in srgb, currentColor 12%, transparent);
 	}
 	.is-flat {
