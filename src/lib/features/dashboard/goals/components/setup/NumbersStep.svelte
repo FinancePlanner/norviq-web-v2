@@ -354,7 +354,7 @@
 					{t(
 						'You add %@ a month on top. That makes %@ a month for your goals.',
 						amount(shown.extra, figures.currency),
-						cash(shown.total ?? 0)
+						cash(shown.available ?? 0)
 					)}
 				</p>
 			{/if}

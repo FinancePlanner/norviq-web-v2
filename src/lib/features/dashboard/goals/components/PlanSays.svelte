@@ -3,10 +3,17 @@
 	import { enhance } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { planProblem } from '../goal-form.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { knowsMoney, monthLabel, planGoal } from '../plan-state.js';
-	import { amount, debtText, goalNeed, goalPrice, verdict, whyLeftOut } from '../plan-text.js';
+	import {
+		amount,
+		debtText,
+		goalNeed,
+		goalPrice,
+		problemText,
+		verdict,
+		whyLeftOut
+	} from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 	import { createSender, type Answer } from '../sender.svelte.js';
 	import type { GoalPlan } from '../types.js';
@@ -70,7 +77,7 @@
 >
 	<div class="says">
 		{#if sender.problem}<p class="problem" role="alert">
-				{tLabel(planProblem(sender.problem, !old))}
+				{problemText(sender.problem, !old)}
 			</p>{/if}
 		<div class="row">
 			<div>

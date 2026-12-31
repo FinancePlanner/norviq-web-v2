@@ -2,10 +2,9 @@
 	// Once a month: what went to the goals, and after that what is still owed.
 	import { tick } from 'svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { planProblem } from '../goal-form.js';
+	import { t } from '#lib/i18n/context.svelte.js';
 	import { monthsBetween, monthStarted, planMonth } from '../plan-state.js';
-	import { dayAndMonth, exactAmount, monthNames } from '../plan-text.js';
+	import { dayAndMonth, exactAmount, monthNames, problemText } from '../plan-text.js';
 	import type { DebtToCheck, MoneyPlan, MoneyPlanClosedMonth } from '../plan-types.js';
 	import { createSender, type Answer } from '../sender.svelte.js';
 	import CloseMonth from './CloseMonth.svelte';
@@ -119,7 +118,7 @@
 			{/if}
 			{#if sender.problem}
 				<p class="problem" role="alert" tabindex="-1" bind:this={alert}>
-					{tLabel(planProblem(sender.problem, !old))}
+					{problemText(sender.problem, !old)}
 				</p>
 			{/if}
 		</div>

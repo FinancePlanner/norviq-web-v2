@@ -75,10 +75,21 @@ function typicalMonth(change: Partial<MoneyPlanTypicalMonth>): MoneyPlan {
 
 async function show(
 	shown: MoneyPlan | null,
-	{ form = null, ...data }: { form?: unknown; notice?: string; error?: string } = {}
+	{
+		form = null,
+		...data
+	}: { form?: unknown; notice?: string; error?: string; earning?: string[] | null } = {}
 ) {
 	const screen = await render(Page, {
-		data: { plan: shown, activeGoalLimit: 2, isPro: false, notice: '', error: '', ...data },
+		data: {
+			plan: shown,
+			activeGoalLimit: 2,
+			isPro: false,
+			notice: '',
+			error: '',
+			earning: [],
+			...data
+		},
 		form
 	} as never);
 	// So that a test about something missing does not pass on an empty page.
@@ -130,14 +141,18 @@ describe('the answer', () => {
 	test('exact', async () => {
 		const { text } = await show(plan(exact));
 		await expect.element(answer('Just enough each month')).toBeVisible();
-		expect(text()).toContain('Your 2 goals need €695 a month. You really have €695.');
+		expect(text()).toContain(
+			'Your 2 goals need €695 a month. You have €695 for them. €181 of it is extra you add.'
+		);
 		expect(text()).toContain('100% covered');
 	});
 
 	test('spare', async () => {
 		const { text } = await show(plan(spare));
 		await expect.element(answer('€120 a month to spare')).toBeVisible();
-		expect(text()).toContain('Your 2 goals need €694 a month. You really have €814.');
+		expect(text()).toContain(
+			'Your 2 goals need €694 a month. You have €814 for them. €300 of it is extra you add.'
+		);
 		expect(text()).toContain('100% covered');
 	});
 
@@ -147,6 +162,44 @@ describe('the answer', () => {
 		await three.unmount();
 		const one = await show(plan(leftOut));
 		expect(one.text()).toContain('Your goal needs €417 a month. You really have €514.');
+	});
+
+	test('what is really there and the extra are told apart', async () => {
+		const p = plan(spare);
+		p.goals = p.goals.slice(0, 1);
+		const one = await show(p);
+		expect(one.text()).toMatch(
+			/Your goal needs €\d+ a month\. You have €814 for it\. €300 of it is extra you add\./
+		);
+		await one.unmount();
+		const none = plan(noGoals);
+		Object.assign(none, { extraPerMonth: 100, available: none.available! + 100 });
+		const added = await show(none);
+		expect(added.text()).toContain('€100 of it is extra you add.');
+		await added.unmount();
+		const below = realNumber({ amount: -100 }, exact);
+		Object.assign(below, { extraPerMonth: 795, available: 695 });
+		const less = await show(below);
+		expect(less.text()).toContain(
+			'You have €695 for them. That is the €795 extra you add, less the €100 that goes out above what comes in.'
+		);
+		await less.unmount();
+		app.page.data.locale = 'pt-PT';
+		const { text } = await show(plan(exact));
+		expect(text()).toContain(
+			'Os seus 2 objetivos precisam de 695 € por mês. Tem 695 € para eles. Desse valor, 181 € são o extra que acrescenta.'
+		);
+	});
+
+	test.each([
+		[-119, '€119 a month short of zero'],
+		[0, 'Nothing left for goals each month']
+	])('an extra that is not enough is counted already: %s', async (available, heading) => {
+		const p = realNumber({ amount: available - 181 }, belowZero);
+		Object.assign(p, { extraPerMonth: 181, available });
+		const { text } = await show(p);
+		await expect.element(answer(heading)).toBeVisible();
+		expect(text()).toContain('The €181 a month you add is counted in already.');
 	});
 
 	test('a goal that is done needs nothing and is not counted', async () => {
@@ -328,6 +381,7 @@ describe('the timeline', () => {
 	test('one goal needs the same in its row as in the answer', async () => {
 		const p = oneGoal({ monthlyNeed: 694.44 });
 		Object.assign(p, { available: 514.6, need: 694.44, difference: -179.84 });
+		p.realNumber.amount = 514.6;
 		const { text } = await show(p);
 		expect(text()).toContain('Your goal needs €695 a month. You really have €515.');
 		expect(words(rows().first().element())).toContain('€695 a month on its own');
@@ -338,6 +392,7 @@ describe('the timeline', () => {
 		p.goals = [p.goals[1]];
 		p.goals[0].monthlyNeed = p.goals[0].debt!.newMoney = 160.3;
 		Object.assign(p, { available: 100.6, need: 160.3, difference: -59.7, coveragePercent: 62 });
+		p.realNumber.amount = 100.6;
 		const { text } = await show(p);
 		expect(text()).toContain('Your goal needs €161 a month. You really have €101.');
 		expect(words(rows().first().element())).toContain('€161 a month on top of the €60 you pay');
@@ -383,6 +438,85 @@ describe('the timeline', () => {
 		const none = await show(plan(belowZero));
 		expect(none.text()).toContain('The gold line is the date you set.');
 		expect(none.text()).not.toContain('All your money');
+	});
+
+	describe('goals that get a fixed amount come first', () => {
+		const kinds = ({ goals }: MoneyPlan, ...many: Partial<MoneyPlanGoal>[]) =>
+			many.map((row, i) => ({ ...goals[0], id: `g${i}`, name: `Goal ${i}`, ...row }));
+		const [saved, invested, owed] = (['savings', 'invest', 'debt'] as const).map((kind) => ({
+			kind
+		}));
+		const legend = () => words(document.querySelector('.legend')!);
+
+		test.each<[string, Partial<MoneyPlanGoal>[], string[] | null, string, string]>([
+			[
+				'a debt and two savings goals',
+				[saved, owed, saved],
+				[],
+				'Debts get their amount first. The rest goes to the other goals, the one with the nearest date first.',
+				'Debts get their amount first. The other goals share the rest, and the one with the nearest date takes longer.'
+			],
+			[
+				'a savings goal beside an invested one with a nearer date',
+				[invested, saved],
+				[],
+				'Invested goals get their amount first. The rest goes to the other goal.',
+				'Invested goals get their amount first. The rest goes to the other goal.'
+			],
+			[
+				'no goal that waits',
+				[owed, invested],
+				[],
+				'Debts and invested goals get their amount first. When there is not enough, the one with the nearest date comes first.',
+				'Debts and invested goals get their amount first. When there is not enough, the one with the nearest date comes first.'
+			],
+			[
+				'every kind',
+				[saved, owed, invested, saved, saved],
+				['g0'],
+				'Debts, invested goals and savings with interest get their amount first. The rest goes to the other goals, the one with the nearest date first.',
+				'Debts, invested goals and savings with interest get their amount first. The other goals share the rest, and the one with the nearest date takes longer.'
+			],
+			['unknown interest', [saved, owed], null, '', ''],
+			['one goal', [owed], [], '', ''],
+			['one goal that is not done', [owed, { ...owed, complete: true }], [], '', '']
+		])('%s', async (_, goals, earning, nearest, side) => {
+			for (const [fundingOrder, expected] of [
+				['nearest_first', nearest],
+				['side_by_side', side]
+			] as const) {
+				const p = plan(short);
+				Object.assign(p, { fundingOrder, goals: kinds(p, ...goals) });
+				const screen = await show(p, { earning });
+				expect(legend()).toBe(`${expected} The gold line is the date you set.`.trim());
+				await screen.unmount();
+			}
+		});
+
+		test.each([
+			[[saved, saved], ['g0'], 'Savings with interest get their amount first.'],
+			[[saved, owed], ['g0'], 'Debts and savings with interest get their amount first.'],
+			[
+				[saved, invested],
+				['g0'],
+				'Invested goals and savings with interest get their amount first.'
+			]
+		])('names only the kinds that are there', async (goals, earning, expected) => {
+			const p = plan(short);
+			p.goals = kinds(p, ...goals);
+			await show(p, { earning });
+			expect(legend()).toContain(expected);
+		});
+
+		test('in Portuguese', async () => {
+			app.page.data.locale = 'pt-PT';
+			const p = plan(short);
+			p.goals = kinds(p, saved, owed, invested, saved, saved);
+			await show(p, { earning: ['g0'] });
+			expect(legend()).toContain(
+				'As dívidas, os objetivos investidos e as poupanças com juros recebem primeiro o seu montante. O resto vai para os outros objetivos, primeiro para o que tem a data mais próxima.'
+			);
+		});
 	});
 
 	test('converted amounts carry ≈, the price of a goal does not', async () => {
@@ -1139,7 +1273,7 @@ describe('try a change', () => {
 		const saved = covered();
 		saved.goals[0].name = 'Winter in Japan';
 		(button('Save changes').element() as HTMLElement).focus();
-		await rerender({ data: { plan: saved, notice: '', error: '' } } as never);
+		await rerender({ data: { plan: saved, notice: '', error: '', earning: [] } } as never);
 		await expect.element(link('Winter in Japan')).toBeVisible();
 		await expect.element(button('Save changes')).not.toBeInTheDocument();
 		await expect.element(dial(MONEY)).toHaveValue('181');
@@ -1336,7 +1470,7 @@ async function settle(
 ) {
 	await sent[at].answer(result, async () => {
 		if (next !== undefined)
-			await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+			await screen.rerender({ data: { plan: next, notice: '', error: '', earning: [] } } as never);
 		await screen.rerender({ form: result.data } as never);
 		if (result.type === 'success') (document.activeElement as HTMLElement | null)?.blur();
 	});
@@ -1518,10 +1652,12 @@ describe('the money date', () => {
 			const screen = await show(january());
 			const next = january();
 			next.goals[0].thisMonth = 400;
-			await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+			await screen.rerender({ data: { plan: next, notice: '', error: '', earning: [] } } as never);
 			await expect.element(amountField()).toHaveValue(400);
 			await amountField().fill('250');
-			await screen.rerender({ data: { plan: january(), notice: '', error: '' } } as never);
+			await screen.rerender({
+				data: { plan: january(), notice: '', error: '', earning: [] }
+			} as never);
 			await expect.element(button('Log €250')).toBeVisible();
 			await expect.element(amountField()).toHaveValue(250);
 		});
@@ -1635,7 +1771,7 @@ describe('the money date', () => {
 			const later = closed().plan;
 			later.goals = [later.goals[1]];
 			await screen.rerender({
-				data: { plan: later, notice: '', error: '' },
+				data: { plan: later, notice: '', error: '', earning: [] },
 				form: { done: 'The order is saved.' }
 			} as never);
 			await expect.element(page.getByRole('status')).toHaveTextContent('The order is saved.');
@@ -1655,7 +1791,9 @@ describe('the money date', () => {
 			await expect.element(oldFigures()).toBeVisible();
 			expect(said()).toContain('January is closed Summer in Japan €514');
 			await expect.element(button(/^Log/)).not.toBeInTheDocument();
-			await screen.rerender({ data: { plan: closed().plan, notice: '', error: '' } } as never);
+			await screen.rerender({
+				data: { plan: closed().plan, notice: '', error: '', earning: [] }
+			} as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
 			expect(said()).toContain('Next one: 1 February. January is closed');
 		});
@@ -1674,7 +1812,9 @@ describe('the money date', () => {
 			await expect.element(oldFigures()).toBeVisible();
 			await expect.element(button('Try again')).toBeVisible();
 			await expect.element(answer('€180 a month short')).toBeVisible();
-			await screen.rerender({ data: { plan: january(), notice: '', error: '' } } as never);
+			await screen.rerender({
+				data: { plan: january(), notice: '', error: '', earning: [] }
+			} as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
 			expect(said()).toContain(lost);
 			await expect.element(amountField()).toHaveValue(300);
@@ -1687,7 +1827,9 @@ describe('the money date', () => {
 			await settle(screen, 0, failure(changed, true), null);
 			const alert = section().getByRole('alert');
 			await expect.element(alert.getByText('Your plan changed.', { exact: true })).toBeVisible();
-			await screen.rerender({ data: { plan: january(), notice: '', error: '' } } as never);
+			await screen.rerender({
+				data: { plan: january(), notice: '', error: '', earning: [] }
+			} as never);
 			await expect.element(alert).toHaveTextContent(changed);
 		});
 
@@ -1769,7 +1911,9 @@ describe('the money date', () => {
 			const reason =
 				'2027-01 is closed already, with the amount you confirmed then. Load the plan again.';
 			await settle(screen, 0, failure(reason, true), closed().plan);
-			await expect.element(page.getByRole('alert')).toHaveTextContent(reason);
+			expect(words(page.getByRole('alert').element())).toBe(
+				'January is closed already, with the amount you confirmed then.'
+			);
 			await expect.element(page.getByRole('heading', { name: 'Close February' })).toBeVisible();
 			await expect.element(amountField()).toHaveValue(514);
 			// The button that had the focus is gone.
@@ -2094,7 +2238,9 @@ describe('yearly costs', () => {
 			await expect.element(month()).toHaveValue('10');
 			await expect.element(oldFigures()).toBeVisible();
 			expect(said()).toContain(oldList);
-			await screen.rerender({ data: { plan: plan(short), notice: '', error: '' } } as never);
+			await screen.rerender({
+				data: { plan: plan(short), notice: '', error: '', earning: [] }
+			} as never);
 			await expect.element(oldFigures()).not.toBeInTheDocument();
 			expect(said()).not.toContain(oldList);
 			await expect.element(name()).toHaveValue('Tyres');
@@ -2114,7 +2260,7 @@ describe('yearly costs', () => {
 				currency: 'EUR',
 				month: 10
 			});
-			await screen.rerender({ data: { plan: next, notice: '', error: '' } } as never);
+			await screen.rerender({ data: { plan: next, notice: '', error: '', earning: [] } } as never);
 			expect(said()).toContain('Tyres, October');
 			expect(said()).not.toContain(oldList);
 		});
@@ -2337,7 +2483,7 @@ describe('messages', () => {
 	test('a plan that did not load again stays, and says so in Portuguese', async () => {
 		app.page.data.locale = 'pt-PT';
 		const screen = await show(plan(short));
-		await screen.rerender({ data: { plan: null, notice: '', error: '' } } as never);
+		await screen.rerender({ data: { plan: null, notice: '', error: '', earning: [] } } as never);
 		await expect.element(answer('Faltam 180 € por mês')).toBeVisible();
 		const alert = page.getByRole('alert');
 		await expect.element(alert).toBeVisible();
@@ -2352,16 +2498,29 @@ describe('messages', () => {
 	test('there are new figures only when they are there', async () => {
 		const form = { problem: 'Your plan changed. Here are the new figures.', reload: true };
 		const screen = await show(plan(short));
-		await screen.rerender({ data: { plan: null, notice: '', error: '' }, form } as never);
+		await screen.rerender({
+			data: { plan: null, notice: '', error: '', earning: [] },
+			form
+		} as never);
 		await expect.element(page.getByText('Your plan changed.', { exact: true })).toBeVisible();
 		await expect.element(button('Try again')).toBeVisible();
-		await screen.rerender({ data: { plan: plan(short), notice: '', error: '' }, form } as never);
+		await screen.rerender({
+			data: { plan: plan(short), notice: '', error: '', earning: [] },
+			form
+		} as never);
 		await expect.element(page.getByText(form.problem)).toBeVisible();
 	});
 
 	test('works without the limit', async () => {
 		await render(Page, {
-			data: { plan: plan(short), activeGoalLimit: null, isPro: null, notice: '', error: '' },
+			data: {
+				plan: plan(short),
+				activeGoalLimit: null,
+				isPro: null,
+				notice: '',
+				error: '',
+				earning: []
+			},
 			form: null
 		} as never);
 		await expect.element(answer('€180 a month short')).toBeVisible();

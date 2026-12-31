@@ -65,6 +65,7 @@ describe('goals load', () => {
 			plan: short,
 			activeGoalLimit: 2,
 			isPro: false,
+			earning: [],
 			notice: '',
 			error: ''
 		});
@@ -88,6 +89,24 @@ describe('goals load', () => {
 			() => Promise.reject(new FakeAPIError(503))
 		);
 		expect(await loadPage()).toMatchObject({ plan: short, activeGoalLimit: null, isPro: null });
+	});
+
+	test('tells which savings pay interest', async () => {
+		const goal = (id: string, expectedAnnualReturn: number) => ({
+			id,
+			goal: { id, kind: 'savings', expectedAnnualReturn }
+		});
+		const items = [goal('AB', 0.02), goal('CD', 0)];
+		backend(
+			() => Promise.resolve(short),
+			() => Promise.resolve({ ...overview, items })
+		);
+		expect(await loadPage()).toMatchObject({ earning: ['ab'] });
+		backend(
+			() => Promise.resolve(short),
+			() => Promise.reject(new FakeAPIError(503))
+		);
+		expect(await loadPage()).toMatchObject({ earning: null });
 	});
 
 	test('passes on what another endpoint said', async () => {

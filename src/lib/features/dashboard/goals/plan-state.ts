@@ -1,7 +1,8 @@
 // What the goals page says about a money plan. The server does the maths; this
 // only picks the page's state, rounds, and places things on a time scale.
 import { intlLocale, type AppLocale } from '#lib/money.js';
-import type { MoneyPlan, MoneyPlanGoal, YearlyCost } from './plan-types.js';
+import type { GoalKind, MoneyPlan, MoneyPlanGoal, YearlyCost } from './plan-types.js';
+import type { GoalPlan } from './types.js';
 
 export type PlanState = 'setup' | 'numbers' | 'belowZero' | 'noGoals' | 'short' | 'exact' | 'spare';
 
@@ -22,6 +23,40 @@ export const knowsMoney = (plan: MoneyPlan) => !['setup', 'numbers'].includes(pl
 /** The goal in the plan, null when it is not one of those it counts. */
 export const planGoal = (plan: MoneyPlan | null, id: string): MoneyPlanGoal | null =>
 	plan?.goals.find((goal) => goal.id.toLowerCase() === id.toLowerCase()) ?? null;
+
+/** The savings goals with a yearly rate, by lower-case id. The plan does not tell them apart. */
+export const earningInterest = (goals: GoalPlan[] | null): string[] | null =>
+	goals
+		?.filter((goal) => goal.kind === 'savings' && goal.expectedAnnualReturn > 0)
+		.map((goal) => goal.id.toLowerCase()) ?? null;
+
+/** The goals that still need money each month. */
+export const openGoals = (plan: MoneyPlan): MoneyPlanGoal[] =>
+	plan.goals.filter((goal) => !goal.complete && goal.monthlyNeed > 0);
+
+/** How the goals that still need money share it. */
+export interface Sharing {
+	/** The kinds that get a fixed amount each month, whatever the order of the plan. */
+	first: GoalKind[];
+	/** The goals that share what those leave, by id, the nearest date first. */
+	others: string[];
+}
+
+/**
+ * The server pays debts, invested goals and savings with interest first. `earning` is from
+ * earningInterest(). Null when nobody knows whether the savings of the plan pay interest.
+ */
+export function sharing(plan: MoneyPlan, earning: string[] | null): Sharing | null {
+	const open = openGoals(plan);
+	if (!earning && open.some((goal) => goal.kind === 'savings')) return null;
+	const waits = ({ kind, id }: MoneyPlanGoal) =>
+		kind === 'savings' && !earning?.includes(id.toLowerCase());
+	const fixed = new Set(open.filter((goal) => !waits(goal)).map((goal) => goal.kind));
+	return {
+		first: (['debt', 'invest', 'savings'] as const).filter((kind) => fixed.has(kind)),
+		others: open.filter(waits).map((goal) => goal.id)
+	};
+}
 
 /** Coverage is rounded down by the server, so under 100 means not enough. */
 function isShort(plan: MoneyPlan): boolean {
@@ -69,9 +104,8 @@ export interface ShownFigures {
 	available: number | null;
 	need: number | null;
 	real: number | null;
+	/** What comes on top of real: together they are available. */
 	extra: number;
-	/** real and extra. */
-	total: number | null;
 	/** What came in, went out and is left over all counted months. For one month left is real. */
 	income: number | null;
 	spent: number | null;
@@ -115,13 +149,11 @@ export function shownFigures(plan: MoneyPlan): ShownFigures {
 		yearly = income - spent - real;
 	}
 	const guess = known(realNumber.guess);
-	const extra = whole(plan.extraPerMonth);
 	return {
 		available,
 		need,
 		real,
-		extra,
-		total: real === null ? null : real + extra,
+		extra: less(available, real) ?? whole(plan.extraPerMonth),
 		income,
 		spent,
 		yearly,

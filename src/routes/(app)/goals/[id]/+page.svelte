@@ -9,8 +9,9 @@
 	import PlanSays from '#lib/features/dashboard/goals/components/PlanSays.svelte';
 	import Projection from '#lib/features/dashboard/goals/components/Projection.svelte';
 	import WhatIf from '#lib/features/dashboard/goals/components/WhatIf.svelte';
-	import { GOAL_TEXT, goalProblem, planProblem } from '#lib/features/dashboard/goals/goal-form.js';
+	import { GOAL_TEXT, goalProblem } from '#lib/features/dashboard/goals/goal-form.js';
 	import { monthStarted } from '#lib/features/dashboard/goals/plan-state.js';
+	import { problemText } from '#lib/features/dashboard/goals/plan-text.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { PageProps } from './$types';
@@ -74,7 +75,7 @@
 	const done = $derived(said ?? (other && 'done' in other ? other.done : form ? '' : data.notice));
 	const problem = $derived(
 		other && 'problem' in other
-			? planProblem(goalProblem(other.problem ?? '', data.goal !== null), data.plan !== null)
+			? problemText(goalProblem(other.problem ?? '', data.goal !== null), data.plan !== null)
 			: ''
 	);
 

@@ -1,8 +1,17 @@
 // Small texts that more than one part of the goals page writes.
-import { locale, t } from '#lib/i18n/context.svelte.js';
+import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 import { intlLocale, money, wholeMoney } from '#lib/money.js';
-import { gap, monthLabel, monthsBetween, shownFigures, type PlanState } from './plan-state.js';
-import type { MoneyPlan, MoneyPlanGoal, MoneyPlanParkedGoal } from './plan-types.js';
+import { GOAL_TEXT } from './goal-form.js';
+import {
+	gap,
+	monthLabel,
+	monthsBetween,
+	openGoals,
+	sharing,
+	shownFigures,
+	type PlanState
+} from './plan-state.js';
+import type { GoalKind, MoneyPlan, MoneyPlanGoal, MoneyPlanParkedGoal } from './plan-types.js';
 
 /** A whole amount, with ≈ when it was converted. */
 export function amount(value: number, currency: string, converted = false): string {
@@ -172,6 +181,60 @@ export function answerHeading(plan: MoneyPlan, view: PlanState): string {
 	}
 }
 
+/** The amount that is there for the goals, taken apart, or '' when nothing was added to it. */
+export function whereFrom(plan: MoneyPlan): string {
+	const cash = (value: number) => amount(value, plan.currency, plan.approximate);
+	const { real, extra } = shownFigures(plan);
+	if (real === null || extra <= 0) return '';
+	return real < 0
+		? t(
+				'That is the %@ extra you add, less the %@ that goes out above what comes in.',
+				cash(extra),
+				cash(-real)
+			)
+		: t('%@ of it is extra you add.', cash(extra));
+}
+
+function getFirst(kinds: GoalKind[]): string {
+	switch (kinds.join(' ')) {
+		case 'debt':
+			return t('Debts get their amount first.');
+		case 'invest':
+			return t('Invested goals get their amount first.');
+		case 'savings':
+			return t('Savings with interest get their amount first.');
+		case 'debt invest':
+			return t('Debts and invested goals get their amount first.');
+		case 'debt savings':
+			return t('Debts and savings with interest get their amount first.');
+		case 'invest savings':
+			return t('Invested goals and savings with interest get their amount first.');
+		default:
+			return t('Debts, invested goals and savings with interest get their amount first.');
+	}
+}
+
+/** Which goal gets its money first. '' with one goal, and when it is not known. */
+export function sharingText(plan: MoneyPlan, earning: string[] | null): string {
+	const shares = sharing(plan, earning);
+	if (!shares || openGoals(plan).length < 2) return '';
+	const { first, others } = shares;
+	const together = plan.fundingOrder === 'side_by_side';
+	if (first.length === 0)
+		return together
+			? t('Every goal gets a share each month. The nearest one takes longer.')
+			: t('All your money goes to the goal with the nearest date first.');
+	const rest = () => {
+		if (others.length === 0)
+			return t('When there is not enough, the one with the nearest date comes first.');
+		if (others.length === 1) return t('The rest goes to the other goal.');
+		return together
+			? t('The other goals share the rest, and the one with the nearest date takes longer.')
+			: t('The rest goes to the other goals, the one with the nearest date first.');
+	};
+	return `${getFirst(first)} ${rest()}`;
+}
+
 /** "August to November" for months in a row, else each by name. The year only when it differs. */
 export function monthNames(months: string[]): string {
 	const years = new Set(months.map((month) => month.slice(0, 4)));
@@ -200,4 +263,20 @@ export function dayAndMonth(day: string): string {
 		month: 'long',
 		timeZone: 'UTC'
 	}).format(new Date(`${day}T00:00:00Z`));
+}
+
+// What a refusal asks for when the page already did it.
+const LOAD_AGAIN = / Load (?:the plan again|it again|it again before closing the month)\.$/;
+
+/**
+ * What an action said, in the reader's language. Months have their names, and it only speaks of
+ * new figures, or of loading them, as far as that is so.
+ */
+export function problemText(problem: string, loaded: boolean): string {
+	const changedOnly = problem === GOAL_TEXT.planChanged && !loaded;
+	const said = loaded ? problem.replace(LOAD_AGAIN, '') : problem;
+	return tLabel(changedOnly ? GOAL_TEXT.planChangedOnly : said).replace(
+		/\b\d{4}-(?:0[1-9]|1[0-2])\b/g,
+		(month) => monthNames([month])
+	);
 }

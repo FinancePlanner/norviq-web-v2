@@ -783,6 +783,8 @@ describe('the projection', () => {
 		expect(rows.length).toBeLessThanOrEqual(25);
 		expect(rows[0]).toContain('Jan 2027');
 		expect(rows.at(-1)).toContain('Apr 2030');
+		// The report leaves out months too.
+		expect(words(container.querySelector('details p')!)).toBe('Selected months.');
 	});
 
 	test('says how much of it is saved, or what the investment is worth', async () => {

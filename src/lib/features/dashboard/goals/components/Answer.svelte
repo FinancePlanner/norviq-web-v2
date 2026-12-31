@@ -3,7 +3,7 @@
 	import { PrimaryButton, SecondaryButton } from '#lib/components/norviq/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { countedMonths, gap, isEntered, shownFigures, type PlanState } from '../plan-state.js';
-	import { amount, answerHeading, goalPrice } from '../plan-text.js';
+	import { amount, answerHeading, goalPrice, whereFrom } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
 	let {
@@ -39,6 +39,18 @@
 	const overspent = $derived(nothingLeft ? 0 : Math.max(0, -(shown.left ?? 0)));
 
 	const heading = $derived(answerHeading(plan, view));
+	/** Only what is there without an extra is what someone really has. */
+	const from = $derived(whereFrom(plan));
+	const has = $derived.by(() => {
+		const [need, available] = [cash(shown.need ?? 0), cash(shown.available ?? 0)];
+		if (count === 1)
+			return from
+				? t('Your goal needs %@ a month. You have %@ for it.', need, available)
+				: t('Your goal needs %@ a month. You really have %@.', need, available);
+		return from
+			? t('Your %@ goals need %@ a month. You have %@ for them.', count, need, available)
+			: t('Your %@ goals need %@ a month. You really have %@.', count, need, available);
+	});
 </script>
 
 <section class="answer" aria-labelledby={id} aria-busy={busy}>
@@ -89,24 +101,17 @@
 		{#if !nothingLeft}
 			<p class="muted">{t('Freeing up %@ a month gets you to zero.', cash(gap(plan)))}</p>
 		{/if}
+		{#if shown.extra > 0}
+			<p class="muted">{t('The %@ a month you add is counted in already.', cash(shown.extra))}</p>
+		{/if}
 		<SecondaryButton href="/expenses">{t('See where it goes')}</SecondaryButton>
 	{:else if view === 'noGoals'}
-		<p>{t('Add a goal to see what it costs each month and when you get there.')}</p>
+		<p>{from} {t('Add a goal to see what it costs each month and when you get there.')}</p>
 		<PrimaryButton href="/goals/new" data-guide="goal-create">{t('New goal')}</PrimaryButton>
 	{:else}
 		<p>
-			{count === 1
-				? t(
-						'Your goal needs %@ a month. You really have %@.',
-						cash(shown.need ?? 0),
-						cash(shown.available ?? 0)
-					)
-				: t(
-						'Your %@ goals need %@ a month. You really have %@.',
-						count,
-						cash(shown.need ?? 0),
-						cash(shown.available ?? 0)
-					)}
+			{has}
+			{from}
 		</p>
 		<div class="coverage">
 			<div class="coverage-track" aria-hidden="true">

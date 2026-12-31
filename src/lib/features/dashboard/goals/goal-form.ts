@@ -42,10 +42,6 @@ export const GOAL_TEXT = {
 export const goalProblem = (problem: string, loaded: boolean) =>
 	problem === GOAL_TEXT.changed && !loaded ? GOAL_TEXT.changedOnly : problem;
 
-/** Without the new plan there are no new figures. */
-export const planProblem = (problem: string, loaded: boolean) =>
-	problem === GOAL_TEXT.planChanged && !loaded ? GOAL_TEXT.planChangedOnly : problem;
-
 /** The longest name a goal can be given here. */
 export const MAX_NAME = 80;
 

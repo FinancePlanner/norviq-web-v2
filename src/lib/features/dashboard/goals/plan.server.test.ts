@@ -576,11 +576,11 @@ describe('Portuguese', () => {
 	test.each([
 		[
 			'2027-01 is closed already, with the amount you confirmed then. Load the plan again.',
-			'2027-01 já está fechado, com o montante que confirmou na altura. Carregue o plano novamente.'
+			'O mês de 2027-01 já está fechado, com o montante que confirmou na altura. Carregue o plano novamente.'
 		],
 		[
 			'2027-01 has not started yet. Close it from its first day on.',
-			'2027-01 ainda não começou. Feche-o a partir do primeiro dia.'
+			'O mês de 2027-01 ainda não começou. Feche-o a partir do primeiro dia.'
 		],
 		[
 			'The plan is on 2027-02 now. Load it again.',

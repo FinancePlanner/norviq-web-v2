@@ -5,8 +5,9 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { GOAL_TEXT, MAX_NAME, planProblem } from '../../goal-form.js';
-	import { whyLeftOut } from '../../plan-text.js';
+	import { GOAL_TEXT, MAX_NAME } from '../../goal-form.js';
+	import { sharing } from '../../plan-state.js';
+	import { problemText, whyLeftOut } from '../../plan-text.js';
 	import type { MoneyPlan } from '../../plan-types.js';
 	import { createSender } from '../../sender.svelte.js';
 	import type { NewGoal } from '../../setup.js';
@@ -17,6 +18,8 @@
 		plan: MoneyPlan;
 		/** The plan is from before: it could not be loaded again. */
 		old: boolean;
+		/** The savings goals with interest, null when they could not be loaded. */
+		earning: string[] | null;
 		/** The free limit of active goals. Null without one, and when it is not known. */
 		limit: number | null;
 		/** What was not taken yet. */
@@ -29,7 +32,8 @@
 		onanswer: (answer: object) => void;
 		onnext: () => void;
 	}
-	let { plan, old, limit, offers, names, onadd, onremove, onanswer, onnext }: Props = $props();
+	let { plan, old, earning, limit, offers, names, onadd, onremove, onanswer, onnext }: Props =
+		$props();
 
 	const id = $props.id();
 	const sender = createSender((answer) => onanswer(answer), GOAL_TEXT.statusUnsure);
@@ -58,14 +62,13 @@
 	const place = (n: number) =>
 		[t('First'), t('Second'), t('Third'), t('Fourth'), t('Fifth')][n - 1] ?? t('Number %@', n);
 	const active = $derived.by(() => {
-		let turn = 0;
+		const shares = plan.fundingOrder === 'nearest_first' ? sharing(plan, earning) : null;
+		// With a goal that gets its amount before the others, their dates are not the whole order.
+		const turns = shares?.first.length === 0 ? shares.others : [];
 		return [
 			...plan.goals.map((goal) => {
-				let says = '';
-				if (goal.complete) says = t('Done');
-				// Debts are paid first, whatever their date.
-				else if (plan.fundingOrder === 'nearest_first' && goal.kind !== 'debt')
-					says = place(++turn);
+				const turn = turns.indexOf(goal.id) + 1;
+				const says = goal.complete ? t('Done') : turn > 0 ? place(turn) : '';
 				return { id: goal.id, name: goal.name, says };
 			}),
 			...plan.leftOut.map((goal) => ({
@@ -178,7 +181,7 @@
 </form>
 
 {#if sender.problem}
-	<p class="problem" role="alert">{tLabel(planProblem(sender.problem, !old))}</p>
+	<p class="problem" role="alert">{problemText(sender.problem, !old)}</p>
 {/if}
 {#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} {submit} />{/if}
 

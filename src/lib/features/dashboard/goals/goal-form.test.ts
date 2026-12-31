@@ -106,6 +106,16 @@ test.each(Object.values(GOAL_TEXT))('has Portuguese for: %s', (text) => {
 	expect(entries[text]).toBeTruthy();
 });
 
+test('the same words are the same in Portuguese', () => {
+	const about = (part: string) => Object.entries(entries).filter(([text]) => text.includes(part));
+	const numbers = about('our numbers');
+	expect(numbers.length).toBeGreaterThan(5);
+	expect(numbers.filter(([, said]) => !/os seus números/i.test(said))).toEqual([]);
+	const safe = about('is safe to');
+	expect(safe.length).toBeGreaterThan(2);
+	expect(safe.filter(([, said]) => !said.endsWith('sem risco.'))).toEqual([]);
+});
+
 test('every sentence it looks for is one that can be shown', () => {
 	const known = [
 		...new Set<string>([...Object.values(GOAL_TEXT), ...SHOWN_REASONS, ...SHOWN_PATTERNS])

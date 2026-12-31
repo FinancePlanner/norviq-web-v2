@@ -112,7 +112,7 @@
 			{/if}
 			<details>
 				<summary>{t('Projection table')}</summary>
-				<p>{t('Selected months. The report has every month.')}</p>
+				<p>{t('Selected months.')}</p>
 				<table>
 					<thead>
 						<tr>

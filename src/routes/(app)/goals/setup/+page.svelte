@@ -15,7 +15,7 @@
 	import WantStep from '#lib/features/dashboard/goals/components/setup/WantStep.svelte';
 	import { GOAL_TEXT } from '#lib/features/dashboard/goals/goal-form.js';
 	import { hasRest, type TypedNumbers } from '#lib/features/dashboard/goals/numbers.js';
-	import { emergencyPrice } from '#lib/features/dashboard/goals/plan-state.js';
+	import { earningInterest, emergencyPrice } from '#lib/features/dashboard/goals/plan-state.js';
 	import { emergencyStart } from '#lib/features/dashboard/goals/plan-text.js';
 	import type { MoneyPlan } from '#lib/features/dashboard/goals/plan-types.js';
 	import type { Answer } from '#lib/features/dashboard/goals/sender.svelte.js';
@@ -259,6 +259,7 @@
 							<WantStep
 								{plan}
 								old={!data.plan}
+								earning={earningInterest(goals)}
 								limit={data.activeGoalLimit}
 								offers={{
 									fund:

@@ -12,14 +12,13 @@
 	import Timeline from '#lib/features/dashboard/goals/components/Timeline.svelte';
 	import TypicalMonth from '#lib/features/dashboard/goals/components/TypicalMonth.svelte';
 	import YearlyCosts from '#lib/features/dashboard/goals/components/YearlyCosts.svelte';
-	import { planProblem } from '#lib/features/dashboard/goals/goal-form.js';
 	import {
 		costsNotFound,
 		planMonth,
 		planState,
 		shownFigures
 	} from '#lib/features/dashboard/goals/plan-state.js';
-	import { amount } from '#lib/features/dashboard/goals/plan-text.js';
+	import { amount, problemText } from '#lib/features/dashboard/goals/plan-text.js';
 	import { createPreview, sendPreview } from '#lib/features/dashboard/goals/preview.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -72,7 +71,7 @@
 	{#if problem}
 		{#key form}
 			<div class="problem" {@attach reveal}>
-				<FormErrorBanner message={planProblem(problem, data.plan !== null)} />
+				<FormErrorBanner message={problemText(problem, data.plan !== null)} />
 			</div>
 		{/key}
 	{/if}
@@ -100,7 +99,12 @@
 						title={t('When you get there')}
 						action={unfinished > 1 ? order : undefined}
 					>
-						<Timeline plan={tried} label={t('When you get there')} busy={preview.busy} />
+						<Timeline
+							plan={tried}
+							label={t('When you get there')}
+							earning={data.earning}
+							busy={preview.busy}
+						/>
 						{#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} />{/if}
 					</vigil.Section>
 				{:else if plan.parked.length > 0}

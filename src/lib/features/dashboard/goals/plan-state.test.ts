@@ -14,6 +14,7 @@ import short from './__fixtures__/short.json';
 import sideBySide from './__fixtures__/side-by-side.json';
 import spare from './__fixtures__/spare.json';
 import type { MoneyPlan, MoneyPlanClosedMonth, MoneyPlanGoal } from './plan-types.js';
+import type { GoalPlan } from './types.js';
 import {
 	costsFrom,
 	costsNotFound,
@@ -21,6 +22,7 @@ import {
 	dialGoal,
 	dialMarks,
 	dialRanges,
+	earningInterest,
 	gap,
 	lastDay,
 	leftToLog,
@@ -30,6 +32,7 @@ import {
 	monthStarted,
 	needsNewDate,
 	planState,
+	sharing,
 	shownFigures,
 	timeline,
 	typedAmount
@@ -63,6 +66,49 @@ function shortWith(...goals: Partial<MoneyPlanGoal>[]): MoneyPlan {
 	goals.forEach((change, i) => Object.assign(p.goals[i], change));
 	return p;
 }
+
+describe('who gets the money first', () => {
+	/** The short plan with these goals. */
+	const goalsOf = (...goals: Partial<MoneyPlanGoal>[]) => {
+		const p = plan(short);
+		p.goals = goals.map((goal, i) => ({ ...p.goals[0], id: `G${i}`, monthlyNeed: 100, ...goal }));
+		return p;
+	};
+
+	it('a savings goal with a yearly rate earns interest', () => {
+		const goal = (id: string, kind: string | undefined, expectedAnnualReturn: number) =>
+			({ id, kind, expectedAnnualReturn }) as GoalPlan;
+		const goals = [
+			goal('A', 'savings', 0.02),
+			goal('B', 'savings', 0),
+			goal('C', 'invest', 0.06),
+			goal('D', undefined, 0.06),
+			goal('E', 'debt', 0)
+		];
+		expect(earningInterest(goals)).toEqual(['a']);
+		expect(earningInterest(null)).toBeNull();
+	});
+
+	it.each<[string, Partial<MoneyPlanGoal>[], string[] | null, ReturnType<typeof sharing>]>([
+		['savings only', [{}, {}], [], { first: [], others: ['G0', 'G1'] }],
+		[
+			'each kind once, in one order',
+			[{}, { kind: 'savings' }, { kind: 'invest' }, { kind: 'debt' }, { kind: 'debt' }],
+			['g0'],
+			{ first: ['debt', 'invest', 'savings'], others: ['G1'] }
+		],
+		[
+			'not one that needs nothing',
+			[{ kind: 'debt', monthlyNeed: 0 }, { kind: 'invest', complete: true }, {}],
+			[],
+			{ first: [], others: ['G2'] }
+		],
+		['nobody knows about the interest', [{}, { kind: 'debt' }], null, null],
+		['no savings to know it of', [{ kind: 'debt' }], null, { first: ['debt'], others: [] }]
+	])('%s', (_, goals, earning, expected) => {
+		expect(sharing(goalsOf(...goals), earning)).toEqual(expected);
+	});
+});
 
 describe('planState', () => {
 	it.each([
@@ -423,8 +469,21 @@ describe('shownFigures', () => {
 
 	it('money on top is added to what is shown', () => {
 		const p = real({ amount: 514.4 });
-		p.extraPerMonth = 300.4;
-		expect(shownFigures(p)).toMatchObject({ real: 514, extra: 300, total: 814 });
+		Object.assign(p, { extraPerMonth: 300, available: 814.4 });
+		expect(shownFigures(p)).toMatchObject({ real: 514, extra: 300, available: 814 });
+	});
+
+	it.each([
+		['cents that round up', 514.5, 180.5, 180],
+		['cents that round down', 514.4, 180.3, 181],
+		['below zero', -100.4, 181, 181],
+		['no money on top', 514.4, 0, 0]
+	])('what is really there and the extra make what there is: %s', (_, amount, extra, expected) => {
+		const p = real({ amount });
+		Object.assign(p, { extraPerMonth: extra, available: amount + extra });
+		const shown = shownFigures(p);
+		expect(shown.extra).toBe(expected);
+		expect(shown.real! + shown.extra).toBe(shown.available);
 	});
 
 	it.each([
@@ -492,7 +551,6 @@ describe('shownFigures', () => {
 			income: null,
 			left: null,
 			guessOff: null,
-			total: null,
 			month: null
 		});
 	});

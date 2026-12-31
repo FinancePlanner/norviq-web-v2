@@ -162,7 +162,7 @@
 			id="{id}-saved"
 			label={isSavings ? t('Saved at the start') : t('How much is saved today?')}
 			unit={goal.baseCurrency}
-			hint={isSavings ? t('Money you logged comes on top of this.') : ''}
+			hint={isSavings ? t('Money you log from now on comes on top of this.') : ''}
 			problem={unread ? tLabel(GOAL_TEXT.unread) : about('startingCapital')}
 		>
 			{#snippet control(attributes)}

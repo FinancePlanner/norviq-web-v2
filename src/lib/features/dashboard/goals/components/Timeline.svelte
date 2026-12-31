@@ -3,17 +3,19 @@
 	// from screen readers.
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { timeline } from '../plan-state.js';
-	import { goalNeed, goalPrice, verdict } from '../plan-text.js';
+	import { goalNeed, goalPrice, sharingText, verdict } from '../plan-text.js';
 	import type { MoneyPlan } from '../plan-types.js';
 
 	interface Props {
 		plan: MoneyPlan;
 		/** Names the list. */
 		label: string;
+		/** The savings goals with interest, null when they could not be loaded. */
+		earning: string[] | null;
 		/** New figures are on their way. */
 		busy?: boolean;
 	}
-	let { plan, label, busy = false }: Props = $props();
+	let { plan, label, earning, busy = false }: Props = $props();
 
 	const scale = $derived(timeline(plan));
 	const percent = (at: number) => `${at * 100}%`;
@@ -36,11 +38,7 @@
 
 <div class="timeline" aria-busy={busy}>
 	<p class="legend">
-		{#if plan.goals.length > 1 && (plan.available ?? 0) > 0}
-			{plan.fundingOrder === 'side_by_side'
-				? t('Every goal gets a share each month. The nearest one takes longer.')
-				: t('All your money goes to the goal with the nearest date first.')}
-		{/if}
+		{#if (plan.available ?? 0) > 0}{sharingText(plan, earning)}{/if}
 		{t('The gold line is the date you set.')}
 	</p>
 	<div class="row" aria-hidden="true">

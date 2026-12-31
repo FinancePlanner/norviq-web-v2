@@ -386,8 +386,8 @@ describe('the numbers', () => {
 	});
 
 	test('what else is in the figure', async () => {
-		const extra = { ...plan(short, { yearlyCostsNotInSpending: 51.67 }), extraPerMonth: 100 };
-		await show(extra);
+		const extra = plan(short, { yearlyCostsNotInSpending: 51.67 });
+		await show({ ...extra, extraPerMonth: 100, available: extra.available! + 100 });
 		expect(result()).toContain(
 			'This counts €52 a month of yearly costs that are not in your spending.'
 		);
@@ -914,13 +914,12 @@ describe('what do you want', () => {
 		await expect.element(button('Make active: Electric car')).toBeVisible();
 	});
 
-	test('no order for a debt, for a finished goal, and with side by side', async () => {
-		const p = plan(debts);
+	test('no order for a finished goal, and with side by side', async () => {
+		const p = plan(short);
 		p.goals.push(row('d', 'Boat', { complete: true }), row('e', 'Car'));
 		const screen = await want(p);
 		expect(list().map((text) => text.replace(/ (Park|Edit).*/, ''))).toEqual([
 			'Summer in Japan First',
-			'Credit card',
 			'New kitchen Second',
 			'Boat Done',
 			'Car Third'
@@ -928,6 +927,20 @@ describe('what do you want', () => {
 		await screen.unmount();
 		await want(plan(sideBySide));
 		expect(list().join(' ')).not.toMatch(/First|Second/);
+	});
+
+	test('no order when another kind of goal gets its amount first', async () => {
+		const p = plan(short);
+		const interest = stored(p).map((goal, i) => ({
+			...goal,
+			expectedAnnualReturn: i === 1 ? 0.02 : 0
+		}));
+		const screens = [
+			await want(plan(debts)),
+			await want({ ...p, goals: [p.goals[0], { ...p.goals[1], kind: 'invest' }] }),
+			await want(p, { goals: interest })
+		];
+		for (const screen of screens) expect(screen.text()).not.toMatch(/First\b|Second\b/);
 	});
 
 	test('a goal that the plan cannot count is one too, with the reason', async () => {
@@ -1681,6 +1694,7 @@ describe('what will it cost', () => {
 				const says = 'This goal is savings now, with €900 saved at the start.';
 				expect(focused()).toBe(says);
 				await expect.element(inHere('Saved at the start')).toHaveValue(900);
+				expect(seen()).toContain('Money you log from now on comes on top of this.');
 				await press('Continue');
 				expect(title()).toBe('New kitchen');
 				expect(sent).toHaveLength(1);

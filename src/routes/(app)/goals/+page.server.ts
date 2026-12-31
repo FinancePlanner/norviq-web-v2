@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { parseUUID } from '#lib/features/dashboard/goals/form.server.js';
+import { earningInterest } from '#lib/features/dashboard/goals/plan-state.js';
 import {
 	overviewOrNull,
 	planActions,
@@ -19,6 +20,8 @@ export const load: PageServerLoad = async (event) => {
 		/** Null without a limit, and when it could not be loaded: isPro is null then too. */
 		activeGoalLimit: overview?.activeGoalLimit ?? null,
 		isPro: overview?.isPro ?? null,
+		/** The active savings goals with interest, null when they could not be loaded. */
+		earning: earningInterest(overview && (overview.items ?? []).map((item) => item.goal)),
 		// Other endpoints redirect here with one of these.
 		notice: query.get('notice') ?? '',
 		error: query.get('error') ?? ''
