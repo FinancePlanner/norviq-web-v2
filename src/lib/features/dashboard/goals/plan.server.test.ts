@@ -23,7 +23,7 @@ vi.mock('#lib/server/api.js', () => ({
 }));
 
 const { SHOWN_REASONS, SHOWN_PATTERNS, readableReason } = await import('./form.server.js');
-const { loadPlan, saveSettings, planActions, planProblem, PLAN_TEXT } =
+const { loadPlan, saveNumbers, saveSettings, planActions, planProblem, PLAN_TEXT } =
 	await import('./plan.server.js');
 
 const GOAL = '11111111-1111-4111-8111-111111111111';
@@ -124,6 +124,12 @@ describe('loadPlan and saveSettings', () => {
 		answer();
 		expect((await loadPlan(event)).currency).toBe('EUR');
 		expect(calls()).toEqual([`GET ${PLAN}`]);
+	});
+
+	test('before the first save the server decides about the currency', async () => {
+		answer({ [`GET ${PLAN}`]: { ...structuredClone(short), isSetUp: false } });
+		await saveSettings(event, 'USD', { extraPerMonth: 25 });
+		expect(sent(`PUT ${SETTINGS}`)).toMatchObject({ currency: 'USD' });
 	});
 
 	test('merges into a freshly read plan', async () => {
@@ -596,6 +602,113 @@ describe('Portuguese', () => {
 		expect(planProblem(new FakeAPIError(422, 'This currency is not supported'), 'x')).toEqual({
 			status: 422,
 			problem: 'This currency is not supported'
+		});
+	});
+});
+
+describe('saveNumbers', () => {
+	const save = async (fields: Record<string, string>, answers: Answers = {}) => {
+		answer({ [`PUT ${SETTINGS}`]: short, ...answers });
+		const body = new FormData();
+		for (const [key, value] of Object.entries(fields)) body.append(key, value);
+		const request = new Request('http://x/goals/setup', { method: 'POST', body });
+		return saveNumbers({ request } as unknown as Parameters<typeof saveNumbers>[0]);
+	};
+	const put = () => sent(`PUT ${SETTINGS}`);
+	const stored = (real: object = {}, more: object = {}) => {
+		const plan = structuredClone(short);
+		Object.assign(plan.realNumber, real);
+		return {
+			[`GET ${PLAN}`]: { ...plan, extraPerMonth: 50, fundingOrder: 'side_by_side', ...more }
+		};
+	};
+
+	test('confirms the income, and leaves untouched spending alone', async () => {
+		const result = await save({ currency: 'EUR', monthlyIncome: '3260.123456' }, stored());
+		expect(result).toEqual({ done: 'Your numbers are saved.', plan: short });
+		expect(put()).toEqual({
+			currency: 'EUR',
+			monthlyIncome: 3260.123456,
+			confirmIncome: true,
+			guess: 700,
+			extraPerMonth: 50,
+			fundingOrder: 'side_by_side'
+		});
+	});
+
+	test('sends what was changed, and spending that was entered before', async () => {
+		await save({ currency: 'EUR', guess: '800', monthlyIncome: '3000', monthlySpending: '2100' });
+		expect(put()).toMatchObject({ guess: 800, monthlyIncome: 3000, monthlySpending: 2100 });
+		apiJSON.mockClear();
+		const entered = { spendingSource: 'entered', monthlySpending: 1999.5 };
+		await save({ currency: 'EUR', monthlyIncome: '3000' }, stored(entered));
+		expect(put()).toMatchObject({ monthlySpending: 1999.5 });
+	});
+
+	test('an emptied field clears, and an income that is not there is not confirmed', async () => {
+		await save(
+			{ currency: 'EUR', guess: '', monthlyIncome: '', monthlySpending: '' },
+			stored({ incomeSource: 'entered', spendingSource: 'entered' })
+		);
+		expect(put()).toMatchObject({ guess: null, monthlyIncome: null, monthlySpending: null });
+		expect(put()).not.toHaveProperty('confirmIncome');
+	});
+
+	test('0 is an amount', async () => {
+		await save({ currency: 'EUR', monthlyIncome: '0' });
+		expect(put()).toMatchObject({ monthlyIncome: 0, confirmIncome: true });
+	});
+
+	test.each<Record<string, string>>([
+		{},
+		{ currency: 'EUR', monthlyIncome: 'abc' },
+		{ currency: 'EUR', guess: '-1' },
+		{ currency: 'eur', monthlyIncome: '1' }
+	])('sends nothing it cannot read: %o', async (fields) => {
+		const problem = 'Could not read your numbers. Enter them again.';
+		expect(await save(fields)).toMatchObject({ status: 400, data: { problem } });
+		expect(apiJSON).not.toHaveBeenCalled();
+	});
+
+	const moved = 'Your plan uses your display currency. What you typed is not converted.';
+	test('another currency than the plan has, once it is set up', async () => {
+		const result = await save({ currency: 'USD', monthlyIncome: '1' });
+		expect(result).toMatchObject({ status: 409, data: { problem: moved, reload: true } });
+		expect(put()).toBeUndefined();
+	});
+
+	test('another currency that the server does not take', async () => {
+		const reason = 'The plan is now in EUR. Load it again before saving.';
+		const result = await save(
+			{ currency: 'USD', monthlyIncome: '1' },
+			{ ...stored({}, { isSetUp: false }), [`PUT ${SETTINGS}`]: new FakeAPIError(409, reason) }
+		);
+		expect(put()).toMatchObject({ currency: 'USD' });
+		expect(result).toMatchObject({ status: 409, data: { problem: moved, reload: true } });
+	});
+
+	test.each([new TypeError('fetch failed'), new FakeAPIError(503, '')])(
+		'no answer: they may be saved, and saving again is safe',
+		async (failure) => {
+			const result = await save(
+				{ currency: 'EUR', monthlyIncome: '1' },
+				{ [`PUT ${SETTINGS}`]: failure }
+			);
+			const problem = 'Could not check that your numbers are saved. It is safe to save them again.';
+			expect(result).toMatchObject({ status: 502, data: { problem, reload: true } });
+		}
+	);
+
+	test('a refusal, and a session that expired', async () => {
+		const out = 'An amount of the plan is out of range';
+		const fields = { currency: 'EUR', monthlyIncome: '1' };
+		expect(await save(fields, { [`PUT ${SETTINGS}`]: new FakeAPIError(422, out) })).toMatchObject({
+			status: 422,
+			data: { problem: out }
+		});
+		expect(await save(fields, { [`GET ${PLAN}`]: new FakeAPIError(401, '') })).toMatchObject({
+			status: 401,
+			data: { problem: expired }
 		});
 	});
 });

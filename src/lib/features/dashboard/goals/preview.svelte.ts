@@ -3,6 +3,8 @@
 import type { MoneyPlan, MoneyPlanPreviewInput } from './plan-types.js';
 
 export class SessionExpired extends Error {}
+/** The plan is in another currency than the changes. */
+export class PlanChanged extends Error {}
 
 export type SendPreview = (input: MoneyPlanPreviewInput, signal: AbortSignal) => Promise<MoneyPlan>;
 
@@ -10,7 +12,7 @@ export interface Preview {
 	/** The last answer. It stays while a newer one is on its way, and when that one fails. */
 	readonly plan: MoneyPlan | null;
 	readonly busy: boolean;
-	readonly problem: '' | 'session' | 'failed';
+	readonly problem: '' | 'session' | 'changed' | 'failed';
 	/** Asks for the plan with all changes so far. */
 	ask(input: MoneyPlanPreviewInput): void;
 	/** Back to no changes, without a request. */
@@ -27,6 +29,7 @@ export const sendPreview: SendPreview = async (input, signal) => {
 	// Signed out, the request ends at the login page: a redirect, or a page instead of JSON.
 	const json = res.headers.get('content-type')?.includes('application/json') ?? false;
 	if (res.status === 401 || res.redirected || (res.ok && !json)) throw new SessionExpired();
+	if (res.status === 409) throw new PlanChanged();
 	if (!res.ok) throw new Error(`preview: ${res.status}`);
 	return res.json<MoneyPlan>();
 };
@@ -53,7 +56,8 @@ export function createPreview(send: SendPreview, wait = 250): Preview {
 			plan = answer;
 		} catch (err) {
 			if (request !== current) return;
-			problem = err instanceof SessionExpired ? 'session' : 'failed';
+			if (err instanceof SessionExpired) problem = 'session';
+			else problem = err instanceof PlanChanged ? 'changed' : 'failed';
 		}
 		busy = false;
 	}

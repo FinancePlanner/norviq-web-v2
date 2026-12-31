@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import short from './__fixtures__/short.json';
 import spare from './__fixtures__/spare.json';
 import type { MoneyPlan, MoneyPlanPreviewInput } from './plan-types.js';
-import { createPreview, sendPreview, SessionExpired } from './preview.svelte.js';
+import { createPreview, PlanChanged, sendPreview, SessionExpired } from './preview.svelte.js';
 
 const plans = { short: short as unknown as MoneyPlan, spare: spare as unknown as MoneyPlan };
 const extra = (extraPerMonth: number): MoneyPlanPreviewInput => ({ settings: { extraPerMonth } });
@@ -90,6 +90,11 @@ describe('createPreview', () => {
 		calls[2].refuse(new SessionExpired());
 		await settled();
 		expect(preview.problem).toBe('session');
+		preview.ask(extra(40));
+		vi.advanceTimersByTime(250);
+		calls[3].refuse(new PlanChanged());
+		await settled();
+		expect(preview.problem).toBe('changed');
 	});
 
 	it('stop forgets everything, also what is on its way', async () => {
@@ -139,6 +144,11 @@ describe('sendPreview', () => {
 	])('%s means signed out', async (_, body, init, redirected) => {
 		answers(body, init, redirected);
 		await expect(sendPreview({}, signal)).rejects.toBeInstanceOf(SessionExpired);
+	});
+
+	it('a plan in another currency is not a failure', async () => {
+		answers('{"problem":"x"}', { status: 409 });
+		await expect(sendPreview({}, signal)).rejects.toBeInstanceOf(PlanChanged);
 	});
 
 	it.each<[string, string, ResponseInit & { type?: string }]>([

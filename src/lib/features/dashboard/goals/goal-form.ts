@@ -12,6 +12,8 @@ export const GOAL_TEXT = {
 	changedOnly: 'This goal changed in the meantime.',
 	planChanged: 'Your plan changed. Here are the new figures.',
 	planChangedOnly: 'Your plan changed.',
+	ownCurrency: 'Your plan uses your display currency. What you typed is not converted.',
+	numbersUnsure: 'Could not check that your numbers are saved. It is safe to save them again.',
 	full: 'Free has no room for another active goal. You can save this one as parked.',
 	name: 'Enter a name.',
 	price: 'Enter what it will cost.',

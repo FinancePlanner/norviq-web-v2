@@ -42,6 +42,9 @@ export const PLAN_TEXT = {
 	orderSaved: 'The order is saved.',
 	orderInvalid: 'Choose how the goals share the money.',
 	orderFailed: 'Could not save the order. Try again.',
+	numbersSaved: 'Your numbers are saved.',
+	numbersInvalid: 'Could not read your numbers. Enter them again.',
+	numbersFailed: 'Could not save your numbers. Try again.',
 	incomeConfirmed: 'Your income is confirmed.',
 	incomeInvalid: 'Enter your monthly income.',
 	incomeFailed: 'Could not save your income. Try again.',
@@ -192,20 +195,21 @@ export function signInAgain(event: RequestEvent): never {
 	redirect(303, '/login?next=' + encodeURIComponent(event.url.pathname + event.url.search));
 }
 
-/** Puts `change` on a freshly read plan, so what was saved elsewhere survives. */
+/**
+ * Puts `change` on a freshly read plan, so what was saved elsewhere survives. Before the first save
+ * nothing is stored in a currency, and the server decides whether it takes this one.
+ */
 export async function saveSettings(
 	event: RequestEvent,
 	shownCurrency: string,
 	change: Partial<MoneyPlanSettingsInput>
 ): Promise<MoneyPlan> {
 	const plan = await loadPlan(event);
-	if (plan.currency !== shownCurrency) throw new PlanChangedError();
-	return apiJSON<MoneyPlan>(
-		event,
-		'PUT',
-		'/v1/financial-goals/plan/settings',
-		settingsInput(plan, change)
-	);
+	if (plan.isSetUp && plan.currency !== shownCurrency) throw new PlanChangedError();
+	return apiJSON<MoneyPlan>(event, 'PUT', '/v1/financial-goals/plan/settings', {
+		...settingsInput(plan, change),
+		currency: shownCurrency
+	});
 }
 
 async function updateGoal(
@@ -283,6 +287,36 @@ const currencyField = (form: FormData) => {
 	const value = formValue(form, 'currency');
 	return /^[A-Z]{3}$/.test(value) ? value : null;
 };
+
+/**
+ * Saves the numbers of the set-up. A field that is not sent stays as it is stored, and an empty one
+ * is cleared. An income is confirmed with it.
+ */
+export async function saveNumbers(event: RequestEvent) {
+	const form = await event.request.formData();
+	const currency = currencyField(form);
+	const change: Partial<MoneyPlanSettingsInput> = {};
+	for (const name of ['guess', 'monthlyIncome', 'monthlySpending'] as const) {
+		if (!form.has(name)) continue;
+		const value = amount(form.get(name));
+		if (value === null && formValue(form, name) !== '') return invalid(PLAN_TEXT.numbersInvalid);
+		change[name] = value;
+	}
+	if (!currency) return invalid(PLAN_TEXT.numbersInvalid);
+	if (typeof change.monthlyIncome === 'number') change.confirmIncome = true;
+	try {
+		const plan = await saveSettings(event, currency, change);
+		return { done: PLAN_TEXT.numbersSaved, plan };
+	} catch (err) {
+		const problem = planProblem(err, PLAN_TEXT.numbersFailed);
+		if (problem.status === 409) return answer({ ...problem, problem: GOAL_TEXT.ownCurrency });
+		return answer(
+			problem.status === 502
+				? { status: 502, problem: GOAL_TEXT.numbersUnsure, reload: true }
+				: problem
+		);
+	}
+}
 
 /** Records money that was put into a goal, or paid on top of a debt's smallest payment. */
 export async function logMoney(event: RequestEvent, id: string) {

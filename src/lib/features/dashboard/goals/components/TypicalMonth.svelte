@@ -7,8 +7,15 @@
 	let {
 		month,
 		currency,
-		approximate
-	}: { month: ShownMonth; currency: string; approximate: boolean } = $props();
+		approximate,
+		explains = true
+	}: {
+		month: ShownMonth;
+		currency: string;
+		approximate: boolean;
+		/** Whether it says below what the rows mean. */
+		explains?: boolean;
+	} = $props();
 
 	const cash = (value: number) => amount(value, currency);
 	/** What is left carries the ≈ of a converted plan. */
@@ -76,7 +83,7 @@
 			</div>
 		{/each}
 	</dl>
-	<p>{note}</p>
+	{#if explains}<p>{note}</p>{/if}
 </div>
 
 <style>
