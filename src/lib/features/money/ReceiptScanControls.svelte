@@ -2,12 +2,20 @@
 	// The receipt buttons of Record spend and Quick Add, with the camera and what
 	// went wrong. Fills in the fields of the form it is given. Loaded with Quick
 	// Add, and by Record spend as its own chunk.
+	import { untrack } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import NativeInput from '#lib/components/norviq/NativeInput.svelte';
 	import SecondaryButton from '#lib/components/norviq/SecondaryButton.svelte';
 	import type { ExpenseFields } from './expenses/expense-fields.svelte.js';
 	import BudgetCurrencyQuestion from './BudgetCurrencyQuestion.svelte';
-	import { fillFromReceipt, receiptMonth, type ReceiptContext } from './receipt-fill.js';
+	import {
+		compareAgain,
+		fillFromReceipt,
+		formMonth,
+		receiptMonth,
+		withdrawAmount,
+		type ReceiptContext
+	} from './receipt-fill.js';
 	import { qrDetector } from './receipt-photo.js';
 	import { ReceiptScan } from './receipt-scan.svelte.js';
 
@@ -15,7 +23,7 @@
 		fields: ExpenseFields;
 		/**
 		 * Asked for the month the expense will be saved in ('' without a date), when a receipt
-		 * has been read.
+		 * has been read and when the date moves to another month after that.
 		 */
 		context: (month: string) => ReceiptContext | Promise<ReceiptContext>;
 		/** The form's amount field. */
@@ -27,9 +35,42 @@
 
 	const scan = new ReceiptScan({
 		onDraft: async (draft, suggestion, isCurrent) => {
-			const known = await context(receiptMonth(fields, draft));
-			if (isCurrent()) fillFromReceipt(fields, draft, suggestion, known);
+			const month = receiptMonth(fields, draft);
+			const known = await context(month);
+			if (!isCurrent()) return;
+			compared = month;
+			said = false;
+			fillFromReceipt(fields, draft, suggestion, known);
 		}
+	});
+
+	/** A date being typed passes through other months: 0002-12, 0020-12, … */
+	const TYPING_MS = 400;
+	// The month whose budget the amount was compared with; undefined until it has been.
+	let compared: string | undefined;
+	let said = false;
+
+	// The date decides whose budget the expense is saved in. Reads the scan too: the date
+	// can change while its lookup runs. Waits for a "yes" that is being saved.
+	$effect(() => {
+		const { receipt } = fields;
+		const month = formMonth(fields);
+		if (saving || !receipt?.currency || month === compared) return;
+		compared = undefined;
+		said = untrack(() => withdrawAmount(fields)) || said;
+		let current = true;
+		const compare = async () => {
+			const { budget } = await context(month);
+			if (!current) return;
+			compared = month;
+			compareAgain(fields, receipt, budget, said);
+			said = false;
+		};
+		const timer = setTimeout(() => void compare(), TYPING_MS);
+		return () => {
+			current = false;
+			clearTimeout(timer);
+		};
 	});
 	$effect(() => () => scan.stop());
 </script>

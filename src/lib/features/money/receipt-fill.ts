@@ -43,6 +43,33 @@ export const formMonth = (fields: ExpenseFields) => fields.date.slice(0, 7);
 export const receiptMonth = (fields: ExpenseFields, draft: ReceiptDraft) =>
 	fields.isUsers('date') ? formMonth(fields) : receiptDate(draft).slice(0, 7);
 
+/**
+ * The date moved to a month whose budget is not known yet: takes back the total and what
+ * was said about it, so neither can be saved or answered. An amount the user typed stays.
+ * True when the form had something to say about the currency.
+ */
+export function withdrawAmount(fields: ExpenseFields): boolean {
+	const said = !!(fields.amountNote || fields.budgetQuestion);
+	fields.write('amount', '');
+	fields.amountNote = '';
+	fields.budgetQuestion = null;
+	return said;
+}
+
+/** Compares the receipt with the budget of the new month. `said`: withdrawAmount's answer. */
+export function compareAgain(
+	fields: ExpenseFields,
+	draft: ReceiptDraft,
+	budget: MonthBudget | null,
+	said: boolean
+) {
+	fillAmount(fields, draft, budget);
+	// Typed while another currency was asked for, so it may not be in this one.
+	const typed = fields.isUsers('amount') && Number(fields.amount) !== draft.total;
+	const own = code(budget?.currency);
+	if (said && typed && own === code(draft.currency)) noteMismatch(fields, own, own);
+}
+
 const code = (currency: string | null | undefined) => (currency ?? '').trim().toUpperCase();
 
 // Expenses have no currency of their own: a number saved here is in the budget's
