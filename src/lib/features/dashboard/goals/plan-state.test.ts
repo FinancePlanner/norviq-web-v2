@@ -240,6 +240,13 @@ describe('timeline', () => {
 		expect(row).toMatchObject({ never: true, from: 10 / 60, to: 1, lateFrom: 36 / 60 });
 	});
 
+	it('starts a debt at once also when no money is left for it', () => {
+		const second = (kind: 'debt' | 'savings') =>
+			timeline(shortWith({}, { kind, monthlyNeed: 160, thisMonth: 0 })).rows[1];
+		expect(second('debt').from).toBe(0);
+		expect(second('savings').from).toBeGreaterThan(0);
+	});
+
 	it('has no bar for a complete goal', () => {
 		const done = { complete: true, finishMonth: null, late: false, thisMonth: 0 };
 		const [first, second] = timeline(shortWith(done)).rows;

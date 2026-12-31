@@ -1,0 +1,307 @@
+// Loading and saving the money plan. The texts are English sentences, which the
+// page translates.
+import { fail, type Actions, type RequestEvent } from '@sveltejs/kit';
+import { apiJSON, isAPIError } from '#lib/server/api.js';
+import { formValue } from '#lib/form-value.js';
+import { parseBoundedFloat, parseUUID, readableReason, validISODate } from './form.server.js';
+import { goalUpdate, settingsInput } from './plan-input.js';
+import type {
+	MoneyPlan,
+	MoneyPlanCloseMonthInput,
+	MoneyPlanClosedMonth,
+	MoneyPlanSettingsInput,
+	YearlyCostInput
+} from './plan-types.js';
+import type { GoalPlan, GoalPlanInput } from './types.js';
+
+export const PLAN_TEXT = {
+	planChanged: 'Your plan changed. Here are the new figures.',
+	upgrade: 'Free includes two active goals. Park one, or see Pro.',
+	orderSaved: 'The order is saved.',
+	orderInvalid: 'Choose how the goals share the money.',
+	orderFailed: 'Could not save the order. Try again.',
+	incomeConfirmed: 'Your income is confirmed.',
+	incomeInvalid: 'Enter your monthly income.',
+	incomeFailed: 'Could not save your income. Try again.',
+	trySaved: 'Your changes are saved.',
+	tryInvalid: 'Check the amounts and the date.',
+	tryGoalFailed: 'Could not save the goal. Try again.',
+	tryFailed: 'Could not save your changes. Try again.',
+	tryHalfSaved: 'The goal is saved. The monthly amount is not. Try again.',
+	parked: 'The goal is parked.',
+	activated: 'The goal is active again.',
+	goalInvalid: 'Choose a goal.',
+	statusFailed: 'Could not change the goal. Try again.',
+	costSaved: 'The yearly cost is saved.',
+	costInvalid: 'Give the cost a name, an amount and a month.',
+	costFailed: 'Could not save the yearly cost. Try again.',
+	costRemoved: 'The yearly cost is removed.',
+	costMissing: 'Choose a yearly cost.',
+	costRemoveFailed: 'Could not remove the yearly cost. Try again.',
+	closed: 'The month is closed.',
+	closeInvalid: 'Enter the amount you put aside.',
+	closeUnknown:
+		'Could not check that the month is closed. Look at the new figures before you try again.',
+	balanceSaved: 'The balance is saved.',
+	balanceInvalid: 'Enter what you still owe.',
+	balanceFailed: 'Could not save the balance. Try again.',
+	previewInvalid: 'Could not read the changes.',
+	previewTooLarge: 'Too many changes at once.',
+	previewSignedOut: 'Sign in again to see the new figures.',
+	previewFailed: 'Could not work out the new figures. Try again.'
+} as const;
+
+export interface PlanProblem {
+	status: number;
+	problem: string;
+	reload?: true;
+}
+
+/** The currency the reader was shown is no longer the plan's. */
+class PlanChangedError extends Error {}
+
+export function planProblem(err: unknown, fallback: string): PlanProblem {
+	const changed = { status: 409, problem: PLAN_TEXT.planChanged, reload: true } as const;
+	if (err instanceof PlanChangedError) return changed;
+	if (!isAPIError(err)) return { status: 502, problem: fallback };
+	if (err.code === 'upgrade_required') return { status: 403, problem: PLAN_TEXT.upgrade };
+	if (err.status === 409) return changed;
+	const status = err.status >= 400 && err.status < 500 ? err.status : 502;
+	return { status, problem: readableReason(err) ?? fallback };
+}
+
+const answer = ({ status, ...data }: PlanProblem) => fail(status, data);
+const refuse = (err: unknown, fallback: string) => answer(planProblem(err, fallback));
+const invalid = (problem: string) => answer({ status: 400, problem });
+
+export function loadPlan(event: RequestEvent): Promise<MoneyPlan> {
+	return apiJSON<MoneyPlan>(event, 'GET', '/v1/financial-goals/plan');
+}
+
+/** Puts `change` on a freshly read plan, so what was saved elsewhere survives. */
+export async function saveSettings(
+	event: RequestEvent,
+	shownCurrency: string,
+	change: Partial<MoneyPlanSettingsInput>
+): Promise<MoneyPlan> {
+	const plan = await loadPlan(event);
+	if (plan.currency !== shownCurrency) throw new PlanChangedError();
+	return apiJSON<MoneyPlan>(
+		event,
+		'PUT',
+		'/v1/financial-goals/plan/settings',
+		settingsInput(plan, change)
+	);
+}
+
+const goalPath = (id: string) => `/v1/financial-goals/${encodeURIComponent(id)}`;
+
+async function updateGoal(
+	event: RequestEvent,
+	goal: GoalPlan,
+	change: Partial<GoalPlanInput>
+): Promise<void> {
+	await apiJSON(event, 'PUT', goalPath(goal.id), goalUpdate(goal, change));
+}
+
+const MAX_AMOUNT = 1_000_000_000_000;
+const amount = (value: FormDataEntryValue | null) => parseBoundedFloat(value, 0, MAX_AMOUNT);
+const positive = (value: FormDataEntryValue | null) => {
+	const parsed = amount(value);
+	return parsed === null || parsed === 0 ? null : parsed;
+};
+const currencyField = (form: FormData) => {
+	const value = formValue(form, 'currency');
+	return /^[A-Z]{3}$/.test(value) ? value : null;
+};
+
+export const planActions = {
+	order: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const currency = currencyField(form);
+		const fundingOrder = formValue(form, 'fundingOrder');
+		if (!currency || (fundingOrder !== 'nearest_first' && fundingOrder !== 'side_by_side'))
+			return invalid(PLAN_TEXT.orderInvalid);
+		try {
+			await saveSettings(event, currency, { fundingOrder });
+		} catch (err) {
+			return refuse(err, PLAN_TEXT.orderFailed);
+		}
+		return { done: PLAN_TEXT.orderSaved };
+	},
+
+	confirmIncome: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const currency = currencyField(form);
+		const monthlyIncome = amount(form.get('monthlyIncome'));
+		if (!currency || monthlyIncome === null) return invalid(PLAN_TEXT.incomeInvalid);
+		try {
+			await saveSettings(event, currency, { monthlyIncome, confirmIncome: true });
+		} catch (err) {
+			return refuse(err, PLAN_TEXT.incomeFailed);
+		}
+		return { done: PLAN_TEXT.incomeConfirmed };
+	},
+
+	// The goal first, then the monthly amount. An empty field was not touched.
+	saveTry: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const currency = currencyField(form);
+		const [extra, goalId, target, date] = [
+			'extraPerMonth',
+			'goalId',
+			'targetAmount',
+			'targetDate'
+		].map((name) => formValue(form, name));
+		const extraPerMonth = amount(extra);
+		const id = parseUUID(goalId);
+		const targetAmount = positive(target);
+		const change: Partial<GoalPlanInput> = {};
+		if (targetAmount !== null) change.targetAmount = targetAmount;
+		if (validISODate(date)) change.targetDate = date;
+		const changesGoal = target !== '' || date !== '';
+		if (
+			!currency ||
+			(extra !== '' && extraPerMonth === null) ||
+			(target !== '' && targetAmount === null) ||
+			(date !== '' && !validISODate(date)) ||
+			(changesGoal && !id) ||
+			(!changesGoal && extra === '')
+		)
+			return invalid(PLAN_TEXT.tryInvalid);
+		if (changesGoal && id) {
+			try {
+				const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+				await updateGoal(event, goal, change);
+			} catch (err) {
+				return refuse(err, PLAN_TEXT.tryGoalFailed);
+			}
+		}
+		if (extraPerMonth !== null) {
+			try {
+				await saveSettings(event, currency, { extraPerMonth });
+			} catch (err) {
+				const problem = planProblem(err, PLAN_TEXT.tryFailed);
+				return answer(changesGoal ? { ...problem, problem: PLAN_TEXT.tryHalfSaved } : problem);
+			}
+		}
+		return { done: PLAN_TEXT.trySaved };
+	},
+
+	status: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const id = parseUUID(formValue(form, 'goalId'));
+		const status = formValue(form, 'status');
+		if (!id || (status !== 'active' && status !== 'paused')) return invalid(PLAN_TEXT.goalInvalid);
+		try {
+			await apiJSON(event, 'PATCH', '/v1/financial-goals/bulk', { goalIds: [id], status });
+		} catch (err) {
+			return refuse(err, PLAN_TEXT.statusFailed);
+		}
+		return { done: status === 'paused' ? PLAN_TEXT.parked : PLAN_TEXT.activated };
+	},
+
+	saveCost: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const rawID = formValue(form, 'id');
+		const id = parseUUID(rawID);
+		const name = formValue(form, 'name').trim();
+		const value = positive(form.get('amount'));
+		const currency = currencyField(form);
+		const month = Number(formValue(form, 'month'));
+		if (
+			(rawID !== '' && !id) ||
+			name === '' ||
+			Array.from(name).length > 80 ||
+			value === null ||
+			!currency ||
+			!Number.isInteger(month) ||
+			month < 1 ||
+			month > 12
+		)
+			return invalid(PLAN_TEXT.costInvalid);
+		const cost: YearlyCostInput = { name, amount: value, currency, month };
+		try {
+			await apiJSON(
+				event,
+				id ? 'PUT' : 'POST',
+				id ? `/v1/yearly-costs/${id}` : '/v1/yearly-costs',
+				cost
+			);
+		} catch (err) {
+			return refuse(err, PLAN_TEXT.costFailed);
+		}
+		return { done: PLAN_TEXT.costSaved };
+	},
+
+	deleteCost: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const id = parseUUID(formValue(form, 'id'));
+		if (!id) return invalid(PLAN_TEXT.costMissing);
+		try {
+			await apiJSON(event, 'DELETE', `/v1/yearly-costs/${id}`);
+		} catch (err) {
+			return refuse(err, PLAN_TEXT.costRemoveFailed);
+		}
+		return { done: PLAN_TEXT.costRemoved };
+	},
+
+	closeMonth: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const month = formValue(form, 'month');
+		const value = amount(form.get('amount'));
+		const currency = currencyField(form);
+		if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || value === null || !currency)
+			return invalid(PLAN_TEXT.closeInvalid);
+		const input: MoneyPlanCloseMonthInput = {
+			transfersDone: form.has('transfersDone'),
+			spendingNormal: form.has('spendingNormal'),
+			yearlyCostsKnown: form.has('yearlyCostsKnown'),
+			amount: value,
+			currency
+		};
+		let closed: MoneyPlanClosedMonth;
+		try {
+			closed = await apiJSON<MoneyPlanClosedMonth>(
+				event,
+				'POST',
+				`/v1/financial-goals/plan/months/${month}/close`,
+				input
+			);
+		} catch (err) {
+			const problem = planProblem(err, PLAN_TEXT.closeUnknown);
+			// Every 409 means reload, and its reason says what happened.
+			if (problem.status === 409)
+				return answer({ ...problem, problem: readableReason(err) ?? problem.problem });
+			// Without an answer the month may be closed all the same.
+			return answer(problem.status === 502 ? { ...problem, reload: true } : problem);
+		}
+		// The month is closed: a list that fails must not say otherwise.
+		const goals = await apiJSON<GoalPlan[]>(event, 'GET', '/v1/financial-goals').catch(() => []);
+		const debts = (goals ?? []).flatMap((goal) =>
+			goal.kind === 'debt' && goal.status === 'active' && typeof goal.debtBalance === 'number'
+				? [{ id: goal.id, name: goal.name, balance: goal.debtBalance, currency: goal.baseCurrency }]
+				: []
+		);
+		return { done: PLAN_TEXT.closed, closed, debts };
+	},
+
+	correctBalance: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const id = parseUUID(formValue(form, 'goalId'));
+		const balance = amount(form.get('balance'));
+		const shown = amount(form.get('shown'));
+		if (!id || balance === null || shown === null) return invalid(PLAN_TEXT.balanceInvalid);
+		// The estimate sent back would count as a correction.
+		if (Math.round(balance * 100) === Math.round(shown * 100))
+			return { done: PLAN_TEXT.balanceSaved };
+		try {
+			const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+			if (goal.kind !== 'debt') return invalid(PLAN_TEXT.balanceInvalid);
+			await updateGoal(event, goal, { debtBalance: balance });
+		} catch (err) {
+			return refuse(err, PLAN_TEXT.balanceFailed);
+		}
+		return { done: PLAN_TEXT.balanceSaved };
+	}
+} satisfies Actions;

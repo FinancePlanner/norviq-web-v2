@@ -2,6 +2,8 @@
 // these shapes and calls the endpoints through Service.DoJSON, so v2 follows
 // the Go structs rather than schema.d.ts.
 
+import type { GoalKind } from './plan-types.js';
+
 export interface PlanningGoalPortfolioAllocation {
 	id: string;
 	portfolioListId: string;
@@ -33,6 +35,12 @@ export interface GoalPlan {
 	expenseCategoryLinks: PlanningGoalExpenseCategoryLink[] | null;
 	createdAt: string;
 	updatedAt: string;
+	/** Absent on an old answer, which means 'invest'. */
+	kind?: GoalKind;
+	debtAnnualRate?: number | null;
+	debtMinimumPayment?: number | null;
+	/** An estimate from the last balance given. */
+	debtBalance?: number | null;
 }
 
 export interface GoalPlanInput {
@@ -49,6 +57,12 @@ export interface GoalPlanInput {
 	status: string;
 	portfolioAllocations: PlanningGoalPortfolioAllocation[];
 	expenseCategoryLinks: PlanningGoalExpenseCategoryLink[];
+	kind?: GoalKind;
+	debtAnnualRate?: number;
+	debtMinimumPayment?: number;
+	/** Sending it corrects the balance: only when the user changed it. */
+	debtBalance?: number;
+	expectedAnnualReturn?: number;
 }
 
 export interface PlanningGoalTrajectoryPoint {

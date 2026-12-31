@@ -96,6 +96,16 @@ export function portfolioAPIErrorMessage(err: unknown, fallback: string): string
 	return fallback;
 }
 
+/**
+ * The backend's reason when it is a sentence for the reader: a 4xx that says
+ * more than the status does. Never for 401 or 403, whose reasons are not.
+ */
+export function readableReason(err: unknown): string | null {
+	if (!isAPIError(err) || ![400, 404, 409, 422].includes(err.status)) return null;
+	const reason = (err.reason ?? '').trim();
+	return reason === '' || reason === STATUS_TEXT[err.status] ? null : reason;
+}
+
 /** redirectFinancialGoals: 303 to /goals?notice=…|error=… */
 export function redirectFinancialGoals(notice: string, errorMessage: string): never {
 	const query = new URLSearchParams();
