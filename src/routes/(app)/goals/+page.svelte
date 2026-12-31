@@ -165,7 +165,7 @@
 		gap: var(--space-4);
 	}
 	.done {
-		margin: 0 0 var(--space-6);
+		margin: 0;
 		padding: var(--space-3) var(--space-4);
 		border: 1px solid var(--hairline);
 		border-radius: var(--radius-control);
@@ -173,11 +173,9 @@
 		font-size: var(--text-subhead);
 	}
 	.problem {
-		margin-bottom: var(--space-6);
 		scroll-margin-block: 6rem;
 	}
 	.before {
-		margin-bottom: var(--space-6);
 		border: 1px solid var(--hairline);
 		border-radius: var(--radius-control);
 	}
