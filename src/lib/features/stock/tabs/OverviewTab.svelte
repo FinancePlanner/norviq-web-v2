@@ -11,7 +11,7 @@
 	import SentimentLabelBadge from './SentimentLabelBadge.svelte';
 	import StatementTable from './StatementTable.svelte';
 	import TerminalCard from './TerminalCard.svelte';
-	import { notablePostCountLabel } from '../sentiment-labels.js';
+	import { headlineCountLabel } from '#lib/components/norviq/sentiment.js';
 	import { openValuation } from '../panels.svelte.js';
 	import type { DetailViewModel } from '../detail.js';
 
@@ -85,7 +85,7 @@
 					<div class="mt-4 flex flex-wrap items-center gap-3">
 						<SentimentLabelBadge label={tLabel(vm.sentiment.aggregateLabel)} />
 						<p class="text-sm text-muted-foreground">
-							{tLabel(notablePostCountLabel(vm.sentiment.postCount))}
+							{tLabel(headlineCountLabel(vm.sentiment.postCount))}
 						</p>
 					</div>
 					{#if vm.consensus.hasData}
