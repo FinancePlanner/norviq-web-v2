@@ -23,9 +23,9 @@
 		form: AddPositionFormVM;
 		/**
 		 * Settles once the answer is applied: until then the form is not sent again.
-		 * With false the request failed: nothing was answered to show.
+		 * With a sentence the request failed, and the form shows it.
 		 */
-		onsubmit: (form: HTMLFormElement) => Promise<boolean | void> | void;
+		onsubmit: (form: HTMLFormElement) => Promise<string | void> | void;
 	} = $props();
 
 	// addPositionPreviewData (the Alpine x-data)
@@ -49,8 +49,7 @@
 	let failed = $state('');
 	const send = oneAtATime(async (element: HTMLFormElement) => {
 		failed = '';
-		if ((await onsubmit(element)) === false)
-			failed = 'Failed to create position. Check your connection and try again.';
+		failed = (await onsubmit(element)) ?? '';
 	});
 	function submit(e: SubmitEvent) {
 		e.preventDefault();

@@ -276,7 +276,7 @@ export interface PressureTradeVM {
 	name: string;
 	role: string;
 	side: string;
-	shares: string;
+	shares: number;
 	date: string;
 }
 
@@ -284,7 +284,7 @@ export interface PressureInsiderVM {
 	windowDays: number;
 	buys: number;
 	sells: number;
-	netShares: string;
+	netShares: number;
 	netSelling: boolean;
 	notable: PressureTradeVM[];
 }
@@ -294,8 +294,8 @@ export interface PressureVM {
 	temperature: number;
 	label: string;
 	relative: number;
-	todayVolume: string;
-	avgVolume: string;
+	todayVolume: number;
+	avgVolume: number;
 	history: PressureBarVM[];
 	insider: PressureInsiderVM | null;
 	asOf: string;

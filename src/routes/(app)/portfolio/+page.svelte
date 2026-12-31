@@ -18,9 +18,11 @@
 	import HoldingsTable from '#lib/features/portfolio/holdings/HoldingsTable.svelte';
 	import PositionActionPanel from '#lib/features/portfolio/holdings/PositionActionPanel.svelte';
 	import {
+		failureSentence,
 		holdingsChanged,
 		positionAction,
 		withPoll,
+		type Change,
 		type HoldingsPollAnswer
 	} from '#lib/features/portfolio/holdings/client.js';
 	import { navContextFrom } from '#lib/nav/context.js';
@@ -91,20 +93,24 @@
 		if (holdingsChanged(vm, poll) && !addOpen && !actionOpen) void invalidateAll();
 	});
 
-	/** False without an answer to apply: the request failed. */
-	async function apply(result: PositionActionResult | null): Promise<boolean> {
-		if (!result) return false;
+	async function apply(result: PositionActionResult) {
 		if ('redirect' in result) {
 			// HX-Redirect was a full navigation; close what it would have discarded.
 			dialog.closeDialog('add-position-dialog');
 			dialog.closeDialog('position-action-dialog');
 			addOverride = null;
 			await goto(result.redirect, { invalidateAll: true });
-			return true;
+			return;
 		}
 		if (result.panel === 'add') addOverride = result.form;
 		else actionPanel = result;
-		return true;
+	}
+
+	/** Sends a form of a panel. When that fails, it answers what the panel has to say. */
+	async function submit(change: Change, ...request: Parameters<typeof positionAction>) {
+		const result = await positionAction(...request);
+		if (typeof result !== 'string') await apply(result);
+		return failureSentence(change, result);
 	}
 
 	/** The action dialog then holds this error instead of a panel. */
@@ -116,13 +122,13 @@
 	// that did not work answers nothing.
 	async function remove(url: string) {
 		const result = await positionAction(url, 'DELETE');
-		if (!result || !('redirect' in result)) {
+		if (typeof result === 'string' || !('redirect' in result)) {
 			actionRequest++;
 			actionPanel = null;
-			actionError = result ? '' : "Couldn't delete the position. Try again.";
+			actionError = failureSentence('delete', result);
 			dialog.openDialog('position-action-dialog');
 		}
-		await apply(result);
+		if (typeof result !== 'string') await apply(result);
 	}
 
 	async function openAction(url: string) {
@@ -132,8 +138,8 @@
 		dialog.openDialog('position-action-dialog');
 		const result = await positionAction(url);
 		if (request !== actionRequest) return;
-		if (!result) actionError = "Couldn't load the form. Try again.";
-		await apply(result);
+		if (typeof result === 'string') actionError = "Couldn't load the form. Try again.";
+		else await apply(result);
 	}
 
 	const scopeOptions = $derived(
@@ -231,8 +237,7 @@
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
 				<AddPositionPanel
 					form={addForm}
-					onsubmit={async (form) =>
-						apply(await positionAction('/portfolio/positions', 'POST', form))}
+					onsubmit={(form) => submit('add', '/portfolio/positions', 'POST', form)}
 				/>
 			</dialog.Content>
 		</dialog.Dialog>
@@ -245,8 +250,8 @@
 				{:else if actionPanel}
 					<PositionActionPanel
 						result={actionPanel}
-						onsubmit={async (form, method, url) => apply(await positionAction(url, method, form))}
-						onrequest={async (method, url) => apply(await positionAction(url, method))}
+						onsubmit={(change, form, method, url) => submit(change, url, method, form)}
+						onrequest={(change, method, url) => submit(change, url, method)}
 					/>
 				{:else}
 					<div id="position-action-panel"></div>

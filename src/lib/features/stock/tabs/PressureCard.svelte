@@ -2,13 +2,19 @@
 	// Volume and insider trades (/v1/market/pressure through the /api/v1 proxy).
 	// Nothing is drawn until there is an answer, and nothing without one. The
 	// day's change is in the page's header.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { formatFloat } from '#lib/format.js';
 	import type { components } from '#lib/api/schema.js';
 	import { dayText } from '../price-chart.js';
-	import { mapPressure, pressureBarClass, pressureChipClass } from '../lazy-cards.js';
+	import {
+		compactVolume,
+		mapPressure,
+		pressureBarClass,
+		pressureChipClass,
+		timesText
+	} from '../lazy-cards.js';
 	import type { PressureVM } from '../detail.js';
 
 	let { symbol }: { symbol: string } = $props();
@@ -76,11 +82,13 @@
 		<div class="mt-5 grid grid-cols-2 gap-3 text-sm">
 			<div class="rounded-lg bg-current/5 px-3 py-3">
 				<p class="text-xs text-muted-foreground">{t('Rel. volume')}</p>
-				<p class="mt-1 font-semibold tabular-nums">{formatFloat(vm.relative, 2)}×</p>
+				<p class="mt-1 font-semibold tabular-nums">{timesText(vm.relative, locale())}×</p>
 			</div>
 			<div class="rounded-lg bg-current/5 px-3 py-3">
 				<p class="text-xs text-muted-foreground">{t('Today / 30d avg')}</p>
-				<p class="mt-1 font-semibold tabular-nums">{vm.todayVolume} / {vm.avgVolume}</p>
+				<p class="mt-1 font-semibold tabular-nums">
+					{compactVolume(vm.todayVolume, locale())} / {compactVolume(vm.avgVolume, locale())}
+				</p>
 			</div>
 		</div>
 
@@ -98,7 +106,7 @@
 						<span
 							class={['pressure-bar', pressureBarClass(bar.relative)]}
 							style={`height:${bar.heightPct}%`}
-							title={t('%@: %@× average', day(bar.date), formatFloat(bar.relative, 2))}
+							title={t('%@: %@× average', day(bar.date), timesText(bar.relative, locale()))}
 						></span>
 					{/each}
 				</div>
@@ -108,6 +116,7 @@
 
 		{#if vm.insider}
 			{@const insider = vm.insider}
+			{@const netShares = compactVolume(insider.netShares, locale())}
 			<div class="mt-5 border-t border-current/10 pt-4">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<p class="text-footnote font-semibold text-muted-foreground">
@@ -120,9 +129,9 @@
 							!insider.netSelling && 'pressure-chip-hot'
 						]}
 					>
-						{#if insider.netSelling}{t('net selling %@', insider.netShares)}{:else}{t(
+						{#if insider.netSelling}{t('net selling %@', netShares)}{:else}{t(
 								'net buying %@',
-								insider.netShares
+								netShares
 							)}{/if}
 					</span>
 				</div>
@@ -147,7 +156,9 @@
 									{trade.name}
 									{#if trade.role !== ''}<span class="ml-1 opacity-55">{trade.role}</span>{/if}
 								</span>
-								<span class="tabular-nums opacity-75">{t('%@ sh', trade.shares)}</span>
+								<span class="tabular-nums opacity-75"
+									>{t('%@ sh', compactVolume(trade.shares, locale()))}</span
+								>
 								<span class="text-xs text-muted-foreground">{tLabel(day(trade.date))}</span>
 							</li>
 						{/each}

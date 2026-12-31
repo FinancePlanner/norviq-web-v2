@@ -2,25 +2,17 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
-	fetch: vi.fn<(e: unknown, method: string, path: string) => Promise<Response>>()
+	fetch: vi.fn<(e: unknown, method: string, path: string) => Promise<Response>>(),
+	/** The holdings by id; one that is not here does not load. */
+	stocks: {} as Record<string, unknown>
 }));
 vi.mock('#lib/server/api.js', () => ({
 	apiFetch: api.fetch,
-	apiJSON: vi.fn<(e: unknown, method: string, path: string) => Promise<unknown>>((_e, _m, path) =>
-		Promise.resolve(
-			path === '/v1/targets'
-				? []
-				: {
-						id: '00000000-0000-0000-0000-0000000000aa',
-						symbol: 'VTI',
-						shares: 10,
-						buyPrice: 90,
-						buyDate: '2026-01-02',
-						category: 'etf',
-						createdAt: '2026-01-02T00:00:00Z'
-					}
-		)
-	)
+	apiJSON: vi.fn<(e: unknown, method: string, path: string) => Promise<unknown>>((_e, _m, path) => {
+		if (path === '/v1/targets') return Promise.resolve([]);
+		const held = api.stocks[path.replace('/v1/stocks/id/', '')];
+		return held ? Promise.resolve(held) : Promise.reject(new Error(path));
+	})
 }));
 vi.mock('#lib/server/app-context.js', () => ({
 	loadBillingContext: vi.fn<() => Promise<unknown>>().mockResolvedValue({})
@@ -35,6 +27,17 @@ const actions = await import('./actions.server.js');
 
 const ID = '00000000-0000-0000-0000-0000000000aa';
 const SECOND = '22222222-2222-2222-2222-222222222222';
+const MAIN = '11111111-1111-1111-1111-111111111111';
+const stock = {
+	id: ID,
+	symbol: 'VTI',
+	shares: 10,
+	buyPrice: 90,
+	buyDate: '2026-01-02',
+	category: 'etf',
+	portfolioListId: MAIN,
+	createdAt: '2026-01-02T00:00:00Z'
+};
 const PILOT = { reason: 'Managed by a pilot follow.' };
 
 const event = (query: string, fields?: Record<string, string>) =>
@@ -59,6 +62,7 @@ const sell = { shares: '1', sell_price: '100', sell_date: '2026-01-03', max_shar
 const alert = { target_price: '120', direction: 'above' };
 
 beforeEach(() => {
+	api.stocks = { [ID]: stock };
 	api.fetch.mockReset();
 	api.fetch.mockImplementation((_e, method, path) =>
 		Promise.resolve(
@@ -162,9 +166,114 @@ describe('the panels keep the portfolio', () => {
 	});
 });
 
-// `portfolio` is the add form's field, and it goes into the request to the API.
-it('keeps the portfolio to return to out of the change sent', async () => {
-	await actions.updatePosition(event('', { ...edit, return_portfolio: SECOND }), ID);
-	const sent = api.fetch.mock.calls.find((c) => c[1] === 'PUT')! as unknown[];
-	expect(JSON.parse(sent[3] as string)).not.toHaveProperty('portfolioListId');
+/** The change sent to the API, or undefined when nothing was. */
+const sent = () => {
+	const call = api.fetch.mock.calls.find((c) => c[1] === 'PUT') as unknown[] | undefined;
+	return call && (JSON.parse(call[3] as string) as Record<string, unknown>);
+};
+
+// Without a list the API takes the default one: it moves the holding there, or adds
+// it to the same stock and deletes the row.
+describe('an edit stays in the holding’s own portfolio', () => {
+	const THIRD = '33333333-3333-3333-3333-333333333333';
+
+	it.each([
+		['the address names it', { return_portfolio: SECOND }],
+		['the address names none', {}],
+		['the address names another', { return_portfolio: THIRD }],
+		['the form carries another', { portfolio: THIRD }]
+	])('when %s', async (_name, fields) => {
+		api.stocks = { [ID]: { ...stock, portfolioListId: SECOND.toUpperCase() } };
+		expect(
+			await answer(actions.updatePosition(event('', { ...edit, ...fields }), ID))
+		).toHaveProperty('redirect');
+		expect(sent()).toMatchObject({ symbol: 'VTI', portfolioListId: SECOND });
+	});
+
+	it('when the default one holds the same stock', async () => {
+		const other = '00000000-0000-0000-0000-0000000000bb';
+		api.stocks = {
+			[ID]: { ...stock, portfolioListId: MAIN },
+			[other]: { ...stock, id: other, portfolioListId: SECOND }
+		};
+		await actions.updatePosition(event('', edit), other);
+		expect(sent()).toHaveProperty('portfolioListId', SECOND);
+		api.fetch.mockClear();
+		await actions.updatePosition(event('', { ...edit, return_portfolio: SECOND }), ID);
+		expect(sent()).toHaveProperty('portfolioListId', MAIN);
+	});
+
+	it.each([
+		['the holding does not load', {}],
+		['its portfolio is not in the answer', { [ID]: { ...stock, portfolioListId: undefined } }],
+		['its portfolio is no id', { [ID]: { ...stock, portfolioListId: 'default' } }]
+	])('or is not saved, when %s', async (_name, stocks) => {
+		api.stocks = stocks;
+		const { form, redirect } = await answer(
+			actions.updatePosition(event('', { ...edit, notes: 'typed' }), ID)
+		);
+		expect(redirect).toBeUndefined();
+		expect(form).toMatchObject({
+			error: 'Failed to update position. Check your connection and try again.',
+			notes: 'typed'
+		});
+		expect(sent()).toBeUndefined();
+	});
+});
+
+describe('the figures in the forms', () => {
+	it.each([
+		[12.3456, '12.3456'],
+		[0.0031, '0.0031'],
+		[210, '210'],
+		[1e-7, '0.0000001']
+	])('are the stored ones, in full (%d)', async (value, text) => {
+		api.stocks = { [ID]: { ...stock, shares: value, buyPrice: value } };
+		const { form } = await answer(actions.editForm(event(''), ID));
+		expect(form).toMatchObject({ shares: text, buyPrice: text });
+		expect((await answer(actions.sellForm(event(''), ID))).form).toMatchObject({
+			shares: text,
+			maxShares: text
+		});
+		// Saved as it opened, nothing but the notes has changed.
+		const { shares, buyPrice } = form as unknown as { shares: string; buyPrice: string };
+		await actions.updatePosition(
+			event('', { ...edit, shares, buy_price: buyPrice, notes: 'new' }),
+			ID
+		);
+		expect(sent()).toMatchObject({ shares: value, buyPrice: value, notes: 'new' });
+	});
+});
+
+describe('a change the API does not answer', () => {
+	const maybe =
+		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+	const add = { ...edit, portfolio: SECOND };
+	const submit = {
+		add: () => actions.createPosition(event('', add)),
+		sell: () => actions.sellPosition(event('', sell), ID),
+		edit: () => actions.updatePosition(event('', edit), ID)
+	};
+	const error = async (name: keyof typeof submit) => (await answer(submit[name]())).form?.error;
+
+	it.each(['add', 'sell'] as const)('may have been saved: %s', async (name) => {
+		api.fetch.mockRejectedValue(new TypeError('offline'));
+		expect(await error(name)).toBe(maybe);
+		// Accepted, and the answer lost on the way.
+		api.fetch.mockResolvedValue(new Response(null, { status: name === 'add' ? 204 : 200 }));
+		expect(await error(name)).toBe(maybe);
+	});
+
+	it('was not saved when the API says so', async () => {
+		api.fetch.mockResolvedValue(new Response(null, { status: 500 }));
+		expect(await error('add')).toBe('Failed to create position (HTTP 500).');
+		expect(await error('sell')).toBe('Failed to sell shares (HTTP 500).');
+	});
+
+	it('can be sent again when it is an edit', async () => {
+		api.fetch.mockRejectedValue(new TypeError('offline'));
+		expect(await error('edit')).toBe(
+			'Failed to update position. Check your connection and try again.'
+		);
+	});
 });

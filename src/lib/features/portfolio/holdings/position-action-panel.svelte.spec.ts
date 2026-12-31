@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AddPositionPanel from './AddPositionPanel.svelte';
-import { positionAction } from './client.js';
+import { failureSentence, positionAction, type Change } from './client.js';
 import PositionActionPanel from './PositionActionPanel.svelte';
 
 const form = {
@@ -50,7 +50,11 @@ describe('the panels of a portfolio named in the address', () => {
 		});
 		const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
 		await userEvent.click(page.getByRole('button', { name: button }));
-		expect(onrequest).toHaveBeenCalledWith('DELETE', url);
+		expect(onrequest).toHaveBeenCalledWith(
+			panel === 'edit' ? 'delete' : 'remove-alert',
+			'DELETE',
+			url
+		);
 		confirm.mockRestore();
 	});
 });
@@ -58,6 +62,7 @@ describe('the panels of a portfolio named in the address', () => {
 describe('a form submitted twice', () => {
 	const answers: ((res: Response) => void)[] = [];
 	const onsubmit = async (
+		_change: Change,
 		element: HTMLFormElement,
 		method: 'POST' | 'PUT' | 'DELETE' = 'POST',
 		url = '/portfolio/positions'
@@ -78,7 +83,7 @@ describe('a form submitted twice', () => {
 			if (name === 'add')
 				await render(AddPositionPanel, {
 					form: { ...form, currentPortfolioValue: 0 },
-					onsubmit: (element) => onsubmit(element)
+					onsubmit: (element) => onsubmit('add', element)
 				});
 			else
 				await render(PositionActionPanel, {
@@ -104,35 +109,41 @@ describe('a form submitted twice', () => {
 
 describe('a form whose save fails', () => {
 	const save = (name: string) => `Failed to ${name}. Check your connection and try again.`;
-	const reasons = {
+	const refused = {
 		edit: save('update position'),
 		sell: save('sell shares'),
 		alert: save('save price alert'),
 		add: save('create position')
 	};
+	// Sent again, these two would be booked twice.
+	const maybe =
+		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+	const unanswered = { ...refused, sell: maybe, add: maybe };
 	const alerts = () =>
 		[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim());
 
-	for (const [how, answer] of [
-		['a 500', () => Promise.resolve(new Response(null, { status: 500 }))],
-		['no network', () => Promise.reject(new TypeError('offline'))]
+	for (const [how, answer, reasons] of [
+		['a 500', () => Promise.resolve(new Response(null, { status: 500 })), refused],
+		['a 409', () => Promise.resolve(new Response('no', { status: 409 })), refused],
+		['no network', () => Promise.reject(new TypeError('offline')), unanswered],
+		['half an answer', () => Promise.resolve(new Response('{"redir')), unanswered]
 	] as const)
 		it.each(['edit', 'sell', 'alert', 'add'] as const)(
 			`%s says so after ${how}, keeps what was typed and can be sent again`,
 			async (name) => {
 				const fetched = vi.spyOn(window, 'fetch').mockImplementation(answer);
-				const sent = async (element: HTMLFormElement) =>
-					(await positionAction('/x', 'POST', element)) !== null;
+				const sent = async (change: Change, element: HTMLFormElement) =>
+					failureSentence(change, await positionAction('/x', 'POST', element));
 				try {
 					if (name === 'add')
 						await render(AddPositionPanel, {
 							form: { ...form, currentPortfolioValue: 0 },
-							onsubmit: sent
+							onsubmit: (element) => sent('add', element)
 						});
 					else
 						await render(PositionActionPanel, {
 							result: { panel: name, form },
-							onsubmit: sent,
+							onsubmit: (change, element) => sent(change, element),
 							onrequest: vi.fn<() => void>()
 						});
 					const field = document.querySelector<HTMLInputElement>(
@@ -154,15 +165,18 @@ describe('a form whose save fails', () => {
 			}
 		);
 
-	it('says so for a delete as well', async () => {
+	it.each([
+		['edit', 'Delete position', "Couldn't delete the position. Try again."],
+		['alert', 'Remove alert', 'Failed to remove alert']
+	] as const)('says so in %s for “%s” as well', async (panel, button, sentence) => {
 		const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
 		await render(PositionActionPanel, {
-			result: { panel: 'edit', form },
+			result: { panel, form },
 			onsubmit: vi.fn<() => void>(),
-			onrequest: () => Promise.resolve(false)
+			onrequest: (change) => Promise.resolve(failureSentence(change, 'refused'))
 		});
-		await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
-		await vi.waitFor(() => expect(alerts()).toEqual(["Couldn't delete the position. Try again."]));
+		await userEvent.click(page.getByRole('button', { name: button }));
+		await vi.waitFor(() => expect(alerts()).toEqual([sentence]));
 		confirm.mockRestore();
 	});
 });

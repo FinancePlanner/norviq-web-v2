@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiJSON } from '#lib/server/api.js';
+import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { compactMoney, money } from '#lib/money.js';
 import { loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
 import {
@@ -694,6 +694,28 @@ describe('which holding the page shows', () => {
 		api.responses.set('/v1/stocks@two', [other]);
 		api.responses.delete('/v1/stocks@two>');
 		expect(await open(null)).toMatchObject({ hasPosition: false, holdingUnknown: false });
+	});
+
+	it('stops when a part names the one before it again, and then does not know', async () => {
+		const usual = vi.mocked(apiFetch).getMockImplementation()!;
+		let parts = 0;
+		vi.mocked(apiFetch).mockImplementation((...args) =>
+			++parts > 5 ? Promise.reject(new Error('no end')) : usual(...args)
+		);
+		try {
+			api.responses.set('/v1/stocks', [{ ...main, symbol: 'OTHER' }]);
+			api.responses.set('/v1/stocks>', 'two');
+			api.responses.set('/v1/stocks@two', []);
+			api.responses.set('/v1/stocks@two>', 'two');
+			expect(await open(null)).toMatchObject({
+				hasLoadError: false,
+				hasPosition: false,
+				holdingUnknown: true
+			});
+			expect(parts).toBe(2);
+		} finally {
+			vi.mocked(apiFetch).mockImplementation(usual);
+		}
 	});
 
 	it.each([500, 503, 429])('does not know the holding when the API answers %i', async (status) => {

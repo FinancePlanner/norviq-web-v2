@@ -529,26 +529,114 @@ describe('the dialog of the holding', () => {
 		expect(dialog().innerText).toContain('Sell ACME');
 	});
 
-	it('says nothing of a save that failed after its form was left', async () => {
-		answers[EDIT] = { panel: 'edit', form: form('ACME') };
-		const page = open(held);
-		editNotes(page);
-		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
-		const slow = later<unknown>();
-		answers['/portfolio/positions/position-1'] = slow.promise;
-		const save = () => dialog().querySelector('form')!.requestSubmit();
-		save();
-		save();
-		await settle();
-		expect(dialog().querySelector('[role="alert"]')).toBeNull();
-		await close();
+	describe('left while it is being saved', () => {
+		const PUT = '/portfolio/positions/position-1';
+		const failed = 'Failed to update position. Check your connection and try again.';
+		const alerts = () =>
+			[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim());
+		/** The edit form is sent and closed, and its answer is still to come. */
+		async function left() {
+			answers[EDIT] = { panel: 'edit', form: form('ACME') };
+			const page = open(held);
+			editNotes(page);
+			await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+			const slow = later<unknown>();
+			answers[PUT] = slow.promise;
+			dialog().querySelector('form')!.requestSubmit();
+			dialog().querySelector('form')!.requestSubmit();
+			await settle();
+			expect(alerts()).toEqual([]);
+			expect(asked.filter((a) => a.method === 'PUT')).toHaveLength(1);
+			await close();
+			return { page, slow };
+		}
+		/** The sell form on top of that, with something typed. */
+		async function selling(page: ReturnType<typeof open>) {
+			answers[SELL] = { panel: 'sell', form: form('ACME') };
+			await sell(page);
+			await vi.waitFor(() => expect(dialog().innerText).toContain('Sell ACME'));
+			const shares = dialog().querySelector<HTMLInputElement>('input[name="shares"]')!;
+			shares.value = '7';
+			return () => isOpen() && shares.isConnected && shares.value === '7';
+		}
+
+		it.each([
+			['no form', undefined, failed],
+			[
+				'a reason',
+				{ panel: 'edit', form: form('ACME', { error: 'Failed to update position (HTTP 500).' }) },
+				'Failed to update position (HTTP 500).'
+			]
+		])('tells of a failure once (%s)', async (_name, answer, sentence) => {
+			const { page, slow } = await left();
+			slow.give(answer);
+			await vi.waitFor(() => expect(isOpen()).toBe(true));
+			expect(alerts()).toEqual([sentence]);
+			expect(dialog().querySelector('form')).toBeNull();
+			await close();
+			await selling(page);
+			expect(alerts()).toEqual([]);
+			await close();
+			await settle();
+			expect(isOpen()).toBe(false);
+		});
+
+		it('tells of it after the next form, which stays as it is', async () => {
+			const { page, slow } = await left();
+			const untouched = await selling(page);
+			slow.give(undefined);
+			await settle();
+			expect(untouched()).toBe(true);
+			expect(alerts()).toEqual([]);
+			dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+			await vi.waitFor(() => expect(alerts()).toEqual([failed]));
+			expect(isOpen()).toBe(true);
+		});
+
+		it('tells of it before the page is left by the next form', async () => {
+			const { page, slow } = await left();
+			await selling(page);
+			slow.give(undefined);
+			await settle();
+			answers[SELL] = { redirect: '/portfolio' };
+			dialog().querySelector('form')!.requestSubmit();
+			await vi.waitFor(() => expect(alerts()).toEqual([failed]));
+			expect(nav.goto).not.toHaveBeenCalled();
+			expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([true, false])(
+			'loads the page again when it was saved (next form: %s)',
+			async (next) => {
+				const { page, slow } = await left();
+				const untouched = next ? await selling(page) : () => !isOpen();
+				slow.give({ redirect: '/portfolio' });
+				await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+				await settle();
+				expect(untouched()).toBe(true);
+				expect(nav.goto).not.toHaveBeenCalled();
+				expect(alerts()).toEqual([]);
+			}
+		);
+	});
+
+	it('warns in Portuguese of a sale without an answer', async () => {
+		app.locale = 'pt-PT';
 		answers[SELL] = { panel: 'sell', form: form('ACME') };
-		await sell(page);
-		await vi.waitFor(() => expect(dialog().innerText).toContain('Sell ACME'));
-		slow.give(undefined);
-		await settle();
-		expect(dialog().querySelector('[role="alert"]')).toBeNull();
-		expect(asked.filter((a) => a.method === 'PUT')).toHaveLength(1);
+		const page = open(held);
+		await page.getByRole('button', { name: 'Gerir posição' }).click();
+		await page
+			.getByRole('dialog', { name: 'Gerir posição' })
+			.getByRole('button', { name: 'Vender' })
+			.click();
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		answers[SELL] = Promise.reject(new TypeError('offline'));
+		dialog().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() =>
+			expect(dialog().querySelector('[role="alert"]')?.textContent.trim()).toBe(
+				'O Norviq não respondeu. Isto pode ter ficado guardado: verifique as suas posições antes de tentar novamente.'
+			)
+		);
 	});
 
 	it('says that a save failed, keeps what was typed and can try again', async () => {
@@ -962,7 +1050,7 @@ describe('technicals and trading pressure', () => {
 		app.locale = 'pt-PT';
 		answers['/api/v1/market/pressure/ACME'] = {
 			...pressure,
-			volume: { ...pressure.volume, relative: 2.4 },
+			volume: { ...pressure.volume, today: 1.9e8, relative: 2.4 },
 			history: [
 				{ date: '2026-12-28', relativeVolume: 1 },
 				{ date: '2026-12-29T00:00:00Z', relativeVolume: 2.4 }
@@ -987,11 +1075,14 @@ describe('technicals and trading pressure', () => {
 		expect(names[0]).toBe('Temperatura da pressão 48 de 100, equilibrada');
 		expect(root.innerText.match(/equilibrada/gi)).toHaveLength(1);
 		expect(root.innerText).toContain('1 compra, 2 vendas');
+		expect(root.innerText).toContain('190,0\u00a0M / 2,0\u00a0M');
+		expect(root.innerText).toContain('venda líquida 50,0\u00a0mil');
+		expect(root.innerText).not.toMatch(/\d\.\d/);
 		expect(root.innerText).toContain('1 dez 2026');
 		expect(root.innerText).toContain('soon');
 		expect(root.innerHTML).not.toContain('2026-12-');
 		const bars = [...root.querySelectorAll<HTMLElement>('.pressure-bar')];
-		expect(bars[1].title).toBe('29 dez 2026: 2.40× a média');
+		expect(bars[1].title).toBe('29 dez 2026: 2,40× a média');
 		const probe = document.createElement('i');
 		probe.style.color = 'var(--color-tint)';
 		root.appendChild(probe);
@@ -1001,7 +1092,7 @@ describe('technicals and trading pressure', () => {
 		expect(getComputedStyle(bars[1]).backgroundColor).not.toBe(
 			getComputedStyle(bars[0]).backgroundColor
 		);
-		const relative = [...root.querySelectorAll('p')].find((p) => p.innerText.trim() === '2.40×')!;
+		const relative = [...root.querySelectorAll('p')].find((p) => p.innerText.trim() === '2,40×')!;
 		expect(getComputedStyle(relative).color).not.toBe(gold);
 	});
 
@@ -1013,6 +1104,7 @@ describe('technicals and trading pressure', () => {
 		const { card } = open(held);
 		await vi.waitFor(() => expect(card('Trading pressure')?.innerText).toContain('2 buys, 1 sell'));
 		expect(card('Trading pressure')!.innerText).not.toContain('1 sells');
+		expect(card('Trading pressure')!.innerText).toMatch(/0\.50×[^]*1\.0M \/ 2\.0M[^]*50\.0K/);
 	});
 
 	it('are cards when their requests answer, and leave the year to the header', async () => {

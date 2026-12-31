@@ -271,12 +271,14 @@ const STOCKS_PAGE = 200;
 
 /**
  * The holdings of one portfolio (without one the API answers the default), part by
- * part. Throws an APIError when a part is refused.
+ * part. Throws an APIError when a part is refused, and when one leads back to a part
+ * that was read: what is still missing is then not known.
  */
 export async function* stockPages(
 	event: RequestEvent,
 	portfolioListId: string | undefined
 ): AsyncGenerator<(StockListItem & { currency?: string | null })[]> {
+	const read = new Set<string>();
 	let cursor: string | undefined;
 	do {
 		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
@@ -285,5 +287,7 @@ export async function* stockPages(
 		if (!res.ok) throw new APIError(res.status, '');
 		yield (await res.json<StockListItem[] | null>()) ?? [];
 		cursor = res.headers.get('x-next-cursor') ?? undefined;
+		if (cursor && read.has(cursor)) throw new APIError(502, 'the holdings have no end');
+		if (cursor) read.add(cursor);
 	} while (cursor);
 }

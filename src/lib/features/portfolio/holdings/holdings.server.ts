@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
-import { formatFloat } from '#lib/format.js';
+import { formatFloat, inputNumber } from '#lib/format.js';
 import {
 	ENRICHMENT_TIMEOUT_MS,
 	fetchQuoteBatch,
@@ -49,6 +49,7 @@ import type {
 	ShareLinkVM
 } from './types.js';
 import { formValue } from '#lib/form-value.js';
+import { failureSentence } from './client.js';
 import { parseRange } from '#lib/ranges.js';
 
 // Ports handlers/portfolio_data.go, quote_refresh.go (holdings half),
@@ -885,8 +886,11 @@ export function addPositionFormDefaults(form: AddPositionFormVM): AddPositionFor
 	return { ...form, buyDate: form.buyDate || today(), category: form.category || 'stock' };
 }
 
+/** No answer, or one without the confirmation: the change may have been saved. */
+const unanswered = (res: RawResult) => res.networkError || res.ok;
+
 export function createStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to create position. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('add', 'unanswered');
 	const pilot = pilotManagedReason(res.status, res.body);
 	if (pilot) return pilot;
 	if (res.body) {
@@ -910,14 +914,14 @@ export function createStockErrorMessage(res: RawResult): string {
 }
 
 export function updateStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to update position. Check your connection and try again.';
+	if (res.networkError) return failureSentence('edit', 'unanswered');
 	return (
 		pilotManagedReason(res.status, res.body) || `Failed to update position (HTTP ${res.status}).`
 	);
 }
 
 export function sellStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to sell shares. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('sell', 'unanswered');
 	return pilotManagedReason(res.status, res.body) || `Failed to sell shares (HTTP ${res.status}).`;
 }
 
@@ -953,8 +957,9 @@ export async function loadPositionForm(
 			id: uuidString(stock.id),
 			symbol: stock.symbol.toUpperCase(),
 			category: stock.category,
-			shares: formatShares(stock.shares),
-			buyPrice: formatFloat(stock.buyPrice, 2),
+			// In full: a form saved as it opened changes nothing.
+			shares: inputNumber(stock.shares),
+			buyPrice: inputNumber(stock.buyPrice),
 			buyDate: dateOnly(stock.buyDate),
 			notes: (stock.notes ?? '').trim(),
 			range: '',
@@ -962,6 +967,19 @@ export async function loadPositionForm(
 			error: ''
 		}
 	};
+}
+
+/** The portfolio a holding is in now; null when that cannot be read. */
+export async function portfolioListOf(
+	event: RequestEvent,
+	stockID: string
+): Promise<string | null> {
+	try {
+		const stock = await apiJSON<StockListItem | null>(event, 'GET', `/v1/stocks/id/${stockID}`);
+		return parseUUID(stock?.portfolioListId);
+	} catch {
+		return null;
+	}
 }
 
 export async function lookupTargetForSymbol(

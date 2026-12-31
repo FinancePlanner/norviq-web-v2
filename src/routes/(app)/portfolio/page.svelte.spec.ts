@@ -477,6 +477,23 @@ describe('opening a second holding’s action', () => {
 	};
 	const action = () => document.querySelector<HTMLDialogElement>('#position-action-dialog dialog')!;
 
+	it('warns of a sale without an answer, which may have been booked', async () => {
+		const sale = { maxShares: '4', shares: '4', sellPrice: '10', sellDate: '2026-01-02' };
+		const form = { id: 'id-aaa', symbol: 'AAA', ...sale, error: '' };
+		server.get = () => Response.json({ panel: 'sell', form });
+		await mount();
+		await userEvent.click(page.getByRole('button', { name: 'Actions for AAA' }));
+		await userEvent.click(page.getByRole('button', { name: 'Sell' }));
+		await vi.waitFor(() => expect(action().querySelector('form')).not.toBeNull());
+		server.get = () => {
+			throw new TypeError('offline');
+		};
+		action().querySelector('form')!.requestSubmit();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent(/^No answer from Norviq\. This may have been saved/);
+	});
+
 	it('says that a save failed and keeps the form', async () => {
 		server.get = panel('AAA');
 		await mount();

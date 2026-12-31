@@ -1,8 +1,8 @@
 <script lang="ts">
 	// pages/portfolio/position_modals.templ: EditPositionPanel, SellPositionPanel
 	// and PriceAlertPanel — whichever the last position action answered. The
-	// form posts go through `onsubmit(form, method, url)`, the hx-delete
-	// buttons through `onrequest(method, url)` after the same confirm prompt.
+	// form posts go through `onsubmit(change, form, method, url)`, the hx-delete
+	// buttons through `onrequest(change, method, url)` after the same confirm prompt.
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
@@ -15,13 +15,13 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
-	import { oneAtATime, positionActionURL } from './client.js';
+	import { oneAtATime, positionActionURL, type Change } from './client.js';
 	import type { PositionActionResult } from './types.js';
 
 	type Panel = Exclude<PositionActionResult, { redirect: string } | { panel: 'add' }>;
 	type Method = 'POST' | 'PUT' | 'DELETE';
-	/** Settles with false when the request failed: nothing was answered to show. */
-	type Outcome = Promise<boolean | void> | void;
+	/** Settles with the sentence to show when the request failed. */
+	type Outcome = Promise<string | void> | void;
 
 	let {
 		result,
@@ -30,29 +30,29 @@
 	}: {
 		result: Panel;
 		/** Both settle once the answer is applied: until then neither runs again. */
-		onsubmit: (form: HTMLFormElement, method: Method, url: string) => Outcome;
-		onrequest: (method: Method, url: string) => Outcome;
+		onsubmit: (change: Change, form: HTMLFormElement, method: Method, url: string) => Outcome;
+		onrequest: (change: Change, method: Method, url: string) => Outcome;
 	} = $props();
 
 	/** What failed, said in the form that is still on screen with what was typed. */
 	let failed = $state('');
-	const send = oneAtATime(async (failure: string, action: () => Outcome) => {
+	const send = oneAtATime(async (action: () => Outcome) => {
 		failed = '';
-		if ((await action()) === false) failed = failure;
+		failed = (await action()) ?? '';
 	});
 
 	const close = () => closeDialog('position-action-dialog');
 
-	function submitWith(method: Method, url: string, failure: string) {
+	function submitWith(change: Change, method: Method, url: string) {
 		return (e: SubmitEvent) => {
 			e.preventDefault();
 			const form = e.currentTarget as HTMLFormElement;
-			void send(failure, () => onsubmit(form, method, url));
+			void send(() => onsubmit(change, form, method, url));
 		};
 	}
 
-	function confirmed(message: string, method: Method, url: string, failure: string) {
-		if (window.confirm(message)) void send(failure, () => onrequest(method, url));
+	function confirmed(message: string, change: Change, method: Method, url: string) {
+		if (window.confirm(message)) void send(() => onrequest(change, method, url));
 	}
 </script>
 
@@ -71,11 +71,7 @@
 		{@render header(t('Edit %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
-			onsubmit={submitWith(
-				'PUT',
-				'/portfolio/positions/' + form.id,
-				'Failed to update position. Check your connection and try again.'
-			)}
+			onsubmit={submitWith('edit', 'PUT', '/portfolio/positions/' + form.id)}
 		>
 			<FormErrorBanner message={failed || form.error} />
 			<input type="hidden" name="range" value={form.range} />
@@ -140,9 +136,9 @@
 					onclick={() =>
 						confirmed(
 							t('Delete this position from your portfolio?'),
+							'delete',
 							'DELETE',
-							positionActionURL('/portfolio/positions/' + form.id, form.range, form.portfolioID),
-							"Couldn't delete the position. Try again."
+							positionActionURL('/portfolio/positions/' + form.id, form.range, form.portfolioID)
 						)}>{t('Delete position')}</button
 				>
 				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
@@ -154,11 +150,7 @@
 		{@render header(t('Sell %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
-			onsubmit={submitWith(
-				'POST',
-				'/portfolio/positions/' + form.id + '/sell',
-				'Failed to sell shares. Check your connection and try again.'
-			)}
+			onsubmit={submitWith('sell', 'POST', '/portfolio/positions/' + form.id + '/sell')}
 		>
 			<FormErrorBanner message={failed || form.error} />
 			<input type="hidden" name="range" value={form.range} />
@@ -213,11 +205,7 @@
 			)}
 			<form
 				class="portfolio-form mt-6 space-y-6"
-				onsubmit={submitWith(
-					'POST',
-					'/portfolio/positions/' + form.stockID + '/alert',
-					'Failed to save price alert. Check your connection and try again.'
-				)}
+				onsubmit={submitWith('alert', 'POST', '/portfolio/positions/' + form.stockID + '/alert')}
 			>
 				<FormErrorBanner message={failed || form.error} />
 				<input type="hidden" name="range" value={form.range} />
@@ -250,13 +238,13 @@
 							onclick={() =>
 								confirmed(
 									t('Remove price alert for %@?', form.symbol),
+									'remove-alert',
 									'DELETE',
 									positionActionURL(
 										'/portfolio/targets/' + form.targetID,
 										form.range,
 										form.portfolioID
-									),
-									'Failed to remove alert'
+									)
 								)}
 						>
 							{t('Remove alert')}

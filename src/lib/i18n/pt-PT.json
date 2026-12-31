@@ -5109,6 +5109,7 @@
 	"Retail sentiment: %@, %@": "Sentimento de retalho: %@, %@",
 	"No holdings match this filter.": "Nenhuma posição corresponde a este filtro.",
 	"Couldn't delete the position. Try again.": "Não foi possível eliminar a posição. Tente novamente.",
+	"No answer from Norviq. This may have been saved: check your holdings before you try again.": "O Norviq não respondeu. Isto pode ter ficado guardado: verifique as suas posições antes de tentar novamente.",
 	"Not refreshing: figures from %@": "Sem atualização: valores das %@",
 	"Couldn't load the form. Try again.": "Não foi possível carregar o formulário. Tente novamente.",
 	"Refreshing again": "Atualização retomada",
