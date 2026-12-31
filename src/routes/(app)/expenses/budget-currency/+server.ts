@@ -4,15 +4,16 @@ import { monthQueryString, parseExpensesMonth } from '#lib/features/money/expens
 import { getMonthBudget, getSpendSnapshot } from '#lib/features/money/expenses/planner.server.js';
 
 // GET /expenses/budget-currency?month=2026-12: the currency of that month's expenses
-// (MonthBudget), null when it could not be looked up; without a month, of this month's.
-// Record spend and Quick Add ask when a receipt has been scanned, for the month its
-// expense will be saved in.
+// (MonthBudget), null when it could not be looked up. Record spend and Quick Add ask when
+// a receipt has been scanned, for the month its expense will be saved in.
 export const GET: RequestHandler = async (event) => {
-	const raw = event.url.searchParams.get('month') ?? '';
+	const raw = event.url.searchParams.get('month');
 	const month = parseExpensesMonth(raw);
 	// Not another month's currency: parseExpensesMonth takes this month for one it cannot read.
-	if (raw && raw !== monthQueryString(month)) error(400, 'invalid month');
-	return Response.json(await getMonthBudget(event, month));
+	if (raw !== monthQueryString(month)) error(400, 'invalid month');
+	// Asked again after a Yes has changed it.
+	const headers = { 'Cache-Control': 'private, no-store' };
+	return Response.json(await getMonthBudget(event, month), { headers });
 };
 
 // POST /expenses/budget-currency { month, currency }: a member whose receipt is in

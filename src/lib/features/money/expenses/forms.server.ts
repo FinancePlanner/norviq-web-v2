@@ -75,7 +75,8 @@ export async function loadRecordExpenseFormVM(
 ): Promise<VM.RecordExpenseFormVM> {
 	const [categories, partner] = await Promise.all([listCategories(event), partnerDefaults(event)]);
 	const vm: VM.RecordExpenseFormVM = {
-		monthQuery: monthQuery.trim(),
+		// The month an expense without a date is saved in.
+		monthQuery: monthQueryString(parseExpensesMonth(monthQuery)),
 		title: '',
 		amount: '',
 		pillar: BUDGET_PILLARS[0].key,

@@ -112,10 +112,11 @@ describe('POST /expenses/budget-currency', () => {
 });
 
 describe('GET /expenses/budget-currency', () => {
-	const get = async (query: string) => {
+	const ask = (query: string) => {
 		const url = new URL(`http://x/expenses/budget-currency${query}`);
-		return (await GET({ url } as Parameters<typeof GET>[0])).json();
+		return Promise.resolve(GET({ url } as Parameters<typeof GET>[0]));
 	};
+	const get = async (query: string) => (await ask(query)).json();
 	const asked = () => apiJSON.mock.calls.map(([, , path, , opts]) => [path, opts?.query]);
 
 	it('answers with the currency of the month asked for', async () => {
@@ -124,15 +125,15 @@ describe('GET /expenses/budget-currency', () => {
 		expect(asked()).toEqual([['/v1/budget/snapshots', { year: 2026, month: 11 }]]);
 	});
 
-	it('takes this month without one, and refuses one it cannot read', async () => {
-		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T12:00:00Z') });
-		for (const query of ['', '?month='])
-			expect(await get(query)).toEqual({ month: '2026-11', currency: 'USD' });
-		vi.useRealTimers();
-		apiJSON.mockClear();
-		for (const month of ['2026-13', '2026-1', 'x'])
-			await expect(get(`?month=${month}`)).rejects.toMatchObject({ status: 400 });
+	it('refuses anything but a month', async () => {
+		for (const query of ['', '?month=', '?month=2026-13', '?month=2026-1', '?month=x'])
+			await expect(ask(query)).rejects.toMatchObject({ status: 400 });
 		expect(apiJSON).not.toHaveBeenCalled();
+	});
+
+	it('is never stored: it is asked again after a Yes', async () => {
+		const { headers } = await ask('?month=2026-11');
+		expect(headers.get('cache-control')).toBe('private, no-store');
 	});
 
 	it('answers null when the lookup failed, and a null currency without any budget', async () => {
