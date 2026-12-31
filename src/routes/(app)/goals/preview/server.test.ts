@@ -61,11 +61,16 @@ describe('POST /goals/preview', () => {
 	});
 
 	test.each([
-		[new FakeAPIError(401, 'Unauthorized'), 401, 'Sign in again to see the new figures.'],
+		[new FakeAPIError(401, 'Unauthorized'), 401, 'Your session expired. Sign in and try again.'],
 		[
 			new FakeAPIError(422, 'Target date must be in the future'),
 			422,
 			'Target date must be in the future'
+		],
+		[
+			new FakeAPIError(400, "Value was not of type 'Double' at path 'settings'."),
+			400,
+			'Could not work out the new figures. Try again.'
 		],
 		[new FakeAPIError(409, ''), 409, 'Your plan changed. Here are the new figures.'],
 		[

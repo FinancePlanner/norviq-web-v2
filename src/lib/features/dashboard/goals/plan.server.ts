@@ -16,6 +16,7 @@ import type { GoalPlan, GoalPlanInput } from './types.js';
 
 export const PLAN_TEXT = {
 	planChanged: 'Your plan changed. Here are the new figures.',
+	sessionExpired: 'Your session expired. Sign in and try again.',
 	upgrade: 'Free includes two active goals. Park one, or see Pro.',
 	orderSaved: 'The order is saved.',
 	orderInvalid: 'Choose how the goals share the money.',
@@ -35,19 +36,22 @@ export const PLAN_TEXT = {
 	costSaved: 'The yearly cost is saved.',
 	costInvalid: 'Give the cost a name, an amount and a month.',
 	costFailed: 'Could not save the yearly cost. Try again.',
+	costUnknown: 'Could not check that the cost is saved. Look at the list before you try again.',
 	costRemoved: 'The yearly cost is removed.',
 	costMissing: 'Choose a yearly cost.',
 	costRemoveFailed: 'Could not remove the yearly cost. Try again.',
 	closed: 'The month is closed.',
 	closeInvalid: 'Enter the amount you put aside.',
+	closeFailed: 'Could not close the month. Try again.',
 	closeUnknown:
 		'Could not check that the month is closed. Look at the new figures before you try again.',
 	balanceSaved: 'The balance is saved.',
 	balanceInvalid: 'Enter what you still owe.',
 	balanceFailed: 'Could not save the balance. Try again.',
+	datePassed: "This goal's date has passed. Choose a new date first.",
+	debtTarget: 'A debt has no target amount to change',
 	previewInvalid: 'Could not read the changes.',
 	previewTooLarge: 'Too many changes at once.',
-	previewSignedOut: 'Sign in again to see the new figures.',
 	previewFailed: 'Could not work out the new figures. Try again.'
 } as const;
 
@@ -64,6 +68,7 @@ export function planProblem(err: unknown, fallback: string): PlanProblem {
 	const changed = { status: 409, problem: PLAN_TEXT.planChanged, reload: true } as const;
 	if (err instanceof PlanChangedError) return changed;
 	if (!isAPIError(err)) return { status: 502, problem: fallback };
+	if (err.status === 401) return { status: 401, problem: PLAN_TEXT.sessionExpired };
 	if (err.code === 'upgrade_required') return { status: 403, problem: PLAN_TEXT.upgrade };
 	if (err.status === 409) return changed;
 	const status = err.status >= 400 && err.status < 500 ? err.status : 502;
@@ -104,6 +109,9 @@ async function updateGoal(
 	await apiJSON(event, 'PUT', goalPath(goal.id), goalUpdate(goal, change));
 }
 
+/** The server takes a goal only with a date after now, both read in UTC. */
+const datePassed = (goal: GoalPlan) => !(Date.parse(goal.targetDate) > Date.now());
+
 const MAX_AMOUNT = 1_000_000_000_000;
 const amount = (value: FormDataEntryValue | null) => parseBoundedFloat(value, 0, MAX_AMOUNT);
 const positive = (value: FormDataEntryValue | null) => {
@@ -114,6 +122,8 @@ const currencyField = (form: FormData) => {
 	const value = formValue(form, 'currency');
 	return /^[A-Z]{3}$/.test(value) ? value : null;
 };
+
+const checked = (form: FormData, name: string) => ['on', 'true'].includes(formValue(form, name));
 
 export const planActions = {
 	order: async (event: RequestEvent) => {
@@ -172,6 +182,11 @@ export const planActions = {
 		if (changesGoal && id) {
 			try {
 				const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
+				if (goal.kind === 'debt' && change.targetAmount !== undefined)
+					return answer({ status: 422, problem: PLAN_TEXT.debtTarget });
+				// A date the reader chose is for the server to judge.
+				if (change.targetDate === undefined && datePassed(goal))
+					return answer({ status: 422, problem: PLAN_TEXT.datePassed });
 				await updateGoal(event, goal, change);
 			} catch (err) {
 				return refuse(err, PLAN_TEXT.tryGoalFailed);
@@ -182,7 +197,11 @@ export const planActions = {
 				await saveSettings(event, currency, { extraPerMonth });
 			} catch (err) {
 				const problem = planProblem(err, PLAN_TEXT.tryFailed);
-				return answer(changesGoal ? { ...problem, problem: PLAN_TEXT.tryHalfSaved } : problem);
+				return answer(
+					changesGoal && problem.status !== 401
+						? { ...problem, problem: PLAN_TEXT.tryHalfSaved, reload: true }
+						: problem
+				);
 			}
 		}
 		return { done: PLAN_TEXT.trySaved };
@@ -229,7 +248,13 @@ export const planActions = {
 				cost
 			);
 		} catch (err) {
-			return refuse(err, PLAN_TEXT.costFailed);
+			const problem = planProblem(err, PLAN_TEXT.costFailed);
+			// Without an answer a new cost may be saved, and a second try would add it twice.
+			return answer(
+				!id && problem.status === 502
+					? { ...problem, problem: PLAN_TEXT.costUnknown, reload: true }
+					: problem
+			);
 		}
 		return { done: PLAN_TEXT.costSaved };
 	},
@@ -241,7 +266,8 @@ export const planActions = {
 		try {
 			await apiJSON(event, 'DELETE', `/v1/yearly-costs/${id}`);
 		} catch (err) {
-			return refuse(err, PLAN_TEXT.costRemoveFailed);
+			// Removed elsewhere already is what was asked for.
+			if (!(isAPIError(err) && err.status === 404)) return refuse(err, PLAN_TEXT.costRemoveFailed);
 		}
 		return { done: PLAN_TEXT.costRemoved };
 	},
@@ -254,9 +280,9 @@ export const planActions = {
 		if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || value === null || !currency)
 			return invalid(PLAN_TEXT.closeInvalid);
 		const input: MoneyPlanCloseMonthInput = {
-			transfersDone: form.has('transfersDone'),
-			spendingNormal: form.has('spendingNormal'),
-			yearlyCostsKnown: form.has('yearlyCostsKnown'),
+			transfersDone: checked(form, 'transfersDone'),
+			spendingNormal: checked(form, 'spendingNormal'),
+			yearlyCostsKnown: checked(form, 'yearlyCostsKnown'),
 			amount: value,
 			currency
 		};
@@ -269,12 +295,14 @@ export const planActions = {
 				input
 			);
 		} catch (err) {
-			const problem = planProblem(err, PLAN_TEXT.closeUnknown);
+			const problem = planProblem(err, PLAN_TEXT.closeFailed);
 			// Every 409 means reload, and its reason says what happened.
 			if (problem.status === 409)
 				return answer({ ...problem, problem: readableReason(err) ?? problem.problem });
 			// Without an answer the month may be closed all the same.
-			return answer(problem.status === 502 ? { ...problem, reload: true } : problem);
+			if (problem.status === 502)
+				return answer({ status: 502, problem: PLAN_TEXT.closeUnknown, reload: true });
+			return answer(problem);
 		}
 		// The month is closed: a list that fails must not say otherwise.
 		const goals = await apiJSON<GoalPlan[]>(event, 'GET', '/v1/financial-goals').catch(() => []);
@@ -298,6 +326,7 @@ export const planActions = {
 		try {
 			const goal = await apiJSON<GoalPlan>(event, 'GET', goalPath(id));
 			if (goal.kind !== 'debt') return invalid(PLAN_TEXT.balanceInvalid);
+			if (datePassed(goal)) return answer({ status: 422, problem: PLAN_TEXT.datePassed });
 			await updateGoal(event, goal, { debtBalance: balance });
 		} catch (err) {
 			return refuse(err, PLAN_TEXT.balanceFailed);

@@ -5124,7 +5124,6 @@
 	"Could not save the balance. Try again.": "Não foi possível guardar o saldo. Tente novamente.",
 	"Could not read the changes.": "Não foi possível ler as alterações.",
 	"Too many changes at once.": "Demasiadas alterações de uma só vez.",
-	"Sign in again to see the new figures.": "Inicie sessão novamente para ver os novos valores.",
 	"Could not work out the new figures. Try again.": "Não foi possível calcular os novos valores. Tente novamente.",
 	"Save the settings of the plan before you close a month.": "Guarde as definições do plano antes de fechar um mês.",
 	"A goal was deleted in the meantime. Load the plan again.": "Entretanto foi eliminado um objetivo. Carregue o plano novamente.",
@@ -5144,5 +5143,18 @@
 	"Active goal allocations for a portfolio cannot exceed 100%": "As alocações de objetivos ativos num portefólio não podem exceder 100%",
 	"Bulk activation would allocate more than 100% of a portfolio": "Esta ativação alocaria mais de 100% de um portefólio",
 	"Financial goal not found": "Objetivo financeiro não encontrado",
-	"Yearly cost not found": "Despesa anual não encontrada"
+	"Yearly cost not found": "Despesa anual não encontrada",
+	"Could not check that the cost is saved. Look at the list before you try again.": "Não foi possível confirmar que a despesa foi guardada. Veja a lista antes de tentar novamente.",
+	"Could not close the month. Try again.": "Não foi possível fechar o mês. Tente novamente.",
+	"This goal's date has passed. Choose a new date first.": "A data deste objetivo já passou. Escolha primeiro uma nova data.",
+	"Goal name is required": "O nome do objetivo é obrigatório",
+	"Goal amounts or rates are out of range": "Os montantes ou as taxas do objetivo estão fora do intervalo permitido",
+	"Create a portfolio before creating a financial goal": "Crie um portefólio antes de criar um objetivo financeiro",
+	"Portfolio not found": "Portefólio não encontrado",
+	"Portfolio allocation percentages must be greater than 0 and at most 100": "As percentagens de alocação do portefólio têm de ser superiores a 0 e no máximo 100",
+	"Expected return must remain within one percentage point of the selected risk profile": "O retorno esperado tem de estar a um ponto percentual, no máximo, do perfil de risco escolhido",
+	"A debt cannot become another kind of goal, or the other way round": "Uma dívida não pode passar a outro tipo de objetivo, nem o contrário",
+	"Only an invested goal can use a portfolio": "Só um objetivo investido pode usar um portefólio",
+	"A savings rate must be between 0% and 10%": "A taxa de poupança tem de estar entre 0% e 10%",
+	"A debt needs a yearly rate and a minimum payment": "Uma dívida precisa de uma taxa anual e de um pagamento mínimo"
 }

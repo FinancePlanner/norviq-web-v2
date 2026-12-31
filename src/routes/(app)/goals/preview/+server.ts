@@ -50,7 +50,6 @@ export const POST: RequestHandler = async (event) => {
 			})
 		);
 	} catch (err) {
-		if (isAPIError(err) && err.status === 401) return problem(401, PLAN_TEXT.previewSignedOut);
 		const refusal = planProblem(err, PLAN_TEXT.previewFailed);
 		// A server failure keeps its own status.
 		const status = isAPIError(err) && err.status >= 500 ? err.status : refusal.status;

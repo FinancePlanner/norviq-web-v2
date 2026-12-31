@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import catalogue from '#lib/i18n/pt-PT.json';
+import sentences from '#lib/i18n/pt-PT-patterns.json';
 import { translateLabel } from '#lib/i18n/index.js';
 import short from './__fixtures__/short.json';
 import close from './__fixtures__/close.json';
@@ -19,6 +20,7 @@ vi.mock('#lib/server/api.js', () => ({
 	isAPIError: (e: unknown) => e instanceof FakeAPIError
 }));
 
+const { SHOWN_REASONS, SHOWN_PATTERNS, readableReason } = await import('./form.server.js');
 const { loadPlan, saveSettings, planActions, planProblem, PLAN_TEXT } =
 	await import('./plan.server.js');
 
@@ -32,7 +34,7 @@ const goal = {
 	name: 'Card',
 	goalType: 'custom',
 	targetAmount: 2400,
-	targetDate: '2027-12-01',
+	targetDate: '2099-12-01',
 	baseCurrency: 'EUR',
 	startingCapital: 0,
 	monthlyContribution: 0,
@@ -47,6 +49,24 @@ const goal = {
 	portfolioAllocations: [],
 	expenseCategoryLinks: []
 };
+const savings = {
+	...goal,
+	kind: 'savings',
+	debtAnnualRate: undefined,
+	debtMinimumPayment: undefined,
+	debtBalance: undefined
+};
+const invest = {
+	...savings,
+	kind: 'invest',
+	expectedAnnualReturn: 0.06,
+	portfolioAllocations: [{ id: COST, portfolioListId: COST, allocationPercentage: 100 }]
+};
+const GET_GOAL = `GET /v1/financial-goals/${GOAL}`;
+const PUT_GOAL = `PUT /v1/financial-goals/${GOAL}`;
+const passed = "This goal's date has passed. Choose a new date first.";
+const expired = 'Your session expired. Sign in and try again.';
+const decodeError = "Value was not of type 'Double' at path 'amount'. Expected to decode Double.";
 
 type Answers = Record<string, unknown>;
 
@@ -188,20 +208,28 @@ describe('order and confirmIncome', () => {
 
 describe('saveTry', () => {
 	const both = { currency: 'EUR', goalId: GOAL, targetAmount: '2000', extraPerMonth: '40' };
-	const PUT_GOAL = `PUT /v1/financial-goals/${GOAL}`;
-	const GET_GOAL = `GET /v1/financial-goals/${GOAL}`;
+	const answerSavings = (answers: Answers = {}) => answer({ [GET_GOAL]: savings, ...answers });
 
 	test('saves the goal, then the monthly amount', async () => {
-		answer();
+		answerSavings();
 		expect(await act('saveTry', both)).toEqual({ done: 'Your changes are saved.' });
 		expect(calls()).toEqual([GET_GOAL, PUT_GOAL, `GET ${PLAN}`, `PUT ${SETTINGS}`]);
-		expect(sent(PUT_GOAL)).toMatchObject({ targetAmount: 2000, targetDate: '2027-12-01' });
-		expect(sent(PUT_GOAL)).not.toHaveProperty('debtBalance');
+		expect(sent(PUT_GOAL)).toMatchObject({ targetAmount: 2000, targetDate: '2099-12-01' });
+		expect(sent(PUT_GOAL)).toMatchObject({ kind: 'savings', portfolioAllocations: [] });
 		expect(sent(`PUT ${SETTINGS}`)).toMatchObject({ extraPerMonth: 40 });
 	});
 
+	test('keeps the portfolios and return of an invested goal', async () => {
+		answer({ [GET_GOAL]: invest });
+		await act('saveTry', both);
+		expect(sent(PUT_GOAL)).toMatchObject({
+			expectedAnnualReturn: 0.06,
+			portfolioAllocations: invest.portfolioAllocations
+		});
+	});
+
 	test('saves only what was touched', async () => {
-		answer();
+		answerSavings();
 		await act('saveTry', {
 			currency: 'EUR',
 			goalId: GOAL,
@@ -216,8 +244,8 @@ describe('saveTry', () => {
 	});
 
 	test('a goal that fails leaves the settings alone', async () => {
-		answer({ [PUT_GOAL]: new FakeAPIError(400, 'Target date must be in the future') });
-		const result = await act('saveTry', both);
+		answerSavings({ [PUT_GOAL]: new FakeAPIError(400, 'Target date must be in the future') });
+		const result = await act('saveTry', { ...both, targetDate: '2020-01-01' });
 		expect(result).toMatchObject({
 			status: 400,
 			data: { problem: 'Target date must be in the future' }
@@ -225,15 +253,46 @@ describe('saveTry', () => {
 		expect(calls()).toEqual([GET_GOAL, PUT_GOAL]);
 	});
 
-	test('says so when only the goal is saved', async () => {
+	test('says so when only the goal is saved, and asks for a reload', async () => {
 		const problem = 'The goal is saved. The monthly amount is not. Try again.';
-		answer({ [`PUT ${SETTINGS}`]: new FakeAPIError(500, 'Internal Server Error') });
-		expect(await act('saveTry', both)).toMatchObject({ status: 502, data: { problem } });
-		answer({ [`PUT ${SETTINGS}`]: new FakeAPIError(409, '') });
+		answerSavings({ [`PUT ${SETTINGS}`]: new FakeAPIError(500, 'Internal Server Error') });
+		expect(await act('saveTry', both)).toMatchObject({
+			status: 502,
+			data: { problem, reload: true }
+		});
+		answerSavings({ [`PUT ${SETTINGS}`]: new FakeAPIError(409, '') });
 		expect(await act('saveTry', both)).toMatchObject({
 			status: 409,
 			data: { problem, reload: true }
 		});
+	});
+
+	test('a debt takes no target amount', async () => {
+		answer();
+		const result = await act('saveTry', both);
+		expect(result).toMatchObject({
+			status: 422,
+			data: { problem: 'A debt has no target amount to change' }
+		});
+		expect(calls()).toEqual([GET_GOAL]);
+	});
+
+	test('does not send a passed date the reader never touched', async () => {
+		answer({ [GET_GOAL]: { ...savings, targetDate: '2020-01-01' } });
+		const result = await act('saveTry', both);
+		expect(result).toMatchObject({ status: 422, data: { problem: passed } });
+		expect(calls()).toEqual([GET_GOAL]);
+	});
+
+	test.each([
+		['2026-12-31', 422],
+		['2027-01-01', undefined]
+	])('on 31 December in UTC, the date %s answers %s', async (targetDate, status) => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T00:00:00Z') });
+		answer({ [GET_GOAL]: { ...savings, targetDate } });
+		const result = await act('saveTry', { currency: 'EUR', goalId: GOAL, targetAmount: '10' });
+		vi.useRealTimers();
+		expect(result.status).toBe(status);
 	});
 });
 
@@ -268,6 +327,38 @@ describe('status', () => {
 	});
 });
 
+describe('a session that ended', () => {
+	const gone = new FakeAPIError(401, 'Unauthorized');
+
+	test('is said in an action, without a reload', async () => {
+		answer({ 'PATCH /v1/financial-goals/bulk': gone });
+		const result = await act('status', { goalId: GOAL, status: 'active' });
+		expect(result.status).toBe(401);
+		expect(result.data).toEqual({ problem: expired });
+	});
+
+	test('is said when closing a month', async () => {
+		answer({ [`POST ${PLAN}/months/2027-01/close`]: gone });
+		const result = await act('closeMonth', { month: '2027-01', amount: '1', currency: 'EUR' });
+		expect(result.status).toBe(401);
+		expect(result.data).toEqual({ problem: expired });
+	});
+
+	test('is said also when the goal was saved before it ended', async () => {
+		answer({ [GET_GOAL]: savings, [`PUT ${SETTINGS}`]: gone });
+		const fields = { currency: 'EUR', goalId: GOAL, targetAmount: '10', extraPerMonth: '1' };
+		expect((await act('saveTry', fields)).data).toEqual({ problem: expired });
+	});
+});
+
+describe('a typed comma', () => {
+	test('is refused, not read as another number', async () => {
+		const fields = { name: 'Car', amount: '12,5', currency: 'EUR', month: '3' };
+		expect((await act('saveCost', fields)).status).toBe(400);
+		expect(apiJSON).not.toHaveBeenCalled();
+	});
+});
+
 describe('yearly costs', () => {
 	const cost = { name: ' Car insurance ', amount: '320', currency: 'EUR', month: '3' };
 	const body = { name: 'Car insurance', amount: 320, currency: 'EUR', month: 3 };
@@ -286,6 +377,30 @@ describe('yearly costs', () => {
 		const reason = 'You can have at most 100 yearly costs';
 		answer({ 'POST /v1/yearly-costs': new FakeAPIError(422, reason) });
 		expect(await act('saveCost', cost)).toMatchObject({ status: 422, data: { problem: reason } });
+	});
+
+	test.each([new FakeAPIError(500, 'Internal Server Error'), new TypeError('fetch failed')])(
+		'a lost answer to a new cost asks to look first (%s)',
+		async (error) => {
+			answer({ 'POST /v1/yearly-costs': error, [`PUT /v1/yearly-costs/${COST}`]: error });
+			const added = await act('saveCost', cost);
+			expect(added.status).toBe(502);
+			expect(added.data).toEqual({
+				problem: 'Could not check that the cost is saved. Look at the list before you try again.',
+				reload: true
+			});
+			const changedCost = await act('saveCost', { ...cost, id: COST });
+			expect(changedCost.data).toEqual({
+				problem: 'Could not save the yearly cost. Try again.'
+			});
+		}
+	);
+
+	test('a cost that is gone already counts as removed', async () => {
+		answer({
+			[`DELETE /v1/yearly-costs/${COST}`]: new FakeAPIError(404, 'Yearly cost not found')
+		});
+		expect(await act('deleteCost', { id: COST })).toEqual({ done: 'The yearly cost is removed.' });
 	});
 });
 
@@ -319,6 +434,25 @@ describe('closeMonth', () => {
 		expect(await act('closeMonth', fields)).toMatchObject({ closed: close, debts: [] });
 	});
 
+	test.each([
+		['on', true],
+		['true', true],
+		['false', false],
+		['off', false],
+		['', false]
+	])('reads the checkbox value %j as %s', async (value, expected) => {
+		answer({ [CLOSE]: close });
+		await act('closeMonth', { ...fields, transfersDone: value });
+		expect(sent(CLOSE).transfersDone).toBe(expected);
+	});
+
+	test.each([400, 422, 429])('after a %s nothing was closed', async (status) => {
+		answer({ [CLOSE]: new FakeAPIError(status, decodeError) });
+		const result = await act('closeMonth', fields);
+		expect(result.status).toBe(status);
+		expect(result.data).toEqual({ problem: 'Could not close the month. Try again.' });
+	});
+
 	test('a 409 gives the reason and asks for a reload', async () => {
 		const reason = '2027-01 has not started yet. Close it from its first day on.';
 		answer({ [CLOSE]: new FakeAPIError(409, reason) });
@@ -340,7 +474,6 @@ describe('closeMonth', () => {
 });
 
 describe('correctBalance', () => {
-	const PUT_GOAL = `PUT /v1/financial-goals/${GOAL}`;
 	const done = { done: 'The balance is saved.' };
 
 	test('sends a corrected balance', async () => {
@@ -370,6 +503,13 @@ describe('correctBalance', () => {
 		expect(sent(PUT_GOAL)).toMatchObject({ debtBalance: Number(balance) });
 	});
 
+	test('does not send a passed date along', async () => {
+		answer({ [GET_GOAL]: { ...goal, targetDate: '2020-01-01' } });
+		const result = await act('correctBalance', { goalId: GOAL, balance: '1', shown: '2' });
+		expect(result).toMatchObject({ status: 422, data: { problem: passed } });
+		expect(calls()).toEqual([GET_GOAL]);
+	});
+
 	test('does not give a balance to a goal that is no debt', async () => {
 		answer({ [`GET /v1/financial-goals/${GOAL}`]: { ...goal, kind: 'savings' } });
 		const result = await act('correctBalance', { goalId: GOAL, balance: '1', shown: '2' });
@@ -380,30 +520,32 @@ describe('correctBalance', () => {
 
 describe('Portuguese', () => {
 	const entries: Record<string, string> = catalogue;
+	const patterns: Record<string, string> = sentences;
+
+	test.each([...Object.values(PLAN_TEXT), ...SHOWN_REASONS])('has %s', (text) => {
+		expect(entries[text]).toBeTruthy();
+	});
+
+	test.each([...SHOWN_PATTERNS])('has a pattern for %s', (text) => {
+		expect(patterns[text]).toBeTruthy();
+	});
 
 	test.each([
-		...Object.values(PLAN_TEXT),
-		'Save the settings of the plan before you close a month.',
-		'A goal was deleted in the meantime. Load the plan again.',
-		'A yearly cost needs a name of at most 80 characters',
-		'The name of a yearly cost has a character that is not allowed',
-		'The amount of a yearly cost is out of range',
-		'This currency is not supported',
-		'The month of a yearly cost must be between 1 and 12',
-		'You can have at most 100 yearly costs',
-		'Target date must be in the future',
-		'The target amount is out of range',
-		'A debt has no target amount to change',
-		'An amount of the plan is out of range',
-		'Send the monthly income you confirm',
-		'The amount is out of range',
-		"A debt's rate, minimum payment or balance is out of range",
-		'Financial goal not found',
-		'Yearly cost not found',
-		'Active goal allocations for a portfolio cannot exceed 100%',
-		'Bulk activation would allocate more than 100% of a portfolio'
-	])('has %s', (text) => {
-		expect(entries[text]).toBeTruthy();
+		'Portfolio not found',
+		'Goal amounts or rates are out of range',
+		'Expected return must remain within one percentage point of the selected risk profile',
+		'A savings rate must be between 0% and 10%',
+		"This goal already has history in EUR, so its currency can't change. Create a new goal for another currency."
+	])('passes on the reason %s', (reason) => {
+		expect(readableReason(new FakeAPIError(422, reason))).toBe(reason);
+	});
+
+	test.each([
+		decodeError,
+		'Invalid goal ids',
+		'x has not started yet. Close it from its first day on.'
+	])('does not pass on %s', (reason) => {
+		expect(planProblem(new FakeAPIError(400, reason), 'x')).toEqual({ status: 400, problem: 'x' });
 	});
 
 	test.each([
@@ -422,6 +564,10 @@ describe('Portuguese', () => {
 		[
 			'The plan is now in USD. Load it again before closing the month.',
 			'O plano está agora em USD. Carregue-o novamente antes de fechar o mês.'
+		],
+		[
+			"This goal already has history in EUR, so its currency can't change. Create a new goal for another currency.",
+			'Este objetivo já tem histórico em EUR, por isso a moeda não pode mudar. Crie um novo objetivo para outra moeda.'
 		]
 	])('translates %s', (text, expected) => {
 		expect(translateLabel('pt-PT', text)).toBe(expected);

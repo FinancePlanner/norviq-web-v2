@@ -97,13 +97,66 @@ export function portfolioAPIErrorMessage(err: unknown, fallback: string): string
 }
 
 /**
- * The backend's reason when it is a sentence for the reader: a 4xx that says
- * more than the status does. Never for 401 or 403, whose reasons are not.
+ * The backend reasons a reader may see, each with a Portuguese translation.
+ * Anything else, such as a decoding error, stays out of the page.
  */
+export const SHOWN_REASONS = [
+	'Goal name is required',
+	'Base currency must be a 3-letter code',
+	'Goal amounts or rates are out of range',
+	'Target date must be in the future',
+	'Create a portfolio before creating a financial goal',
+	'Portfolio not found',
+	'Portfolio allocation percentages must be greater than 0 and at most 100',
+	'Expected return must remain within one percentage point of the selected risk profile',
+	'Active goal allocations for a portfolio cannot exceed 100%',
+	'Bulk activation would allocate more than 100% of a portfolio',
+	'Financial goal not found',
+	'A debt cannot become another kind of goal, or the other way round',
+	'Only an invested goal can use a portfolio',
+	'A savings rate must be between 0% and 10%',
+	'A debt needs a yearly rate and a minimum payment',
+	"A debt's rate, minimum payment or balance is out of range",
+	'A yearly cost needs a name of at most 80 characters',
+	'The name of a yearly cost has a character that is not allowed',
+	'The amount of a yearly cost is out of range',
+	'The month of a yearly cost must be between 1 and 12',
+	'You can have at most 100 yearly costs',
+	'Yearly cost not found',
+	'This currency is not supported',
+	'An amount of the plan is out of range',
+	'Send the monthly income you confirm',
+	'A debt has no target amount to change',
+	'The target amount is out of range',
+	'Save the settings of the plan before you close a month.',
+	'A goal was deleted in the meantime. Load the plan again.',
+	'The amount is out of range'
+];
+
+/** Reasons with a value in them, written as their keys in pt-PT-patterns.json. */
+export const SHOWN_PATTERNS = [
+	'%@ is closed already, with the amount you confirmed then. Load the plan again.',
+	'%@ has not started yet. Close it from its first day on.',
+	'The plan is on %@ now. Load it again.',
+	'The plan is now in %@. Load it again before closing the month.',
+	"This goal already has history in %@, so its currency can't change. Create a new goal for another currency."
+];
+
+// A value is a month or a currency code.
+const shownPatterns = SHOWN_PATTERNS.map(
+	(text) =>
+		new RegExp(
+			`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('%@', '(\\d{4}-\\d{2}|[A-Z]{3})')}$`
+		)
+);
+
+/** The backend's reason when it is one of those above, else null. */
 export function readableReason(err: unknown): string | null {
 	if (!isAPIError(err) || ![400, 404, 409, 422].includes(err.status)) return null;
 	const reason = (err.reason ?? '').trim();
-	return reason === '' || reason === STATUS_TEXT[err.status] ? null : reason;
+	return SHOWN_REASONS.includes(reason) || shownPatterns.some((p) => p.test(reason))
+		? reason
+		: null;
 }
 
 /** redirectFinancialGoals: 303 to /goals?notice=…|error=… */
