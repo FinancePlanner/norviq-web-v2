@@ -81,7 +81,7 @@ class PlanChangedError extends Error {}
 /** The free limit in a refusal that asks for Pro, null when it is not there. */
 function limitOf({ body }: { body?: unknown }): number | null {
 	const limit = (body as { limit?: unknown } | null | undefined)?.limit;
-	return typeof limit === 'number' ? limit : null;
+	return Number.isInteger(limit) && Number(limit) > 0 ? Number(limit) : null;
 }
 
 export function planProblem(err: unknown, fallback: string): PlanProblem {

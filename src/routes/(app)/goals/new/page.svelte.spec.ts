@@ -72,6 +72,17 @@ const described = (name: string) =>
 		.map((id) => words(document.getElementById(id)!))
 		.join(' ');
 
+/** Leaves the field with a text that is no number. */
+async function mistype(name: string) {
+	await field(name).clear();
+	await field(name).click();
+	// Not at once: Svelte clears a number field that gets two keys in one tick.
+	for (const key of '2e') {
+		await userEvent.keyboard(key);
+		await tick();
+	}
+}
+
 async function refuse(screen: Screen, at: number, problem: string) {
 	const data = { problem };
 	await sent[at].answer({ type: 'failure', data }, () => screen.rerender({ form: data } as never));
@@ -292,7 +303,7 @@ describe('to invest', () => {
 
 describe('a refusal', () => {
 	const alert = () => page.getByRole('alert');
-
+	const unread = 'Could not read this number. Use digits, and a point for decimals.';
 	test.each([
 		['Target date must be in the future', 'By'],
 		['This currency is not supported', 'Currency'],
@@ -312,6 +323,13 @@ describe('a refusal', () => {
 		await expect.element(field(name)).toHaveFocus();
 		await expect.element(field('Name')).toHaveValue('Boat');
 		await expect.element(field('Price')).toHaveValue(900);
+		const other = name === 'Name' ? 'Price' : 'Name';
+		await field(other).fill('1');
+		expect(described(name), 'another field was changed').toContain(problem);
+		if (name === 'Currency') await field(name).selectOptions('USD');
+		else await field(name).fill(name === 'By' ? '2028-01-01' : '2');
+		await expect.element(alert()).not.toBeInTheDocument();
+		await expect.element(field(name)).not.toHaveAttribute('aria-invalid');
 	});
 
 	test('about the portfolio shows by the portfolio, and goes with it', async () => {
@@ -347,27 +365,34 @@ describe('a refusal', () => {
 	test('a number the browser cannot read is not sent as nothing', async () => {
 		await show();
 		await field('Name').fill('Boat');
-		for (const name of ['Interest, a year', 'Price']) {
-			await field(name).clear();
-			await field(name).click();
-			// Not at once: Svelte clears a number field that gets two keys in one tick.
-			for (const key of '2e') {
-				await userEvent.keyboard(key);
-				await tick();
-			}
-		}
+		for (const name of ['Interest, a year', 'Price']) await mistype(name);
 		await button('Add this goal').click();
 		expect(sent).toHaveLength(0);
-		const unread = 'Could not read this number. Use digits, and a point for decimals.';
 		expect(alert().elements().map(words)).toEqual([unread, unread]);
 		expect(described('Price')).toContain(unread);
 		expect(described('Interest, a year')).toContain(unread);
 		await expect.element(field('Price')).toHaveFocus();
 		await field('Price').fill('900');
+		expect(alert().elements().map(words), 'the other field is still wrong').toEqual([unread]);
+		await expect.element(field('Price')).not.toHaveAttribute('aria-invalid');
+		await field('Interest, a year').fill('1');
+		await expect.element(alert()).not.toBeInTheDocument();
 		await field('Interest, a year').fill('');
 		await button('Add this goal').click();
-		await expect.element(alert()).not.toBeInTheDocument();
 		expect(sent.map((one) => one.fields)).toMatchObject([{ targetAmount: '900', interest: '' }]);
+	});
+
+	test('an unreadable number is forgotten with its field', async () => {
+		await show();
+		await choose('Invested');
+		await mistype('Monthly contribution');
+		await mistype('Price');
+		await button('Add this goal').click();
+		expect(described('Monthly contribution')).toContain(unread);
+		await choose('Savings');
+		await choose('Invested');
+		expect(described('Monthly contribution')).toBe('EUR');
+		expect(described('Price'), 'this one was there all the time').toContain(unread);
 	});
 
 	test('about a field that is not there shows beside the button', async () => {
@@ -462,6 +487,22 @@ describe('the free limit', () => {
 		expect(sent[3].fields).toMatchObject({ name: 'Boat', status: 'paused' });
 		await refuse(screen, 3, 'Could not save the goal. Try again.');
 		await expect.element(page.getByRole('alert')).toHaveFocus();
+	});
+
+	test('the offer to park stays while a number cannot be read', async () => {
+		const screen = await show();
+		await field('Name').fill('Boat');
+		await button('Add this goal').click();
+		const problem = 'Free has no room for another active goal. You can save this one as parked.';
+		await refuse(screen, 0, problem);
+		await mistype('Price');
+		await button('Save it as parked').click();
+		expect(sent).toHaveLength(1);
+		await expect.element(field('Price')).toHaveFocus();
+		expect(screen.text()).toContain(problem);
+		await field('Price').fill('900');
+		await button('Save it as parked').click();
+		expect(sent[1].fields).toMatchObject({ targetAmount: '900', status: 'paused' });
 	});
 });
 

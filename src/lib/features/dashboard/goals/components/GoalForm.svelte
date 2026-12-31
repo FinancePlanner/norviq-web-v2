@@ -132,6 +132,14 @@
 	/** The ids of the numbers that the browser cannot read. It would send them as nothing. */
 	let unread = $state<string[]>([]);
 	const problemOf = (field: GoalField) => (wrong === field ? tLabel(sender.problem) : '');
+	const forget = (field: string) => (unread = unread.filter((other) => other !== field));
+
+	/** What was wrong with a field is not true of its new value. */
+	function changed({ target }: Event) {
+		if (!(target instanceof HTMLElement) || !target.hasAttribute('aria-invalid')) return;
+		if (unread.includes(target.id)) forget(target.id);
+		else sender.clear();
+	}
 
 	const toField = () => form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
 	const send = sender.submit({
@@ -151,7 +159,7 @@
 				.map((field) => field.id);
 		if (unread.length === 0) return send(input);
 		input.cancel();
-		sender.clear();
+		if (!offersParking(sender.problem)) sender.clear();
 		void tick().then(toField);
 	};
 </script>
@@ -185,12 +193,13 @@
 				step="0.01"
 				inputmode="decimal"
 				bind:value={amounts[key]}
+				{@attach (input) => () => forget(input.id)}
 			/>
 		{/snippet}
 	</FormRow>
 {/snippet}
 
-<form bind:this={form} method="POST" {action} novalidate use:enhance={submit}>
+<form bind:this={form} method="POST" {action} novalidate use:enhance={submit} oninput={changed}>
 	{#if parkedLimit !== null && !goal}<p>{tLabel(parkedNote(parkedLimit))}</p>{/if}
 	{#if !goal}<input type="hidden" name="goalType" value={start.goalType ?? 'custom'} />{/if}
 
@@ -278,10 +287,7 @@
 							name="kind"
 							{value}
 							bind:group={kind}
-							onchange={() => {
-								unread = [];
-								sender.clear();
-							}}
+							onchange={() => sender.clear()}
 						/>
 						{label}
 					</label>

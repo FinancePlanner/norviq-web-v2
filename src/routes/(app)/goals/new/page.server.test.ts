@@ -410,6 +410,16 @@ describe('the free limit', () => {
 			problem: 'Free includes 5 active goals. You can save this one as parked.'
 		});
 	});
+
+	test.each([0, -1, 2.5, '5', null])('and without a number when that is %s', async (limit) => {
+		answer({
+			[CREATE]: new FakeAPIError(403, 'Upgrade required.', 'upgrade_required', { limit })
+		});
+		expect(await create(goal)).toEqual({
+			status: 403,
+			problem: 'Free has no room for another active goal. You can save this one as parked.'
+		});
+	});
 });
 
 describe('after an answer', () => {

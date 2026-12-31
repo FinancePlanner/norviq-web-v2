@@ -1,6 +1,7 @@
 // A goal that exists already. The page of a new goal has its own tests.
+import { tick } from 'svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { GoalPlan } from '../types.js';
 import GoalForm from './GoalForm.svelte';
@@ -16,7 +17,9 @@ vi.mock('$app/forms', () => ({
 		form.addEventListener('submit', (event) => {
 			event.preventDefault();
 			const formData = new FormData(form, event.submitter);
-			const after = submit({ formElement: form, formData, cancel: () => {} });
+			let cancelled = false;
+			const after = submit({ formElement: form, formData, cancel: () => (cancelled = true) });
+			if (cancelled) return;
 			forms.sent.push({
 				fields: Object.fromEntries(formData),
 				answer: async (result: unknown) =>
@@ -256,6 +259,24 @@ test('several portfolios are shown and kept, unless another one is picked', asyn
 	await expect.element(page.getByRole('alert')).toHaveTextContent(about);
 	await field('Portfolio').selectOptions('Income');
 	expect(await save()).toMatchObject({ portfolioId: INCOME, allocationPercentage: '100' });
+});
+
+test('an unreadable share is forgotten when the portfolios are kept after all', async () => {
+	await show({ ...invested, portfolioAllocations: [share(GROWTH, 60), share(OLD, 25.5)] });
+	await field('Portfolio').selectOptions('Income');
+	await field('Portfolio share (%)').clear();
+	await field('Portfolio share (%)').click();
+	// Not at once: Svelte clears a number field that gets two keys in one tick.
+	for (const key of '2e') {
+		await userEvent.keyboard(key);
+		await tick();
+	}
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	expect(sent).toHaveLength(0);
+	expect(described('Portfolio share (%)')).toContain('Could not read this number.');
+	await field('Portfolio').selectOptions('Keep these portfolios');
+	await field('Portfolio').selectOptions('Income');
+	expect(described('Portfolio share (%)')).toBe('');
 });
 
 test('a portfolio stays when the list did not load', async () => {
