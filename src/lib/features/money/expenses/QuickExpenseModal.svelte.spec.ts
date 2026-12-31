@@ -60,7 +60,7 @@ beforeEach(() => {
 		}
 		if (url === '/expenses/budget-currency?month=2026-12') return Promise.resolve(budget(init));
 		if (url !== '/dashboard/quick-expense') throw new Error(`unexpected request to ${url}`);
-		posted = init.body as FormData;
+		posted = init?.body as FormData;
 		return Promise.resolve(saveAnswer());
 	});
 });

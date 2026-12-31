@@ -77,14 +77,14 @@ const lookUp = async () => (await GET(event())).json<MonthBudget | null>();
 
 const change = (body: unknown) => POST(event({ method: 'POST', body: JSON.stringify(body) }));
 
-describe('a receipt for a month without a budget', () => {
-	async function scan(currency: string) {
-		const fields = new ExpenseFields({ pillar: 'fundamentals' });
-		const draft = { source: 'ocr' as const, total: 12, currency, date: '2026-12-20' };
-		fillFromReceipt(fields, draft, undefined, { budget: await lookUp() });
-		return fields;
-	}
+async function scan(currency: string) {
+	const fields = new ExpenseFields({ pillar: 'fundamentals' });
+	const draft = { source: 'ocr' as const, total: 12, currency, date: '2026-12-20' };
+	fillFromReceipt(fields, draft, undefined, { budget: await lookUp() });
+	return fields;
+}
 
+describe('a receipt for a month without a budget', () => {
 	it('asks for the amount in the latest budget’s currency', async () => {
 		budgets = [budget('2026-10', 'EUR')];
 		const f = await scan('USD');

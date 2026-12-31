@@ -47,12 +47,13 @@ beforeEach(() => {
 			detect = () => Promise.resolve([{ rawValue: 'A:123456789*O:12.30' }]);
 		}
 	);
-	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+	const answer = (url: string, init?: RequestInit) => {
 		if (!url.startsWith('/expenses/budget-currency')) return Response.json(scanned);
 		if (init?.method !== 'POST') return Response.json({ month: '2026-12', currency });
-		({ currency } = JSON.parse(String(init.body)) as { currency: string });
+		({ currency } = JSON.parse(init.body as string) as { currency: string });
 		return new Response(null, { status: 204 });
-	});
+	};
+	vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)));
 });
 afterEach(() => {
 	scanChunk.load = load;
