@@ -32,7 +32,7 @@ function change(label: string, value: string, changeClass: string): FigureRow {
 }
 
 /**
- * Market cap and returns for everyone; then the ratios for Pro, one locked row
+ * Market cap and returns for everyone; the ratios for Pro, one locked row
  * otherwise. While the plan is unknown nothing is locked, and the ratios are
  * there when the API gave them.
  */
@@ -42,24 +42,25 @@ export function keyFigures(
 	locale: AppLocale,
 	t: T
 ): FigureRow[] {
-	const rows: FigureRow[] = [
-		{ label: t('Market cap'), value: vm.marketCap || DASH },
+	const marketCap: FigureRow = { label: t('Market cap'), value: vm.marketCap || DASH };
+	const returns: FigureRow[] = [
 		change(t('3 months'), vm.return3M, vm.return3MClass),
 		change(t('6 months'), vm.return6M, vm.return6MClass),
 		change(t('This year'), vm.returnYTD, vm.returnYTDClass),
 		change(t('1 year'), vm.return1Y, vm.return1YClass)
 	];
 	if (!isPro && !vm.billingUnknown)
-		return [...rows, { label: t('P/E and margin'), value: '', locked: true }];
-	if (!isPro && !vm.basicFinancials.hasData) return rows;
+		return [marketCap, ...returns, { label: t('P/E and margin'), value: '', locked: true }];
+	if (!isPro && !vm.basicFinancials.hasData) return [marketCap, ...returns];
 
 	const metrics = vm.basicFinancials.metrics.filter((m) => !IN_HEADER.has(m.label));
-	const ratios = [
-		...LEADING.map((label) => metrics.find((m) => m.label === label) ?? { label, value: DASH }),
-		...metrics.filter((m) => !LEADING.includes(m.label))
-	];
+	const row = ({ label, value }: FigureRow) => ({ label: translateLabel(locale, label), value });
 	return [
-		...rows,
-		...ratios.map(({ label, value }) => ({ label: translateLabel(locale, label), value }))
+		marketCap,
+		...LEADING.map((label) =>
+			row(metrics.find((m) => m.label === label) ?? { label, value: DASH })
+		),
+		...returns,
+		...metrics.filter((m) => !LEADING.includes(m.label)).map(row)
 	];
 }

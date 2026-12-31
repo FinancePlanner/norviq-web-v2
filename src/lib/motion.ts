@@ -13,7 +13,6 @@
 //   <div {@attach pageMotion()}>…page…</div>            initFirstPaintMotion, scoped
 //   <ul {@attach staggerOnMount(':scope > li', 28)}>    staggerReveal on mount
 //   <section data-motion-reveal {@attach reveal()}>      scroll reveal (.is-visible)
-//   <p {@attach scrubText()}>words…</p>                  data-scrub-text word reveal
 //   <span {@attach flashOnChange(() => value)}>{value}</span>  flash + count on change
 //   <p class="nq-hero-value" {@attach countUp()}>{value}</p>   first-paint count-up
 import { animate } from 'motion';
@@ -112,9 +111,7 @@ export function getDirection(el: HTMLElement): boolean | null {
 	if (attr === 'flat' || attr === 'neutral') return null;
 
 	if (el.classList.contains('overview-change-positive')) return true;
-	if (el.classList.contains('stock-change-positive')) return true;
 	if (el.classList.contains('overview-change-negative')) return false;
-	if (el.classList.contains('stock-change-negative')) return false;
 
 	const clean = (el.textContent || '').trim();
 	if (clean.startsWith('+')) return true;
@@ -202,8 +199,7 @@ export function segmentClip(root: HTMLElement, value: string | number) {
 	}
 }
 
-const VALUE_SELECTOR =
-	'.nq-hero-value, .overview-wealth-value, .dash-kpi-value, .portfolio-hero-value';
+const VALUE_SELECTOR = '.nq-hero-value, .dash-kpi-value';
 
 function countUpElement(el: HTMLElement) {
 	const val = (el.textContent || '').trim();
@@ -226,7 +222,7 @@ export function triggerInitialValueAnimations(root: Element | Document = documen
 	root.querySelectorAll<HTMLElement>(VALUE_SELECTOR).forEach(countUpElement);
 }
 
-/** initScrollTaste — [data-motion-reveal] gets .is-visible on intersection; [data-scrub-text] reveals word by word. */
+/** initScrollTaste — [data-motion-reveal] gets .is-visible on intersection. */
 export function initScrollTaste(root: Element | Document = document): () => void {
 	const revealItems = root.querySelectorAll<HTMLElement>('[data-motion-reveal]');
 	if (prefersReducedMotion()) {
@@ -235,9 +231,6 @@ export function initScrollTaste(root: Element | Document = document): () => void
 	}
 	const cleanups: (() => void)[] = [];
 	revealItems.forEach((el) => cleanups.push(observeReveal(el)));
-	root
-		.querySelectorAll<HTMLElement>('[data-scrub-text]')
-		.forEach((el) => cleanups.push(splitScrub(el)));
 	return () => cleanups.forEach((fn) => fn());
 }
 
@@ -253,34 +246,6 @@ function observeReveal(el: HTMLElement): () => void {
 		{ threshold: 0.18, rootMargin: '0px 0px -8% 0px' }
 	);
 	io.observe(el);
-	return () => io.disconnect();
-}
-
-// Replaces the block's text with .scrub-word spans. Only use on static text:
-// Svelte must not re-render the element's content afterwards.
-function splitScrub(block: HTMLElement): () => void {
-	if (block.dataset.scrubReady !== 'true') {
-		const words = (block.textContent || '').trim().split(/\s+/);
-		block.textContent = '';
-		words.forEach((word, index) => {
-			const span = document.createElement('span');
-			span.className = 'scrub-word';
-			span.textContent = word;
-			span.style.transitionDelay = `${Math.min(index * 18, 420)}ms`;
-			block.appendChild(span);
-			block.appendChild(document.createTextNode(' '));
-		});
-		block.dataset.scrubReady = 'true';
-	}
-	const io = new IntersectionObserver(
-		(entries) => {
-			entries.forEach((entry) => {
-				if (entry.isIntersecting) entry.target.classList.add('is-visible');
-			});
-		},
-		{ threshold: 0.7 }
-	);
-	block.querySelectorAll('.scrub-word').forEach((w) => io.observe(w));
 	return () => io.disconnect();
 }
 
@@ -350,14 +315,6 @@ export function reveal(): Attachment<HTMLElement> {
 			return;
 		}
 		return observeReveal(node);
-	};
-}
-
-/** data-scrub-text word-by-word reveal. Static text only. */
-export function scrubText(): Attachment<HTMLElement> {
-	return (node) => {
-		if (prefersReducedMotion()) return;
-		return splitScrub(node);
 	};
 }
 

@@ -35,16 +35,19 @@
 	);
 </script>
 
-<div id="stock-terminal">
-	{#if query.data && !query.data.unavailable}
-		{@const vm = query.data}
-		<vigil.Panel class="p-5 md:p-6" titleID="stock-terminal-title">
-			<h2 id="stock-terminal-title" class="text-lg font-semibold">{t('Terminal scenario')}</h2>
+{#if !query.data?.unavailable}
+	{@const vm = query.data}
+	<vigil.Panel class="stock-card" titleID="stock-terminal-title">
+		<vigil.PanelHeader id="stock-terminal-title" title={t('Terminal scenario')} />
+		{#if !vm}
+			<!-- Holds the card's place in its row until the answer is there. -->
+			<p class="text-subhead text-muted-foreground">{t('Loading…')}</p>
+		{:else}
 			{#if vm.hasScenario}
 				{#if vm.scenarioError !== ''}
 					<p class="mt-3 text-footnote text-destructive">{tLabel(vm.scenarioError)}</p>
 				{:else}
-					<dl class="mt-4 grid grid-cols-2 gap-3">
+					<dl class="grid grid-cols-2 gap-3">
 						<div>
 							<dt class="command-metric-label">{t('Terminal price')}</dt>
 							<dd class="text-title3 font-semibold tabular-nums">{vm.terminalSharePrice}</dd>
@@ -68,7 +71,7 @@
 					>{t('Open terminal sizing')}</a
 				>
 			{:else}
-				<p class="mt-3 text-subhead text-muted-foreground">
+				<p class="text-subhead text-muted-foreground">
 					{t('No terminal scenario for %@ yet.', vm.symbol)}
 				</p>
 				<a href={vm.addHref} class="link-tint mt-3 inline-block text-subhead font-semibold"
@@ -76,6 +79,6 @@
 				>
 			{/if}
 			<p class="mt-3 text-footnote text-muted-foreground">{tLabel(disclaimer)}</p>
-		</vigil.Panel>
-	{/if}
-</div>
+		{/if}
+	</vigil.Panel>
+{/if}

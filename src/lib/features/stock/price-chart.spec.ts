@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { themedOptionPatch, type ThemeEnv } from '#lib/charts/theme.js';
 import type { ChartSpec } from '#lib/charts/types.js';
 import { money } from '#lib/money.js';
-import { chartTabSpec, priceChartSpec, priceChartTab } from './price-chart.js';
+import { RING, chartTabSpec, priceChartSpec, priceChartTab } from './price-chart.js';
 
 const env: ThemeEnv = {
 	dark: false,
@@ -63,11 +63,15 @@ describe('priceChartSpec', () => {
 		{ date: '2026-12-04', close: 136.6699981689453 }
 	];
 	const newYear = [{ date: '2025-12-30', close: 120 }, ...points];
-	const opts = { currency: 'USD', buyPrice: null, locale: 'en' } as const;
+	const opts = { currency: 'USD', bought: null, locale: 'en' } as const;
 
 	type Line = {
 		type: string;
-		data: { value: number }[];
+		data: {
+			value: number | null;
+			symbol?: string;
+			label?: { formatter: string };
+		}[];
 		lineStyle: { color: string; type?: string };
 		areaStyle?: unknown;
 	};
@@ -118,18 +122,91 @@ describe('priceChartSpec', () => {
 		);
 	});
 
-	it('marks the buy price with a second, dashed line', () => {
-		const { series, yAxis } = drawn(priceChartSpec(points, { ...opts, buyPrice: 210 })!);
+	it('names years under a line of several, and days without a year under a shorter one', () => {
+		const under = (from: string, days: number, locale: 'en' | 'pt-PT' = 'en') => {
+			const line = Array.from({ length: days }, (_, i) => ({
+				date: new Date(Date.parse(from) + i * 86_400_000).toISOString().slice(0, 10),
+				close: 100 + i
+			}));
+			const { axisLabel } = (
+				priceChartSpec(line, { ...opts, locale })!.option as unknown as {
+					xAxis: {
+						axisLabel: {
+							interval: (i: number) => boolean;
+							formatter: (v: string, i: number) => string;
+						};
+					}[];
+				}
+			).xAxis[0];
+			return line.flatMap((_, i) => (axisLabel.interval(i) ? [axisLabel.formatter('', i)] : []));
+		};
+		// The one day of 2021 would push 2022 aside.
+		expect(under('2021-12-31', 1825)).toEqual(['2022', '2023', '2024', '2025', '2026']);
+		expect(under('2021-06-01', 1700)).toEqual(['2021', '2022', '2023', '2024', '2025', '2026']);
+		expect(under('2025-12-30', 361)).toEqual(['Dec 30', 'Mar 30', 'Jun 28', 'Sep 26', 'Dec 25']);
+		expect(under('2025-12-30', 5, 'pt-PT')[0]).toBe('30 dez');
+	});
+
+	it('puts the words of the purchase where the line does not run', () => {
+		const label = (close: (i: number) => number, day: number, price: number) => {
+			const line = Array.from({ length: 101 }, (_, i) => ({
+				date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+				close: close(i)
+			}));
+			const spec = priceChartSpec(line, { ...opts, bought: { price, date: line[day].date } })!;
+			const { series } = spec.option as unknown as {
+				series: { data: { label?: { align: string; position: string } }[] }[];
+			};
+			const { align, position } = series[1].data[day].label!;
+			return [align, position];
+		};
+		// Far above the line there is room: over the mark, to the side with more space.
+		expect(label((i) => 50 + i / 10, 80, 60)).toEqual(['right', 'top']);
+		expect(label((i) => 50 + i / 10, 20, 60)).toEqual(['left', 'top']);
+		// A line that climbs through the words on the left and stays above on the right.
+		expect(label((i) => (i < 60 ? 80 + i / 2 : 130), 62, 97)).toEqual(['left', 'top']);
+	});
+
+	it('ends the line in a dot', () => {
+		const [line] = drawn(priceChartSpec(points, opts)!).series;
+		expect(line.data.map((d) => d.symbol)).toEqual(['none', 'none', 'circle']);
+	});
+
+	const boughtOn = (date: string, over: Partial<Parameters<typeof priceChartSpec>[1]> = {}) =>
+		drawn(priceChartSpec(points, { ...opts, ...over, bought: { price: 210, date } })!);
+
+	it('marks a purchase from its day on, with a dashed line that names the price', () => {
+		// The 21st had no close, so the mark stands on the next one.
+		const { series, yAxis } = boughtOn('2026-11-21');
 		expect(series).toHaveLength(2);
 		// The tooltip reads the first series.
 		expect(series[0].data[0].value).toBe(118);
-		expect(series[1].data.map((d) => d.value)).toEqual([210, 210, 210]);
+		expect(series[1].data.map((d) => d.value)).toEqual([null, 210, 210]);
+		expect(series[1].data.map((d) => d.symbol)).toEqual(['none', RING, 'none']);
+		expect(series[1].data[1].label?.formatter).toBe('Bought at $210.00');
 		expect(series[1].lineStyle.type).toBe('dashed');
 		expect(yAxis[0]).toMatchObject({ min: 100, max: 250 });
+		expect(boughtOn('2026-11-23', { locale: 'pt-PT' }).series[1].data[1].label?.formatter).toBe(
+			'Comprado a ' + money(210, 'USD', 'pt-PT')
+		);
+	});
+
+	it('draws a purchase from before the range as a line without a mark on a day', () => {
+		const [, buy] = boughtOn('2024-01-02').series;
+		expect(buy.data.map((d) => d.value)).toEqual([210, 210, 210]);
+		expect(buy.data.map((d) => d.symbol)).toEqual(['circle', 'none', 'none']);
+		expect(buy.data[0]).toMatchObject({ symbolSize: 1, label: { formatter: 'Bought at $210.00' } });
+	});
+
+	it('marks a purchase after the last close on that close', () => {
+		const [, buy] = boughtOn('2026-12-05').series;
+		expect(buy.data.map((d) => d.value)).toEqual([null, null, 210]);
 	});
 
 	it('leaves out a buy price off the scale, and does not stretch for it', () => {
-		const { series, yAxis } = drawn(priceChartSpec(points, { ...opts, buyPrice: 1200 })!);
+		const { series, yAxis } = drawn(
+			priceChartSpec(points, { ...opts, bought: { price: 1200, date: '2026-11-23' } })!
+		);
 		expect(series).toHaveLength(1);
 		expect(yAxis[0]).toMatchObject({ min: 100, max: 250 });
 	});

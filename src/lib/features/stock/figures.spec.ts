@@ -1,17 +1,18 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiJSON } from '#lib/server/api.js';
 import { compactMoney, money } from '#lib/money.js';
+import { loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
 import {
-	emptyDetailViewModel,
-	loadPriceSeries,
-	loadStockDetailViewModel
-} from './detail.server.js';
-import { marketCapText, newestFirst, priceCurrency } from './figures.js';
+	changeOf,
+	countryName,
+	exchangeName,
+	marketCapText,
+	newestFirst,
+	priceCurrency
+} from './figures.js';
 import { loadStockDetailQuote } from './fragments.server.js';
 import { loadStockPage } from './page.server.js';
-import HeroCard from './tabs/HeroCard.svelte';
 
 const api = vi.hoisted(() => ({ responses: new Map<string, unknown>() }));
 
@@ -26,9 +27,11 @@ vi.mock('#lib/server/api.js', () => ({
 	isAPIError: (e: unknown) => e instanceof Error && 'status' in e
 }));
 
-vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
-// The hero renders from the page's values; the poll is not under test here.
-vi.mock('@tanstack/svelte-query', () => ({ createQuery: () => ({ data: undefined }) }));
+const site = vi.hoisted(() => ({ publicAPIToken: '', publicBaseURL: 'https://site.example' }));
+vi.mock('#lib/server/env.js', () => ({
+	config: () => site,
+	publicPagesEnabled: (cfg: typeof site) => cfg.publicAPIToken !== ''
+}));
 
 const MINUS = '−';
 
@@ -67,7 +70,7 @@ beforeEach(() => {
 		],
 		[
 			'/v1/market/quote/batch',
-			{ quotes: [{ symbol: 'ASML', currency: 'EUR', c: 650.5, dp: -1.84, t: 0 }] }
+			{ quotes: [{ symbol: 'ASML', currency: 'EUR', c: 650.5, d: -12.2, dp: -1.84, t: 0 }] }
 		]
 	]);
 });
@@ -112,8 +115,7 @@ describe('stock page figures', () => {
 		for (const figures of await bothPaths()) {
 			expect(figures).toMatchObject({
 				currentPrice: '$650.50',
-				changePercent: `${MINUS}1.84%`,
-				changeClass: 'negative',
+				price: 650.5,
 				costBasis: '$6,000.00',
 				positionValue: '$6,505.00'
 			});
@@ -138,7 +140,7 @@ describe('stock page figures', () => {
 			expect(figures).toMatchObject({
 				currentPrice: '$650.50',
 				costBasis: '€6,000.00',
-				positionValue: 'Pending'
+				positionValue: '—'
 			});
 		}
 	});
@@ -154,7 +156,7 @@ describe('stock page figures', () => {
 		const [vm, quote] = await bothPaths();
 		expect(vm).toMatchObject({ buyPrice: price });
 		for (const figures of [vm, quote]) {
-			expect(figures).toMatchObject({ costBasis: cost, positionValue: 'Pending' });
+			expect(figures).toMatchObject({ costBasis: cost, positionValue: '—' });
 		}
 	});
 
@@ -225,7 +227,7 @@ describe('stock page figures', () => {
 		expect(quote).toMatchObject({
 			currentPrice: '—',
 			costBasis: '$6,000.00',
-			positionValue: 'Pending'
+			positionValue: '—'
 		});
 	});
 
@@ -242,8 +244,8 @@ describe('stock page figures', () => {
 		});
 		for (const symbol of ['ZZZZ', 'ASML'])
 			for (const figures of await bothPaths(symbol)) {
-				expect(figures).toMatchObject({ currentPrice: '—', changePercent: '—' });
-				expect(figures?.changeClass).not.toMatch(/positive|negative/);
+				expect(figures).toMatchObject({ currentPrice: '—', price: null });
+				expect(JSON.stringify(figures)).not.toContain('0.00%');
 				expect(figures?.positionValue).not.toContain('0.00');
 			}
 	});
@@ -256,7 +258,7 @@ describe('stock page figures', () => {
 		for (const figures of await bothPaths('ASML.AS')) {
 			expect(figures).toMatchObject({
 				currentPrice: money(650.5, null, 'en'),
-				positionValue: 'Pending'
+				positionValue: '—'
 			});
 		}
 	});
@@ -286,21 +288,79 @@ describe('stock page figures', () => {
 		expect(vm.marketCap).toBe(compactMoney(100_000_000, null, 'en'));
 	});
 
-	it('shows a dash for a day change it does not have', async () => {
-		api.responses.delete('/v1/market/details');
-		api.responses.delete('/v1/market/quote/batch');
-		for (const figures of await bothPaths()) expect(figures?.changePercent).toBe('—');
+	it('takes the day change from the quote, in money and percent', async () => {
+		const quote = await loadStockDetailQuote(event, 'ASML');
+		expect(quote).toMatchObject({
+			dayChange: { text: `${MINUS}$12.20 (${MINUS}1.84%)`, direction: 'down' },
+			positionToday: { text: `${MINUS}$122.00`, direction: 'down' }
+		});
+		// The page load has another source, which sends 0 for a change it does not know.
+		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		expect(JSON.stringify(vm)).not.toContain('1.84');
 	});
 
-	it('leaves an unchanged day uncoloured', () => {
-		const vm = { ...emptyDetailViewModel('ASML', ''), changePercent: '0.00%' };
-		const dayChange = (changeClass: string) =>
-			/aria-label="Day change[\s\S]*?<span class="(command-metric-value[^"]*)"/.exec(
-				render(HeroCard, { props: { vm: { ...vm, changeClass } } }).body
-			)?.[1];
-		expect(dayChange('neutral')).not.toMatch(/is-(positive|negative)/);
-		expect(dayChange('positive')).toContain('is-positive');
-		expect(dayChange('negative')).toContain('is-negative');
+	it.each([
+		[{ d: null, dp: -1.84 }, `${MINUS}1.84%`, null],
+		[{ d: 3, dp: null }, '+$3.00', '+$30.00'],
+		[{ d: null, dp: null }, undefined, null]
+	])('gives the part of the day change it has: %j', async (change, dayText, today) => {
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: [{ symbol: 'ASML', currency: 'USD', c: 650.5, ...change, t: 0 }]
+		});
+		const quote = await loadStockDetailQuote(event, 'ASML');
+		expect(quote?.dayChange?.text).toBe(dayText);
+		expect(quote?.positionToday?.text ?? null).toBe(today);
+	});
+
+	it('counts the gain since the purchase from the cost, on load and on refresh', async () => {
+		for (const figures of await bothPaths()) {
+			expect(figures?.positionGain).toEqual({ text: '+$505.00 (+8.42%)', direction: 'up' });
+		}
+	});
+
+	it('knows no gain and no change of a holding bought in another currency', async () => {
+		holding({ symbol: 'ASML', currency: 'EUR' });
+		const [vm, quote] = await bothPaths();
+		expect(vm?.positionGain).toBeNull();
+		expect(quote).toMatchObject({ positionGain: null, positionToday: null });
+	});
+
+	it('gives a listing without a known currency its day change in percent only', async () => {
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: [{ symbol: 'ASML.AS', currency: 'USD', c: 650.5, d: 6.4, dp: 1, t: 0 }]
+		});
+		expect((await loadStockDetailQuote(event, 'ASML.AS'))?.dayChange?.text).toBe('+1.00%');
+	});
+
+	it('has no direction for a change that prints as zero', () => {
+		expect(changeOf(0, 0, 'USD', 'en')).toEqual({ text: '$0.00 (0.00%)', direction: 'flat' });
+		expect(changeOf(-0.001, null, 'USD', 'en')?.direction).toBe('flat');
+		expect(changeOf(null, null, 'USD', 'en')).toBeNull();
+	});
+
+	it('gives the holding its day, its shares and its notes, and the page its logo', async () => {
+		holding({ symbol: 'ASML', buyDate: '2026-01-02', notes: ' why ' });
+		const logo = async (url: string) => {
+			api.responses.set('/v1/market/profile/ASML', { logo: url });
+			return (await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false)).logo;
+		};
+		expect(await logo('https://img.example/a.png')).toBe('https://img.example/a.png');
+		expect(await logo('http://img.example/a.png')).toBe('');
+		expect(await logo('javascript:alert(1)')).toBe('');
+		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		expect(vm).toMatchObject({
+			shares: '10',
+			notes: 'why',
+			boughtAt: { price: 600, currency: 'USD', date: '2026-01-02' }
+		});
+	});
+
+	it('tells a stock without ratings from ratings that did not load', async () => {
+		const error = async () =>
+			(await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', true)).consensus.error;
+		expect(await error()).toBe('Could not load analyst consensus.');
+		api.responses.set('/v1/market/grades-consensus/ASML', []);
+		expect(await error()).toBe('');
 	});
 
 	it('prints compared market caps compactly', async () => {
@@ -326,6 +386,27 @@ describe('stock page figures', () => {
 		expect(vm.compare.chart?.values).toHaveLength(14);
 		expect(vm.compare.chart?.values[0]).toBe(0);
 		expect(vm.compare.chart?.values.at(-1)).toBeCloseTo((119 / 106 - 1) * 100);
+	});
+});
+
+describe('names of the profile', () => {
+	it.each([
+		['NASDAQ NMS - GLOBAL MARKET', 'Nasdaq'],
+		['NEW YORK STOCK EXCHANGE, INC.', 'NYSE'],
+		['NYSE ARCA', 'NYSE Arca'],
+		['NYSE MKT LLC', 'NYSE American'],
+		['NYSE EURONEXT - EURONEXT AMSTERDAM', 'NYSE EURONEXT - EURONEXT AMSTERDAM'],
+		['NASDAQ OMX NORDIC', 'NASDAQ OMX NORDIC'],
+		['', '']
+	])('calls %j %j', (raw, name) => {
+		expect(exchangeName(raw)).toBe(name);
+	});
+
+	it('names a country in the language of the page, and leaves what it does not know', () => {
+		expect(countryName('US', 'en')).toBe('United States');
+		expect(countryName('US', 'pt-PT')).toBe('Estados Unidos');
+		expect(countryName('Portugal', 'en')).toBe('Portugal');
+		expect(countryName('', 'en')).toBe('');
 	});
 });
 
@@ -466,8 +547,11 @@ describe('currency of the other figures', () => {
 			]);
 			return (await load('ASML', 'overview')).boughtAt;
 		};
-		expect(await bought({})).toEqual({ price: 250.123456, currency: 'USD' });
-		expect(await bought({ currency: 'GBp' })).toEqual({ price: 2.50123456, currency: 'GBP' });
+		expect(await bought({})).toMatchObject({ price: 250.123456, currency: 'USD' });
+		expect(await bought({ currency: 'GBp' })).toMatchObject({
+			price: 2.50123456,
+			currency: 'GBP'
+		});
 		expect((await load('NVDA', 'overview')).boughtAt).toBeNull();
 	});
 });
@@ -587,6 +671,7 @@ describe('what the page asks for', () => {
 		vi.mocked(apiJSON).mockClear();
 		const free = { isPro: false, billingUnknown: false };
 		const page = await loadStockPage(at, '', free);
+		expect(page.today).toBe(new Date().toISOString().slice(0, 10));
 		expect(page.series).toBeInstanceOf(Promise);
 		expect((await page.series)?.points).toHaveLength(2);
 		expect(asked).not.toContain('range');
@@ -595,6 +680,28 @@ describe('what the page asks for', () => {
 		vi.mocked(apiJSON).mockClear();
 		expect((await loadStockPage(at, 'news', free)).series).toBeNull();
 		expect(paths()).not.toContain(chart);
+	});
+});
+
+describe('the address the page shares', () => {
+	const share = async (symbol: string) => {
+		const url = new URL('http://x/portfolio/' + symbol);
+		const at = { ...event, params: { symbol }, url } as unknown as RequestEvent;
+		return (await loadStockPage(at, 'news', { isPro: false, billingUnknown: false })).shareURL;
+	};
+
+	afterEach(() => {
+		site.publicAPIToken = '';
+	});
+
+	it('is the public page, for a stock that has one', async () => {
+		site.publicAPIToken = 'test';
+		expect(await share('nvda')).toBe('https://site.example/s/NVDA');
+		expect(await share('ASML.AS')).toBe('');
+	});
+
+	it('is empty while the public pages are off', async () => {
+		expect(await share('NVDA')).toBe('');
 	});
 });
 

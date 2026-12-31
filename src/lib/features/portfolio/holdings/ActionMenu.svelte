@@ -9,11 +9,14 @@
 	let {
 		label,
 		class: className = '',
+		trigger: face,
 		children
 	}: {
 		/** The trigger's accessible name, and so the menu's. */
 		label: string;
 		class?: string;
+		/** What the trigger shows; three dots by default. */
+		trigger?: Snippet;
 		/** The items: `.holdings-menu-item` buttons or links. Call `close` on choosing. */
 		children: Snippet<[close: () => void]>;
 	} = $props();
@@ -86,7 +89,7 @@
 	aria-expanded={open}
 	onclick={show}
 >
-	<Icon name="ellipsis" class="size-5" />
+	{#if face}{@render face()}{:else}<Icon name="ellipsis" class="size-5" />{/if}
 </button>
 <!-- Escape is the keyboard's way out; the click handler is the backdrop's. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->

@@ -1,16 +1,16 @@
 <script lang="ts">
-	// stock.DetailPage (page.templ): toolbar, sub-nav, the active tab and the
-	// page's modal shells.
+	// The stock page: toolbar and header over the active tab, and the page's dialogs.
+	import { page } from '$app/state';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
-	import StockSubNav from '#lib/components/shell/StockSubNav.svelte';
-	import { stockDetailTabs, stockTabFeature } from '#lib/nav.js';
+	import { stockTabFeature } from '#lib/nav.js';
 	import AnalysisTab from './analysis/AnalysisTab.svelte';
 	import ChartBuilderTab from './builder/ChartBuilderTab.svelte';
 	import CadenceTab from './cadence/CadenceTab.svelte';
-	import PositionActionsMenu from './PositionActionsMenu.svelte';
+	import PositionDialog from './PositionDialog.svelte';
+	import StockHeader from './StockHeader.svelte';
+	import StockToolbar from './StockToolbar.svelte';
 	import { panels } from './panels.svelte.js';
 	import { PRICE_CURRENCY } from './figures.js';
 	import { labelTitle } from './format.js';
@@ -25,15 +25,52 @@
 	import StatementsTab from './tabs/StatementsTab.svelte';
 	import TranscriptPanel from './tabs/TranscriptPanel.svelte';
 	import ValuationPanel from './tabs/ValuationPanel.svelte';
-	import type { DetailViewModel } from './detail.js';
+	import type { PriceSeries } from './price-series.js';
+	import { firstQuote, quoteKey } from './quote.js';
+	import type { DetailViewModel, QuoteVM } from './detail.js';
 
-	let { vm, isPro }: { vm: DetailViewModel; isPro: boolean } = $props();
+	let {
+		vm,
+		isPro,
+		series,
+		today,
+		shareURL
+	}: {
+		vm: DetailViewModel;
+		isPro: boolean;
+		/** The daily closes, streamed on Overview; null when there are none. */
+		series: Promise<PriceSeries | null> | PriceSeries | null;
+		today: string;
+		/** The stock's public page; '' when it has none. */
+		shareURL: string;
+	} = $props();
 
-	const lower = $derived(vm.symbol.toLowerCase());
-	const tabs = $derived(stockDetailTabs(lower));
-	const activePath = $derived(
-		'/portfolio/' + lower + (vm.activeTab !== '' ? '/' + vm.activeTab : '')
-	);
+	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
+	const portfolio = $derived(page.url.searchParams.get('portfolio') ?? '');
+	let position = $state<PositionDialog>();
+
+	// The closes once they are here, for the header and the chart. Undefined until
+	// then, and on the tabs that do not load them.
+	let arrived = $state.raw<{ from: unknown; closes: PriceSeries | null }>();
+	async function receive(from: Promise<PriceSeries | null>) {
+		arrived = { from, closes: await from.catch(() => null) };
+	}
+	$effect(() => {
+		if (series instanceof Promise) void receive(series);
+	});
+	const closes = $derived.by(() => {
+		if (!overview) return undefined;
+		if (!(series instanceof Promise)) return series;
+		return arrived?.from === series ? arrived.closes : undefined;
+	});
+
+	// The last quote with a price. One without keeps what is on screen, and one for
+	// another stock or another state of the holding is not of this page.
+	let polled = $state.raw<{ key: string; quote: QuoteVM }>();
+	const quote = $derived(polled?.key === quoteKey(vm) ? polled.quote : firstQuote(vm));
+	function onquote(next: QuoteVM, key: string) {
+		if (next.price !== null && next.symbol === vm.symbol) polled = { key, quote: next };
+	}
 
 	function tabFeatureName(tab: string): string {
 		switch (tab) {
@@ -56,13 +93,6 @@
 		}
 	}
 </script>
-
-{#snippet backLink(href: string, label: string)}
-	<a {href} class="vigil-settings-back stock-back-link">
-		<ChevronLeft class="h-4 w-4 shrink-0" data-lucide="icon" />
-		<span>{tLabel(label)}</span>
-	</a>
-{/snippet}
 
 {#snippet tabContent()}
 	{#if vm.activeTab === 'chart'}
@@ -101,17 +131,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
-	<div class="stock-detail-toolbar">
-		{#if !vm.hasPosition && vm.activeTab === 'earnings'}
-			{@render backLink('/portfolio/earnings', t('Earnings calendar'))}
-		{:else}
-			{@render backLink('/portfolio', t('Holdings'))}
-		{/if}
-		{#if vm.hasPosition && vm.positionID !== '' && !vm.hasLoadError}
-			<PositionActionsMenu symbol={vm.symbol} positionID={vm.positionID} {isPro} />
-		{/if}
-	</div>
-	<StockSubNav symbol={vm.symbol} {tabs} {activePath} />
+	<StockToolbar {vm} {isPro} {portfolio} {shareURL} onaction={(kind) => position?.run(kind)} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">
 			<p class="font-semibold">{t('Could not load %@', vm.symbol)}</p>
@@ -120,14 +140,34 @@
 				>{t('Return to holdings')}</a
 			>
 		</div>
-	{:else if vm.activeTab === '' || vm.activeTab === 'overview'}
-		<OverviewTab {vm} />
-	{:else if stockTabFeature(vm.activeTab) !== '' && !isPro}
-		<ProGateWrap {isPro} featureName={tabFeatureName(vm.activeTab)}
-			>{@render tabContent()}</ProGateWrap
-		>
 	{:else}
-		{@render tabContent()}
+		<StockHeader
+			{vm}
+			{quote}
+			{onquote}
+			series={closes}
+			pending={overview && closes === undefined}
+			{today}
+		/>
+		{#if overview}
+			<OverviewTab
+				{vm}
+				{isPro}
+				{quote}
+				series={closes}
+				{today}
+				onedit={() => position?.run('edit')}
+			/>
+		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro}
+			<ProGateWrap {isPro} featureName={tabFeatureName(vm.activeTab)}
+				>{@render tabContent()}</ProGateWrap
+			>
+		{:else}
+			{@render tabContent()}
+		{/if}
+	{/if}
+	{#if vm.positionID !== ''}
+		<PositionDialog bind:this={position} positionID={vm.positionID} {portfolio} />
 	{/if}
 	<dialog.Dialog id="transcript-dialog">
 		<dialog.Content

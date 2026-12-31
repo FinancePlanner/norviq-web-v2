@@ -7,6 +7,8 @@
 	import PinesSearchField from '#lib/components/norviq/PinesSearchField.svelte';
 	import type { SearchResultVM } from '../panels/types.js';
 
+	let { placeholder }: { placeholder?: string } = $props();
+
 	let query = $state('');
 	let searched = $state('');
 
@@ -78,6 +80,7 @@
 <PinesSearchField
 	resultsId="asset-search-results"
 	bind:query
+	{placeholder}
 	onsearch={(q) => (searched = q)}
 	results={list}
 />

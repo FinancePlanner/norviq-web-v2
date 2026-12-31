@@ -51,9 +51,17 @@ describe('keyFigures', () => {
 	it('gives Pro the ratios in place of the locked row', () => {
 		const rows = keyFigures(vm({ basicFinancials: ratios }), true, 'en', en);
 		// The header shows the 52-week range.
-		expect(rows.slice(5)).toEqual([
+		expect(rows.slice(1, 3)).toEqual([
 			{ label: 'P/E ratio', value: '28.50' },
-			{ label: 'Net margin', value: '55.0%' },
+			{ label: 'Net margin', value: '55.0%' }
+		]);
+		expect(rows.slice(3, 7).map((row) => row.label)).toEqual([
+			'3 months',
+			'6 months',
+			'This year',
+			'1 year'
+		]);
+		expect(rows.slice(7)).toEqual([
 			{ label: 'Beta', value: '1.70' },
 			{ label: 'Sales/share', value: '7.10' }
 		]);
@@ -79,12 +87,12 @@ describe('keyFigures', () => {
 		const rows = keyFigures(emptyDetailViewModel('NVDA', ''), true, 'en', en);
 		expect(rows.map((row) => row.label)).toEqual([
 			'Market cap',
+			'P/E ratio',
+			'Net margin',
 			'3 months',
 			'6 months',
 			'This year',
-			'1 year',
-			'P/E ratio',
-			'Net margin'
+			'1 year'
 		]);
 		for (const row of rows) expect(row).toEqual({ label: row.label, value: '—' });
 	});
@@ -100,11 +108,7 @@ describe('keyFigures', () => {
 			'1 ano',
 			'P/E e margem'
 		]);
-		expect(labels(true).slice(5)).toEqual([
-			'Rácio P/E',
-			'Margem líquida',
-			'Beta',
-			'Vendas por ação'
-		]);
+		expect(labels(true).slice(1, 3)).toEqual(['Rácio P/E', 'Margem líquida']);
+		expect(labels(true).slice(7)).toEqual(['Beta', 'Vendas por ação']);
 	});
 });

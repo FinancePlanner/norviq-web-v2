@@ -32,7 +32,6 @@ export function mapPressure(data: S['MarketPressureResponse']): PressureVM {
 		relative: volume.relative,
 		todayVolume: compactVolume(volume.today),
 		avgVolume: compactVolume(volume.average30d),
-		changePct: volume.changePct,
 		asOf: data.asOf,
 		history: [],
 		insider: null
@@ -87,12 +86,6 @@ export function pressureBarClass(relative: number): string {
 	if (relative >= 1.5) return 'pressure-bar-hot';
 	if (relative <= 0.7) return 'pressure-bar-low';
 	return 'pressure-bar-mid';
-}
-
-/** fmt "%+.2f%%". */
-export function signedPct2(v: number): string {
-	const s = formatFloat(v, 2);
-	return (s.startsWith('-') ? s : '+' + s) + '%';
 }
 
 // --- terminal (stock_terminal.go + terminal_map.go terminalRowVM) ---------

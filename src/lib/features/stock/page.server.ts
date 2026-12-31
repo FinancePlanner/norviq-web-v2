@@ -4,6 +4,8 @@
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { Feature } from '#lib/billing.js';
 import { isValidStockTab } from '#lib/nav.js';
+import { allowedSymbol } from '#lib/publicsymbols.js';
+import { config, publicPagesEnabled } from '#lib/server/env.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
 import { labelTitle } from './format.js';
@@ -25,6 +27,12 @@ const routeGates: Record<string, [string, string]> = {
 function normalizeTab(tab: string): string {
 	const t = tab.trim().toLowerCase();
 	return t === 'overview' ? '' : t;
+}
+
+/** The address of the stock's public page; '' for a stock that has none. */
+function publicPageURL(symbol: string): string {
+	const cfg = config();
+	return publicPagesEnabled(cfg) && allowedSymbol(symbol) ? `${cfg.publicBaseURL}/s/${symbol}` : '';
 }
 
 export async function loadStockPage(
@@ -56,6 +64,9 @@ export async function loadStockPage(
 	return {
 		vm,
 		series,
+		/** The day the chart's ranges count back from: the server's, in UTC. */
+		today: new Date().toISOString().slice(0, 10),
+		shareURL: publicPageURL(symbol),
 		isPro,
 		title: vm.symbol + ' - ' + (tab !== '' ? labelTitle(tab) : 'Overview') + ' - Norviq'
 	};

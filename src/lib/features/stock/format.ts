@@ -80,12 +80,6 @@ export function derefString(s: string | null | undefined): string {
 	return (s ?? '').trim();
 }
 
-/** optionalString (stock_detail_data.go): trimmed or "-". */
-export function optionalString(value: string | null | undefined): string {
-	const t = (value ?? '').trim();
-	return t === '' ? '-' : t;
-}
-
 /** positionSymbolInitial (portfolio_data.go). */
 export function positionSymbolInitial(symbol: string): string {
 	const s = symbol.trim();

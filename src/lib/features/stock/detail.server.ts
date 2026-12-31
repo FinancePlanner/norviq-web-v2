@@ -5,13 +5,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
-import {
-	changeClass,
-	formatCompactCurrency,
-	formatCompactNumber,
-	formatCurrency,
-	formatSignedPercent
-} from '#lib/format.js';
+import { formatCompactCurrency, formatCurrency, formatSignedPercent } from '#lib/format.js';
 import { stockTabFeature } from '#lib/nav.js';
 import {
 	buildSentimentBadge,
@@ -20,16 +14,19 @@ import {
 } from '#lib/components/norviq/sentiment.js';
 import { priceChartTab } from './price-chart.js';
 import {
+	countryName,
+	exchangeName,
 	marketCapCurrency,
 	marketCapText,
 	newestFirst,
 	PRICE_CURRENCY,
 	knownPrice,
 	priceCurrency,
+	shareCountText,
 	priceFigures
 } from './figures.js';
 import { civil } from '#lib/as-of.js';
-import { money, signedPercent, type AppLocale } from '#lib/money.js';
+import { money, type AppLocale } from '#lib/money.js';
 import { formatShares } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
@@ -53,7 +50,6 @@ import {
 	labelTitle,
 	optionalCompactMoney,
 	optionalMoney,
-	optionalString,
 	positionSymbolInitial
 } from './format.js';
 import {
@@ -100,14 +96,13 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		isPro: false,
 		billingUnknown: false,
 		companyName: '',
-		companyMeta: '',
-		positionLine: '',
-		currentPrice: '',
-		changePercent: '',
-		changeClass: '',
-		positionValue: '',
-		costBasis: '',
+		logo: '',
 		symbolInitial: positionSymbolInitial(symbol),
+		currentPrice: '—',
+		price: null,
+		positionValue: '—',
+		positionGain: null,
+		costBasis: '',
 		return3M: '',
 		return3MClass: '',
 		return6M: '',
@@ -212,11 +207,10 @@ function formatPriceRange(r: S['PriceRange'], currency: string | null, locale: A
 	return `${low} - ${money(r.high, currency, locale)}`;
 }
 
-function joinMeta(...parts: string[]): string {
-	return parts
-		.map((p) => p.trim())
-		.filter((p) => p !== '' && p !== '-')
-		.join(' • ');
+/** An image address for the page, or '': https only, as the page itself is. */
+function httpsURL(raw: string | null | undefined): string {
+	const url = (raw ?? '').trim();
+	return url.startsWith('https://') ? url : '';
 }
 
 function coalesceOptional(...values: (string | null | undefined)[]): string {
@@ -305,10 +299,9 @@ export async function loadStockDetailViewModel(
 	if (position) {
 		vm.hasPosition = true;
 		vm.positionID = position.id.toLowerCase();
-		vm.shares = formatShares(position.shares) + ' shares';
+		vm.shares = formatShares(position.shares);
 		vm.buyDate = goDate(position.buyDate);
 		vm.category = labelTitle(String(position.category));
-		vm.positionLine = `Purchased ${goDate(position.buyDate)} • ${formatShares(position.shares)} shares`;
 		const notes = (position.notes ?? '').trim();
 		if (notes) vm.notes = notes;
 	}
@@ -340,16 +333,15 @@ export async function loadStockDetailViewModel(
 		targetRows.push({
 			scenario: labelTitle(target.scenario),
 			targetPrice: money(target.targetPrice, priceIn, locale),
-			rawPrice: target.targetPrice,
-			targetDate: target.targetDate ? goDate(target.targetDate) : '',
-			delta: '',
-			deltaClass: ''
+			price: target.targetPrice,
+			targetDate: target.targetDate ? goDate(target.targetDate) : ''
 		});
 	}
 
 	const price = knownPrice(market?.latestPrice);
 	const figures = priceFigures(symbol, price, position, locale);
 	vm.currentPrice = figures.currentPrice;
+	vm.price = price;
 	Object.assign(vm, figures.position);
 
 	if (periodReturns) {
@@ -366,51 +358,27 @@ export async function loadStockDetailViewModel(
 	// plan is unknown its answer decides, so a paying account keeps them.
 	if (isPro || billingUnknown) await loadStockOverviewMarketDepth(event, vm);
 
-	vm.changePercent = '—';
-	if (market) {
-		if (price !== null) {
-			vm.changePercent = signedPercent(market.changePercent / 100, locale, 2);
-			vm.changeClass = changeClass(market.changePercent);
-		}
-		if (vm.companyName === '' && market.company !== '') vm.companyName = market.company;
-		const cur = market.latestPrice;
-		for (const row of targetRows) {
-			if (row.rawPrice > 0 && cur > 0) {
-				const pct = ((row.rawPrice - cur) / cur) * 100;
-				// Go int() truncates toward zero.
-				if (pct > 0.5) {
-					row.delta = `+${Math.trunc(pct + 0.5)}%`;
-					row.deltaClass = 'positive';
-				} else if (pct < -0.5) {
-					row.delta = `${Math.trunc(pct - 0.5)}%`;
-					row.deltaClass = 'negative';
-				} else {
-					row.delta = 'flat';
-					row.deltaClass = 'neutral';
-				}
-			}
-		}
-	}
+	// Only the name: this answer's day change is 0 when it has none.
+	if (vm.companyName === '' && market?.company) vm.companyName = market.company;
 	vm.targets = targetRows;
 
 	if (profile) {
 		vm.hasProfile = true;
 		vm.companyName = coalesceOptional(profile.name, profile.ticker);
-		vm.exchange = optionalString(profile.exchange);
-		vm.industry = optionalString(profile.finnhubIndustry);
-		vm.country = optionalString(profile.country);
-		vm.currency = optionalString(profile.currency);
-		vm.estimateCurrency = optionalString(profile.estimateCurrency);
-		vm.website = optionalString(profile.weburl);
-		vm.ipo = profile.ipo ? goDate(profile.ipo) : '-';
+		vm.logo = httpsURL(profile.logo);
+		vm.exchange = exchangeName(profile.exchange);
+		vm.industry = (profile.finnhubIndustry ?? '').trim();
+		vm.country = countryName(profile.country, locale);
+		vm.currency = (profile.currency ?? '').trim();
+		vm.estimateCurrency = (profile.estimateCurrency ?? '').trim();
+		vm.website = (profile.weburl ?? '').trim();
+		vm.ipo = profile.ipo ? goDate(profile.ipo) : '';
 		vm.marketCap = marketCapText(
 			profile.marketCapitalization ?? null,
 			marketCapCurrency(profile),
 			locale
 		);
-		if (profile.shareOutstanding != null)
-			vm.sharesOutstanding = formatCompactNumber(profile.shareOutstanding * 1_000_000);
-		vm.companyMeta = joinMeta(vm.exchange, vm.industry, vm.country);
+		vm.sharesOutstanding = shareCountText(profile.shareOutstanding, locale);
 	}
 	if (vm.companyName === '') vm.companyName = symbol;
 
@@ -446,7 +414,7 @@ async function loadStockOverviewMarketDepth(event: RequestEvent, vm: DetailViewM
 			'basic financials'
 		)
 	]);
-	if (consensus && consensus.length > 0) vm.consensus = mapGradesConsensus(consensus);
+	if (consensus) vm.consensus = mapGradesConsensus(consensus);
 	else vm.consensus.error = 'Could not load analyst consensus.';
 	if (financials)
 		vm.basicFinancials = mapBasicFinancials(

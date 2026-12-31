@@ -12,15 +12,15 @@ import type {
 import type { VisualizerVM } from '#lib/features/portfolio/earningsviz/index.js';
 import type { AnalysisTabVM } from './analysis/types.js';
 import type { ChartBuilderTabVM } from './builder/types.js';
+import type { ChangeVM } from './figures.js';
 import type { ConsensusVM, StatementRowVM } from './types.js';
 
 export interface TargetRowVM {
 	scenario: string;
 	targetPrice: string;
+	/** The target as a number, in the currency of the stock's price. */
+	price: number;
 	targetDate: string;
-	rawPrice: number;
-	delta: string;
-	deltaClass: string;
 }
 
 export interface BasicFinancialsVM {
@@ -181,15 +181,17 @@ export interface DetailViewModel {
 	billingUnknown: boolean;
 
 	companyName: string;
-	companyMeta: string;
-	positionLine: string;
+	/** An https address, or '' for the initial. */
+	logo: string;
+	symbolInitial: string;
 
 	currentPrice: string;
-	changePercent: string;
-	changeClass: string;
+	/** The price behind `currentPrice`; null when unknown. */
+	price: number | null;
 	positionValue: string;
+	/** Value less cost; null when either is unknown or they are in two currencies. */
+	positionGain: ChangeVM | null;
 	costBasis: string;
-	symbolInitial: string;
 
 	return3M: string;
 	return3MClass: string;
@@ -202,8 +204,8 @@ export interface DetailViewModel {
 
 	shares: string;
 	buyPrice: string;
-	/** The buy price as a number, in the major unit of the currency it was paid in. */
-	boughtAt: { price: number; currency: string } | null;
+	/** The purchase: the price in the major unit of the currency it was paid in, and the day. */
+	boughtAt: { price: number; currency: string; date: string } | null;
 	buyDate: string;
 	category: string;
 	notes: string;
@@ -248,11 +250,14 @@ export interface QuoteVM {
 	symbol: string;
 	hasPosition: boolean;
 	currentPrice: string;
-	changePercent: string;
-	changeClass: string;
+	price: number | null;
+	/** From the previous close; null when the quote has none. */
+	dayChange: ChangeVM | null;
 	positionValue: string;
+	positionGain: ChangeVM | null;
+	/** What the day change makes of the holding. */
+	positionToday: ChangeVM | null;
 	costBasis: string;
-	updatedAt: string;
 }
 
 export interface PressureBarVM {
@@ -285,7 +290,6 @@ export interface PressureVM {
 	relative: number;
 	todayVolume: string;
 	avgVolume: string;
-	changePct: number;
 	history: PressureBarVM[];
 	insider: PressureInsiderVM | null;
 	asOf: string;

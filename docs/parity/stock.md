@@ -24,7 +24,7 @@ v2 layout:
 - [x] `GET /portfolio/{symbol}/forecast` → `[tab]` + gate MarketFundamentals → `tabs/ForecastTab.svelte`
 - [x] `GET /portfolio/{symbol}/compare` → `[tab]` + gate PeerComparison → `tabs/CompareTab.svelte`
 - [x] `GET /portfolio/{symbol}/earnings` → `[tab]` + gate EarningsText → `tabs/EarningsTab.svelte` (reuses `features/portfolio/earningsviz`)
-- [x] `GET /portfolio/{symbol}/quote` → `[symbol]/quote/+server.ts` (JSON; HeroCard polls it every 20s while visible)
+- [x] `GET /portfolio/{symbol}/quote` → `[symbol]/quote/+server.ts` (JSON; `StockHeader.svelte` polls it every 20s while visible, once for the header and the position card)
 - [x] `GET /portfolio/{symbol}/pressure` → component `tabs/PressureCard.svelte` (TanStack on `/api/v1/market/pressure/{symbol}`; fragment URL retired)
 - [x] `GET /portfolio/{symbol}/terminal` → component `tabs/TerminalCard.svelte` (TanStack on `/api/v1/terminal-positions?ticker=`; fragment URL retired)
 - [x] `GET /portfolio/{symbol}/earnings/transcript` → `[symbol]/earnings/transcript/+server.ts` (JSON) → `tabs/TranscriptPanel.svelte` in `#transcript-dialog` (speechSynthesis player ported)
@@ -40,12 +40,13 @@ v2 layout:
 
 ## Notes
 
-- Position menu (Edit / Sell / Price alert) reuses the portfolio feature's `PositionActionPanel` + `positionAction`; its dialog sits next to the menu instead of at the end of the page.
+- Position menu (Edit / Sell / Price alert) reuses the portfolio feature's `ActionMenu`, `PositionActionPanel` and `positionAction`; its dialog (`PositionDialog.svelte`) is also what Edit beside the notes opens. A `?portfolio=` in the address is kept for the way back.
 - AI consent: no stock route calls an AI-consent-gated endpoint in Go, so no gate is wired.
-- Go oddities kept: the overview's "Price history" and "Thesis confidence" cards always show their empty state (Go never loaded history or sentiment for the overview); valuation save treats a backend 4xx/5xx as success (Go checked only the transport error); market cap renders as "$5038567.65M"; the compare chart plots only the primary symbol; the analysis scroll-spy never activates (no section has an id); chart-builder growth losses on currency series show without a minus sign.
+- Go oddities kept: valuation save treats a backend 4xx/5xx as success (Go checked only the transport error); market cap renders as "$5038567.65M"; the compare chart plots only the primary symbol; the analysis scroll-spy never activates (no section has an id); chart-builder growth losses on currency series show without a minus sign.
 
 ## Shared changes
 
+- `ActionMenu` (Holdings) takes an optional `trigger`, and `AssetSearch` and `PinesSearchField` an optional `placeholder`.
 - `src/lib/components/shell/StockSubNav.svelte`: optional `activePath` prop (Go passed the lower-cased stock path, so `/portfolio/AAPL` still marks its tab).
 
 ## Backend gaps / unverified

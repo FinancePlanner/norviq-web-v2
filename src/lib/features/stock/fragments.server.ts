@@ -5,16 +5,13 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
-import { changeClass } from '#lib/format.js';
-import { signedPercent } from '#lib/money.js';
 import {
 	fetchQuoteBatch,
 	formatShares,
-	quoteBySymbol,
-	quoteRefreshStatusTime
+	quoteBySymbol
 } from '#lib/features/portfolio/market.server.js';
 import { findPortfolioStock } from './detail.server.js';
-import { knownPrice, priceFigures } from './figures.js';
+import { changeOf, knownPrice, priceCurrency, priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
 
@@ -31,11 +28,12 @@ export async function loadStockDetailQuote(
 		symbol,
 		hasPosition: false,
 		currentPrice: '—',
-		changePercent: '—',
-		changeClass: 'neutral',
-		positionValue: 'Pending',
-		costBasis: '-',
-		updatedAt: quoteRefreshStatusTime(new Date())
+		price: null,
+		dayChange: null,
+		positionValue: '—',
+		positionGain: null,
+		positionToday: null,
+		costBasis: '—'
 	};
 	if (symbol === '') return null;
 	const { item: position, error } = await findPortfolioStock(event, symbol);
@@ -47,15 +45,20 @@ export async function loadStockDetailQuote(
 	const { locale } = event.locals;
 	const price = knownPrice(q?.c);
 	const figures = priceFigures(symbol, price, position, locale);
+	const priceIn = priceCurrency(symbol);
+	// Without a price, the change that came with it means nothing either.
+	const moved = price === null ? null : (q?.d ?? null);
+	const percent = price === null || q?.dp == null ? null : q.dp / 100;
 	vm.currentPrice = figures.currentPrice;
-	if (figures.position) {
+	vm.price = price;
+	vm.dayChange = changeOf(moved, percent, priceIn, locale);
+	if (position && figures.position) {
 		vm.hasPosition = true;
 		vm.costBasis = figures.position.costBasis;
 		vm.positionValue = figures.position.positionValue;
-	}
-	if (price !== null && q?.dp != null) {
-		vm.changePercent = signedPercent(q.dp / 100, locale, 2);
-		vm.changeClass = changeClass(q.dp);
+		vm.positionGain = figures.position.positionGain;
+		if (moved !== null && figures.position.boughtAt.currency === priceIn)
+			vm.positionToday = changeOf(position.shares * moved, null, priceIn, locale);
 	}
 	return vm;
 }
