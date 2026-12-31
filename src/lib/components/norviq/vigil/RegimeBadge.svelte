@@ -1,5 +1,5 @@
 <script lang="ts">
-	// vigil.RegimeBadge(text, tone): a value the server names, such as a policy stance.
+	// intelligence.RegimeBadge(text, tone): a value the server names, such as a policy stance.
 	// Never green or red: those mean direction.
 	let { text, tone }: { text: string; tone: 'flat' | 'info' | 'warning' } = $props();
 </script>

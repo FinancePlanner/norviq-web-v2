@@ -10,6 +10,7 @@ const reportClientError = vi.hoisted(() => vi.fn<(error: unknown) => void>());
 vi.mock('#lib/analytics/index.js', () => ({ reportClientError }));
 
 import * as vigil from './index.js';
+import * as intelligence from './intelligence.js';
 import ModuleBesidePending from './__fixtures__/ModuleBesidePending.svelte';
 import ModuleGridHarness from './__fixtures__/ModuleGridHarness.svelte';
 
@@ -43,7 +44,7 @@ describe('Module on a phone', () => {
 	beforeEach(() => page.viewport(390, 844));
 
 	it('fits a long title, tabs, actions and four figures', async () => {
-		await render(vigil.Module, {
+		await render(intelligence.Module, {
 			title: 'Quem detém a Berkshire Hathaway, classe A',
 			code: 'SECT',
 			metrics: figures(4),
@@ -63,7 +64,7 @@ describe('Module on a phone', () => {
 
 	it('cuts nothing when the text is twice as large', async () => {
 		document.documentElement.style.fontSize = '200%';
-		await render(vigil.Module, {
+		await render(intelligence.Module, {
 			title: 'Quem detém a Berkshire Hathaway, classe A',
 			code: 'SECT',
 			metrics: figures(4),
@@ -80,13 +81,13 @@ describe('Module on a phone', () => {
 		expect(width(module().querySelector('h2')!)).toBeGreaterThan(300);
 	});
 
-	it.each<[string, vigil.ModuleState]>([
+	it.each<[string, intelligence.ModuleState]>([
 		['empty', { kind: 'empty', message: 'None.', actionLabel: 'Find', actionHref: '/stocks' }],
 		['filtered', { kind: 'filtered', onClear: () => {} }],
 		['error', { kind: 'error', message: 'Could not load.' }],
 		['pro', { kind: 'pro', benefit: 'See every fund.' }]
 	])('%s: its action is easy to touch', async (_, state) => {
-		await render(vigil.Module, { title: 'Owners', state });
+		await render(intelligence.Module, { title: 'Owners', state });
 		const actions = [...module().querySelectorAll('a, button')];
 		expect(actions).toHaveLength(1);
 		expect(height(actions[0])).toBeGreaterThanOrEqual(44);
@@ -97,10 +98,13 @@ describe('Module', () => {
 	it('clears the filters and tries again', async () => {
 		const onClear = vi.fn<() => void>();
 		const onRetry = vi.fn<() => Promise<void>>().mockResolvedValue();
-		await render(vigil.Module, { title: 'A', state: { kind: 'filtered', onClear } });
+		await render(intelligence.Module, { title: 'A', state: { kind: 'filtered', onClear } });
 		await userEvent.click(page.getByRole('button', { name: 'Clear filters' }));
 		expect(onClear).toHaveBeenCalledOnce();
-		await render(vigil.Module, { title: 'B', state: { kind: 'error', message: 'No.', onRetry } });
+		await render(intelligence.Module, {
+			title: 'B',
+			state: { kind: 'error', message: 'No.', onRetry }
+		});
 		await userEvent.click(page.getByRole('button', { name: 'Try again' }));
 		expect(onRetry).toHaveBeenCalledOnce();
 	});
@@ -112,7 +116,7 @@ describe('Module', () => {
 			target.className = name;
 			document.body.appendChild(target);
 			try {
-				await render(vigil.Module, { target, props: { title: 'Owners' } });
+				await render(intelligence.Module, { target, props: { title: 'Owners' } });
 				const style = getComputedStyle(module());
 				expect(style.boxShadow).toBe('none');
 				expect(style.borderRadius).toBe('16px');
@@ -124,8 +128,51 @@ describe('Module', () => {
 		}
 	);
 
+	const middle = (el: Element) => {
+		const { left, right, top, bottom } = el.getBoundingClientRect();
+		return { x: (left + right) / 2, y: (top + bottom) / 2 };
+	};
+
+	it.each<[string, intelligence.ModuleState]>([
+		['empty', { kind: 'empty', message: 'None.', actionLabel: 'Find', actionHref: '/stocks' }],
+		['filtered', { kind: 'filtered', onClear: () => {} }],
+		['error', { kind: 'error', message: 'Could not load.' }],
+		['pro', { kind: 'pro', benefit: 'See every fund.' }]
+	])('%s: what it says is in the middle of the card', async (_, state) => {
+		await render(intelligence.Module, { title: 'Owners', state, minHeight: '20rem' });
+		const card = middle(module());
+		const action = module().querySelector('a, button')!;
+		const block = action.closest('.nq-module-state')!;
+		expect(Math.abs(middle(action).x - card.x)).toBeLessThanOrEqual(1);
+		expect(getComputedStyle(block.querySelector('p')!).textAlign).toBe('center');
+		// Under the header, so a little below the middle of the card.
+		const first = block.querySelector('svg, p')!.getBoundingClientRect().top;
+		const last = action.getBoundingClientRect().bottom;
+		expect(Math.abs((first + last) / 2 - middle(block).y)).toBeLessThanOrEqual(1);
+		expect(middle(block).y).toBeGreaterThan(card.y);
+	});
+
+	it('has a line above the source, and none without a source', async () => {
+		const line = () => {
+			const source = module().querySelector('.vigil-source')?.parentElement;
+			return source && getComputedStyle(source).borderTopWidth;
+		};
+		const { rerender } = await render(intelligence.Module, { title: 'Owners' });
+		expect(line()).toBeUndefined();
+		await rerender({
+			meta: {
+				source: 'Sample source',
+				asOf: '2026-09-30',
+				updatedAt: '2026-10-01T06:00:00Z',
+				cadence: 'quarterly',
+				stale: false
+			}
+		});
+		expect(line()).toBe('1px');
+	});
+
 	it('fades in once, and not again when its state changes', async () => {
-		const { rerender } = await render(vigil.Module, {
+		const { rerender } = await render(intelligence.Module, {
 			title: 'Owners',
 			state: { kind: 'loading' }
 		});
@@ -145,7 +192,7 @@ describe('Module', () => {
 			});
 		await reduce('reduce');
 		try {
-			await render(vigil.Module, { title: 'Owners' });
+			await render(intelligence.Module, { title: 'Owners' });
 			expect(getComputedStyle(module()).animationName).toBe('none');
 		} finally {
 			await reduce('');
@@ -154,13 +201,17 @@ describe('Module', () => {
 });
 
 describe('Module, when its state changes', () => {
-	const failed: vigil.ModuleState = { kind: 'error', message: 'Could not load.' };
+	const failed: intelligence.ModuleState = { kind: 'error', message: 'Could not load.' };
 	const button = () => module().querySelector<HTMLButtonElement>('button')!;
 	const heading = () => module().querySelector('h2');
 
 	/** Renders a module, and keeps a list of what its status says from then on. */
-	const show = async (state: vigil.ModuleState) => {
-		const { rerender } = await render(vigil.Module, { title: 'Owners', expandHref: '/x', state });
+	const show = async (state: intelligence.ModuleState) => {
+		const { rerender } = await render(intelligence.Module, {
+			title: 'Owners',
+			expandHref: '/x',
+			state
+		});
 		const status = module().querySelector('[role="status"]')!;
 		expect(status.textContent.trim()).toBe('');
 		const said: string[] = [];
@@ -169,7 +220,7 @@ describe('Module, when its state changes', () => {
 			characterData: true,
 			subtree: true
 		});
-		return { said, to: (next: vigil.ModuleState) => rerender({ state: next }) };
+		return { said, to: (next: intelligence.ModuleState) => rerender({ state: next }) };
 	};
 	/** A retry whose end the test decides. */
 	const pendingRetry = () => {
@@ -222,7 +273,10 @@ describe('Module, when its state changes', () => {
 
 	it('moves the focus when the caller changes the state object in place', async () => {
 		const state = $state<{ kind: string; message: string }>({ ...failed });
-		await render(vigil.Module, { title: 'Owners', state: state as vigil.ModuleState });
+		await render(intelligence.Module, {
+			title: 'Owners',
+			state: state as intelligence.ModuleState
+		});
 		button().focus();
 		state.kind = 'loading';
 		await expect.poll(() => module().querySelector('button')).toBeNull();
@@ -296,7 +350,10 @@ describe('Module, when its state changes', () => {
 		});
 
 		it('leaves no timer behind when the module goes away', async () => {
-			const { rerender, unmount } = await render(vigil.Module, { title: 'Owners', state: failed });
+			const { rerender, unmount } = await render(intelligence.Module, {
+				title: 'Owners',
+				state: failed
+			});
 			const started = vi.spyOn(globalThis, 'setTimeout');
 			const cleared = vi.spyOn(globalThis, 'clearTimeout');
 			try {
@@ -416,7 +473,7 @@ describe('ErrorRetry', () => {
 });
 
 describe('ModuleGrid', () => {
-	const spans: vigil.ModuleProps[] = [
+	const spans: intelligence.ModuleProps[] = [
 		{ title: 'Small', span: 'small' },
 		{ title: 'Medium', span: 'medium', metrics: figures(4) },
 		{ title: 'Large', span: 'large' }
@@ -535,6 +592,14 @@ describe('the figures of a module', () => {
 		expect(all[3].style.paddingRight).toBe('0px');
 		expect(all[2].style.paddingRight).toBe('12px');
 		expect(all.map(({ style }) => style.paddingBottom)).toEqual(['0px', '0px', '0px', '0px']);
+	});
+
+	it('sets the value and its change apart from the label', async () => {
+		await show(560, 4);
+		const weight = (part: string) => getComputedStyle(metrics()[0].querySelector(part)!).fontWeight;
+		expect(weight('.command-metric-label')).toBe('400');
+		expect(weight('.command-metric-value')).toBe('600');
+		expect(weight('.vigil-delta')).toBe('600');
 	});
 
 	it('stacks them in one column under 240px', async () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// vigil.ModuleGrid { children }: modules side by side, as many as the grid's own
+	// intelligence.ModuleGrid { children }: modules side by side, as many as the grid's own
 	// width allows. The frame is what the queries measure, because an element cannot
 	// query itself.
 	import type { Snippet } from 'svelte';

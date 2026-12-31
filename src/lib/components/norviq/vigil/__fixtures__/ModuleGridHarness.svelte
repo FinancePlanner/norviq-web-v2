@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Test fixture: a grid of modules in a parent of a given width.
-	import * as vigil from '../index.js';
+	import * as intelligence from '../intelligence.js';
 
 	let {
 		width,
@@ -8,17 +8,17 @@
 		placeholder = false
 	}: {
 		width: number;
-		modules: vigil.ModuleProps[];
+		modules: intelligence.ModuleProps[];
 		/** Adds a child that is not a module. */
 		placeholder?: boolean;
 	} = $props();
 </script>
 
 <div style:width="{width}px">
-	<vigil.ModuleGrid>
+	<intelligence.ModuleGrid>
 		{#each modules as module (module.title)}
-			<vigil.Module {...module} />
+			<intelligence.Module {...module} />
 		{/each}
 		{#if placeholder}<div data-testid="placeholder">Later</div>{/if}
-	</vigil.ModuleGrid>
+	</intelligence.ModuleGrid>
 </div>

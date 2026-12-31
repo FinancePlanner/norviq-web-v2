@@ -1135,6 +1135,11 @@ html .overview-modern-page .overview-title {
 
 .vigil-metric-strip.is-module .command-metric-label {
 	font-size: 0.75rem;
+	font-weight: 400;
+}
+
+.vigil-metric-strip.is-module .vigil-delta {
+	font-weight: 600;
 }
 
 @container metric-strip (width < 15rem) {

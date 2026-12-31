@@ -314,18 +314,19 @@ A second register for screens that are about market data: one bordered **module*
 **Look.** `surface/card`, a 1px `border/separator`, radius 16, no shadow, no glass. No new colour or size token.
 
 - Padding 12px on phones, 16px from 600px. Gap 12px inside a module; between modules 12px on phones, 16px wider.
-- Code: mono 12px semibold, no extra letter spacing. Title: 15px semibold. Figures: label 12px, value 17px semibold tabular, change 12px. Insight: 13px. Source line: 12px.
+- Code: mono 12px semibold, no extra letter spacing. Title: 15px semibold. Figures: label 12px regular, value 17px semibold tabular, change 12px semibold. Insight: 13px. Source line: 12px.
 - `text/tertiary` is too faint for anything small in a module; `text/secondary` is the floor.
 - The direction colours keep their one job, so an arrow (▲ or ▼) comes with them and a badge picks from flat, info and warning. No figure is ever set in gold.
 - Figures sit straight on the module surface, divided by hairlines. A boxed tile there would be a card inside a card.
 
 **Body.** One module has one body (a chart, a table or a list) and never a card inside it.
 
-**Source line.** `vigil.SourceFooter` says who the data is from, what date it describes and how often it changes. Any module with data on screen prints it in plain sight, not behind a hover. When the API names a cadence this build has no word for, the line simply stops after the date.
+**Source line.** `intelligence.SourceFooter` says who the data is from, what date it describes and how often it changes. Any module with data on screen prints it in plain sight, not behind a hover. When the API names a cadence this build has no word for, the line simply stops after the date. A 1px `border/separator` rule sets it off from the body.
 
 **States.** A module handles [the six states](#the-six-states) at its full height, so nothing below it moves when data arrives. Where a module differs from the general list:
 
 - While loading, its header is already there and only the body is a placeholder.
+- With nothing to show, it says so in the middle of the card. A failure and the Pro gate have an icon above the words.
 - A failure affects that module alone and offers its own retry; the rest of the page carries on.
 - Old data (including after a failed refresh) stays readable: the source line adds the words "Out of date" after the date, both in the warning colour, and the changes and the insight are withheld. The caller keeps changes out of the body too.
 - Behind Pro, the reader gets the title and the benefit in a sentence before the gate, never made-up or blurred numbers.
@@ -365,11 +366,11 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 | Buttons                           | `PrimaryButton`, `SecondaryButton`, `GhostButton`, `IconButton` | canonical; `NativeButton` and `SecondarySubmitButton` are legacy (P4/P5)              |
 | Toast                             | `UnlockToast` on the `.achievement-toast` layer                 | placement canonical; `ToastBanner` (inline) and the sonner wrapper are legacy (P4/P5) |
 | Floating action zone              | `QuickAssistant` on `--float-offset`                            | canonical; at 1024px and up Q is the "Ask Q" button in `DesktopTopBar`                |
-| Module (Intelligence register)    | `vigil.Module`                                                  | canonical                                                                             |
-| SourceFooter                      | `vigil.SourceFooter`                                            | canonical                                                                             |
-| RegimeBadge                       | `vigil.RegimeBadge`                                             | canonical                                                                             |
-| InsightLine                       | `vigil.InsightLine`                                             | canonical                                                                             |
-| ModuleGrid                        | `vigil.ModuleGrid`                                              | canonical                                                                             |
+| Module (Intelligence register)    | `intelligence.Module`                                           | canonical                                                                             |
+| SourceFooter                      | `intelligence.SourceFooter`                                     | canonical                                                                             |
+| RegimeBadge                       | `intelligence.RegimeBadge`                                      | canonical                                                                             |
+| InsightLine                       | `intelligence.InsightLine`                                      | canonical                                                                             |
+| ModuleGrid                        | `intelligence.ModuleGrid`                                       | canonical                                                                             |
 
 ### Money, change and staleness
 

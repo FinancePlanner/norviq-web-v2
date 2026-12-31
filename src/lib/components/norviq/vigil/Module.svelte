@@ -52,11 +52,13 @@
 </script>
 
 <script lang="ts">
-	// vigil.Module: one question about market data, with its source (DESIGN.md, Intelligence
+	// intelligence.Module: one question about market data, with its source (DESIGN.md, Intelligence
 	// register). The body (`children`) is one chart, table or list, never a card.
 	import { tick, untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
+	import Lock from '@lucide/svelte/icons/lock';
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { reportClientError } from '#lib/analytics/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import EmptyStateInline from '../EmptyStateInline.svelte';
@@ -244,6 +246,7 @@
 				<!-- Not ErrorRetry: it disables its button, which drops the focus, and it is an
 				     alert, which would say the message a second time. -->
 				{@const { message, onRetry } = view}
+				<TriangleAlert class="nq-module-icon" aria-hidden="true" />
 				<p class="nq-module-problem">{t('Something went wrong')}</p>
 				<p class="nq-module-reason">{message}</p>
 				<SecondaryButton
@@ -254,6 +257,7 @@
 					{t('Try again')}
 				</SecondaryButton>
 			{:else}
+				<Lock class="nq-module-icon" aria-hidden="true" />
 				<p>{view.benefit}</p>
 				<SecondaryButton href="/settings/subscription">{t('See plans')}</SecondaryButton>
 			{/if}
@@ -352,6 +356,8 @@
 	}
 	.nq-module-source {
 		margin-top: auto;
+		padding-top: 0.625rem;
+		border-top: 1px solid var(--border);
 	}
 	.nq-module-loading {
 		display: grid;
@@ -362,14 +368,23 @@
 		border-radius: var(--radius-sm);
 	}
 
+	/* In the middle of what the header and the source line leave free. */
 	.nq-module-state {
 		display: grid;
-		justify-items: start;
+		flex: 1 0 auto;
+		place-content: center;
+		justify-items: center;
 		gap: 0.75rem;
+		text-align: center;
 		font-size: 0.9375rem; /* no message is larger than the title */
 	}
 	.nq-module-state p {
 		margin: 0;
+	}
+	.nq-module-state :global(.nq-module-icon) {
+		width: 1.625rem;
+		height: 1.625rem;
+		color: var(--muted-foreground);
 	}
 	.nq-module-problem {
 		font-weight: 600;

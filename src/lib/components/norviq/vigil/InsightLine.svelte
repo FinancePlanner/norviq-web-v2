@@ -1,5 +1,5 @@
 <script lang="ts">
-	// vigil.InsightLine(text): one sentence that says what the figures show.
+	// intelligence.InsightLine(text): one sentence that says what the figures show.
 	let { text }: { text: string } = $props();
 </script>
 

@@ -8,6 +8,7 @@ vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn<() => void>() }));
 
 import type { DataMeta } from '#lib/data-meta.js';
 import * as vigil from './index.js';
+import * as intelligence from './intelligence.js';
 
 const meta: DataMeta = {
 	source: 'Sample source',
@@ -27,11 +28,11 @@ const parts = {
 		{ label: 'Top ten', value: '28.1%', caption: 'of all shares' }
 	],
 	children: snippet('<table><tbody><tr><td>the body</td></tr></tbody></table>')
-} satisfies Partial<vigil.ModuleProps>;
+} satisfies Partial<intelligence.ModuleProps>;
 
 /** The markup without Svelte's hydration comments. */
-const html = (props: Partial<vigil.ModuleProps> = {}) =>
-	render(vigil.Module, { props: { title: 'Who owns it', ...props } }).body.replace(
+const html = (props: Partial<intelligence.ModuleProps> = {}) =>
+	render(intelligence.Module, { props: { title: 'Who owns it', ...props } }).body.replace(
 		/<!--.*?-->/g,
 		''
 	);
@@ -42,7 +43,7 @@ const text = (markup: string) =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
-const states: vigil.ModuleState[] = [
+const states: intelligence.ModuleState[] = [
 	{ kind: 'ready' },
 	{ kind: 'loading' },
 	{ kind: 'empty', message: 'No fund has reported this stock yet.' },
@@ -56,6 +57,11 @@ beforeEach(() => {
 	app.page.data.locale = 'en';
 });
 
+it('is not in the file that nearly every page loads', () => {
+	expect(Object.keys(intelligence)).toContain('Module');
+	expect(Object.keys(intelligence).filter((name) => name in vigil)).toEqual([]);
+});
+
 describe('Module', () => {
 	it('labels its section by an h2, and keeps the code out of it', () => {
 		const out = html({ code: 'SECT' });
@@ -66,8 +72,8 @@ describe('Module', () => {
 	});
 
 	it('gives two modules on one page their own heading ids', () => {
-		const { body } = render(vigil.Module, { props: { title: 'A' }, idPrefix: 'a' });
-		const other = render(vigil.Module, { props: { title: 'A' }, idPrefix: 'b' }).body;
+		const { body } = render(intelligence.Module, { props: { title: 'A' }, idPrefix: 'a' });
+		const other = render(intelligence.Module, { props: { title: 'A' }, idPrefix: 'b' }).body;
 		const id = (out: string) => /<h2[^>]*\bid="([^"]+)"/.exec(out)?.[1];
 		expect(id(body)).toBeTruthy();
 		expect(id(body)).not.toBe(id(other));
@@ -219,14 +225,16 @@ describe('Module', () => {
 
 describe('RegimeBadge', () => {
 	it.each(['flat', 'info', 'warning'] as const)('marks the %s tone', (tone) => {
-		const out = render(vigil.RegimeBadge, { props: { text: 'Normal', tone } }).body;
+		const out = render(intelligence.RegimeBadge, { props: { text: 'Normal', tone } }).body;
 		expect(out).toMatch(new RegExp(`<span class="[^"]*\\bis-${tone}\\b[^"]*">Normal</span>`));
 	});
 });
 
 describe('InsightLine', () => {
 	it('is one paragraph of plain text', () => {
-		const out = render(vigil.InsightLine, { props: { text: 'Funds hold <most> of it.' } }).body;
+		const out = render(intelligence.InsightLine, {
+			props: { text: 'Funds hold <most> of it.' }
+		}).body;
 		expect(out).toMatch(/<p[^>]*>Funds hold &lt;most(>|&gt;) of it\.<\/p>/);
 	});
 });

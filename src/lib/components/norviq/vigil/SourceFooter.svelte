@@ -1,5 +1,5 @@
 <script lang="ts">
-	// vigil.SourceFooter: source, as-of date and cadence under a block of data.
+	// intelligence.SourceFooter: source, as-of date and cadence under a block of data.
 	// No card and no outer margin: its container spaces it.
 	import { t, locale } from '#lib/i18n/context.svelte.js';
 	import { sourceParts, type DataMeta } from '#lib/data-meta.js';
