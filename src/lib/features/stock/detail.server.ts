@@ -12,7 +12,6 @@ import {
 	sentimentBadgeClass,
 	sentimentPostCountLabel
 } from '#lib/components/norviq/sentiment.js';
-import { priceChartTab } from './price-chart.js';
 import {
 	countryName,
 	exchangeName,
@@ -139,7 +138,6 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		targets: [],
 		consensus: emptyConsensus(),
 		basicFinancials: { hasData: false, error: '', metrics: [], yearRange: null },
-		chart: { hasData: false, error: '', labels: [], values: [], currency: null },
 		chartBuilder: { groups: [], error: '' },
 		statements: {
 			hasData: false,
@@ -563,31 +561,34 @@ async function loadStockDetailTabData(
 				console.warn('stock technicals fetch failed', vm.symbol, err);
 			}
 			return;
-		case 'chart':
-			return loadStockChartTab(event, vm);
 		case 'cadence':
 			vm.cadence = await loadCadenceTab(event, vm.symbol);
 			return;
-		case 'builder':
-			vm.chartBuilder = await loadChartBuilderTab(event, vm.symbol);
+		case 'financials':
+			[vm.chartBuilder] = await Promise.all([
+				loadChartBuilderTab(event, vm.symbol),
+				loadStockStatementsTab(event, vm)
+			]);
 			return;
-		case 'statements':
-			return loadStockStatementsTab(event, vm);
-		case 'analysis':
-			vm.analysis = await loadAnalysisTab(event, vm.symbol);
+		case 'valuation':
+			[vm.analysis] = await Promise.all([
+				loadAnalysisTab(event, vm.symbol),
+				loadStockForecastTab(event, vm)
+			]);
 			return;
-		case 'forecast':
-			return loadStockForecastTab(event, vm);
-		case 'compare':
-			return loadStockCompareTab(event, vm, comparePeer);
-		case 'news':
-			return loadStockNewsTab(event, vm);
-		case 'sentiment':
-			return loadStockSentimentTab(event, vm);
 		case 'earnings':
 			return loadStockEarningsTab(event, vm, earningsFiling);
+		case 'news':
+			await Promise.all([
+				loadStockNewsTab(event, vm),
+				// Part of Pro, which the API checks as well: it decides while the plan is unknown.
+				isPro || vm.billingUnknown ? loadStockSentimentTab(event, vm) : null
+			]);
+			return;
 		case 'ownership':
 			return loadStockOwnershipTab(event, vm);
+		case 'compare':
+			return loadStockCompareTab(event, vm, comparePeer);
 	}
 }
 
@@ -696,27 +697,6 @@ function describeSentimentSources(counts: S['SentimentSourceCounts']): string {
 		.filter((e) => e.count !== 0)
 		.map((e) => `${e.count} from ${e.label}`)
 		.join(', ');
-}
-
-async function loadStockChartTab(event: RequestEvent, vm: DetailViewModel) {
-	let bars: S['StockHistory'][] | null;
-	try {
-		bars = await apiJSON<S['StockHistory'][]>(event, 'GET', '/v1/market/history', undefined, {
-			query: { symbol: vm.symbol }
-		});
-	} catch (err) {
-		if (!isAPIError(err)) {
-			vm.chart.error = 'Could not load price history.';
-			console.warn('stock chart fetch failed', vm.symbol, err);
-			return;
-		}
-		bars = null;
-	}
-	if (!bars || bars.length === 0) {
-		vm.chart.error = 'No price history available for this period.';
-		return;
-	}
-	vm.chart = priceChartTab(bars, PRICE_CURRENCY);
 }
 
 function formatStatementPeriod(

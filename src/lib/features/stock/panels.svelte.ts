@@ -42,7 +42,7 @@ export async function openValuation(symbol: string) {
 	if (result) panels.valuation = result;
 }
 
-/** POST /portfolio/{symbol}/valuation; the result replaces the panel or redirects. */
+/** POST /portfolio/{symbol}/valuation/edit; the result replaces the panel or redirects. */
 export async function submitValuation(
 	form: HTMLFormElement,
 	symbol: string
@@ -51,7 +51,7 @@ export async function submitValuation(
 	for (const [k, v] of new FormData(form)) if (typeof v === 'string') body.append(k, v);
 	form.classList.add('htmx-request');
 	try {
-		const result = await getJSON<ValuationResult>(`/portfolio/${symbol}/valuation`, {
+		const result = await getJSON<ValuationResult>(`/portfolio/${symbol}/valuation/edit`, {
 			method: 'POST',
 			body,
 			headers: { 'content-type': 'application/x-www-form-urlencoded' }

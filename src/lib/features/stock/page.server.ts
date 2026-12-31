@@ -14,11 +14,9 @@ import { labelTitle } from './format.js';
 // chi matched these literally (case-sensitive); anything else fell through to
 // /portfolio/{symbol}/{tab} with no route gate.
 const routeGates: Record<string, [string, string]> = {
-	builder: [Feature.MarketFundamentals, 'Stock fundamentals'],
-	statements: [Feature.MarketFundamentals, 'Stock fundamentals'],
+	financials: [Feature.MarketFundamentals, 'Stock fundamentals'],
+	valuation: [Feature.MarketFundamentals, 'Stock fundamentals'],
 	ownership: [Feature.MarketFundamentals, 'Stock fundamentals'],
-	analysis: [Feature.MarketFundamentals, 'Stock fundamentals'],
-	forecast: [Feature.MarketFundamentals, 'Stock fundamentals'],
 	compare: [Feature.PeerComparison, 'Peer comparison'],
 	earnings: [Feature.EarningsText, 'Earnings']
 };

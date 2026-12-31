@@ -78,7 +78,7 @@
 		<form
 			class="mt-6 space-y-4"
 			method="POST"
-			action={'/portfolio/' + vm.symbol + '/valuation'}
+			action={'/portfolio/' + vm.symbol + '/valuation/edit'}
 			onsubmit={(e) => onsubmit(e, vm.symbol)}
 		>
 			<div class="grid gap-4 sm:grid-cols-2">

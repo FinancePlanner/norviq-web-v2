@@ -217,8 +217,7 @@ describe('stock page figures', () => {
 		}
 	});
 
-	it('draws the price history and the projected prices in dollars', async () => {
-		api.responses.set('/v1/market/history', descending20);
+	it('draws the projected prices in dollars', async () => {
 		api.responses.set('/v1/stocks/ASML/insights', {
 			projectionScenarios: [
 				{
@@ -236,9 +235,7 @@ describe('stock page figures', () => {
 				}
 			]
 		});
-		const chart = await loadStockDetailViewModel(event, 'ASML', null, 'chart', '', '', true);
-		expect(chart.chart.currency).toBe('USD');
-		const forecast = await loadStockDetailViewModel(event, 'ASML', null, 'forecast', '', '', true);
+		const forecast = await loadStockDetailViewModel(event, 'ASML', null, 'valuation', '', '', true);
 		expect(forecast.forecast.currency).toBe('USD');
 		// The profile card still names the company's own.
 		expect(forecast.currency).toBe('EUR');
@@ -532,7 +529,7 @@ describe('currency of the other figures', () => {
 	it('prints statements in the currency they were reported in', async () => {
 		const sheet = '/v1/market/balance-sheet-statement/TSM';
 		const totalAssets = async () =>
-			(await load('TSM', 'statements')).statements.balanceSheet[0].value;
+			(await load('TSM', 'financials')).statements.balanceSheet[0].value;
 		api.responses.set('/v1/market/profile/TSM', { currency: 'TWD' });
 		api.responses.set(sheet, [
 			{ date: '2025-12-31', symbol: 'TSM', reportedCurrency: 'EUR', totalAssets: 1500 }
@@ -541,7 +538,7 @@ describe('currency of the other figures', () => {
 			{ date: '2025-12-31', symbol: 'TSM', reportedCurrency: 'TWD', freeCashFlow: -5 }
 		]);
 		expect(await totalAssets()).toBe('€1,500.00');
-		const { cashFlow } = (await load('TSM', 'statements')).statements;
+		const { cashFlow } = (await load('TSM', 'financials')).statements;
 		expect(cashFlow.find((row) => row.label === 'Free cash flow')?.value).toBe(
 			money(-5, 'TWD', 'en')
 		);

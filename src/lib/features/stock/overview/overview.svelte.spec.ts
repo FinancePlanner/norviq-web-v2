@@ -348,11 +348,13 @@ describe('two portfolios with the same stock', () => {
 			panel: 'form',
 			vm: { ...vm, rationale: '', targetDate: '' }
 		};
-		answers['/portfolio/ACME/valuation'] = { redirect: '/portfolio/acme' };
 		const page = open({ ...pro, portfolio: 'p2' });
 		await page.getByRole('button', { name: /valuation$/ }).click();
 		const form = () => document.querySelector<HTMLFormElement>('#valuation-edit-panel form');
 		await vi.waitFor(() => expect(form()).not.toBeNull());
+		expect(form()).toHaveAttribute('action', '/portfolio/ACME/valuation/edit');
+		// The same address takes the form.
+		answers['/portfolio/ACME/valuation/edit'] = { redirect: '/portfolio/acme' };
 		form()!.requestSubmit();
 		await vi.waitFor(() =>
 			expect(nav.goto).toHaveBeenCalledWith('/portfolio/acme?portfolio=p2', { invalidateAll: true })
@@ -364,8 +366,8 @@ describe('two portfolios with the same stock', () => {
 		const { all, unmount } = open({ portfolio: 'p2' });
 		const hrefs = all('a').map((a) => a.getAttribute('href')!);
 		const own = hrefs.filter((href) => /^\/portfolio\/acme/i.test(href));
-		expect(own.length).toBeGreaterThan(12);
-		for (const href of own) expect(href).toContain('portfolio=p2');
+		expect(own.length).toBeGreaterThan(8);
+		for (const href of own) expect(href).toMatch(/^[^#]*\?portfolio=p2/);
 		unmount();
 		const peers = [
 			{ symbol: 'PEER', selected: false },
@@ -946,12 +948,7 @@ describe('the header', () => {
 	});
 
 	it('stands over every tab', () => {
-		const { one } = open(
-			{ activeTab: 'news', news: { hasData: false, articles: [] } },
-			{
-				series: null
-			}
-		);
+		const { one } = open({ activeTab: 'news' }, { series: null });
 		expect(one('h1').textContent.trim()).toBe('Acme Corp');
 	});
 });
@@ -1085,7 +1082,9 @@ describe('analysts, targets and value', () => {
 		await vi.waitFor(() =>
 			expect(asked.map((a) => a.url)).toContain('/portfolio/ACME/valuation/edit')
 		);
-		expect(card('Analysts')!.querySelector('a[href="/portfolio/ACME/sentiment"]')).not.toBeNull();
+		expect(
+			card('Analysts')!.querySelector('a[href="/portfolio/ACME/news#sentiment"]')
+		).not.toBeNull();
 	});
 
 	it('locks and sells nothing while the plan is unknown', () => {
@@ -1227,12 +1226,7 @@ describe('on a phone', () => {
 	});
 
 	it('scrolls the tabs inside their row, with the active one in view', async () => {
-		const { one } = open(
-			{ activeTab: 'news', news: { hasData: false, articles: [] } },
-			{
-				series: null
-			}
-		);
+		const { one } = open({ activeTab: 'news' }, { series: null });
 		const row = one('nav[aria-label="ACME sections"]');
 		expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
 		const active = row.querySelector<HTMLElement>('[aria-current="page"]')!;
@@ -1264,8 +1258,7 @@ describe('the toolbar', () => {
 	it('keeps the portfolio in the address on every tab, and still marks the open one', () => {
 		const { one } = open({
 			portfolio: 'p2',
-			activeTab: 'news',
-			news: { hasData: false, articles: [] }
+			activeTab: 'news'
 		});
 		const tabs = [...one('nav[aria-label="ACME sections"]').querySelectorAll('a')];
 		expect(tabs.length).toBeGreaterThan(5);

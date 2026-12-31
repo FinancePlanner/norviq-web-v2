@@ -16,7 +16,6 @@
 	import { panels } from './panels.svelte.js';
 	import { PRICE_CURRENCY } from './figures.js';
 	import { labelTitle } from './format.js';
-	import ChartTab from './tabs/ChartTab.svelte';
 	import CompareTab from './tabs/CompareTab.svelte';
 	import EarningsTab from './tabs/EarningsTab.svelte';
 	import ForecastTab from './tabs/ForecastTab.svelte';
@@ -89,14 +88,10 @@
 
 	function tabFeatureName(tab: string): string {
 		switch (tab) {
-			case 'builder':
-				return t('Chart builder');
-			case 'statements':
+			case 'financials':
 				return t('Financial statements');
-			case 'analysis':
+			case 'valuation':
 				return t('Stock analysis');
-			case 'forecast':
-				return t('Forecast scenarios');
 			case 'compare':
 				return t('Compare stocks');
 			case 'earnings':
@@ -110,9 +105,7 @@
 </script>
 
 {#snippet tabContent()}
-	{#if vm.activeTab === 'chart'}
-		<ChartTab chart={vm.chart} />
-	{:else if vm.activeTab === 'cadence'}
+	{#if vm.activeTab === 'cadence'}
 		<CadenceTab
 			vm={vm.cadence}
 			symbol={vm.symbol}
@@ -120,20 +113,22 @@
 			isHeld={vm.hasPosition}
 			{isPro}
 		/>
-	{:else if vm.activeTab === 'builder'}
-		<ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} />
-	{:else if vm.activeTab === 'statements'}
-		<StatementsTab vm={vm.statements} />
-	{:else if vm.activeTab === 'analysis'}
-		<AnalysisTab vm={vm.analysis} symbol={vm.symbol} />
-	{:else if vm.activeTab === 'forecast'}
-		<ForecastTab vm={vm.forecast} />
+	{:else if vm.activeTab === 'financials'}
+		<!-- The ids are where the addresses of the old tabs lead to (oldStockTab). -->
+		<div id="charts"><ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} /></div>
+		<div id="statements"><StatementsTab vm={vm.statements} /></div>
+	{:else if vm.activeTab === 'valuation'}
+		<div id="analysis"><AnalysisTab vm={vm.analysis} symbol={vm.symbol} /></div>
+		<div id="forecast"><ForecastTab vm={vm.forecast} /></div>
 	{:else if vm.activeTab === 'compare'}
 		<CompareTab vm={vm.compare} symbol={vm.symbol} portfolio={vm.portfolio} />
 	{:else if vm.activeTab === 'news'}
 		<NewsTab vm={vm.news} />
-	{:else if vm.activeTab === 'sentiment'}
-		<SentimentTab vm={vm.sentiment} />
+		<div id="sentiment">
+			<ProGateWrap isPro={isPro || vm.billingUnknown} featureName={t('Sentiment')}>
+				<SentimentTab vm={vm.sentiment} />
+			</ProGateWrap>
+		</div>
 	{:else if vm.activeTab === 'earnings'}
 		<EarningsTab {vm} />
 	{:else if vm.activeTab === 'ownership'}

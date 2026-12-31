@@ -31,16 +31,6 @@ export interface BasicFinancialsVM {
 	yearRange: { low: number; high: number; currency: string | null } | null;
 }
 
-/** ChartTabVM: Go held rendered chart HTML; v2 keeps the WealthLine inputs. */
-export interface ChartTabVM {
-	hasData: boolean;
-	error: string;
-	labels: string[];
-	values: number[];
-	/** The currency of the closes; null before they load. */
-	currency: string | null;
-}
-
 export interface StatementsTabVM {
 	hasData: boolean;
 	error: string;
@@ -235,7 +225,6 @@ export interface DetailViewModel {
 	targets: TargetRowVM[];
 	consensus: ConsensusVM;
 	basicFinancials: BasicFinancialsVM;
-	chart: ChartTabVM;
 	chartBuilder: ChartBuilderTabVM;
 	statements: StatementsTabVM;
 	analysis: AnalysisTabVM;
@@ -334,7 +323,7 @@ export interface ValuationFormVM {
 	targetDate: string;
 }
 
-/** What GET valuation/edit, POST valuation answer (the htmx swap / HX-Redirect). */
+/** What GET and POST valuation/edit answer (the htmx swap / HX-Redirect). */
 export type ValuationResult =
 	| { panel: 'form'; vm: ValuationFormVM }
 	| { panel: 'error'; message: string }

@@ -13,15 +13,28 @@ v2 layout:
 - `src/lib/features/stock/` — loaders, view models and tab components
   (`analysis/`, `builder/`, the rest at the top level)
 
+The twelve tabs of Go are eight here: Overview, Cadence, Financials, Valuation, Earnings, News,
+Ownership and Compare (`stockDetailTabs` in `src/lib/nav.ts`). The address of a tab that is no more
+answers 308 with the tab that has it now, for every plan, and keeps the query (`oldStockTab`):
+
+| Old          | New                     |
+| ------------ | ----------------------- |
+| `chart`      | Overview                |
+| `builder`    | `financials#charts`     |
+| `statements` | `financials#statements` |
+| `analysis`   | `valuation#analysis`    |
+| `forecast`   | `valuation#forecast`    |
+| `sentiment`  | `news#sentiment`        |
+
 ## Routes (17/17 done)
 
 - [x] `GET /portfolio/{symbol}` → `[symbol]/+page.server.ts` + `DetailPage.svelte` / `tabs/OverviewTab.svelte`
-- [x] `GET /portfolio/{symbol}/{tab}` → `[symbol]/[tab]/+page.*` (chart, overview, news, sentiment; 404 on unknown tab)
-- [x] `GET /portfolio/{symbol}/builder` → `[tab]` + gate MarketFundamentals → `builder/ChartBuilderTab.svelte`
-- [x] `GET /portfolio/{symbol}/statements` → `[tab]` + gate MarketFundamentals → `tabs/StatementsTab.svelte`
+- [x] `GET /portfolio/{symbol}/{tab}` → `[symbol]/[tab]/+page.*` (404 on an unknown tab). News is free, `#sentiment` on it is part of Pro; `chart` → 308 to Overview
+- [x] `GET /portfolio/{symbol}/builder` → 308 to `financials#charts` + gate MarketFundamentals → `builder/ChartBuilderTab.svelte`
+- [x] `GET /portfolio/{symbol}/statements` → 308 to `financials#statements` + gate MarketFundamentals → `tabs/StatementsTab.svelte`
 - [x] `GET /portfolio/{symbol}/ownership` → `[tab]` + gate MarketFundamentals → `tabs/OwnershipTab.svelte`
-- [x] `GET /portfolio/{symbol}/analysis` → `[tab]` + gate MarketFundamentals → `analysis/AnalysisTab.svelte` (+ scroll-spy)
-- [x] `GET /portfolio/{symbol}/forecast` → `[tab]` + gate MarketFundamentals → `tabs/ForecastTab.svelte`
+- [x] `GET /portfolio/{symbol}/analysis` → 308 to `valuation#analysis` + gate MarketFundamentals → `analysis/AnalysisTab.svelte` (+ scroll-spy)
+- [x] `GET /portfolio/{symbol}/forecast` → 308 to `valuation#forecast` + gate MarketFundamentals → `tabs/ForecastTab.svelte`
 - [x] `GET /portfolio/{symbol}/compare` → `[tab]` + gate PeerComparison → `tabs/CompareTab.svelte`
 - [x] `GET /portfolio/{symbol}/earnings` → `[tab]` + gate EarningsText → `tabs/EarningsTab.svelte` (reuses `features/portfolio/earningsviz`)
 - [x] `GET /portfolio/{symbol}/quote` → `[symbol]/quote/+server.ts` (JSON; `StockHeader.svelte` polls it every 20s while visible, once for the header and the position card)
@@ -29,7 +42,7 @@ v2 layout:
 - [x] `GET /portfolio/{symbol}/terminal` → component `tabs/TerminalCard.svelte` (TanStack on `/api/v1/terminal-positions?ticker=`; fragment URL retired)
 - [x] `GET /portfolio/{symbol}/earnings/transcript` → `[symbol]/earnings/transcript/+server.ts` (JSON) → `tabs/TranscriptPanel.svelte` in `#transcript-dialog` (speechSynthesis player ported)
 - [x] `GET /portfolio/{symbol}/valuation/edit` → `[symbol]/valuation/edit/+server.ts` (JSON) → `tabs/ValuationPanel.svelte`
-- [x] `POST /portfolio/{symbol}/valuation` → `[symbol]/valuation/+server.ts` (JSON for the dialog, 303 for a plain post)
+- [x] `POST /portfolio/{symbol}/valuation` → `POST` in `[symbol]/valuation/edit/+server.ts` (JSON for the dialog, 303 for a plain post); the Go address is the Valuation tab here
 - [x] `GET /portfolio/{symbol}/builder/chart` → `[symbol]/builder/chart/+server.ts` (JSON result VM) → `builder/ChartBuilderResult.svelte`
 - [x] `GET /portfolio/{symbol}/builder/csv` → `[symbol]/builder/csv/+server.ts`
 
