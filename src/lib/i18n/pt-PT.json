@@ -5245,5 +5245,21 @@
 	"Over the year you keep more: %@ a month, on average.": "Ao longo do ano fica com mais: %@ por mês, em média.",
 	"Over the year you are %@ a month short, on average.": "Ao longo do ano faltam-lhe %@ por mês, em média.",
 	"Over the year you break even.": "Ao longo do ano não sobra nem falta nada.",
-	"Your budget counts on %@ a month. Your real number uses %@.": "O seu orçamento conta com %@ por mês. O seu valor real usa %@."
+	"Your budget counts on %@ a month. Your real number uses %@.": "O seu orçamento conta com %@ por mês. O seu valor real usa %@.",
+	"Try a change": "Experimente uma mudança",
+	"The gold line is where everything is covered.": "A linha dourada é onde fica tudo coberto.",
+	"Nothing is saved until you press Save.": "Nada é guardado até carregar em Guardar.",
+	"Nothing is saved yet.": "Ainda nada foi guardado.",
+	"Money for goals each month": "Dinheiro para objetivos por mês",
+	"Use this": "Usar",
+	"Undo changes": "Anular alterações",
+	"%@ more a month covers everything.": "Com mais %@ por mês, fica tudo coberto.",
+	"At %@, everything is covered.": "A %@, fica tudo coberto.",
+	"By %@, everything is covered.": "Até %@, fica tudo coberto.",
+	"Everything is covered.": "Está tudo coberto.",
+	"This alone isn't enough.": "Mudar só isto não chega.",
+	"Could not work that out. Try again.": "Não foi possível fazer o cálculo. Tente novamente.",
+	"One after the other": "Um de cada vez",
+	"Side by side": "Ao mesmo tempo",
+	"Save or undo your change first.": "Guarde ou anule primeiro a sua alteração."
 }

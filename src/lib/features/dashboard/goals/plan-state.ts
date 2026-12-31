@@ -145,7 +145,7 @@ function monthIndex(month: string): number {
 	return Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
 }
 
-function addMonths(month: string, count: number): string {
+export function addMonths(month: string, count: number): string {
 	const index = monthIndex(month) + count;
 	return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
 }
@@ -276,9 +276,14 @@ export function countedMonths(plan: MoneyPlan): number {
 	return plan.realNumber.spendingSource === 'entered' || used === 0 ? 12 : used;
 }
 
+/** The month the server worked out the plan in. */
+export function planMonth(plan: MoneyPlan): string {
+	return new Date(plan.calculatedAt).toISOString().slice(0, 7);
+}
+
 /** Whether the open month had begun when the server worked out the plan. */
 export function monthStarted(plan: MoneyPlan): boolean {
-	return new Date(plan.calculatedAt).toISOString().slice(0, 7) >= plan.openMonth;
+	return planMonth(plan) >= plan.openMonth;
 }
 
 /**
@@ -292,4 +297,85 @@ export function leftToLog(plan: MoneyPlan): number | null {
 		cents += Math.max(0, Math.round(((goal.thisMonth ?? 0) - goal.loggedThisMonth) * 100));
 	}
 	return cents / 100;
+}
+
+/** The goal the dials start with: the first late one, else the last by date. */
+export function dialGoal(plan: MoneyPlan): MoneyPlanGoal | undefined {
+	const unfinished = plan.goals.filter((goal) => !goal.complete);
+	return unfinished.find((goal) => goal.late) ?? unfinished.at(-1);
+}
+
+export interface DialRange {
+	min: number;
+	max: number;
+	step: number;
+	/** Today's value. It can be between two steps, or before a date that has passed. */
+	value: number;
+}
+
+export interface DialRanges {
+	/** The money added each month on top of the real number. */
+	money: DialRange;
+	/** In the goal's own currency, null for a debt. */
+	price: DialRange | null;
+	/** In months after planMonth(). */
+	date: DialRange;
+}
+
+const PRICE_STEP = 50;
+const MIN_DIAL_MONTHS = 60;
+
+/** Where the dials can go. Made from the saved plan, so that a scale stays put while dragging. */
+export function dialRanges(plan: MoneyPlan, goal: MoneyPlanGoal): DialRanges {
+	const more = Math.max(2 * (plan.extraToCover ?? 0), (plan.need ?? 0) / 2);
+	const highest = Math.max(2 * goal.targetAmount, goal.highestPrice ?? 0);
+	const now = planMonth(plan);
+	const left = monthsBetween(now, goal.targetMonth);
+	const earliest = goal.earliestMonth === null ? 0 : monthsBetween(now, goal.earliestMonth);
+	return {
+		money: {
+			min: 0,
+			max: Math.ceil(plan.extraPerMonth + more),
+			step: 1,
+			value: plan.extraPerMonth
+		},
+		price:
+			goal.kind === 'debt'
+				? null
+				: {
+						min: PRICE_STEP,
+						max: Math.ceil(highest / PRICE_STEP) * PRICE_STEP,
+						step: PRICE_STEP,
+						value: goal.targetAmount
+					},
+		date: {
+			min: 1,
+			max: Math.max(MIN_DIAL_MONTHS, 2 * left, earliest + 12),
+			step: 1,
+			value: left
+		}
+	};
+}
+
+/** Where one dial alone covers everything. Null when no value of it does. */
+export interface DialMarks {
+	extra: number | null;
+	price: number | null;
+	month: string | null;
+}
+
+/** The server's marks for a goal, null when everything is covered already. */
+export function dialMarks(plan: MoneyPlan, goalId: string): DialMarks | null {
+	const state = planState(plan);
+	if (state === 'exact' || state === 'spare') return null;
+	const goal = plan.goals.find((g) => g.id === goalId);
+	const next = addMonths(planMonth(plan), 1);
+	const earliest = goal?.earliestMonth ?? null;
+	return {
+		// In whole units, as the dial sends it.
+		extra: plan.extraToCover === null ? null : Math.ceil(plan.extraPerMonth + plan.extraToCover),
+		price: goal?.highestPrice ?? null,
+		// The month that is open can be over already: the server takes no date before now.
+		month: earliest !== null && earliest < next ? next : earliest
+	};
 }

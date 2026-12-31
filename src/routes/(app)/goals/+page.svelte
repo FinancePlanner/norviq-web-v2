@@ -3,6 +3,8 @@
 	import { FormErrorBanner, PrimaryButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Answer from '#lib/features/dashboard/goals/components/Answer.svelte';
+	import Dials from '#lib/features/dashboard/goals/components/Dials.svelte';
+	import OrderSwitch from '#lib/features/dashboard/goals/components/OrderSwitch.svelte';
 	import ParkedGoals from '#lib/features/dashboard/goals/components/ParkedGoals.svelte';
 	import PlanNotes from '#lib/features/dashboard/goals/components/PlanNotes.svelte';
 	import RealNumber from '#lib/features/dashboard/goals/components/RealNumber.svelte';
@@ -10,18 +12,25 @@
 	import TypicalMonth from '#lib/features/dashboard/goals/components/TypicalMonth.svelte';
 	import { planState, shownFigures } from '#lib/features/dashboard/goals/plan-state.js';
 	import { amount } from '#lib/features/dashboard/goals/plan-text.js';
+	import { createPreview, sendPreview } from '#lib/features/dashboard/goals/preview.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	const plan = $derived(data.plan);
 	const view = $derived(plan && planState(plan));
+	const preview = createPreview(sendPreview);
+	const trying = $derived(preview.busy || preview.plan !== null || preview.problem !== '');
+	/** The plan with the changes of a try. */
+	const tried = $derived(preview.plan ?? plan);
 	// What an action just said replaces what the address says.
 	const done = $derived(form ? ('done' in form ? form.done : '') : data.notice);
 	const problem = $derived(form ? ('problem' in form ? form.problem : '') : data.error);
 	const shown = $derived(plan && shownFigures(plan));
+	const answered = $derived(view === 'short' || view === 'exact' || view === 'spare');
+	const unfinished = $derived(plan?.goals.filter((goal) => !goal.complete).length ?? 0);
 	const nearGoals = $derived(
-		(view === 'short' || view === 'exact' || view === 'spare') &&
+		answered &&
 			!!plan?.goals.length &&
 			plan.goals.every((goal) => goal.suggestedPlace === 'savings')
 	);
@@ -52,23 +61,28 @@
 		{/key}
 	{/if}
 
-	{#if !plan || !view || !shown}
+	{#if !plan || !view || !shown || !tried}
 		<vigil.ErrorRetry message={t('Could not load your goals.')} />
 	{:else}
 		<div class="plan">
 			<div class="top">
-				<Answer {plan} {view} />
+				<Answer plan={tried} view={planState(tried)} />
 				{#if view !== 'setup'}<PlanNotes {plan} />{/if}
 			</div>
 			{#if view !== 'setup'}
 				{#if plan.goals.length > 0}
-					<vigil.Section title={t('When you get there')}>
-						<Timeline {plan} label={t('When you get there')} />
+					{#snippet order()}<OrderSwitch {plan} {trying} />{/snippet}
+					<vigil.Section
+						title={t('When you get there')}
+						action={unfinished > 1 ? order : undefined}
+					>
+						<Timeline plan={tried} label={t('When you get there')} />
 						{#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} />{/if}
 					</vigil.Section>
 				{:else if plan.parked.length > 0}
 					<ParkedGoals goals={plan.parked} />
 				{/if}
+				{#if answered && unfinished > 0}<Dials {plan} {preview} />{/if}
 				{#if shown.real !== null}
 					<vigil.Section
 						title={shown.real > 0
@@ -106,6 +120,10 @@
 	}
 	.plan > :global(*) {
 		min-width: 0;
+	}
+	/* The order switch goes under the title when there is no room beside it. */
+	.plan :global(.vigil-section-header) {
+		flex-wrap: wrap;
 	}
 	.top {
 		display: grid;

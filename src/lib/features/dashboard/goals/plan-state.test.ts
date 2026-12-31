@@ -16,6 +16,9 @@ import spare from './__fixtures__/spare.json';
 import type { MoneyPlan, MoneyPlanClosedMonth, MoneyPlanGoal } from './plan-types.js';
 import {
 	countedMonths,
+	dialGoal,
+	dialMarks,
+	dialRanges,
 	gap,
 	lastDay,
 	leftToLog,
@@ -454,6 +457,79 @@ describe('shownFigures', () => {
 			total: null,
 			month: null
 		});
+	});
+});
+
+describe('the dials', () => {
+	const kitchen = (p: MoneyPlan) => p.goals[1];
+
+	it('act on the first late goal, else on the last one that is not done', () => {
+		expect(dialGoal(plan(short))?.name).toBe('New kitchen');
+		expect(dialGoal(plan(debt))?.name).toBe('Summer in Japan');
+		expect(dialGoal(plan(spare))?.name).toBe('New kitchen');
+		expect(dialGoal(shortWith({}, { complete: true }))?.name).toBe('Summer in Japan');
+		expect(dialGoal(shortWith({ complete: true }, { complete: true }))).toBeUndefined();
+	});
+
+	it('run from the saved plan', () => {
+		const p = plan(short);
+		expect(dialRanges(p, kitchen(p))).toEqual({
+			money: { min: 0, max: 362, step: 1, value: 0 },
+			price: { min: 50, max: 40_000, step: 50, value: 20_000 },
+			// Months after December 2026. Twice the 36 months left is the most.
+			date: { min: 1, max: 72, step: 1, value: 36 }
+		});
+	});
+
+	it('money goes to half of the need on top of what is added already', () => {
+		const p = plan(spare);
+		expect(dialRanges(p, kitchen(p)).money).toEqual({ min: 0, max: 648, step: 1, value: 300 });
+	});
+
+	it('the price goes to the highest one that is covered, on a step', () => {
+		const p = shortWith({ targetAmount: 4010, highestPrice: 9300 });
+		expect(dialRanges(p, p.goals[0]).price).toEqual({ min: 50, max: 9300, step: 50, value: 4010 });
+		p.goals[0].highestPrice = null;
+		expect(dialRanges(p, p.goals[0]).price?.max).toBe(8050);
+	});
+
+	it('a debt has no price', () => {
+		const p = plan(debt);
+		expect(dialRanges(p, p.goals[1]).price).toBeNull();
+	});
+
+	it.each([
+		['five years', { targetMonth: '2027-12', earliestMonth: null }, 60, 12],
+		['a year past the earliest month', { earliestMonth: '2044-02' }, 218, 36],
+		[
+			'five years for a date that has passed',
+			{ targetMonth: '2026-10', earliestMonth: null },
+			60,
+			-2
+		]
+	])('the date goes to %s', (_, change, max, value) => {
+		const p = shortWith({}, change);
+		expect(dialRanges(p, kitchen(p)).date).toEqual({ min: 1, max, step: 1, value });
+	});
+
+	it('the date starts next month, also while last month is still open', () => {
+		const p = shortWith({}, { targetMonth: '2027-06', earliestMonth: '2027-01' });
+		p.calculatedAt = '2027-02-03T12:00:00Z';
+		expect(dialRanges(p, kitchen(p)).date).toMatchObject({ min: 1, value: 4 });
+		expect(dialMarks(p, kitchen(p).id)?.month).toBe('2027-03');
+	});
+
+	it('are marked where everything is covered', () => {
+		const p = plan(short);
+		expect(dialMarks(p, kitchen(p).id)).toEqual({ extra: 181, price: 13_500, month: '2031-01' });
+		expect(dialMarks(p, p.goals[0].id)).toEqual({ extra: 181, price: null, month: null });
+		p.extraPerMonth = 20.5;
+		expect(dialMarks(p, kitchen(p).id)?.extra).toBe(202);
+	});
+
+	it('have no marks when everything is covered', () => {
+		expect(dialMarks(plan(spare), spare.goals[1].id)).toBeNull();
+		expect(dialMarks(plan(exact), exact.goals[1].id)).toBeNull();
 	});
 });
 

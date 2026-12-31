@@ -1,5 +1,6 @@
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../layout.css';
 import belowZero from '#lib/features/dashboard/goals/__fixtures__/belowZero.json';
@@ -18,6 +19,7 @@ import spare from '#lib/features/dashboard/goals/__fixtures__/spare.json';
 import type {
 	MoneyPlan,
 	MoneyPlanGoal,
+	MoneyPlanPreviewInput,
 	MoneyPlanRealNumber,
 	MoneyPlanTypicalMonth
 } from '#lib/features/dashboard/goals/plan-types.js';
@@ -585,6 +587,421 @@ describe('a typical month', () => {
 		await show(p);
 		await expect.element(answer('Where your €514 comes from')).toBeVisible();
 		await expect.element(page.getByText('A typical month')).not.toBeInTheDocument();
+	});
+});
+
+/** What the server says to €181 more a month. */
+function covered(): MoneyPlan {
+	const p = plan(exact);
+	Object.assign(p, { extraPerMonth: 181, available: 695, difference: 0.56 });
+	p.goals.forEach((goal, i) => (goal.id = short.goals[i].id));
+	return p;
+}
+
+/** The page with a clock that only moves by hand. */
+async function open(shown: MoneyPlan, more: Parameters<typeof show>[1] = {}) {
+	const screen = await show(shown, more);
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	return screen;
+}
+
+describe('try a change', () => {
+	const KITCHEN = short.goals[1].id;
+	const JAPAN = short.goals[0].id;
+
+	/** What the preview was asked, each answered by hand. */
+	let asked: {
+		input: MoneyPlanPreviewInput;
+		signal: AbortSignal;
+		answer: (body: unknown, status?: number) => Promise<void>;
+	}[];
+	beforeEach(() => {
+		asked = [];
+		const real = window.fetch.bind(window);
+		vi.spyOn(window, 'fetch').mockImplementation((url, init) => {
+			if (url !== '/goals/preview') return real(url, init);
+			return new Promise((resolve) => {
+				asked.push({
+					input: JSON.parse(init!.body as string) as MoneyPlanPreviewInput,
+					signal: init!.signal!,
+					answer: async (body, status = 200) => {
+						resolve(Response.json(body, { status }));
+						await vi.advanceTimersByTimeAsync(0);
+					}
+				});
+			});
+		});
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	});
+
+	const waited = () => vi.advanceTimersByTimeAsync(250);
+	const dial = (name: string) => page.getByRole('slider', { name });
+	const use = (name: string) => page.getByRole('button', { name: `Use this: ${name}` });
+	const MONEY = 'Money for goals each month';
+	/** As a drag does: the value, and an input event. */
+	async function move(name: string, value: number) {
+		const input = dial(name).element() as HTMLInputElement;
+		input.value = String(value);
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await tick();
+	}
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	const says = (name: string) => dial(name).element().getAttribute('aria-valuetext');
+
+	test('starts at the saved plan, with what each dial can do alone', async () => {
+		const { container, text } = await open(plan(short));
+		expect(says(MONEY)).toBe('€514');
+		expect(says('New kitchen: Price')).toBe('€20,000');
+		expect(says('New kitchen: Date')).toBe('Dec 2029');
+		expect(text()).toContain(
+			'The gold line is where everything is covered. Nothing is saved until you press Save.'
+		);
+		expect(text()).toContain('€181 more a month covers everything.');
+		expect(text()).toContain('At €13,500, everything is covered.');
+		expect(text()).toContain('By Jan 2031, everything is covered.');
+		expect(container.querySelectorAll('.mark')).toHaveLength(3);
+		await expect.element(button('Save changes')).not.toBeInTheDocument();
+		await waited();
+		expect(asked).toHaveLength(0);
+	});
+
+	test('shows the changed plan and keeps what is saved', async () => {
+		const { container, text } = await open(plan(short));
+		await use(MONEY).click();
+		expect(says(MONEY)).toBe('€695');
+		expect(text()).toContain('Nothing is saved yet.');
+		await expect.element(answer('€180 a month short')).toBeVisible();
+		await waited();
+		expect(asked.map((call) => call.input)).toEqual([{ settings: { extraPerMonth: 181 } }]);
+		await asked[0].answer(covered());
+		await expect.element(answer('€1 a month to spare')).toHaveAttribute('aria-live', 'polite');
+		expect(text()).toContain('100% covered');
+		expect(words(rows().nth(1).element())).toContain('Dec 2029 On time');
+		expect(text().match(/Everything is covered\./g)).toHaveLength(3);
+		expect(container.querySelector('.mark')).toBeNull();
+		await expect.element(link('Piano')).toBeVisible();
+		await expect.element(answer('Where your €514 comes from')).toBeVisible();
+		expect(text()).not.toContain('on top. That makes');
+	});
+
+	test('asks once, with every change so far', async () => {
+		await open(plan(short));
+		for (const extra of [10, 20, 30]) await move(MONEY, extra);
+		await move('New kitchen: Price', 18_000);
+		expect(says(MONEY)).toBe('€544');
+		await waited();
+		expect(asked.map((call) => call.input)).toEqual([
+			{ settings: { extraPerMonth: 30 }, goals: [{ id: KITCHEN, targetAmount: 18_000 }] }
+		]);
+	});
+
+	test('marks follow the try, scales do not', async () => {
+		await open(plan(short));
+		await move(MONEY, 100);
+		await waited();
+		const p = plan(short);
+		Object.assign(p, { extraPerMonth: 100, available: 614, difference: -80, extraToCover: 81 });
+		p.goals[1].highestPrice = 17_100;
+		await asked[0].answer(p);
+		await expect.element(page.getByText('€81 more a month covers everything.')).toBeVisible();
+		await expect.element(page.getByText('At €17,100, everything is covered.')).toBeVisible();
+		await expect.element(dial(MONEY)).toHaveAttribute('max', '362');
+		await expect.element(dial('New kitchen: Price')).toHaveAttribute('max', '40000');
+	});
+
+	test('a mark past the end of the scale is said, not offered', async () => {
+		const { container } = await open(plan(short));
+		await move('New kitchen: Price', 40_000);
+		await waited();
+		const p = plan(short);
+		Object.assign(p, { difference: -736, coveragePercent: 41, extraToCover: 737 });
+		await asked[0].answer(p);
+		await expect.element(page.getByText('€737 more a month covers everything.')).toBeVisible();
+		await expect.element(use(MONEY)).not.toBeInTheDocument();
+		expect(container.querySelectorAll('.mark')).toHaveLength(2);
+	});
+
+	test('a goal no price or date can save', async () => {
+		const { container, text } = await open(plan(short));
+		await page.getByRole('combobox', { name: 'Goal' }).selectOptions('Summer in Japan');
+		expect(says('Summer in Japan: Price')).toBe('€5,000');
+		expect(text().match(/This alone isn't enough\./g)).toHaveLength(2);
+		expect(container.querySelectorAll('.mark')).toHaveLength(1);
+		await expect.element(use('Summer in Japan: Price')).not.toBeInTheDocument();
+		await waited();
+		expect(asked).toHaveLength(0);
+	});
+
+	test('another goal drops the price and the date, not the money', async () => {
+		await open(plan(short));
+		await move(MONEY, 50);
+		await move('New kitchen: Date', 40);
+		expect(says('New kitchen: Date')).toBe('Apr 2030');
+		const menu = page.getByRole('combobox', { name: 'Goal' });
+		await menu.selectOptions('Summer in Japan');
+		await waited();
+		expect(asked.map((call) => call.input)).toEqual([{ settings: { extraPerMonth: 50 } }]);
+		await move('Summer in Japan: Price', 4000);
+		await waited();
+		expect(asked[1].input.goals).toEqual([{ id: JAPAN, targetAmount: 4000 }]);
+		await menu.selectOptions('New kitchen');
+		await move(MONEY, 0);
+		await expect.element(button('Undo changes')).not.toBeInTheDocument();
+	});
+
+	test('one goal has no menu, and nothing speaks of more', async () => {
+		const p = plan(short);
+		p.goals = [p.goals[1]];
+		const { text } = await open(p);
+		await expect.element(dial('New kitchen: Price')).toBeVisible();
+		await expect.element(page.getByRole('combobox')).not.toBeInTheDocument();
+		expect(text()).not.toMatch(/both/i);
+	});
+
+	test('a failure keeps the last figures', async () => {
+		await open(plan(short));
+		await move(MONEY, 181);
+		await waited();
+		await asked[0].answer(covered());
+		await expect.element(answer('€1 a month to spare')).toBeVisible();
+		await move(MONEY, 200);
+		await waited();
+		await asked[1].answer({ problem: 'Too many requests' }, 429);
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Could not work that out. Try again.');
+		await expect.element(answer('€1 a month to spare')).toBeVisible();
+		expect(says(MONEY)).toBe('€714');
+	});
+
+	test('signed out: a way back in', async () => {
+		await open(plan(short));
+		await move(MONEY, 181);
+		await waited();
+		await asked[0].answer({ problem: 'x' }, 401);
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Your session expired. Sign in and try again.');
+		await expect.element(link('Sign in')).toHaveAttribute('href', '/login?next=%2Fgoals');
+		await expect.element(answer('€180 a month short')).toBeVisible();
+	});
+
+	test('undo returns to the saved plan without a request', async () => {
+		await open(plan(short));
+		await use(MONEY).click();
+		await waited();
+		await asked[0].answer(covered());
+		await button('Undo changes').click();
+		await expect.element(answer('€180 a month short')).toBeVisible();
+		expect(says(MONEY)).toBe('€514');
+		await expect.element(dial(MONEY)).toHaveValue('0');
+		await expect.element(button('Undo changes')).not.toBeInTheDocument();
+		// The button that had the focus is gone.
+		await expect.element(dial(MONEY)).toHaveFocus();
+		await waited();
+		expect(asked).toHaveLength(1);
+	});
+
+	test('a dial back at the saved value is not a change', async () => {
+		await open(plan(short));
+		await move(MONEY, 10);
+		await move(MONEY, 0);
+		await expect.element(button('Save changes')).not.toBeInTheDocument();
+		await waited();
+		expect(asked).toHaveLength(0);
+	});
+
+	test('saves only what was touched', async () => {
+		await open(plan(short));
+		await use(MONEY).click();
+		await button('Save changes').click();
+		expect(posted).toEqual({
+			action: '?/saveTry',
+			fields: [
+				['currency', 'EUR'],
+				['extraPerMonth', '181']
+			]
+		});
+		await button('Undo changes').click();
+		await use('New kitchen: Date').click();
+		await button('Save changes').click();
+		expect(posted?.fields).toEqual([
+			['currency', 'EUR'],
+			['goalId', KITCHEN],
+			['targetDate', '2031-01-31']
+		]);
+		await move('New kitchen: Price', 15_000);
+		await button('Save changes').click();
+		expect(posted?.fields).toEqual([
+			['currency', 'EUR'],
+			['goalId', KITCHEN],
+			['targetAmount', '15000'],
+			['targetDate', '2031-01-31']
+		]);
+	});
+
+	test('follows a plan that was saved', async () => {
+		const { rerender } = await open(plan(short));
+		await move(MONEY, 181);
+		await waited();
+		await asked[0].answer(covered());
+		const saved = covered();
+		saved.goals[0].name = 'Winter in Japan';
+		(button('Save changes').element() as HTMLElement).focus();
+		await rerender({ data: { plan: saved, notice: '', error: '' } } as never);
+		await expect.element(link('Winter in Japan')).toBeVisible();
+		await expect.element(button('Save changes')).not.toBeInTheDocument();
+		await expect.element(dial(MONEY)).toHaveValue('181');
+		await expect.element(dial(MONEY)).toHaveFocus();
+		expect(says(MONEY)).toBe('€695');
+		await waited();
+		expect(asked).toHaveLength(1);
+	});
+
+	test('stops asking when the page goes away', async () => {
+		const { unmount } = await open(plan(short));
+		await move(MONEY, 10);
+		await waited();
+		await move(MONEY, 20);
+		await unmount();
+		expect(asked[0].signal.aborted).toBe(true);
+		await waited();
+		expect(asked).toHaveLength(1);
+	});
+
+	test('works with the arrow keys', async () => {
+		await open(plan(short));
+		(dial('New kitchen: Price').element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(says('New kitchen: Price')).toBe('€19,950');
+		(dial('New kitchen: Date').element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(says('New kitchen: Date')).toBe('Jan 2030');
+		await waited();
+		expect(asked[0].input).toEqual({
+			goals: [{ id: KITCHEN, targetAmount: 19_950, targetDate: '2030-01-31' }]
+		});
+	});
+
+	test('a saved value between two steps is shown as it is', async () => {
+		const p = plan(short);
+		p.extraPerMonth = 20.4;
+		p.available = 534.4;
+		p.goals[1].targetAmount = 20_010;
+		const { text } = await open(p);
+		expect(says(MONEY)).toBe('€534');
+		expect(says('New kitchen: Price')).toBe('€20,010');
+		expect(text()).toContain('€20,010');
+		await waited();
+		expect(asked).toHaveLength(0);
+	});
+
+	test('a date that has passed comes before the price', async () => {
+		const p = plan(short);
+		Object.assign(p.goals[1], { datePassed: true, targetMonth: '2026-10', highestPrice: 13_500 });
+		const { text } = await open(p);
+		expect(says('New kitchen: Date')).toBe('Oct 2026');
+		await expect.element(dial('New kitchen: Price')).toBeDisabled();
+		await expect
+			.element(dial('New kitchen: Price'))
+			.toHaveAccessibleDescription("This goal's date has passed. Choose a new date first.");
+		await expect.element(use('New kitchen: Price')).not.toBeInTheDocument();
+		await move('New kitchen: Date', 12);
+		await expect.element(dial('New kitchen: Price')).toBeEnabled();
+		expect(text()).not.toContain('Choose a new date first.');
+		await move('New kitchen: Price', 15_000);
+		await waited();
+		expect(asked[0].input.goals).toEqual([
+			{ id: KITCHEN, targetAmount: 15_000, targetDate: '2027-12-31' }
+		]);
+	});
+
+	test('a debt has no price', async () => {
+		await open(plan(debt));
+		await page.getByRole('combobox', { name: 'Goal' }).selectOptions('Credit card');
+		await expect.element(dial('Credit card: Date')).toBeVisible();
+		expect(page.getByRole('slider').elements()).toHaveLength(2);
+	});
+
+	test.each([
+		['exact', exact],
+		['spare', spare]
+	])('everything covered: %s', async (_name, fixture) => {
+		const { container, text } = await open(plan(fixture));
+		expect(text().match(/Everything is covered\./g)).toHaveLength(3);
+		expect(text()).not.toContain('The gold line is where everything is covered.');
+		expect(container.querySelector('.mark')).toBeNull();
+	});
+
+	test.each([
+		['belowZero', () => plan(belowZero)],
+		['numbers', () => plan(numbers)],
+		['noGoals', () => plan(noGoals)],
+		['not set up', () => plan(notSetUpWithGoals)],
+		['only finished goals', () => oneGoal({ complete: true })]
+	])('not shown: %s', async (_name, make) => {
+		await open(make());
+		await expect.element(answer('Try a change')).not.toBeInTheDocument();
+	});
+
+	test('in Portuguese', async () => {
+		app.page.data.locale = 'pt-PT';
+		const { text } = await open(plan(short));
+		await expect.element(answer('Experimente uma mudança')).toBeVisible();
+		expect(text()).toContain('Com mais 181 € por mês, fica tudo coberto.');
+		await move('Dinheiro para objetivos por mês', 181);
+		expect(text()).toContain('Ainda nada foi guardado.');
+		await expect.element(button('Guardar alterações')).toBeVisible();
+		await expect.element(button('Anular alterações')).toBeVisible();
+		expect(text()).toContain('Guarde ou anule primeiro a sua alteração.');
+	});
+
+	test('the order waits until the try is saved or undone', async () => {
+		await open(plan(short));
+		await move(MONEY, 10);
+		const sideways = button('Side by side');
+		await expect.element(sideways).toBeDisabled();
+		await expect.element(sideways).toHaveAccessibleDescription('Save or undo your change first.');
+		await button('Undo changes').click();
+		await expect.element(sideways).toBeEnabled();
+	});
+});
+
+describe('the order', () => {
+	const order = (name: string) => page.getByRole('button', { name, exact: true });
+
+	test('is saved at once', async () => {
+		await show(plan(short));
+		await expect.element(order('One after the other')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(order('Side by side')).toHaveAttribute('aria-pressed', 'false');
+		await order('One after the other').click();
+		expect(posted).toBeNull();
+		await order('Side by side').click();
+		expect(posted).toEqual({
+			action: '?/order',
+			fields: [
+				['currency', 'EUR'],
+				['fundingOrder', 'side_by_side']
+			]
+		});
+	});
+
+	test('shows the other order too', async () => {
+		await show(plan(sideBySide));
+		await expect.element(order('Side by side')).toHaveAttribute('aria-pressed', 'true');
+		await order('One after the other').click();
+		expect(posted?.fields).toContainEqual(['fundingOrder', 'nearest_first']);
+	});
+
+	test('needs two goals that are not done', async () => {
+		const p = plan(short);
+		p.goals[0].complete = true;
+		await show(p);
+		await expect.element(answer('When you get there')).toBeVisible();
+		await expect.element(order('Side by side')).not.toBeInTheDocument();
 	});
 });
 

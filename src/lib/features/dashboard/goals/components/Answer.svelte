@@ -52,7 +52,8 @@
 </script>
 
 <section class="answer" aria-labelledby={id}>
-	<h2 {id} class:warn={view === 'short' || view === 'belowZero'}>{heading}</h2>
+	<!-- Read out when a change gives another answer. -->
+	<h2 {id} aria-live="polite" class:warn={view === 'short' || view === 'belowZero'}>{heading}</h2>
 
 	{#if view === 'setup'}
 		{#if known.length > 0}
