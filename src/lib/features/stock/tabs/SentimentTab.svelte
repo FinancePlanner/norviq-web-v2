@@ -1,12 +1,11 @@
 <script lang="ts">
 	// stock.SentimentTab, SentimentDailyPanel, SentimentAggregateHeader, SentimentPostCard
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { EmptyState, SentimentBadge } from '#lib/components/norviq/index.js';
+	import { EmptyState, headlineCountLabel, SentimentBadge } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { sentimentHistoryLine } from '#lib/charts/index.js';
 	import SentimentLabelBadge from './SentimentLabelBadge.svelte';
-	import { headlineCountLabel } from '#lib/components/norviq/sentiment.js';
 	import type { SentimentPostVM, SentimentTabVM } from '../detail.js';
 
 	let { vm }: { vm: SentimentTabVM } = $props();

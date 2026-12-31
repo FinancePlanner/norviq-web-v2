@@ -241,7 +241,7 @@ export async function loadWhyMoved(
 			changePct: mover.changePercent,
 			change: `${signedFixed(mover.changePercent, 2)}%`,
 			sentimentLabel: mover.sentiment?.label ?? '',
-			postCount: mover.sentiment?.postCount ?? 0
+			headlineCount: headlineCountLabel(mover.sentiment?.postCount ?? 0)
 		});
 	}
 	for (const index of data.context?.indices ?? []) {
