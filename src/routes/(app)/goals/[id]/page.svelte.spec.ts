@@ -760,9 +760,6 @@ describe('the projection', () => {
 		expect(said(NAME)).toContain('24%');
 		expect(said(NAME)).toContain('€4,000');
 		expect(said(NAME)).not.toMatch(/Planned|Observed/);
-		await expect
-			.element(link('Export goal PDF'))
-			.toHaveAttribute('href', `/goals/${base.id}/report.pdf`);
 		expect(container.querySelectorAll('polyline')).toHaveLength(1);
 		await expect.element(region('What-if simulator')).not.toBeInTheDocument();
 	});
@@ -770,6 +767,9 @@ describe('the projection', () => {
 	test('of invested money has both lines on one scale', async () => {
 		const { container } = await show({ goal: invested });
 		expect(said(NAME)).toContain('Planned / month €150');
+		await expect
+			.element(link('Export goal PDF'))
+			.toHaveAttribute('href', `/goals/${base.id}/report.pdf`);
 		expect(said(NAME)).toContain('Observed / month €120');
 		const ends = [...container.querySelectorAll('polyline')].map((line) =>
 			Number(line.getAttribute('points')!.split(' ').at(-1)!.split(',')[1])
@@ -777,6 +777,14 @@ describe('the projection', () => {
 		expect(ends).toHaveLength(2);
 		// The planned line ends at 5,000 and the projected one at 4,000: lower on the page.
 		expect(ends[1]).toBeGreaterThan(ends[0]);
+	});
+
+	test('the report counts on a monthly amount: only invested money has one', async () => {
+		await show();
+		await expect.element(region(NAME)).toBeVisible();
+		await expect.element(link('Export goal PDF')).not.toBeInTheDocument();
+		await show(aDebt);
+		await expect.element(link('Export goal PDF')).not.toBeInTheDocument();
 	});
 
 	test('the table has the first and the last month of a long course, and not every one', async () => {

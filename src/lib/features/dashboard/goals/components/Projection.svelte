@@ -18,7 +18,7 @@
 	}
 	let { id, kind, progress, projects }: Props = $props();
 
-	/** Savings and debts have no monthly amount of their own: the plan gives them one. */
+	/** Savings and debts have no monthly amount of their own, so they have no report either. */
 	const planned = $derived(kind === 'invest');
 	const course = $derived(progress?.trajectory ?? []);
 	const lines = $derived.by(() => {
@@ -48,7 +48,7 @@
 
 <vigil.Section
 	title={projects ? t('Projection') : t('Progress')}
-	action={projects ? report : undefined}
+	action={projects && planned ? report : undefined}
 >
 	{#if !progress}
 		<p>
