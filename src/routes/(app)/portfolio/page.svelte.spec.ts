@@ -109,7 +109,7 @@ const good = {
 	}
 };
 
-type Reply = () => Response;
+type Reply = () => Response | Promise<Response>;
 const server = {
 	get: null as Reply | null,
 	poll: (() => new Response(null, { status: 503 })) as Reply,
@@ -167,10 +167,16 @@ describe('the Holdings poll', () => {
 		expect(polls()[0].url).toBe('/portfolio/quotes?portfolio=p1&range=1M');
 	});
 
-	// The page load got no portfolio either, whatever the picker shows.
-	it('asks for no portfolio when the address names none', async () => {
+	it('asks for the page’s portfolio when the address names none', async () => {
 		app.url = 'http://x/portfolio';
 		await mount();
+		await vi.waitFor(() => expect(polls().length).toBeGreaterThan(0));
+		expect(polls()[0].url).toBe('/portfolio/quotes?portfolio=p1&range=1M');
+	});
+
+	it('asks for none when the page has none', async () => {
+		app.url = 'http://x/portfolio';
+		await mount({ selectedPortfolio: '' });
 		await vi.waitFor(() => expect(polls().length).toBeGreaterThan(0));
 		expect(polls()[0].url).toBe('/portfolio/quotes?portfolio=&range=1M');
 	});
@@ -325,6 +331,35 @@ describe('what a screen reader hears of the freshness', () => {
 	});
 });
 
+describe('while a failed poll is retried', () => {
+	beforeEach(() => page.viewport(1280, 900));
+
+	it('keeps saying so until a poll succeeds', async () => {
+		await mount();
+		const stale = 'Not refreshing: figures from 15:00:00';
+		await vi.waitFor(() => expect(updatedLine()).toBe(stale));
+		const heard = document.querySelector('[role="status"].sr-only')!;
+		const said: string[] = [];
+		const listener = new MutationObserver(() => said.push(heard.textContent!.trim()));
+		listener.observe(heard, { childList: true, characterData: true, subtree: true });
+		let answer!: (r: Response) => void;
+		server.poll = () =>
+			new Promise<Response>((done) => {
+				answer = done;
+			});
+		await pollAgain();
+		await new Promise<void>((done) => {
+			setTimeout(done, 100);
+		});
+		expect(updatedLine()).toBe(stale);
+		expect(heard.textContent!.trim()).toBe(stale);
+		expect(said.filter((s) => s !== stale)).toEqual([]);
+		answer(Response.json(good));
+		await vi.waitFor(() => expect(updatedLine()).toBe('Updated 15:58:00'));
+		listener.disconnect();
+	});
+});
+
 describe('the portfolio picker', () => {
 	const two = [
 		{ id: 'p1', name: 'Main', mode: 'actual' },
@@ -352,21 +387,13 @@ describe('the portfolio picker', () => {
 	});
 
 	it.each([
-		['', 'All portfolios', 'p1'],
-		['?portfolio=p2', 'Second (actual)', 'p2']
-	])(
-		'of two offers all of them first, and shows the figures’ scope (%s)',
-		async (search, name, target) => {
-			await open(two, search);
-			expect(shown()).toEqual(['All portfolios', 'Main (actual)', 'Second (actual)']);
-			expect(picker()!.options[0].value).toBe('');
-			expect(chosen()).toBe(name);
-			// With all of them on screen, adding, importing and One page go to the first.
-			expect(document.querySelector('a[href^="/portfolio/one-page"]')!.getAttribute('href')).toBe(
-				'/portfolio/one-page?portfolio=' + target
-			);
-		}
-	);
+		['', 'Main (actual)'],
+		['?portfolio=p2', 'Second (actual)']
+	])('offers each of two, and names the one on screen (%s)', async (search, name) => {
+		await open(two, search);
+		expect(shown()).toEqual(['Main (actual)', 'Second (actual)']);
+		expect(chosen()).toBe(name);
+	});
 });
 
 describe('a change to the holdings while a dialog is open', () => {

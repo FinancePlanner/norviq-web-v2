@@ -100,6 +100,11 @@ export interface HoldingsHeroInput {
 	t: T;
 }
 
+/** The portfolio the page shows when the address names none. */
+export const defaultPortfolioID = (
+	portfolios: { id: string; isDefault?: boolean }[] | null | undefined
+) => (portfolios?.find((p) => p.isDefault) ?? portfolios?.[0])?.id ?? '';
+
 const code = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
 
 /** Which holdings a live total leaves out for want of a price; null when none. */

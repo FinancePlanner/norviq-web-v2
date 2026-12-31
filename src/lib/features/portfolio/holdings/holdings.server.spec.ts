@@ -31,9 +31,30 @@ vi.mock('#lib/server/api.js', () => ({
 			resolve((answer as (s: string[]) => unknown)(symbols));
 		});
 	}),
-	apiFetch: vi.fn<() => Promise<Response>>(() =>
-		Promise.resolve(Response.json({ items: [{ baseCurrency: 'USD' }] }))
-	),
+	// The holdings come in parts: "/v1/stocks" answers the first, and
+	// "/v1/stocks@<cursor>" the one that the cursor before it asked for.
+	apiFetch: vi.fn<
+		(
+			event: unknown,
+			method: string,
+			path: string,
+			body?: unknown,
+			options?: { query?: { portfolioListId?: string; cursor?: string; limit?: number } }
+		) => Promise<Response>
+	>((_event, _method, path, _body, options) => {
+		if (path !== '/v1/stocks')
+			return Promise.resolve(Response.json({ items: [{ baseCurrency: 'USD' }] }));
+		const { portfolioListId = '', cursor } = options?.query ?? {};
+		const scoped = `${path}?${portfolioListId}`;
+		const key = cursor ? `${path}@${cursor}` : api.responses.has(scoped) ? scoped : path;
+		if (!api.responses.has(key)) return Promise.resolve(new Response(null, { status: 502 }));
+		const next = api.responses.get(`${key}>`) as string | undefined;
+		return Promise.resolve(
+			Response.json(api.responses.get(key), {
+				headers: next ? { 'x-next-cursor': next } : {}
+			})
+		);
+	}),
 	isAPIError: () => false
 }));
 
@@ -252,17 +273,14 @@ describe('loadHoldingsPoll', () => {
 		expect(poll.at).toBeGreaterThanOrEqual(vm.loadedAt);
 	});
 
-	it.each([
-		'/v1/stocks',
-		'/v1/portfolio/summary',
-		'/v1/portfolio/performance',
-		'/v1/pnl',
-		'/v1/market/quote/batch'
-	])('answers nothing when %s fails', async (path) => {
-		api.responses.delete(path);
-		api.responses.delete(`${path}?${A}`);
-		expect(await loadHoldingsPoll(event, null, A)).toBeNull();
-	});
+	it.each(['/v1/stocks', '/v1/portfolio/summary', '/v1/portfolio/performance', '/v1/pnl'])(
+		'answers nothing when %s fails',
+		async (path) => {
+			api.responses.delete(path);
+			api.responses.delete(`${path}?${A}`);
+			expect(await loadHoldingsPoll(event, null, A)).toBeNull();
+		}
+	);
 });
 
 describe('a zero change', () => {
@@ -349,27 +367,19 @@ describe.each(loaders)('the quotes %s asks for', (_name, load) => {
 			return { quotes: symbols.map(quoteFor) };
 		});
 		const answer = await load();
-		// The page load goes on without quotes; the poll gives no answer.
-		const values =
-			answer && 'positions' in answer ? answer.positions.map((r) => r.marketValue) : answer;
-		expect(values).toBeOneOf([null, Array(53).fill('—')]);
+		// Half the answers are not used: with no P&L either, nothing has a value.
+		const rows = 'rows' in answer! ? answer.rows : answer!.positions;
+		expect(rows.map((r) => r.marketValue)).toEqual(Array(53).fill('—'));
 	});
 });
 
 describe('the rows of a symbol held in several positions', () => {
 	const A = '11111111-1111-1111-1111-111111111111';
-	const B = '22222222-2222-2222-2222-222222222222';
 	const number = (s: string) => Number(s.replace('−', '-').replace(/[^0-9.-]/g, ''));
 	const sum = (values: string[]) => values.reduce((n, v) => n + number(v), 0);
 
-	it.each([
-		['in one portfolio', A, A],
-		['in two portfolios, all on screen', A, B]
-	])('add up to the strip %s', async (_name, first, second) => {
-		api.responses.set('/v1/stocks', [
-			{ ...stock(1, 'VTI', 10, 80), portfolioListId: first },
-			{ ...stock(2, 'VTI', 5, 110), portfolioListId: second }
-		]);
+	it('add up to the strip', async () => {
+		api.responses.set('/v1/stocks', [stock(1, 'VTI', 10, 80), stock(2, 'VTI', 5, 110)]);
 		api.responses.set('/v1/portfolio/summary', {
 			...summary,
 			totalValue: 1600,
@@ -396,7 +406,7 @@ describe('the rows of a symbol held in several positions', () => {
 				}
 			]
 		});
-		const vm = await loadHoldingsViewModel(event, null, '');
+		const vm = await loadHoldingsViewModel(event, null, A);
 		const rows = vm.positions;
 		expect(rows.map((r) => [r.marketValue, r.todayGL, r.totalGL, r.totalGLPct])).toEqual([
 			['$1,000.00', '+$20.00', '+$200.00', '+25.00%'],
@@ -408,5 +418,132 @@ describe('the rows of a symbol held in several positions', () => {
 		expect(sum(rows.map((r) => r.totalGL))).toBe(number(vm.unrealized!.amount));
 		expect(sum(rows.map((r) => r.weightPct))).toBeCloseTo(100, 1);
 		expect(rows.map((r) => r.rawGain)).toEqual([200, -50]);
+	});
+});
+
+const item = (symbol: string, currency: string, shares: number, price: number) => ({
+	symbol,
+	currency,
+	shares,
+	costBasis: shares * 90,
+	currentPrice: price,
+	marketValue: shares * price,
+	unrealizedPnl: shares * (price - 90),
+	dayChange: shares,
+	weightPercent: 50
+});
+
+describe('every position is loaded', () => {
+	beforeEach(() => {
+		vi.mocked(apiFetch).mockClear();
+		api.responses.set('/v1/stocks', [stock(1, 'VTI', 1, 90)]);
+		api.responses.set('/v1/stocks>', 'two');
+		api.responses.set('/v1/stocks@two', [stock(2, 'BND', 1, 70)]);
+		api.responses.set('/v1/stocks@two>', 'three');
+		api.responses.set('/v1/stocks@three', [stock(3, 'ASML', 1, 500)]);
+		api.responses.set('/v1/portfolio/performance', { baseCurrency: 'USD', points: [] });
+		api.responses.set('/v1/pnl', { items: [] });
+	});
+
+	it.each([
+		['the page load', async () => (await loadHoldingsViewModel(event, null, '')).positions],
+		['the poll', async () => (await loadHoldingsPoll(event, null, ''))!.rows]
+	] as const)('by %s, 200 at a time, following the cursor', async (_name, rows) => {
+		expect(await rows()).toHaveLength(3);
+		const asked = vi
+			.mocked(apiFetch)
+			.mock.calls.filter((c) => c[2] === '/v1/stocks')
+			.map((c) => (c[4] as { query: { limit: number; cursor?: string } }).query);
+		expect(asked.map((q) => [q.limit, q.cursor])).toEqual([
+			[200, undefined],
+			[200, 'two'],
+			[200, 'three']
+		]);
+	});
+
+	it('counts a failed further part as failed holdings', async () => {
+		api.responses.delete('/v1/stocks@three');
+		expect((await loadHoldingsViewModel(event, null, '')).hasLoadError).toBe(true);
+		expect(await loadHoldingsPoll(event, null, '')).toBeNull();
+	});
+});
+
+describe('the currency of a row and of the subtotals', () => {
+	beforeEach(() => {
+		api.responses.set('/v1/stocks', [stock(1, 'VTI', 10, 90), stock(3, 'ASML', 1, 90)]);
+		api.responses.set('/v1/portfolio/summary', { ...summary, unpriced: [] });
+		api.responses.set('/v1/portfolio/performance', { baseCurrency: 'USD', points: [] });
+		api.responses.set('/v1/pnl', {
+			items: [item('VTI', 'USD', 10, 100), item('ASML', 'EUR', 1, 600)]
+		});
+	});
+
+	it('comes from the P&L when the quotes fail, on load and on poll', async () => {
+		api.responses.delete('/v1/market/quote/batch');
+		const vm = await loadHoldingsViewModel(event, null, '');
+		const poll = (await loadHoldingsPoll(event, null, ''))!;
+		for (const [figures, rows] of [
+			[vm, vm.positions],
+			[poll.figures, poll.rows]
+		] as const) {
+			expect(figures.hero?.subtotals).toEqual(['€600.00', '$1,100.00']);
+			expect(figures.totalValue).toBe('€600.00 + $1,100.00');
+			expect(figures.holdingsValue).toBe('—');
+			expect(rows.map((r) => r.marketValue)).toEqual(['€600.00', '$1,000.00']);
+		}
+	});
+
+	it('is the P&L’s even where the quote says otherwise, as with pence', async () => {
+		api.responses.set('/v1/pnl', {
+			items: [item('VTI', 'USD', 10, 100), item('ASML', 'GBP', 1, 6)]
+		});
+		api.responses.set('/v1/market/quote/batch', {
+			quotes: [{ symbol: 'ASML', currency: 'GBp', c: 600, t: 0 }]
+		});
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.hero?.subtotals).toEqual(['£6.00', '$1,100.00']);
+		expect(vm.positions[0].marketValue).toBe('£6.00');
+	});
+
+	it('splits a symbol’s value over its positions in the subtotals, counted once', async () => {
+		api.responses.set('/v1/stocks', [
+			stock(1, 'VTI', 10, 90),
+			stock(3, 'ASML', 1, 90),
+			stock(4, 'ASML', 3, 90)
+		]);
+		api.responses.set('/v1/pnl', {
+			items: [item('VTI', 'USD', 10, 100), item('ASML', 'EUR', 4, 600)]
+		});
+		const vm = await loadHoldingsViewModel(event, null, '');
+		expect(vm.hero?.subtotals).toEqual(['€2,400.00', '$1,100.00']);
+	});
+
+	describe('for a symbol with P&L in two currencies', () => {
+		const load = async (currency: string | null) => {
+			api.responses.set('/v1/stocks', [{ ...stock(1, 'VTI', 10, 90), currency }]);
+			api.responses.set('/v1/pnl', {
+				items: [item('VTI', 'USD', 10, 100), item('VTI', 'GBP', 2, 7)]
+			});
+			return (await loadHoldingsViewModel(event, null, '')).positions[0];
+		};
+
+		it.each([
+			['USD', '$1,000.00'],
+			// Stored in pence, priced in pounds.
+			['GBp', '£14.00']
+		])('takes the one in the position’s currency (%s)', async (currency, value) => {
+			expect((await load(currency)).marketValue).toBe(value);
+		});
+
+		it.each([null, 'CHF'])('shows no figure when the position’s is %s', async (currency) => {
+			expect(await load(currency)).toMatchObject({
+				marketValue: '—',
+				todayGL: '—',
+				totalGL: '—',
+				totalGLPct: '—',
+				weightPct: '—',
+				rawGain: 0
+			});
+		});
 	});
 });

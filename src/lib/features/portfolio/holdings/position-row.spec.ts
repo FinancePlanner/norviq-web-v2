@@ -26,7 +26,7 @@ const quote: QuoteResponse = {
 
 const pnl: PnlBySymbol = {
 	symbol: 'ASML',
-	currency: 'USD',
+	currency: 'EUR',
 	realizedPnl: 0,
 	unrealizedPnl: 505,
 	costBasis: 6000,
@@ -43,7 +43,7 @@ const row = (q: QuoteResponse | null, p: PnlBySymbol | null, locale: 'en' | 'pt-
 		stock,
 		null,
 		new Map(q ? [['ASML', q]] : []),
-		new Map(p ? [['ASML', p]] : []),
+		new Map(p ? [['ASML', [p]]] : []),
 		null,
 		{ currency: 'USD', locale }
 	);
@@ -123,7 +123,7 @@ describe('mapPositionRow without a price', () => {
 			stock,
 			null,
 			new Map([['ASML', quote]]),
-			new Map([['ASML', pnl]]),
+			new Map([['ASML', [pnl]]]),
 			null,
 			{ currency: 'USD', locale: 'en', unpriced: new Set(['ASML']) }
 		);

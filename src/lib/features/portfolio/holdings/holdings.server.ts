@@ -4,7 +4,6 @@ import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { formatFloat } from '#lib/format.js';
 import {
 	ENRICHMENT_TIMEOUT_MS,
-	fetchPnlBySymbol,
 	fetchQuoteBatch,
 	type QuoteBatchResponse,
 	quoteRefreshStatusTime,
@@ -18,6 +17,7 @@ import {
 	stockSymbols,
 	uuidString,
 	type PnlBySymbol,
+	type PnlResponse,
 	type QuoteResponse,
 	type StockListItem,
 	type SymbolSentiment
@@ -98,7 +98,9 @@ function mapTargetAlertsBySymbol(
 	return out;
 }
 
-/** Whether the holding has a market value: the one test for rows and subtotals. */
+/** `currency` (the raw stored code) is not in schema.d.ts yet. */
+type HeldStock = StockListItem & { currency?: string | null };
+
 /** api.MaxQuoteBatchSymbols */
 const QUOTE_BATCH_LIMIT = 50;
 
@@ -128,24 +130,79 @@ async function fetchHoldingQuotes(
 	return { quotes: answers.flatMap((a) => a?.quotes ?? []) };
 }
 
-/** The shares and cost of each symbol, all its positions together. */
-function symbolTotals(stocks: StockListItem[]) {
-	const out = new Map<string, { shares: number; cost: number }>();
-	for (const s of stocks) {
-		const symbol = s.symbol.trim().toUpperCase();
-		const total = out.get(symbol) ?? { shares: 0, cost: 0 };
-		out.set(symbol, {
-			shares: total.shares + s.shares,
-			cost: total.cost + s.shares * s.buyPrice
+/** The largest page GET /v1/stocks gives. */
+const STOCKS_PAGE = 200;
+
+/** Every holding of one portfolio (without one the API answers the default), part by part. */
+async function fetchStocks(event: RequestEvent, portfolioListId: string | undefined) {
+	const out: HeldStock[] = [];
+	let cursor: string | undefined;
+	do {
+		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
+			query: { portfolioListId, limit: STOCKS_PAGE, cursor }
 		});
+		if (!res.ok) throw new Error(`stocks ${res.status}`);
+		out.push(...(((await res.json()) as HeldStock[] | null) ?? []));
+		cursor = res.headers.get('x-next-cursor') ?? undefined;
+	} while (cursor);
+	return out;
+}
+
+/** P&L by symbol: a symbol held in two currencies has an item for each. */
+type Pnl = Map<string, PnlBySymbol[]>;
+
+/** null on failure, so callers fall back to quote-derived values. */
+async function fetchPnl(event: RequestEvent, portfolioListId: string | undefined) {
+	try {
+		const resp = await apiJSON<PnlResponse>(event, 'GET', '/v1/pnl', undefined, {
+			query: portfolioListId ? { portfolioListId } : undefined
+		});
+		const out: Pnl = new Map();
+		for (const item of resp?.items ?? []) {
+			const symbol = item.symbol.trim().toUpperCase();
+			out.set(symbol, [...(out.get(symbol) ?? []), item]);
+		}
+		return out;
+	} catch (err) {
+		console.warn('portfolio pnl fetch failed', err);
+		return null;
+	}
+}
+
+const upper = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
+/** The unit a stored currency code is priced in by the P&L: pence in pounds. */
+const isoCurrency = (c: string | null | undefined) =>
+	({ GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR', ILA: 'ILS' })[(c ?? '').trim()] ?? upper(c);
+
+/**
+ * The P&L item of a position: the symbol's only one, else the one in the
+ * position's own currency. null when there are several and none is its own.
+ */
+function matchPnl(stock: HeldStock, pnl: Pnl | null): PnlBySymbol | null | undefined {
+	const items = pnl?.get(stock.symbol.trim().toUpperCase());
+	if (!items || items.length === 1) return items?.[0];
+	const own = isoCurrency(stock.currency);
+	return items.find((i) => own !== '' && isoCurrency(i.currency) === own) ?? null;
+}
+
+/** The shares and cost of the positions behind each P&L item. */
+function pnlTotals(stocks: HeldStock[], pnl: Pnl | null) {
+	const out: PnlTotals = new Map();
+	for (const s of stocks) {
+		const item = matchPnl(s, pnl);
+		if (!item) continue;
+		const total = out.get(item) ?? { shares: 0, cost: 0 };
+		out.set(item, { shares: total.shares + s.shares, cost: total.cost + s.shares * s.buyPrice });
 	}
 	return out;
 }
 
+type PnlTotals = Map<PnlBySymbol, { shares: number; cost: number }>;
+
 /**
- * The server's P&L is per symbol. A position that is one of several of its
- * symbol gets its part: value, today and weight by shares, its own share of the
- * cost, and the gain from those two.
+ * The server's P&L is per symbol and currency. A position that is one of several
+ * behind an item gets its part: value, today and weight by shares, its own share
+ * of the cost, and the gain from those two.
  */
 function positionPnl(
 	stock: StockListItem,
@@ -171,14 +228,18 @@ function positionPnl(
 	};
 }
 
+/** Whether the holding has a market value: the one test for rows and subtotals. */
 function hasPrice(
 	symbol: string,
 	quotes: Map<string, QuoteResponse>,
-	pnl: Map<string, PnlBySymbol> | null,
+	pnl: Pnl | null,
 	unpriced?: Set<string>
 ): boolean {
 	if (unpriced?.has(symbol)) return false;
-	return (quotes.get(symbol)?.c ?? 0) > 0 || pnl?.get(symbol)?.currentPrice != null;
+	return (
+		(quotes.get(symbol)?.c ?? 0) > 0 ||
+		(pnl?.get(symbol)?.some((i) => i.currentPrice != null) ?? false)
+	);
 }
 
 /** Every price-derived field of a row nothing prices. */
@@ -202,25 +263,29 @@ const NO_PRICE = {
  * fragments only, never the row that carries the badge.
  */
 export function mapPositionRow(
-	stock: StockListItem,
+	stock: HeldStock,
 	targets: Map<string, ScenarioTargetResponse> | null,
 	quotes: Map<string, QuoteResponse>,
-	pnl: Map<string, PnlBySymbol> | null,
+	pnl: Pnl | null,
 	sentiments: Map<string, SymbolSentiment> | null,
 	fmt: {
 		currency: string | null;
 		locale: AppLocale;
 		/** Symbols the summary could not price; the quote poll has no summary. */
 		unpriced?: Set<string>;
-		/** Every position’s symbol added up, to split the per-symbol P&L. */
-		totals?: Map<string, { shares: number; cost: number }>;
+		/** The positions behind each P&L item, to split it over them. */
+		totals?: PnlTotals;
 	}
 ): PositionRowVM {
 	const symbol = stock.symbol.trim().toUpperCase();
 	const q = quotes.get(symbol);
-	// DS 2.0: each row in its holding's own quote currency, else the portfolio's,
-	// and in the app locale like the hero above it.
-	const currency = (q?.currency ?? '').trim().toUpperCase() || fmt.currency;
+	const item = matchPnl(stock, pnl);
+	const p = item ? positionPnl(stock, item, fmt.totals?.get(item)) : undefined;
+	// One order for every figure: the P&L's currency when it prices the holding
+	// (a quote can be in pence while the P&L is in pounds), then the quote's,
+	// then the portfolio's.
+	const currency =
+		(p?.currentPrice != null ? upper(p.currency) : '') || upper(q?.currency) || fmt.currency;
 	const cash = (v: number) => money(v, currency, fmt.locale);
 	const signedCash = (v: number) => signedMoney(v, currency, fmt.locale);
 	const pct = (points: number) => signedPercent(points / 100, fmt.locale, 2);
@@ -272,7 +337,6 @@ export function mapPositionRow(
 	}
 
 	// Server-computed P&L wins over quote-derived values when available.
-	const p = positionPnl(stock, pnl?.get(symbol), fmt.totals?.get(symbol));
 	if (p) {
 		if (p.costBasis != null) row.costBasis = cash(p.costBasis);
 		if (p.currentPrice != null) row.lastPrice = cash(p.currentPrice);
@@ -304,6 +368,18 @@ export function mapPositionRow(
 		row.targetAlertDirection = targetAlertDirection(alert.scenario);
 	}
 	row.hasPrice = hasPrice(symbol, quotes, pnl, fmt.unpriced);
+	// P&L in two currencies, neither known to be this position's: no figure
+	// rather than the other one's.
+	if (item === null)
+		Object.assign(row, {
+			marketValue: '—',
+			todayGL: '—',
+			totalGL: '—',
+			totalGLPct: '—',
+			weightPct: '—',
+			rawGain: 0,
+			rawWeight: 0
+		});
 	// What the blocks above derived without a price is the purchase cost or 0.
 	return row.hasPrice ? row : { ...row, ...NO_PRICE };
 }
@@ -323,19 +399,21 @@ function emptyAddPosition(range: string): AddPositionFormVM {
 	};
 }
 
-/** One holding's market value in its quote currency (null when the quote names none). */
+/** One holding's market value and its currency (null when nothing names one). */
 function holdingValue(
-	stock: StockListItem,
+	stock: HeldStock,
 	quotes: Map<string, QuoteResponse>,
-	pnl: Map<string, PnlBySymbol> | null
+	pnl: Pnl | null,
+	totals: PnlTotals
 ): HoldingValue {
-	const symbol = stock.symbol.trim().toUpperCase();
-	const q = quotes.get(symbol);
+	const item = matchPnl(stock, pnl);
+	const p = item ? positionPnl(stock, item, totals.get(item)) : undefined;
+	if (p?.currentPrice != null && p.marketValue != null)
+		return { currency: upper(p.currency) || null, value: p.marketValue };
+	const q = quotes.get(stock.symbol.trim().toUpperCase());
 	const value =
-		q && q.c > 0
-			? stock.shares * q.c
-			: (pnl?.get(symbol)?.marketValue ?? stock.shares * stock.buyPrice);
-	return { currency: (q?.currency ?? '').trim().toUpperCase() || null, value };
+		q && q.c > 0 ? stock.shares * q.c : (p?.marketValue ?? stock.shares * stock.buyPrice);
+	return { currency: upper(q?.currency) || null, value };
 }
 
 /** LoadHoldingsViewModelForPortfolio */
@@ -394,7 +472,7 @@ export async function loadHoldingsViewModel(
 		loadPortfolioSentimentRollup(event, portfolioID)
 	]);
 
-	let stocks = core.stocks ?? [];
+	let stocks: HeldStock[] = core.stocks ?? [];
 	if (vm.loadErrors.stocks && stocks.length === 0) {
 		vm.hasLoadError = true;
 		vm.errorMessage = "We couldn't load your holdings. Check your connection and try again.";
@@ -437,9 +515,7 @@ async function fetchCore(
 	fail: (key: string) => (err: unknown) => null
 ) {
 	const [stocks, summary, performance, pnl, account] = await Promise.all([
-		apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks', undefined, { query: q }).catch(
-			fail('stocks')
-		),
+		fetchStocks(event, q?.portfolioListId).catch(fail('stocks')),
 		apiJSON<PortfolioSummary>(event, 'GET', '/v1/portfolio/summary', undefined, {
 			query: q
 		}).catch(fail('summary')),
@@ -450,7 +526,7 @@ async function fetchCore(
 			undefined,
 			{ query: { ...q, range } }
 		).catch(fail('performance')),
-		fetchPnlBySymbol(event, q?.portfolioListId),
+		fetchPnl(event, q?.portfolioListId),
 		// Unscoped calls answer a default "USD"; the portfolios carry the real one.
 		loadAccountCurrency(event)
 	]);
@@ -477,7 +553,7 @@ function buildFigures(
 	event: RequestEvent,
 	input: Awaited<ReturnType<typeof fetchCore>> & {
 		/** Sorted by symbol. */
-		stocks: StockListItem[];
+		stocks: HeldStock[];
 		quotes: Awaited<ReturnType<typeof fetchQuoteBatch>>;
 		targets: Map<string, ScenarioTargetResponse> | null;
 		sentiments: Map<string, SymbolSentiment> | null;
@@ -512,6 +588,7 @@ function buildFigures(
 	const { locale, t } = event.locals;
 	const symbols = stocks.map((s) => s.symbol);
 	const quoteMap = quoteBySymbol(quotes);
+	const totals = pnlTotals(stocks, pnl);
 
 	// DS 2.0 P1: the figure in the data's currency, the change measured over the
 	// range on screen, and honest stale / short / mixed-currency states. The
@@ -526,7 +603,7 @@ function buildFigures(
 		// labelled "at cost" (no summary) but never a value.
 		holdings: stocks
 			.filter((s) => !summary || hasPrice(s.symbol.trim().toUpperCase(), quoteMap, pnl, unpriced))
-			.map((s) => holdingValue(s, quoteMap, pnl)),
+			.map((s) => holdingValue(s, quoteMap, pnl, totals)),
 		accountCurrency: account,
 		scoped: parseUUID(portfolioID) != null,
 		range,
@@ -543,7 +620,11 @@ function buildFigures(
 		priced: symbols
 			.map((s) => s.trim().toUpperCase())
 			.filter((s) => hasPrice(s, quoteMap, pnl, unpriced)),
-		pnl,
+		pnl:
+			pnl &&
+			new Map(
+				[...pnl].map(([s, items]) => [s, items.find((i) => i.dayChange == null) ?? items[0]])
+			),
 		locale
 	});
 	out.unrealized = gains.unrealized;
@@ -572,7 +653,7 @@ function buildFigures(
 			(hero.chart ? hero.unpricedNote : null) ??
 			t('No portfolio trend yet'));
 
-	const rowFmt = { currency: hero.baseCurrency, locale, unpriced, totals: symbolTotals(stocks) };
+	const rowFmt = { currency: hero.baseCurrency, locale, unpriced, totals };
 	const rows = stocks.map((s) => mapPositionRow(s, targets, quoteMap, pnl, sentiments, rowFmt));
 	return { figures: out, rows, totalValue, asOfTrend };
 }
@@ -586,8 +667,10 @@ export interface HoldingsPoll {
 }
 
 /**
- * The poll, for the portfolio and range on screen. Null when any of its requests
- * fails: the page then keeps its last good answer whole, never half of a new one.
+ * The poll, for the portfolio and range on screen. Null when a request for the
+ * holdings, summary, performance or P&L fails (without quotes the P&L still has
+ * prices and currencies): the page then keeps its last good answer whole, never
+ * half of a new one.
  */
 export async function loadHoldingsPoll(
 	event: RequestEvent,
@@ -618,7 +701,6 @@ export async function loadHoldingsPoll(
 		core.summary,
 		AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)
 	);
-	if (!quotes) return null;
 	const { figures, rows } = buildFigures(event, {
 		...core,
 		stocks,

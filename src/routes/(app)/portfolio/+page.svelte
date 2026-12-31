@@ -41,7 +41,7 @@
 	// Poll: hx-trigger "load, every 20s [visible], visibilitychange [visible]", for
 	// the portfolio and range on screen. A failed poll throws, so the query keeps
 	// its last good answer, whole.
-	const scope = $derived(page.url.searchParams.get('portfolio') ?? '');
+	const scope = $derived(page.url.searchParams.get('portfolio') || vm.selectedPortfolio);
 	const pollQuery = createQuery(() => ({
 		queryKey: ['portfolio-holdings-poll', scope, vm.selectedTimeRange],
 		queryFn: async (): Promise<HoldingsPollAnswer> => {
@@ -60,8 +60,12 @@
 	const poll = $derived(pollQuery.data ?? null);
 	const view = $derived(withPoll(vm, poll));
 	const updatedAt = $derived(view === vm ? vm.updatedAt : (poll?.updatedAt ?? vm.updatedAt));
-	// Offline, the query pauses instead of failing.
-	const stale = $derived(pollQuery.isError || pollQuery.fetchStatus === 'paused');
+	// Whether the last finished poll failed. Not isError: without data a retry
+	// goes back to pending, while the times of the last results stay. Offline,
+	// the query pauses instead of failing.
+	const stale = $derived(
+		pollQuery.errorUpdatedAt > pollQuery.dataUpdatedAt || pollQuery.fetchStatus === 'paused'
+	);
 
 	// Dialogs. The add panel starts from the server form; a failed submit
 	// replaces it (hx-swap outerHTML). The action panel holds whatever the
@@ -125,18 +129,14 @@
 		await apply(result);
 	}
 
-	// Which figures the page shows: one portfolio's, or with none named, all.
-	const all = $derived(scope === '' && vm.portfolios.length > 1);
-	// Adding, importing and One page keep to vm.selectedPortfolio, the first one.
-	const scopeOptions = $derived([
-		...(vm.portfolios.length > 1 ? [{ value: '', label: 'All portfolios', selected: all }] : []),
-		...vm.portfolios.map((item) => ({
+	const scopeOptions = $derived(
+		vm.portfolios.map((item) => ({
 			value: item.id,
 			label: item.name + ' (' + tLabel(item.mode) + ')',
 			// EqualFold: /v1/portfolios lists upper-case UUIDs, links may carry lower-case.
-			selected: !all && item.id.toLowerCase() === vm.selectedPortfolio.toLowerCase()
+			selected: item.id.toLowerCase() === vm.selectedPortfolio.toLowerCase()
 		}))
-	]);
+	);
 	const importHref = $derived(
 		'/portfolio/import' +
 			(vm.selectedPortfolio ? '?portfolio_list_id=' + encodeURIComponent(vm.selectedPortfolio) : '')
@@ -172,12 +172,9 @@
 						class="min-w-48"
 						options={scopeOptions}
 						aria-label={t('Portfolio')}
-						onchange={(e) => {
-							const id = e.currentTarget.value;
-							window.location.href = id
-								? '/portfolio?portfolio=' + encodeURIComponent(id)
-								: '/portfolio';
-						}}
+						onchange={(e) =>
+							(window.location.href =
+								'/portfolio?portfolio=' + encodeURIComponent(e.currentTarget.value))}
 					/>
 				{/if}
 				<ActionMenu label={t('More actions')} class="btn-secondary size-11 !p-0">
