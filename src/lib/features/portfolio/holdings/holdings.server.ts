@@ -6,6 +6,8 @@ import {
 	ENRICHMENT_TIMEOUT_MS,
 	fetchPnlBySymbol,
 	fetchQuoteBatch,
+	type QuoteBatchResponse,
+	quoteRefreshStatusTime,
 	fetchSentimentBySymbol,
 	formatShares,
 	loadPortfolioSentimentRollup,
@@ -97,6 +99,78 @@ function mapTargetAlertsBySymbol(
 }
 
 /** Whether the holding has a market value: the one test for rows and subtotals. */
+/** api.MaxQuoteBatchSymbols */
+const QUOTE_BATCH_LIMIT = 50;
+
+const unpricedSymbols = (summary: PortfolioSummary | null | undefined) =>
+	new Set((summary?.unpriced ?? []).map((s) => s.trim().toUpperCase()));
+
+/**
+ * The quotes for the holdings, for the page load and for the poll. A batch
+ * fails whole when one symbol has no quote, so those the summary could not
+ * price are not asked for; each symbol once, as many per request as the API
+ * takes. Null when any request fails: half the currencies could add a mixed
+ * portfolio up into one false total.
+ */
+async function fetchHoldingQuotes(
+	event: RequestEvent,
+	stocks: StockListItem[],
+	summary: PortfolioSummary | null | undefined,
+	signal: AbortSignal
+): Promise<QuoteBatchResponse | null> {
+	const unpriced = unpricedSymbols(summary);
+	const symbols = [...new Set(stockSymbols(stocks))].filter((s) => !unpriced.has(s));
+	const requests = [];
+	for (let i = 0; i < symbols.length; i += QUOTE_BATCH_LIMIT)
+		requests.push(fetchQuoteBatch(event, symbols.slice(i, i + QUOTE_BATCH_LIMIT), signal));
+	const answers = await Promise.all(requests);
+	if (answers.includes(null)) return null;
+	return { quotes: answers.flatMap((a) => a?.quotes ?? []) };
+}
+
+/** The shares and cost of each symbol, all its positions together. */
+function symbolTotals(stocks: StockListItem[]) {
+	const out = new Map<string, { shares: number; cost: number }>();
+	for (const s of stocks) {
+		const symbol = s.symbol.trim().toUpperCase();
+		const total = out.get(symbol) ?? { shares: 0, cost: 0 };
+		out.set(symbol, {
+			shares: total.shares + s.shares,
+			cost: total.cost + s.shares * s.buyPrice
+		});
+	}
+	return out;
+}
+
+/**
+ * The server's P&L is per symbol. A position that is one of several of its
+ * symbol gets its part: value, today and weight by shares, its own share of the
+ * cost, and the gain from those two.
+ */
+function positionPnl(
+	stock: StockListItem,
+	p: PnlBySymbol | undefined,
+	total: { shares: number; cost: number } | undefined
+): PnlBySymbol | undefined {
+	if (!p || !total || !(total.shares > stock.shares)) return p;
+	const part = stock.shares / total.shares;
+	const of = (v: number) => v * part;
+	const marketValue = of(p.marketValue ?? 0);
+	// By the server's own cost, which is in the units of its value.
+	const own = total.cost > 0 ? (stock.shares * stock.buyPrice) / total.cost : part;
+	const costBasis = (p.costBasis ?? total.cost) * own;
+	const unrealizedPnl = marketValue - costBasis;
+	return {
+		...p,
+		costBasis,
+		marketValue: p.marketValue == null ? p.marketValue : marketValue,
+		unrealizedPnl,
+		unrealizedPnlPercent: costBasis > 0 ? (unrealizedPnl / costBasis) * 100 : undefined,
+		dayChange: p.dayChange == null ? p.dayChange : of(p.dayChange),
+		weightPercent: p.weightPercent == null ? p.weightPercent : of(p.weightPercent)
+	};
+}
+
 function hasPrice(
 	symbol: string,
 	quotes: Map<string, QuoteResponse>,
@@ -138,6 +212,8 @@ export function mapPositionRow(
 		locale: AppLocale;
 		/** Symbols the summary could not price; the quote poll has no summary. */
 		unpriced?: Set<string>;
+		/** Every position’s symbol added up, to split the per-symbol P&L. */
+		totals?: Map<string, { shares: number; cost: number }>;
 	}
 ): PositionRowVM {
 	const symbol = stock.symbol.trim().toUpperCase();
@@ -196,7 +272,7 @@ export function mapPositionRow(
 	}
 
 	// Server-computed P&L wins over quote-derived values when available.
-	const p = pnl?.get(symbol);
+	const p = positionPnl(stock, pnl?.get(symbol), fmt.totals?.get(symbol));
 	if (p) {
 		if (p.costBasis != null) row.costBasis = cash(p.costBasis);
 		if (p.currentPrice != null) row.lastPrice = cash(p.currentPrice);
@@ -269,8 +345,10 @@ export async function loadHoldingsViewModel(
 	portfolioID: string
 ): Promise<HoldingsViewModel> {
 	const selectedTimeRange = normalizePortfolioTimeRange(timeRange);
+	const loadedAt = Date.now();
 	const vm: HoldingsViewModel = {
-		loadedAt: Date.now(),
+		loadedAt,
+		updatedAt: quoteRefreshStatusTime(new Date(loadedAt)),
 		sentiment: buildSentimentRollup('', null, 0, 0, 0, 0, '', '', ''),
 		portfolios: [],
 		selectedPortfolio: '',
@@ -328,7 +406,7 @@ export async function loadHoldingsViewModel(
 	// Wave 2: both need the symbols and nothing else, and each degrades on its
 	// own budget, so they run side by side rather than adding up.
 	const [quotes, sentiments] = await Promise.all([
-		fetchQuoteBatch(event, symbols, AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)),
+		fetchHoldingQuotes(event, stocks, core.summary, AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)),
 		fetchSentimentBySymbol(event, symbols)
 	]);
 	vm.sentiment = rollup;
@@ -439,7 +517,7 @@ function buildFigures(
 	// range on screen, and honest stale / short / mixed-currency states. The
 	// quotes say which currency each holding is in (API B3: the summary's
 	// allocation rows all carry the base currency).
-	const unpriced = new Set((summary?.unpriced ?? []).map((s) => s.trim().toUpperCase()));
+	const unpriced = unpricedSymbols(summary);
 	const hero = buildHoldingsHeroVM({
 		performance,
 		summary,
@@ -494,7 +572,7 @@ function buildFigures(
 			(hero.chart ? hero.unpricedNote : null) ??
 			t('No portfolio trend yet'));
 
-	const rowFmt = { currency: hero.baseCurrency, locale, unpriced };
+	const rowFmt = { currency: hero.baseCurrency, locale, unpriced, totals: symbolTotals(stocks) };
 	const rows = stocks.map((s) => mapPositionRow(s, targets, quoteMap, pnl, sentiments, rowFmt));
 	return { figures: out, rows, totalValue, asOfTrend };
 }
@@ -534,12 +612,13 @@ export async function loadHoldingsPoll(
 	if (failed || !core.pnl || (!listID && core.account.currency === null && !core.account.mixed))
 		return null;
 	const stocks = sortStocksBySymbol(core.stocks ?? []);
-	const quotes = await fetchQuoteBatch(
+	const quotes = await fetchHoldingQuotes(
 		event,
-		stockSymbols(stocks),
+		stocks,
+		core.summary,
 		AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS)
 	);
-	if (!quotes && stocks.length > 0) return null;
+	if (!quotes) return null;
 	const { figures, rows } = buildFigures(event, {
 		...core,
 		stocks,

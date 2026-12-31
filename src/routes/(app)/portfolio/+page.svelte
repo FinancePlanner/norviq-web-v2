@@ -59,10 +59,9 @@
 	}));
 	const poll = $derived(pollQuery.data ?? null);
 	const view = $derived(withPoll(vm, poll));
-	const updatedAt = $derived(view === vm ? '' : (poll?.updatedAt ?? ''));
-	$effect(() => {
-		if (holdingsChanged(vm, poll)) void invalidateAll();
-	});
+	const updatedAt = $derived(view === vm ? vm.updatedAt : (poll?.updatedAt ?? vm.updatedAt));
+	// Offline, the query pauses instead of failing.
+	const stale = $derived(pollQuery.isError || pollQuery.fetchStatus === 'paused');
 
 	// Dialogs. The add panel starts from the server form; a failed submit
 	// replaces it (hx-swap outerHTML). The action panel holds whatever the
@@ -75,6 +74,13 @@
 		PositionActionResult,
 		{ redirect: string } | { panel: 'add' }
 	> | null>(null);
+	let actionOpen = $state(false);
+
+	// Holdings added or sold elsewhere need a reload, which would reset what is
+	// typed in an open dialog: it waits until the dialog is closed.
+	$effect(() => {
+		if (holdingsChanged(vm, poll) && !addOpen && !actionOpen) void invalidateAll();
+	});
 
 	async function apply(result: PositionActionResult | null) {
 		if (!result) return;
@@ -90,37 +96,47 @@
 		else actionPanel = result;
 	}
 
-	/** The action dialog then holds the error instead of a panel. */
-	let deleteFailed = $state(false);
+	/** The action dialog then holds this error instead of a panel. */
+	let actionError = $state('');
+	// The dialog's latest request: an answer to an earlier one is dropped.
+	let actionRequest = 0;
 
 	// A refused delete answers with the edit panel and the reason; anything else
 	// that did not work answers nothing.
 	async function remove(url: string) {
 		const result = await positionAction(url, 'DELETE');
-		if (!result) {
-			deleteFailed = true;
+		if (!result || !('redirect' in result)) {
+			actionRequest++;
+			actionPanel = null;
+			actionError = result ? '' : "Couldn't delete the position. Try again.";
 			dialog.openDialog('position-action-dialog');
-			return;
 		}
-		deleteFailed = false;
-		if (!('redirect' in result)) dialog.openDialog('position-action-dialog');
 		await apply(result);
 	}
 
 	async function openAction(url: string) {
-		deleteFailed = false;
+		const request = ++actionRequest;
+		actionPanel = null;
+		actionError = '';
 		dialog.openDialog('position-action-dialog');
-		await apply(await positionAction(url));
+		const result = await positionAction(url);
+		if (request !== actionRequest) return;
+		if (!result) actionError = "Couldn't load the form. Try again.";
+		await apply(result);
 	}
 
-	const scopeOptions = $derived(
-		vm.portfolios.map((item) => ({
+	// Which figures the page shows: one portfolio's, or with none named, all.
+	const all = $derived(scope === '' && vm.portfolios.length > 1);
+	// Adding, importing and One page keep to vm.selectedPortfolio, the first one.
+	const scopeOptions = $derived([
+		...(vm.portfolios.length > 1 ? [{ value: '', label: 'All portfolios', selected: all }] : []),
+		...vm.portfolios.map((item) => ({
 			value: item.id,
 			label: item.name + ' (' + tLabel(item.mode) + ')',
 			// EqualFold: /v1/portfolios lists upper-case UUIDs, links may carry lower-case.
-			selected: item.id.toLowerCase() === vm.selectedPortfolio.toLowerCase()
+			selected: !all && item.id.toLowerCase() === vm.selectedPortfolio.toLowerCase()
 		}))
-	);
+	]);
 	const importHref = $derived(
 		'/portfolio/import' +
 			(vm.selectedPortfolio ? '?portfolio_list_id=' + encodeURIComponent(vm.selectedPortfolio) : '')
@@ -156,9 +172,12 @@
 						class="min-w-48"
 						options={scopeOptions}
 						aria-label={t('Portfolio')}
-						onchange={(e) =>
-							(window.location.href =
-								'/portfolio?portfolio=' + encodeURIComponent(e.currentTarget.value))}
+						onchange={(e) => {
+							const id = e.currentTarget.value;
+							window.location.href = id
+								? '/portfolio?portfolio=' + encodeURIComponent(id)
+								: '/portfolio';
+						}}
 					/>
 				{/if}
 				<ActionMenu label={t('More actions')} class="btn-secondary size-11 !p-0">
@@ -185,6 +204,7 @@
 			positions={view.positions}
 			assetFilters={vm.assetFilters}
 			{updatedAt}
+			{stale}
 			isPro={vm.isPro}
 			rangeKey={vm.selectedTimeRange}
 			{importHref}
@@ -201,11 +221,11 @@
 				/>
 			</dialog.Content>
 		</dialog.Dialog>
-		<dialog.Dialog id="position-action-dialog">
+		<dialog.Dialog id="position-action-dialog" bind:open={actionOpen}>
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				{#if deleteFailed}
+				{#if actionError}
 					<div class="pr-8">
-						<FormErrorBanner message="Couldn't delete the position. Try again." />
+						<FormErrorBanner message={actionError} />
 					</div>
 				{:else if actionPanel}
 					<PositionActionPanel

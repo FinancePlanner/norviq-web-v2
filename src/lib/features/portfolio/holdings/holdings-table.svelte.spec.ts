@@ -15,6 +15,7 @@ vi.mock('$app/state', () => ({
 
 // oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
 import '#lib/i18n/register-pt-PT.js';
+import { ensureECharts } from '#lib/charts/loader.js';
 import HeroCard from './HeroCard.svelte';
 import HoldingsTable from './HoldingsTable.svelte';
 import source from './HoldingsTable.svelte?raw';
@@ -494,5 +495,30 @@ describe('HeroCard', () => {
 		await thin.unmount();
 		await render(HeroCard, { vm: sentiment({ coverageFull: false }), showCadence: false });
 		expect(text()).toContain('Based on');
+	});
+
+	it('sets the chart again only when its data changed, with a hover marker on every point', async () => {
+		const withChart = (values: number[]) =>
+			vm({ chartLabels: ['Dec 1', 'Dec 2', 'Dec 3'], chartValues: values });
+		const view = await render(HeroCard, { vm: withChart([1, 2, 3]), showCadence: false });
+		const echarts = await ensureECharts();
+		const chart = () =>
+			echarts.getInstanceByDom(document.querySelector<HTMLElement>('#portfolio_chart')!);
+		await vi.waitFor(() => expect(chart()).toBeDefined(), { timeout: 5000 });
+		type Point = { symbolSize: number; itemStyle: { opacity: number } };
+		const series = () =>
+			(chart()!.getOption() as { series: { data: Point[]; emphasis: unknown }[] }).series[0];
+		await vi.waitFor(() => expect(series().data).toHaveLength(3));
+		expect(series().data.map((d) => d.symbolSize)).toEqual([8, 8, 8]);
+		expect(series().data.map((d) => d.itemStyle.opacity)).toEqual([0, 0, 1]);
+		expect(series().emphasis).toMatchObject({ itemStyle: { opacity: 1 } });
+		// Asks the theme to colour the hovered line, which else vanishes.
+		expect(series().emphasis).toHaveProperty('lineStyle');
+
+		const set = vi.spyOn(chart()!, 'setOption');
+		await view.rerender({ vm: withChart([1, 2, 3]) });
+		expect(set).not.toHaveBeenCalled();
+		await view.rerender({ vm: withChart([1, 2, 4]) });
+		await vi.waitFor(() => expect(set).toHaveBeenCalled());
 	});
 });

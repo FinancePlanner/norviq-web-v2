@@ -22,6 +22,7 @@
 		positions,
 		assetFilters,
 		updatedAt,
+		stale = false,
 		isPro,
 		rangeKey,
 		importHref,
@@ -32,6 +33,7 @@
 		positions: PositionRowVM[];
 		assetFilters: AssetFilterVM[];
 		updatedAt: string;
+		stale?: boolean;
 		isPro: boolean;
 		rangeKey: string;
 		importHref: string;
@@ -210,7 +212,7 @@
 			</div>
 		</div>
 		<div class="mt-2">
-			<QuoteRefreshStatus id="portfolio-quotes-updated" {updatedAt} />
+			<QuoteRefreshStatus id="portfolio-quotes-updated" {updatedAt} {stale} />
 		</div>
 
 		{#if rows.length === 0}

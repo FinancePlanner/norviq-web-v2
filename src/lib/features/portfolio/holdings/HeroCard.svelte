@@ -12,30 +12,44 @@
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import type { AppLocale } from '#lib/money.js';
 	import { PERF_RANGES, type FigureVM } from './hero-vm.js';
 	import type { HoldingsViewModel } from './types.js';
 
 	let { vm, showCadence }: { vm: HoldingsViewModel; showCadence: boolean } = $props();
 
 	const hero = $derived(vm.hero);
+	// Everything the chart draws, as text: a poll that changes none of it leaves
+	// the chart alone, and with it an open tooltip.
+	const drawn = $derived(
+		JSON.stringify([vm.chartLabels, vm.chartValues, hero?.currency, locale(), hero?.chartSummary])
+	);
 	const chart = $derived.by(() => {
-		if (vm.chartLabels.length === 0) return null;
-		const spec = wealthLine('portfolio-chart', vm.chartLabels, vm.chartValues, {
-			currency: hero?.currency,
-			locale: locale(),
+		const [labels, values, currency, lang, summary] = JSON.parse(drawn) as [
+			string[],
+			number[],
+			string | null | undefined,
+			AppLocale,
+			string | null | undefined
+		];
+		if (labels.length === 0) return null;
+		const spec = wealthLine('portfolio-chart', labels, values, {
+			currency,
+			locale: lang,
 			trend: 'neutral',
-			summary: hero?.chartSummary
+			summary
 		});
 		if (!spec) return null;
 		// The axis starts near the values, not at zero, so the line has no fill
 		// under it: an area on a cut axis would overstate the move. A few solid
-		// grid lines and dates, and a dot on the last point only.
+		// grid lines and dates. Every point has a marker for the pointer; only the last
+		// one shows without it.
 		const option = spec.option as {
 			series: Record<string, unknown>[];
 			xAxis: Record<string, unknown>[];
 			yAxis: Record<string, unknown>[];
 		};
-		const last = vm.chartValues.length - 1;
+		const last = values.length - 1;
 		const dated = new Set([0, 1, 2, 3, 4].map((i) => Math.round((i * last) / 4)));
 		return {
 			...spec,
@@ -45,7 +59,12 @@
 				animation: false,
 				series: option.series.map((s) => ({
 					...s,
-					data: vm.chartValues.map((value, i) => ({ value, symbolSize: i === last ? 8 : 0 })),
+					data: values.map((value, i) => ({
+						value,
+						symbolSize: 8,
+						itemStyle: { opacity: i === last ? 1 : 0 }
+					})),
+					emphasis: { itemStyle: { opacity: 1 }, lineStyle: {} },
 					smooth: false,
 					areaStyle: undefined,
 					symbol: 'circle',
@@ -67,7 +86,7 @@
 					...a,
 					scale: true,
 					position: 'right',
-					...axisTicks(vm.chartValues),
+					...axisTicks(values),
 					splitLine: { show: true, lineStyle: { type: 'solid' } }
 				}))
 			} as EChartsOption

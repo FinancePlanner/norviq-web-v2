@@ -5113,5 +5113,8 @@
 	"See which holdings are cheap or expensive against their own history": "Veja que posições estão baratas ou caras face ao seu próprio histórico",
 	"Retail sentiment: %@, %@": "Sentimento de retalho: %@, %@",
 	"No holdings match this filter.": "Nenhuma posição corresponde a este filtro.",
-	"Couldn't delete the position. Try again.": "Não foi possível eliminar a posição. Tente novamente."
+	"Couldn't delete the position. Try again.": "Não foi possível eliminar a posição. Tente novamente.",
+	"Not refreshing: figures from %@": "Sem atualização: valores das %@",
+	"Couldn't load the form. Try again.": "Não foi possível carregar o formulário. Tente novamente.",
+	"Refreshing again": "Atualização retomada"
 }

@@ -87,6 +87,8 @@ export interface AssetFilterVM {
 export interface HoldingsViewModel {
 	/** When the page load's requests started: a poll older than that is ignored. */
 	loadedAt: number;
+	/** The same moment as the page prints it, until a poll brings newer figures. */
+	updatedAt: string;
 	sentiment: SentimentRollupVM;
 	portfolios: PortfolioOptionVM[];
 	selectedPortfolio: string;

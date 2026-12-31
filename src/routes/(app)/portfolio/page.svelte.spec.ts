@@ -3,13 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../layout.css';
+// oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
+import '#lib/i18n/register-pt-PT.js';
 import Harness from '#lib/features/dashboard/today/__fixtures__/QueryHarness.svelte';
 import Page from './+page.svelte';
 
-const app = vi.hoisted(() => ({ url: '' }));
+const app = vi.hoisted(() => ({ url: '', locale: 'en' as 'en' | 'pt-PT' }));
 vi.mock('$app/state', () => ({
 	page: {
-		data: { locale: 'en' },
+		get data() {
+			return { locale: app.locale };
+		},
 		get url() {
 			return new URL(app.url);
 		}
@@ -59,6 +63,7 @@ const figures = {
 const vm = () => ({
 	...figures,
 	loadedAt: 1000,
+	updatedAt: '15:00:00',
 	positions: [position],
 	assetFilters: [{ id: 'all', label: 'All' }],
 	portfolios: [],
@@ -106,6 +111,7 @@ const good = {
 
 type Reply = () => Response;
 const server = {
+	get: null as Reply | null,
 	poll: (() => new Response(null, { status: 503 })) as Reply,
 	del: null as Reply | null
 };
@@ -113,6 +119,8 @@ const calls: { url: string; method: string }[] = [];
 beforeEach(() => {
 	calls.length = 0;
 	app.url = 'http://x/portfolio?portfolio=p1';
+	app.locale = 'en';
+	server.get = null;
 	server.poll = () => new Response(null, { status: 503 });
 	server.del = null;
 	nav.goto.mockReset();
@@ -127,6 +135,7 @@ beforeEach(() => {
 				if (!server.del) throw new TypeError('offline');
 				return server.del();
 			}
+			if (!url.startsWith('/portfolio/quotes') && server.get) return server.get();
 			return server.poll();
 		})
 	);
@@ -137,7 +146,8 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const mount = () => render(Harness, { props: { Page, props: { data: { vm: vm() } } } });
+const mount = (over: Record<string, unknown> = {}) =>
+	render(Harness, { props: { Page, props: { data: { vm: { ...vm(), ...over } } } } });
 const text = (selector: string) =>
 	document.querySelector(selector)!.textContent!.replace(/\s+/g, ' ');
 const polls = () => calls.filter((c) => c.url.startsWith('/portfolio/quotes'));
@@ -268,5 +278,154 @@ describe('delete from the row menu', () => {
 		await remove();
 		await vi.waitFor(() => expect(nav.goto).toHaveBeenCalled());
 		expect(document.querySelector('[role="alert"]')).toBeNull();
+	});
+});
+
+const updatedLine = () => text('#portfolio-quotes-updated').trim();
+
+describe('the line that says how fresh the figures are', () => {
+	beforeEach(() => page.viewport(1280, 900));
+
+	it.each([
+		['en', 'Updated 15:00:00', 'Not refreshing: figures from', 'Updated'],
+		['pt-PT', 'Atualizado 15:00:00', 'Sem atualização: valores das', 'Atualizado']
+	] as const)('in %s says when the page does not refresh', async (locale, load, stale, ok) => {
+		app.locale = locale;
+		await mount();
+		expect(updatedLine()).toBe(load);
+		await vi.waitFor(() => expect(updatedLine()).toBe(`${stale} 15:00:00`));
+		server.poll = () => Response.json(good);
+		await pollAgain();
+		await vi.waitFor(() => expect(updatedLine()).toBe(`${ok} 15:58:00`));
+		server.poll = () => new Response(null, { status: 503 });
+		await pollAgain();
+		await vi.waitFor(() => expect(updatedLine()).toBe(`${stale} 15:58:00`));
+		server.poll = () => Response.json(good);
+		await pollAgain();
+		await vi.waitFor(() => expect(updatedLine()).toBe(`${ok} 15:58:00`));
+	});
+});
+
+describe('what a screen reader hears of the freshness', () => {
+	beforeEach(() => page.viewport(1280, 900));
+	const heard = () => document.querySelector('[role="status"].sr-only')!.textContent!.trim();
+
+	it('is silent on routine refreshes and speaks when they stop and start again', async () => {
+		server.poll = () => Response.json(good);
+		await mount();
+		await vi.waitFor(() => expect(updatedLine()).toBe('Updated 15:58:00'));
+		expect(heard()).toBe('');
+		expect(document.querySelector('#portfolio-quotes-updated')!.getAttribute('role')).toBeNull();
+		server.poll = () => new Response(null, { status: 503 });
+		await pollAgain();
+		await vi.waitFor(() => expect(heard()).toBe('Not refreshing: figures from 15:58:00'));
+		server.poll = () => Response.json(good);
+		await pollAgain();
+		await vi.waitFor(() => expect(heard()).toBe('Refreshing again'));
+	});
+});
+
+describe('the portfolio picker', () => {
+	const two = [
+		{ id: 'p1', name: 'Main', mode: 'actual' },
+		{ id: 'p2', name: 'Second', mode: 'actual' }
+	];
+	const picker = () => document.querySelector('#portfolio-scope') as HTMLSelectElement | null;
+	const shown = () => [...(picker()?.options ?? [])].map((o) => o.text);
+	const chosen = () => picker()!.selectedOptions[0].text;
+	const open = (portfolios: typeof two, search: string) => {
+		app.url = 'http://x/portfolio' + search;
+		// The load's choice: the one in the address, else the first.
+		const named = new URLSearchParams(search).get('portfolio');
+		return mount({ portfolios, selectedPortfolio: named ?? portfolios[0]?.id ?? '' });
+	};
+
+	it('is not there without a portfolio', async () => {
+		await open([], '');
+		expect(picker()).toBeNull();
+	});
+
+	it.each(['', '?portfolio=p1'])('names the only portfolio (%s)', async (search) => {
+		await open(two.slice(0, 1), search);
+		expect(shown()).toEqual(['Main (actual)']);
+		expect(chosen()).toBe('Main (actual)');
+	});
+
+	it.each([
+		['', 'All portfolios', 'p1'],
+		['?portfolio=p2', 'Second (actual)', 'p2']
+	])(
+		'of two offers all of them first, and shows the figures’ scope (%s)',
+		async (search, name, target) => {
+			await open(two, search);
+			expect(shown()).toEqual(['All portfolios', 'Main (actual)', 'Second (actual)']);
+			expect(picker()!.options[0].value).toBe('');
+			expect(chosen()).toBe(name);
+			// With all of them on screen, adding, importing and One page go to the first.
+			expect(document.querySelector('a[href^="/portfolio/one-page"]')!.getAttribute('href')).toBe(
+				'/portfolio/one-page?portfolio=' + target
+			);
+		}
+	);
+});
+
+describe('a change to the holdings while a dialog is open', () => {
+	beforeEach(() => page.viewport(1280, 900));
+
+	it('waits for the dialog to close', async () => {
+		await mount();
+		await vi.waitFor(() => expect(polls().length).toBeGreaterThan(0));
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }).first());
+		const add = () => document.querySelector<HTMLDialogElement>('#add-position-dialog dialog')!;
+		await vi.waitFor(() => expect(add().open).toBe(true));
+		const symbol = add().querySelector<HTMLInputElement>('input[name="symbol"]')!;
+		await userEvent.fill(symbol, 'ZZZ');
+		server.poll = () => Response.json({ ...good, rows: [] });
+		await pollAgain();
+		await new Promise<void>((done) => {
+			setTimeout(done, 150);
+		});
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		expect(symbol.value).toBe('ZZZ');
+		await userEvent.keyboard('{Escape}');
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalled());
+	});
+});
+
+describe('opening a second holding’s action', () => {
+	beforeEach(() => page.viewport(1280, 900));
+
+	const panel = (symbol: string) => () =>
+		Response.json({
+			panel: 'edit',
+			form: {
+				id: 'id-' + symbol.toLowerCase(),
+				symbol,
+				category: 'stock',
+				shares: '4',
+				buyPrice: '10',
+				buyDate: '2026-01-02',
+				notes: '',
+				range: '1M',
+				error: ''
+			}
+		});
+	const edit = async (symbol: string) => {
+		await userEvent.click(page.getByRole('button', { name: 'Actions for ' + symbol }));
+		await userEvent.click(page.getByRole('button', { name: 'Edit' }));
+	};
+	const action = () => document.querySelector<HTMLDialogElement>('#position-action-dialog dialog')!;
+
+	it('shows an error, not the form of the one before, when the answer fails', async () => {
+		server.get = panel('AAA');
+		await mount({ positions: [position, { ...position, id: 'id-bbb', symbol: 'BBB' }] });
+		await edit('AAA');
+		await vi.waitFor(() => expect(action().querySelector('form')).not.toBeNull());
+		await userEvent.keyboard('{Escape}');
+		await vi.waitFor(() => expect(action().open).toBe(false));
+		server.get = () => new Response(null, { status: 502 });
+		await edit('BBB');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("Couldn't load the form.");
+		expect(action().querySelector('form')).toBeNull();
 	});
 });
