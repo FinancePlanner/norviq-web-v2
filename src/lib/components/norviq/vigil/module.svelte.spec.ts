@@ -6,6 +6,8 @@ import '../../../../routes/layout.css';
 
 vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn<() => void>() }));
+const reportClientError = vi.hoisted(() => vi.fn<(error: unknown) => void>());
+vi.mock('#lib/analytics/index.js', () => ({ reportClientError }));
 
 import * as vigil from './index.js';
 import ModuleGridHarness from './__fixtures__/ModuleGridHarness.svelte';
@@ -150,6 +152,163 @@ describe('Module', () => {
 	});
 });
 
+describe('Module, when its state changes', () => {
+	const failed: vigil.ModuleState = { kind: 'error', message: 'Could not load.' };
+	const button = () => module().querySelector<HTMLButtonElement>('button')!;
+	const heading = () => module().querySelector('h2');
+
+	/** Renders a module, and keeps a list of what its status says from then on. */
+	const show = async (state: vigil.ModuleState) => {
+		const { rerender } = await render(vigil.Module, { title: 'Owners', expandHref: '/x', state });
+		const status = module().querySelector('[role="status"]')!;
+		expect(status.textContent.trim()).toBe('');
+		const said: string[] = [];
+		new MutationObserver(() => said.push(status.textContent.trim())).observe(status, {
+			childList: true,
+			characterData: true,
+			subtree: true
+		});
+		return { said, to: (next: vigil.ModuleState) => rerender({ state: next }) };
+	};
+	/** A retry whose end the test decides. */
+	const pendingRetry = () => {
+		const calls: PromiseWithResolvers<void>[] = [];
+		const onRetry = vi.fn<() => Promise<void>>(() => {
+			calls.push(Promise.withResolvers<void>());
+			return calls.at(-1)!.promise;
+		});
+		return { calls, onRetry };
+	};
+
+	beforeEach(() => reportClientError.mockClear());
+
+	it('moves the focus to the title when Try again goes away, and says how it ended', async () => {
+		const { calls, onRetry } = pendingRetry();
+		const { said, to } = await show({ ...failed, onRetry });
+		await userEvent.click(button());
+		expect(document.activeElement).toBe(button());
+		await to({ kind: 'loading' });
+		await expect.poll(() => document.activeElement).toBe(heading());
+		await to({ kind: 'ready' });
+		calls[0].resolve();
+		await expect.poll(() => said).toEqual(['Loading…', 'Loaded']);
+		expect(document.activeElement).toBe(heading());
+	});
+
+	it('moves the focus to the title when Clear filters goes away', async () => {
+		let clear = () => {};
+		const { said, to } = await show({ kind: 'filtered', onClear: () => clear() });
+		clear = () => void to({ kind: 'ready' });
+		await userEvent.click(button());
+		await expect.poll(() => document.activeElement).toBe(heading());
+		expect(said).toEqual(['Loaded']);
+	});
+
+	it('leaves the focus alone when it is elsewhere', async () => {
+		const { said, to } = await show(failed);
+		const link = module().querySelector('a')!;
+		for (const element of [link, document.body]) {
+			if (element === link) link.focus();
+			else link.blur();
+			for (const state of [{ kind: 'loading' }, { kind: 'ready' }, failed] as const) {
+				// oxlint-disable-next-line no-await-in-loop -- one state after the other
+				await to(state);
+				expect(document.activeElement).toBe(element);
+			}
+		}
+		expect(said.slice(0, 3)).toEqual(['Loading…', 'Loaded', 'Could not load.']);
+	});
+
+	it('says the same failure again, and keeps the focus on Try again', async () => {
+		const { calls, onRetry } = pendingRetry();
+		const { said } = await show({ ...failed, onRetry });
+		button().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => said).toEqual(['Loading…']);
+		expect(document.activeElement).toBe(button());
+		expect(button().getAttribute('aria-disabled')).toBe('true');
+		calls[0].resolve();
+		await expect.poll(() => said).toEqual(['Loading…', 'Could not load.']);
+		expect(button().getAttribute('aria-disabled')).not.toBe('true');
+		await userEvent.keyboard('{Enter}');
+		calls[1].resolve();
+		await expect.poll(() => said.slice(2)).toEqual(['Loading…', 'Could not load.']);
+		expect(document.activeElement).toBe(button());
+	});
+
+	it('says a failure once when the module showed that it was loading', async () => {
+		const { calls, onRetry } = pendingRetry();
+		const state = { ...failed, onRetry };
+		const { said, to } = await show(state);
+		for (const round of [0, 1]) {
+			/* oxlint-disable no-await-in-loop -- one round after the other */
+			await userEvent.click(button());
+			await to({ kind: 'loading' });
+			await to({ ...state });
+			calls[round].resolve();
+			await expect.poll(() => button().getAttribute('aria-disabled')).not.toBe('true');
+			/* oxlint-enable no-await-in-loop */
+		}
+		expect(said).toEqual(['Loading…', 'Could not load.', 'Loading…', 'Could not load.']);
+	});
+
+	it('stays usable, and reports it, when the retry itself is rejected', async () => {
+		const { calls, onRetry } = pendingRetry();
+		const { said } = await show({ ...failed, onRetry });
+		await userEvent.click(button());
+		const offline = new Error('offline');
+		calls[0].reject(offline);
+		await expect.poll(() => said).toEqual(['Loading…', 'Could not load.']);
+		expect(reportClientError).toHaveBeenCalledExactlyOnceWith(offline);
+		expect(module().textContent).toContain('Something went wrong');
+		await userEvent.click(button());
+		expect(onRetry).toHaveBeenCalledTimes(2);
+	});
+
+	it('starts one retry for a double press', async () => {
+		const { calls, onRetry } = pendingRetry();
+		const { said } = await show({ ...failed, onRetry });
+		button().click();
+		button().click();
+		await expect.poll(() => said).toEqual(['Loading…']);
+		button().click();
+		expect(onRetry).toHaveBeenCalledOnce();
+		calls[0].resolve();
+		await expect.poll(() => said).toEqual(['Loading…', 'Could not load.']);
+	});
+
+	it('is silent when the first load works, and says so when it does not', async () => {
+		const first = await show({ kind: 'loading' });
+		await first.to({ kind: 'ready' });
+		await expect.poll(() => module().querySelector('[aria-busy]')).toBeNull();
+		expect(first.said).toEqual([]);
+		await first.to({ kind: 'loading' });
+		await first.to({ kind: 'empty', message: 'No fund has it.' });
+		expect(first.said).toEqual(['Loading…', 'No fund has it.']);
+	});
+
+	it('says that the first load failed', async () => {
+		const { said, to } = await show({ kind: 'loading' });
+		await to(failed);
+		await expect.poll(() => said).toEqual(['Could not load.']);
+	});
+});
+
+describe('ErrorRetry', () => {
+	it('can be used again after a rejected retry, and reports it', async () => {
+		reportClientError.mockClear();
+		const offline = new Error('offline');
+		const onRetry = vi.fn<() => Promise<void>>().mockRejectedValue(offline);
+		await render(vigil.ErrorRetry, { message: 'No.', onRetry });
+		const retry = page.getByRole('button', { name: 'Try again' });
+		await userEvent.click(retry);
+		await expect.element(retry).toBeEnabled();
+		await expect.poll(() => reportClientError.mock.calls).toEqual([[offline]]);
+		await userEvent.click(retry);
+		expect(onRetry).toHaveBeenCalledTimes(2);
+	});
+});
+
 describe('ModuleGrid', () => {
 	const spans: vigil.ModuleProps[] = [
 		{ title: 'Small', span: 'small' },
@@ -190,6 +349,16 @@ describe('ModuleGrid', () => {
 		expect(Math.abs(medium.width - span(6))).toBeLessThanOrEqual(1);
 		expect(medium.y).toBe(small.y);
 		expect(large.width).toBe(parent);
+	});
+
+	it.each([
+		[600, 600],
+		[900, 442],
+		[1200, 592]
+	])('%i px: a child that is not a module gets a medium span', async (parent, expected) => {
+		await render(ModuleGridHarness, { width: parent, modules: [], placeholder: true });
+		const placeholder = document.querySelector('[data-testid="placeholder"]')!;
+		expect(width(placeholder)).toBeCloseTo(expected, 0);
 	});
 
 	it('has fewer columns for a reader with larger text', async () => {

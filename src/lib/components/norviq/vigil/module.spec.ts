@@ -94,7 +94,7 @@ describe('Module', () => {
 		expect(out).not.toContain('nq-module-code');
 		expect(out).not.toContain('nq-module-actions');
 		expect(out).not.toContain('vigil-source');
-		expect(out.match(/<(div|p|span|nav)\b/g)).toEqual(['<div']); // the header
+		expect(out.match(/<(div|p|span|nav)\b/g)).toEqual(['<div', '<p']); // the header, the status
 	});
 
 	it('draws no empty strip for an empty list of figures', () => {
@@ -141,9 +141,16 @@ describe('Module', () => {
 
 	it('is busy, with a skeleton, only while loading', () => {
 		const out = html({ state: { kind: 'loading' } });
-		expect(out).toMatch(/<section[^>]*aria-busy="true"/);
-		expect(out).toContain('skeleton-block');
+		expect(out).toMatch(/<div[^>]*aria-busy="true"[^>]*><div class="skeleton-block/);
+		// Not the whole section: a screen reader may hold back what a busy part says.
+		expect(out).not.toMatch(/<section[^>]*aria-busy/);
 		expect(html()).not.toMatch(/aria-busy|skeleton-block/);
+	});
+
+	it.each(states)('$kind: starts with one polite, silent status', (state) => {
+		const out = html({ state, meta });
+		expect(out.match(/role="[^"]*"/g)).toEqual(['role="status"']);
+		expect(out).toMatch(/<p class="sr-only" role="status">\s*<\/p>/);
 	});
 
 	it('says why it is empty, and offers the action when there is one', () => {
@@ -177,21 +184,28 @@ describe('Module', () => {
 		expect(out).toMatch(/<a href="\/settings\/subscription"[^\n]*>See plans<\/a>/);
 	});
 
-	it('withholds every change from stale data, and keeps the values and captions', () => {
+	it('withholds every change and the insight from stale data, and keeps the rest', () => {
 		const metrics = [
 			{ label: 'Holders', value: '5,361', delta: 0.0144, basis: 'in Q3', caption: 'all funds' },
 			...parts.metrics.slice(1)
 		];
-		const fresh = html({ metrics, meta });
+		const { badge, insight } = parts;
+		const fresh = html({ metrics, badge, insight, meta });
 		expect(fresh).toContain('▲');
 		expect(fresh).toContain('▼');
 		expect(fresh).toContain('1.4%');
+		expect(fresh).toContain('the insight');
 
-		const stale = html({ metrics, meta: { ...meta, stale: true } });
-		for (const value of ['5,361', '61.7%', '28.1%', 'of all shares', 'all funds'])
+		const stale = html({ metrics, badge, insight, meta: { ...meta, stale: true } });
+		for (const value of ['5,361', '61.7%', '28.1%', 'of all shares', 'all funds', 'the badge'])
 			expect(stale).toContain(value);
-		expect(stale).not.toMatch(/[▲▼]|1\.4%|2\.0%|in Q3/);
+		expect(stale).not.toMatch(/[▲▼]|1\.4%|2\.0%|in Q3|the insight/);
 		expect(stale).toContain('Out of date');
+	});
+
+	it('leaves no empty row for the insight of stale data', () => {
+		const props = { insight: 'the insight', meta: { ...meta, stale: true } };
+		expect(html(props)).not.toContain('nq-module-summary');
 	});
 
 	it('speaks Portuguese', () => {

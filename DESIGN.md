@@ -327,7 +327,7 @@ A second register for screens that are about market data: one bordered **module*
 
 - While loading, its header is already there and only the body is a placeholder.
 - A failure affects that module alone and offers its own retry; the rest of the page carries on.
-- Old data (including after a failed refresh) stays readable: the source line adds the words "Out of date" after the date, both in the warning colour, and the changes are withheld.
+- Old data (including after a failed refresh) stays readable: the source line adds the words "Out of date" after the date, both in the warning colour, and the changes and the insight are withheld. The caller keeps changes out of the body too.
 - Behind Pro, the reader gets the title and the benefit in a sentence before the gate, never made-up or blurred numbers.
 
 ### Inputs / Fields

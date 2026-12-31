@@ -9,7 +9,15 @@
 		| { kind: 'loading' }
 		| { kind: 'empty'; message: string; actionLabel?: string; actionHref?: string }
 		| { kind: 'filtered'; onClear: () => void }
-		| { kind: 'error'; message: string; onRetry?: () => void | Promise<void> }
+		| {
+				kind: 'error';
+				message: string;
+				/**
+				 * Without it, Try again reloads the data of the whole page. Return the promise of
+				 * the work: a second press is ignored only while that promise is pending.
+				 */
+				onRetry?: () => void | Promise<void>;
+		  }
 		| { kind: 'pro'; benefit: string };
 
 	/** A change is a fraction, and `basis` says what it is compared with. */
@@ -22,6 +30,7 @@
 		/** 3 or 4 capital letters: never translated, never read aloud. */
 		code?: string;
 		state?: ModuleState;
+		/** With `stale`, the module leaves out the changes and the insight. */
 		meta?: DataMeta;
 		metrics?: ModuleMetric[];
 		badge?: ComponentProps<typeof RegimeBadge>;
@@ -34,6 +43,10 @@
 		minHeight?: string;
 		actions?: Snippet;
 		tabs?: Snippet;
+		/**
+		 * The body. The module cannot see inside it, so when `meta.stale` is true the caller
+		 * keeps changes (arrows, percentages, "up since") out of it.
+		 */
 		children?: Snippet;
 	};
 </script>
@@ -41,13 +54,15 @@
 <script lang="ts">
 	// vigil.Module: one question about market data, with its source (DESIGN.md, Intelligence
 	// register). The body (`children`) is one chart, table or list, never a card.
+	import { tick, untrack } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import { reportClientError } from '#lib/analytics/index.js';
 	import { t } from '#lib/i18n/context.svelte.js';
 	import EmptyStateInline from '../EmptyStateInline.svelte';
 	import IconButton from '../IconButton.svelte';
 	import SecondaryButton from '../SecondaryButton.svelte';
 	import SkeletonBlock from '../SkeletonBlock.svelte';
-	import ErrorRetry from './ErrorRetry.svelte';
 	import InsightLine from './InsightLine.svelte';
 	import Metric from './Metric.svelte';
 	import MetricStrip from './MetricStrip.svelte';
@@ -57,7 +72,7 @@
 	let {
 		title,
 		code,
-		state: view = { kind: 'ready' },
+		state: given = { kind: 'ready' },
 		meta,
 		metrics = [],
 		badge,
@@ -76,17 +91,91 @@
 	const figures = $derived<ModuleMetric[]>(
 		meta?.stale ? metrics.map(({ label, value, caption }) => ({ label, value, caption })) : metrics
 	);
+	const finding = $derived(meta?.stale ? undefined : insight);
+
+	let heading = $state<HTMLElement>();
+
+	// A new state can remove the control that has the focus, such as the button that was just
+	// pressed. The focus then goes to the title, not to the top of the page. It is read in
+	// here because `view` is what the markup waits for: $effect.pre runs too late, when the
+	// control is already gone.
+	let focused: Element | null = null;
+	const view = $derived.by(() => {
+		const section = untrack(() => heading)?.closest('section'); // none on the server
+		const active = section && document.activeElement;
+		focused = active && section.contains(active) ? active : null;
+		return given;
+	});
+	$effect(() => {
+		void view;
+		if (focused?.isConnected === false && document.activeElement === document.body)
+			heading?.focus();
+		focused = null;
+	});
+
+	// What the status says. `turn` makes each message a new element, so that the same words
+	// are read out again.
+	let status = $state({ text: '', turn: 0 });
+	const say = (text: string) => {
+		status = { text, turn: status.turn + 1 };
+	};
+	const summary = () => {
+		switch (view.kind) {
+			case 'loading':
+				return t('Loading…');
+			case 'filtered':
+				return t('Nothing matches');
+			case 'pro':
+				return view.benefit;
+			case 'ready':
+				return meta?.stale ? t('Out of date') : t('Loaded');
+			default:
+				return view.message;
+		}
+	};
+
+	// Not the first state: a page of modules would talk over itself. For the same reason a
+	// first load that works is silent.
+	const shown = $derived(`${view.kind} ${'message' in view ? view.message : ''}`);
+	let previous = untrack(() => shown);
+	let firstLoad = untrack(() => view.kind === 'loading');
+	$effect(() => {
+		if (shown === previous) return;
+		previous = shown;
+		untrack(() => {
+			const silent = firstLoad && view.kind !== 'error';
+			firstLoad = false;
+			// A retry has said "Loading…" already.
+			if (!silent && !(retrying && view.kind === 'loading')) say(summary());
+		});
+	});
+
+	let retrying = $state(false);
+	async function retry(onRetry: () => void | Promise<void> = invalidateAll) {
+		if (retrying) return;
+		retrying = true;
+		say(t('Loading…'));
+		const { turn } = status;
+		try {
+			await onRetry();
+		} catch (error) {
+			reportClientError(error);
+		}
+		await tick();
+		retrying = false;
+		// Failed again, and no other state came between to say so.
+		if (view.kind === 'error' && status.turn === turn) say(summary());
+	}
 </script>
 
 <Panel
 	class="nq-module is-{span}"
 	titleID={uid}
-	aria-busy={view.kind === 'loading' ? 'true' : undefined}
 	style={minHeight ? `min-height: ${minHeight}` : undefined}
 >
 	<div class="nq-module-header">
 		{#if code}<span class="nq-module-code" aria-hidden="true">{code}</span>{/if}
-		<h2 class="nq-module-title" id={uid}>{title}</h2>
+		<h2 class="nq-module-title" id={uid} tabindex="-1" bind:this={heading}>{title}</h2>
 		{#if actions || expandHref}
 			<div class="nq-module-actions">
 				{@render actions?.()}
@@ -102,10 +191,10 @@
 	{#if tabs && view.kind !== 'pro'}<div class="nq-module-tabs">{@render tabs()}</div>{/if}
 
 	{#if view.kind === 'ready'}
-		{#if badge || insight}
+		{#if badge || finding}
 			<div class="nq-module-summary">
 				{#if badge}<RegimeBadge {...badge} />{/if}
-				{#if insight}<InsightLine text={insight} />{/if}
+				{#if finding}<InsightLine text={finding} />{/if}
 			</div>
 		{/if}
 		{#if figures.length}
@@ -115,7 +204,10 @@
 		{/if}
 		{#if children}<div class="nq-module-body">{@render children()}</div>{/if}
 	{:else if view.kind === 'loading'}
-		<SkeletonBlock heightClass="nq-module-skeleton" />
+		<!-- Busy here and not on the section, so that the status below is still read out. -->
+		<div class="nq-module-loading" aria-busy="true">
+			<SkeletonBlock heightClass="nq-module-skeleton" />
+		</div>
 	{:else}
 		<div class="nq-module-state">
 			{#if view.kind === 'empty'}
@@ -128,7 +220,18 @@
 				<EmptyStateInline title={t('Nothing matches')} />
 				<SecondaryButton onclick={view.onClear}>{t('Clear filters')}</SecondaryButton>
 			{:else if view.kind === 'error'}
-				<ErrorRetry message={view.message} onRetry={view.onRetry} />
+				<!-- Not ErrorRetry: it disables its button, which drops the focus, and it is an
+				     alert, which would say the message a second time. -->
+				{@const { message, onRetry } = view}
+				<p class="nq-module-problem">{t('Something went wrong')}</p>
+				<p class="nq-module-reason">{message}</p>
+				<SecondaryButton
+					onclick={() => retry(onRetry)}
+					loading={retrying}
+					aria-disabled={retrying ? 'true' : undefined}
+				>
+					{t('Try again')}
+				</SecondaryButton>
 			{:else}
 				<p>{view.benefit}</p>
 				<SecondaryButton href="/settings/subscription">{t('See plans')}</SecondaryButton>
@@ -137,6 +240,9 @@
 	{/if}
 
 	{#if meta}<div class="nq-module-source"><SourceFooter {meta} /></div>{/if}
+	<p class="sr-only" role="status">
+		{#if status.text}{#key status.turn}<span>{status.text}</span>{/key}{/if}
+	</p>
 </Panel>
 
 <style>
@@ -226,8 +332,11 @@
 	.nq-module-source {
 		margin-top: auto;
 	}
-	:global(.nq-module > .nq-module-skeleton) {
+	.nq-module-loading {
+		display: grid;
 		flex: 1 0 auto;
+	}
+	.nq-module-loading > :global(.nq-module-skeleton) {
 		min-height: 8rem;
 		border-radius: var(--radius-sm);
 	}
@@ -241,7 +350,13 @@
 	.nq-module-state p {
 		margin: 0;
 	}
-	.nq-module-state :global(:is(.empty-state-inline, .vigil-error-retry)) {
+	.nq-module-problem {
+		font-weight: 600;
+	}
+	.nq-module-reason {
+		color: var(--muted-foreground);
+	}
+	.nq-module-state :global(.empty-state-inline) {
 		padding: 0;
 	}
 

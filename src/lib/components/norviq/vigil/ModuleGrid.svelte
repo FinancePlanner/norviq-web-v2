@@ -40,11 +40,12 @@
 		.nq-module-grid {
 			grid-template-columns: repeat(12, minmax(0, 1fr));
 		}
+		/* Medium, and any child that is not itself a module, such as a lazy placeholder. */
+		.nq-module-grid > :global(*) {
+			grid-column: span 6;
+		}
 		.nq-module-grid > :global(.nq-module.is-small) {
 			grid-column: span 4;
-		}
-		.nq-module-grid > :global(.nq-module.is-medium) {
-			grid-column: span 6;
 		}
 		.nq-module-grid > :global(.nq-module.is-large) {
 			grid-column: 1 / -1;
