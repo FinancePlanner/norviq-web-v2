@@ -123,14 +123,14 @@ export const actions: Actions = {
 			const canonical = id.toLowerCase();
 			let targetType: BulkUpdate['targetType'] = 'fixed';
 			let incomePercentage: number | undefined;
-			if (value('type_' + canonical) === 'percentageIncome') {
+			if (value('type_' + id) === 'percentageIncome') {
 				targetType = 'percentageIncome';
-				const pct = parseFloatStrict(value('percentage_' + canonical).trim());
+				const pct = parseFloatStrict(value('percentage_' + id).trim());
 				if (pct === null || pct < 0 || pct > 1000) error(400, 'Enter a valid income percentage');
 				incomePercentage = pct;
 			}
 			let thresholdOverride: number | undefined;
-			const thresholdRaw = value('threshold_' + canonical).trim();
+			const thresholdRaw = value('threshold_' + id).trim();
 			if (thresholdRaw !== '') {
 				const t = parseFloatStrict(thresholdRaw);
 				if (t === null || t < 0 || t > 1000) error(400, 'Enter a valid drift threshold');
@@ -142,7 +142,7 @@ export const actions: Actions = {
 				targetType,
 				incomePercentage,
 				thresholdOverride,
-				reallocationEligible: value('eligible_' + canonical) === 'true'
+				reallocationEligible: value('eligible_' + id) === 'true'
 			});
 		}
 		if (updates.length === 0) error(400, 'No targets supplied');
