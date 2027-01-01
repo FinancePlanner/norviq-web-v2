@@ -177,11 +177,25 @@ describe('rows with buttons', () => {
 	it('gives a long name room, with the buttons under it on a phone', async () => {
 		for (const width of [320, 390]) {
 			await show(width, 'friends');
-			for (const body of all('.nq-row-body').filter((el) => el.textContent!.includes(LONG)))
+			for (const body of all('.nq-row-body').filter((el) => el.textContent.includes(LONG)))
 				expect(rect(body).width, `${width}`).toBeGreaterThanOrEqual(128);
 			cleanup();
 		}
 	});
+
+	it.each(['friends', 'search', 'xCallback', 'facebookCallback', 'leaderboard'])(
+		'%s keeps a long name beside its initials',
+		async (name) => {
+			for (const width of [320, 390]) {
+				await show(width, name);
+				for (const row of all('.nq-row'))
+					expect(rect(one('.nq-row-body', row)).top, `${width}`).toBeLessThan(
+						rect(one('.nq-row-icon', row)).bottom
+					);
+				cleanup();
+			}
+		}
+	);
 
 	it('wraps a long name in the list of friends to invite', async () => {
 		await show(320, 'groupSettings');
