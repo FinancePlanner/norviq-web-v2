@@ -74,11 +74,11 @@ describe('the AI insights', () => {
 		render(AIInsightsSection, { isPro: false, ai: null });
 		await expect.poll(() => document.querySelector('.pro-gate-card')).toBeTruthy();
 		const section = document.querySelector('.ai-insights-section')!.getBoundingClientRect();
-		const card = document.querySelector('.pro-gate-card')!;
-		const box = card.getBoundingClientRect();
+		const lock = document.querySelector('.pro-gate-card')!;
+		const box = lock.getBoundingClientRect();
 		expect(box.top).toBeGreaterThanOrEqual(section.top);
 		expect(box.bottom).toBeLessThanOrEqual(section.bottom);
-		expect(card.scrollHeight).toBeLessThanOrEqual(card.clientHeight);
+		expect(lock.scrollHeight).toBeLessThanOrEqual(lock.clientHeight);
 	});
 
 	it('give the consent question the same width as the cards', async () => {
@@ -89,12 +89,12 @@ describe('the AI insights', () => {
 		});
 		await expect.element(page.getByRole('button', { name: 'Allow' })).toBeVisible();
 		const grid = document.querySelector('#ai-insights-grid')!.getBoundingClientRect();
-		const card = document.querySelector('#ai-consent-card')!.getBoundingClientRect();
-		expect(Math.round(card.width)).toBe(Math.round(grid.width));
+		const consent = document.querySelector('#ai-consent-card')!.getBoundingClientRect();
+		expect(Math.round(consent.width)).toBe(Math.round(grid.width));
 		// A wide card must not make "Allow" a bar across the page.
 		const box = (name: string) =>
 			page.getByRole('button', { name }).element().getBoundingClientRect();
-		expect(box('Allow').width).toBeLessThan(card.width / 2);
+		expect(box('Allow').width).toBeLessThan(consent.width / 2);
 		expect(box('Not now').top).toBe(box('Allow').top);
 	});
 });

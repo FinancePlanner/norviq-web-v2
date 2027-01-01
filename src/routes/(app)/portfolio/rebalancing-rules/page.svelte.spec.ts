@@ -33,7 +33,7 @@ describe('Rebalancing rules', () => {
 	it('writes every amount and date for a reader', async () => {
 		render(Page, { props: { data: { vm }, form: null, params: {} } as never });
 		await expect.element(page.getByText('Review draft')).toBeVisible();
-		const text = document.body.textContent!;
+		const text = document.body.textContent;
 		for (const written of ['€17,865.43', '€1,200.00', '1 Dec 2026, €17,000.00'])
 			expect(text).toContain(written);
 		expect(text).not.toMatch(/EUR \d|\d{4}-\d{2}-\d{2}T/);

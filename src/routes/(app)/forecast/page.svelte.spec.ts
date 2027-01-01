@@ -31,7 +31,7 @@ describe('Net worth forecast', () => {
 			range.selectNodeContents(cell);
 			return range.getBoundingClientRect();
 		};
-		const rows = Array.from(document.querySelectorAll('tr')) as unknown as HTMLTableRowElement[];
+		const rows = Array.from(document.querySelectorAll('tr'));
 		const room = rows.flatMap((row) =>
 			Array.from(row.cells as unknown as Iterable<Element>)
 				.slice(1)

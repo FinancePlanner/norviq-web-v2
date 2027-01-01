@@ -159,7 +159,9 @@
 								>
 								<span class="opacity-55">{t('Prices: %@', vm.overview.priceQuality)}</span>
 								{#if vm.overview.pricedAt}
-									<span class="opacity-55">{t('as of %@', day(vm.overview.pricedAt, locale()))}</span>
+									<span class="opacity-55"
+										>{t('as of %@', day(vm.overview.pricedAt, locale()))}</span
+									>
 								{/if}
 							</div>
 						</div>

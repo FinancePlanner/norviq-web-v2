@@ -213,7 +213,8 @@
 					{#if selected.capabilities?.canEdit}
 						<form method="post" action="?/clone" class="flex" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
-							<SecondarySubmitButton class="h-auto">{t('Create what-if copy')}</SecondarySubmitButton
+							<SecondarySubmitButton class="h-auto"
+								>{t('Create what-if copy')}</SecondarySubmitButton
 							>
 						</form>
 					{/if}
@@ -233,7 +234,9 @@
 										>{amount(cash.balance, cash.currency, locale())}</strong
 									>
 								</div>
-								<p class="mt-1 text-xs text-muted-foreground">{t('As of %@', day(cash.asOf, locale()))}</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{t('As of %@', day(cash.asOf, locale()))}
+								</p>
 							</div>
 						{/each}
 						{#if data.cash.length === 0}
@@ -301,7 +304,9 @@
 						{#each data.invitations as invite (invite.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<p class="font-medium">{invite.email}</p>
-								<p class="text-xs text-muted-foreground">{t('Expires %@', day(invite.expiresAt, locale()))}</p>
+								<p class="text-xs text-muted-foreground">
+									{t('Expires %@', day(invite.expiresAt, locale()))}
+								</p>
 							</div>
 						{/each}
 						{#if data.invitations.length === 0}

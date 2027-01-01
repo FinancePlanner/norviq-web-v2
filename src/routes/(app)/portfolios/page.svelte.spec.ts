@@ -50,13 +50,16 @@ describe('Portfolios', () => {
 		await expect.element(page.getByText('Expires 30 Nov 2026')).toBeVisible();
 	});
 
-	it.each([390, 1440])('gives the actions of the shown portfolio one height, %ipx', async (width) => {
-		await page.viewport(width, 900);
-		show();
-		await expect.element(page.getByRole('link', { name: 'Open holdings' })).toBeVisible();
-		const height = (el: Element) => el.getBoundingClientRect().height;
-		const copy = height(page.getByRole('button', { name: 'Create what-if copy' }).element());
-		for (const name of ['Open holdings', 'Import from broker', 'Rebalancing'])
-			expect(height(page.getByRole('link', { name }).element())).toBe(copy);
-	});
+	it.each([390, 1440])(
+		'gives the actions of the shown portfolio one height, %ipx',
+		async (width) => {
+			await page.viewport(width, 900);
+			show();
+			await expect.element(page.getByRole('link', { name: 'Open holdings' })).toBeVisible();
+			const height = (el: Element) => el.getBoundingClientRect().height;
+			const copy = height(page.getByRole('button', { name: 'Create what-if copy' }).element());
+			for (const name of ['Open holdings', 'Import from broker', 'Rebalancing'])
+				expect(height(page.getByRole('link', { name }).element())).toBe(copy);
+		}
+	);
 });

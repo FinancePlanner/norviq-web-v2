@@ -240,7 +240,7 @@ describe('Rebalancing', () => {
 	it('writes every amount and date for a reader', async () => {
 		show(busy);
 		await expect.element(page.getByText('as of 29 Oct 2026')).toBeVisible();
-		const text = document.querySelector('#rebalancing-page')!.textContent!;
+		const text = document.querySelector('#rebalancing-page')!.textContent;
 		for (const amount of ['\u2212$10,719.26', '$12.50', '\u2212$1,234.50', '$250.00', '$1,500.25'])
 			expect(text).toContain(amount);
 		expect(text).toContain('2 shares @ \u2014'.replace('2', '2.0000'));
