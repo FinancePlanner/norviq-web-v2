@@ -8,6 +8,7 @@
 	// (the upload page drops the image files from that submission).
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { FormErrorBanner, SubmitButton } from '#lib/components/norviq/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import {
 		conflictSymbols,
@@ -65,7 +66,7 @@
 				)}
 			</p>
 		{/if}
-		<div class="overflow-x-auto">
+		<div class="overflow-x-auto" {@attach scrollRegion(t('Positions'))}>
 			<table.Table class="csv-preview-table w-full text-sm">
 				<thead>
 					<tr>

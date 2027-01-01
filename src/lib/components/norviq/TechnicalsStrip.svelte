@@ -12,15 +12,15 @@
 		data-market-signal="technicals"
 	>
 		{#if vm.trendLabel}
-			<span class="rounded-full border px-3 py-1">{tLabel(vm.trendLabel)}</span>
+			<span class="rounded-full border border-border px-3 py-1">{tLabel(vm.trendLabel)}</span>
 		{/if}
 		{#if vm.crossLabel}
-			<span class={['rounded-full border px-3 py-1 font-semibold', vm.crossTone]}
+			<span class={['rounded-full border border-border px-3 py-1 font-semibold', vm.crossTone]}
 				>{tLabel(vm.crossLabel)}</span
 			>
 		{/if}
 		{#if vm.hasRSI}
-			<span class="rounded-full border px-3 py-1 tabular-nums">
+			<span class="rounded-full border border-border px-3 py-1 tabular-nums">
 				RSI {vm.rsi}
 				{#if vm.rsiHint}
 					<span class={['ml-1 font-semibold', vm.rsiTone]}>{tLabel(vm.rsiHint)}</span>
@@ -28,7 +28,7 @@
 			</span>
 		{/if}
 		{#if vm.hasMACD}
-			<span class={['rounded-full border px-3 py-1', vm.macdTone]}
+			<span class={['rounded-full border border-border px-3 py-1', vm.macdTone]}
 				>{t('MACD %@', vm.macdLabel)}</span
 			>
 		{/if}

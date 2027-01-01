@@ -572,7 +572,7 @@ async function ensurePlannerSnapshot(event: RequestEvent, month: Month): Promise
 }
 
 /** The net salary of the budget an item belongs to, which may not be the month on screen. */
-async function snapshotNetSalary(event: RequestEvent, snapshotID: string): Promise<number> {
+export async function snapshotNetSalary(event: RequestEvent, snapshotID: string): Promise<number> {
 	const all = await apiJSON<BudgetSnapshot[]>(event, 'GET', '/v1/budget/snapshots');
 	const own = all.find((s) => s.id.toLowerCase() === snapshotID.toLowerCase());
 	if (!own) throw new Error('the budget of this plan item was not found');

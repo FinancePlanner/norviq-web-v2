@@ -9,7 +9,7 @@
 
 <div class="dash-kpi-strip" role="list">
 	{#each cards ?? [] as card, i (i)}
-		<div class="dash-kpi-cell card-hover" role="listitem">
+		<div class="dash-kpi-cell" role="listitem">
 			<div class="dash-kpi-cell-head">
 				<span class={'dash-kpi-icon dash-kpi-icon-' + card.tone} aria-hidden="true">
 					<InsightIcon kind={card.iconKind} />

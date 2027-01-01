@@ -113,7 +113,6 @@ import { applyTheme, initTheme, theme } from '#lib/theme.svelte.js';
   - `pageMotion()`: the first-paint motion, scoped to the element
   - `staggerOnMount(selector, delay)`
   - `reveal()`: for `[data-motion-reveal]`
-  - `scrubText()`
   - `countUp()`
   - `flashOnChange(() => value, {direction?, springPop?})`: replaces the htmx after-swap flash
 

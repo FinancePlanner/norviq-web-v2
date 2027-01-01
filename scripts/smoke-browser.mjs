@@ -37,6 +37,25 @@ if (SMOKE_EMAIL) {
 	await page.goto(base + '/__dev/login?next=/dashboard', { waitUntil: 'networkidle' });
 }
 
+/** A range of a stock's price chart changes the address and the line, and asks the server for nothing. */
+async function checkRange(errors) {
+	const line = page.getByTestId('range-change');
+	const range = page.getByRole('link', { name: '1Y', exact: true });
+	// Not every stock has a year of closes.
+	if (!(await range.count())) return;
+	const before = await line.innerText();
+	const asked = [];
+	const onRequest = (r) => r.url().includes('__data.json') && asked.push(r.url());
+	page.on('request', onRequest);
+	await range.click();
+	await page.waitForTimeout(500);
+	page.off('request', onRequest);
+	if (new URL(page.url()).searchParams.get('range') !== '1Y')
+		errors.push('range: 1Y is not in the address');
+	if ((await line.innerText()) === before) errors.push('range: the line did not change');
+	if (asked.length > 0) errors.push('range: asked for ' + asked[0]);
+}
+
 const ignore = [/posthog/i, /sentry/i, /favicon/i, /Failed to load resource.*(429|502|503)/];
 const results = [];
 for (const path of pages) {
@@ -52,6 +71,7 @@ for (const path of pages) {
 	try {
 		const res = await page.goto(base + path, { waitUntil: 'networkidle', timeout: 30000 });
 		status = res?.status() ?? 0;
+		if (/^\/portfolio\/[A-Z.-]+$/.test(path)) await checkRange(errors);
 	} catch (e) {
 		errors.push('nav: ' + e.message.split('\n')[0]);
 	}

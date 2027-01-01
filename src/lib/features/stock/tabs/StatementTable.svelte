@@ -10,7 +10,7 @@
 	{#each rows as row, i (i)}
 		<div class="stock-statement-row">
 			<dt>{tLabel(row.label)}</dt>
-			<dd class="spring-pop" data-motion="spring">{row.value}</dd>
+			<dd>{row.value}</dd>
 		</div>
 	{/each}
 </dl>

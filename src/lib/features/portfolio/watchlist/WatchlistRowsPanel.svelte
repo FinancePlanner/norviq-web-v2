@@ -18,6 +18,7 @@
 	import VigMark from '#lib/components/norviq/VigMark.svelte';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import SentimentRollup from '../SentimentRollup.svelte';
 	import WatchlistQuote from './WatchlistQuote.svelte';
 	import { watchlistComparators, type WatchlistSort } from './sort.js';
@@ -64,7 +65,7 @@
 
 {#if rows.length > 0}
 	<SentimentRollup vm={vm.sentiment} />
-	<vigil.Panel class="watchlist-table overflow-x-auto p-0">
+	<vigil.Panel class="watchlist-table overflow-x-auto p-0" {@attach scrollRegion(t('Watchlist'))}>
 		<div class="overview-watchlist-header watchlist-table-header">
 			<span>{t('Symbol')}</span>
 			<span>{t('Trend')}</span>

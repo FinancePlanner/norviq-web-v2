@@ -4,6 +4,7 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import { SubmitButton } from '#lib/components/norviq/index.js';
 	import { sprintfFixed } from '#lib/format.js';
@@ -63,7 +64,10 @@
 							>{t('Largest change %@%%', sprintfFixed(impact.maximumWeightChange * 100, 2))}</span
 						>
 					</div>
-					<div class="mt-3 overflow-x-auto">
+					<div
+						class="mt-3 overflow-x-auto"
+						{@attach scrollRegion(t('Allocation before and after'))}
+					>
 						<table.Table class="w-full text-left text-sm">
 							<thead
 								><tr class="border-b border-current/10"

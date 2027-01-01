@@ -148,9 +148,9 @@
 
 <div class="app-page-content vigil-canvas-page portfolio-watchlist-page portfolio-modern-page">
 	<vigil.ModernPageHeader title={t('Watchlist')} actions={addButton} />
-	<div class="vigil-command-split is-aside-first">
+	<div class="vigil-command-split is-aside-first grid gap-4">
 		<vigil.CommandSplitAside>
-			<aside id="watchlist-lists-sidebar" class="glass-card p-4">
+			<aside id="watchlist-lists-sidebar" class="glass-card">
 				<div class="flex items-center justify-between gap-2">
 					<p class="field-label">{t('Themes')}</p>
 					<NativeButton

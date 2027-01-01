@@ -1,26 +1,14 @@
-// The stock page's three hx-get modal fragments (position actions are the
-// portfolio feature's): earnings transcript and valuation form. Each opener
-// shows the dialog at once (data-tui-dialog-trigger) and swaps the panel when
-// the fragment answers; a failed answer leaves the previous panel, as htmx
-// does not swap 4xx/5xx.
+// The earnings transcript of the stock page: the opener shows the dialog at once
+// and fills it when the answer is here.
 
-import { openDialog, closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
-import type { TranscriptViewModel, ValuationResult } from './detail.js';
+import { openDialog } from '#lib/components/norviq/tui/dialog/index.js';
+import type { TranscriptViewModel } from './detail.js';
 
-export const panels = $state<{
-	transcript: TranscriptViewModel | null;
-	valuation: ValuationResult | null;
-}>({
-	transcript: null,
-	valuation: null
-});
+export const panels = $state<{ transcript: TranscriptViewModel | null }>({ transcript: null });
 
-async function getJSON<T>(url: string, init?: RequestInit): Promise<T | null> {
+async function getJSON<T>(url: string): Promise<T | null> {
 	try {
-		// Headers, not an object spread: init.headers may be a Headers or a list of pairs.
-		const headers = new Headers(init?.headers);
-		if (!headers.has('accept')) headers.set('accept', 'application/json');
-		const res = await fetch(url, { ...init, headers });
+		const res = await fetch(url, { headers: { accept: 'application/json' } });
 		if (!res.ok) return null;
 		return (await res.json()) as T;
 	} catch {
@@ -28,38 +16,23 @@ async function getJSON<T>(url: string, init?: RequestInit): Promise<T | null> {
 	}
 }
 
+let openings = 0;
+
+/** The dialog, empty until the transcript of this quarter is here. */
 export async function openTranscript(symbol: string, dateISO: string) {
+	panels.transcript = null;
 	openDialog('transcript-dialog');
-	const vm = await getJSON<TranscriptViewModel>(
+	const opening = ++openings;
+	const transcript = await getJSON<TranscriptViewModel>(
 		`/portfolio/${symbol.toLowerCase()}/earnings/transcript?date=${dateISO}`
 	);
-	if (vm) panels.transcript = vm;
-}
-
-export async function openValuation(symbol: string) {
-	openDialog('valuation-action-dialog');
-	const result = await getJSON<ValuationResult>(`/portfolio/${symbol}/valuation/edit`);
-	if (result) panels.valuation = result;
-}
-
-/** POST /portfolio/{symbol}/valuation; the result replaces the panel or redirects. */
-export async function submitValuation(
-	form: HTMLFormElement,
-	symbol: string
-): Promise<ValuationResult | null> {
-	const body = new URLSearchParams();
-	for (const [k, v] of new FormData(form)) if (typeof v === 'string') body.append(k, v);
-	form.classList.add('htmx-request');
-	try {
-		const result = await getJSON<ValuationResult>(`/portfolio/${symbol}/valuation`, {
-			method: 'POST',
-			body,
-			headers: { 'content-type': 'application/x-www-form-urlencoded' }
-		});
-		if (result && !('redirect' in result)) panels.valuation = result;
-		if (result && 'redirect' in result) closeDialog('valuation-action-dialog');
-		return result;
-	} finally {
-		form.classList.remove('htmx-request');
-	}
+	// The dialog may be that of another quarter by now.
+	if (opening !== openings) return;
+	panels.transcript = transcript ?? {
+		symbol,
+		date: dateISO,
+		quarter: '',
+		content: '',
+		error: 'Could not load this transcript.'
+	};
 }
