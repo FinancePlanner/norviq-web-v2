@@ -51,16 +51,16 @@
 			</p>
 		{/if}
 		{#if !vm.isPro}
-			<div class="glass-card dash-panel p-6 text-center">
+			<div class="glass-card dash-panel text-center">
 				<p class="text-sm text-muted-foreground">{tr('Bank sync is a Pro feature.')}</p>
 				<PrimaryButton href="/settings/subscription" class="mt-4 inline-block px-5 py-2 text-sm"
 					>{tr('Upgrade to Pro')}</PrimaryButton
 				>
 			</div>
 		{:else}
-			<section id="bank-connections" class="glass-card dash-panel space-y-4 p-6">
-				<div class="flex items-center justify-between">
-					<h2 class="text-lg font-semibold">{tr('Connected banks')}</h2>
+			<section id="bank-connections" class="glass-card dash-panel space-y-4">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h2 class="nq-panel-title">{tr('Connected banks')}</h2>
 					<NativeButton
 						class="btn-primary !w-auto px-4 py-2 text-sm"
 						onclick={() => bankLink.connect()}
@@ -85,9 +85,9 @@
 				{:else}
 					<ul class="space-y-3">
 						{#each vm.connections as c (c.id)}
-							<li class="rounded-xl border border-[var(--border)] p-4">
-								<div class="flex items-center justify-between">
-									<span class="font-medium">{c.institution}</span>
+							<li class="rounded-xl border border-[var(--border)] p-4 wrap-anywhere">
+								<div class="flex items-center justify-between gap-3">
+									<span class="min-w-0 font-medium">{c.institution}</span>
 									<span
 										class="rounded-full bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] px-2 py-0.5 text-xs"
 										>{tLabel(c.statusLabel)}</span

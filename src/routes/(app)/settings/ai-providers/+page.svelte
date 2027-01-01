@@ -53,10 +53,10 @@
 			</p>
 		</div>
 		{#each data.providers as row (row.provider)}
-			<section class="glass-card ai-provider-card mt-6 p-6">
+			<section class="glass-card ai-provider-card">
 				<div class="ai-provider-head">
 					<div>
-						<h2 class="text-lg leading-none font-semibold tracking-tight">{tLabel(row.title)}</h2>
+						<h2 class="nq-panel-title">{tLabel(row.title)}</h2>
 						<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{tLabel(row.label)}</p>
 					</div>
 					<span class="ai-provider-status ai-provider-status-{row.statusTone}">

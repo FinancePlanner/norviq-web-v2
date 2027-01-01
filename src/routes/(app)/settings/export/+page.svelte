@@ -37,8 +37,8 @@
 			<ToastBanner message={tLabel(successMessage)} />
 			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
-		<form class="glass-card mt-6 space-y-4 p-6" method="POST" use:enhance={withSpinner()}>
-			<h2 class="font-semibold">{t('New export')}</h2>
+		<form class="glass-card space-y-4" method="POST" use:enhance={withSpinner()}>
+			<h2 class="nq-panel-title">{t('New export')}</h2>
 			<div class="space-y-2">
 				<label class="field-label" for="export-type">{t('Data type')}</label>
 				<SelectField id="export-type" name="type" options={typeOptions} />
@@ -49,8 +49,8 @@
 			</div>
 			<SubmitButton class="w-auto px-6">{t('Request export')}</SubmitButton>
 		</form>
-		<div class="mt-6 space-y-3">
-			<h2 class="font-semibold">{t('Recent exports')}</h2>
+		<div class="space-y-(--card-pad)">
+			<h2 class="nq-panel-title">{t('Recent exports')}</h2>
 			{#if data.exports.length === 0}
 				<EmptyState
 					title={t('No exports yet')}
@@ -58,7 +58,7 @@
 				/>
 			{/if}
 			{#each data.exports as row (row.id)}
-				<article class="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
+				<article class="glass-card flex flex-wrap items-center justify-between gap-3">
 					<div>
 						<p class="font-medium">
 							{tLabel(EXPORT_TYPES.get(row.type) ?? row.type)} ({row.format})

@@ -60,12 +60,7 @@
 			<ToastBanner message={tLabel(feedback.successMessage)} />
 			<FormErrorBanner message={tLabel(feedback.errorMessage)} />
 		</div>
-		<form
-			class="glass-card mt-6 space-y-4 p-6"
-			method="POST"
-			action="?/save"
-			use:enhance={keepFields}
-		>
+		<form class="glass-card space-y-4" method="POST" action="?/save" use:enhance={keepFields}>
 			<VaultTextField
 				label={t('Username')}
 				name="username"
@@ -100,8 +95,8 @@
 			</div>
 			<SubmitButton class="w-auto px-6">{t('Save changes')}</SubmitButton>
 		</form>
-		<div class="glass-card mt-6 p-6">
-			<p class="font-semibold">{t('Passkeys')}</p>
+		<div class="glass-card">
+			<p class="nq-panel-title">{t('Passkeys')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">
 				{t('Register a passkey on this device for faster sign in.')}
 			</p>
@@ -119,8 +114,8 @@
 				onclick={onPasskeyRegister}>{t('Add passkey')}</NativeButton
 			>
 		</div>
-		<div class="glass-card mt-6 p-6">
-			<p class="font-semibold">{t('Connected sign-in accounts')}</p>
+		<div class="glass-card">
+			<p class="nq-panel-title">{t('Connected sign-in accounts')}</p>
 			{#if vm.connectedAccountsError !== ''}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.connectedAccountsError)}</p>
 			{/if}
@@ -160,8 +155,8 @@
 				{/each}
 			</div>
 		</div>
-		<div class="glass-card mt-6 p-6">
-			<p class="font-semibold text-[var(--color-danger)]">{t('Delete account')}</p>
+		<div class="glass-card">
+			<p class="nq-panel-title text-[var(--color-danger)]!">{t('Delete account')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">
 				{t('Permanently remove your Norviq account and data.')}
 			</p>

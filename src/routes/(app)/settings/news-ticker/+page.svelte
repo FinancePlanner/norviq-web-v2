@@ -38,7 +38,7 @@
 				{t('The news ticker is not configured on this server.')}
 			</div>
 		{:else}
-			<section class="glass-card mt-6 p-6">
+			<section class="glass-card">
 				<!-- The switch posts on change (Go: hx-trigger="change"); an unchecked
 				     box sends nothing, which the action reads as "off". -->
 				<form
@@ -59,8 +59,8 @@
 					/>
 				</form>
 			</section>
-			<section class="glass-card mt-6 p-6">
-				<h2 class="text-lg leading-none font-semibold tracking-tight">{t('Your feeds')}</h2>
+			<section class="glass-card">
+				<h2 class="nq-panel-title">{t('Your feeds')}</h2>
 				<p class="mt-1 text-sm text-muted-foreground">
 					{t('Add a site or feed address. Norviq finds the feed behind it.')}
 					{t('%d of %d used.', data.feeds.length, data.maxFeeds)}
