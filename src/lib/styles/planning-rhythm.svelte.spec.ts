@@ -318,7 +318,7 @@ describe('the German fields of the tax profile', () => {
 		await show(390, Tax, { data: { vm: f.taxVM('DE') }, form: null });
 		const box = byText('p', 'German capital income').parentElement!;
 		for (const el of all('p, label', box)) {
-			expect(contrast(el), el.textContent!.trim()).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(el), el.textContent?.trim()).toBeGreaterThanOrEqual(4.5);
 		}
 		document.documentElement.classList.remove('dark');
 	});
