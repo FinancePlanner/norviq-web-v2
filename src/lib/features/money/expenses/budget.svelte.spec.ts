@@ -409,6 +409,45 @@ describe('the head', () => {
 	});
 });
 
+describe('the action of a section', () => {
+	const styled = (rule: string) => {
+		const probe = document.createElement('span');
+		probe.style.cssText = rule;
+		document.body.appendChild(probe);
+		const { color, fontWeight } = getComputedStyle(probe);
+		probe.remove();
+		return { color, fontWeight };
+	};
+
+	// The head of a panel has a colour and a weight of its own for what is in it.
+	it.each([
+		'font-weight: 600; color: var(--color-tint);',
+		'font-weight: 400; color: var(--muted-foreground);'
+	])('is ink, and gold when it is a link, whatever the head says: %s', (rule) => {
+		const style = document.createElement('style');
+		style.textContent = `.nq-panel-trailing { ${rule} }`;
+		document.head.appendChild(style);
+		try {
+			open();
+			const look = (selector: string) =>
+				[...document.querySelectorAll(selector)].map((action) => {
+					const { color, fontWeight } = getComputedStyle(action);
+					return { color, fontWeight };
+				});
+			const buttons = look('button.head-action');
+			expect(buttons.length).toBeGreaterThan(5);
+			for (const button of buttons)
+				expect(button).toEqual(styled('font-weight: 600; color: var(--foreground)'));
+			const links = look('a.head-action');
+			expect(links.length).toBeGreaterThan(0);
+			for (const link of links)
+				expect(link).toEqual(styled('font-weight: 600; color: var(--color-tint)'));
+		} finally {
+			style.remove();
+		}
+	});
+});
+
 describe('the actions of a row', () => {
 	it.each([
 		['Recent activity', 'Edit Groceries', /^\/expenses\/e1\/edit\?on=2027-01-07&month=2027-01&t=/],

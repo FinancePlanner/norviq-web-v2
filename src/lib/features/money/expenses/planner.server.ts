@@ -51,8 +51,6 @@ import type * as VM from './vm.js';
 // small mapping helpers around it. Every backend call tolerates failure the
 // way the Go errgroup did: a failed fetch leaves its section empty.
 
-export const clampPercent = (v: number) => (v < 0 ? 0 : v > 100 ? 100 : v);
-
 /** formatOptionalFloat: strconv.FormatFloat(v, 'f', -1, 64). */
 export const formatOptionalFloat = (v: number | null | undefined) =>
 	v == null ? '' : formatFloat(v, -1);
