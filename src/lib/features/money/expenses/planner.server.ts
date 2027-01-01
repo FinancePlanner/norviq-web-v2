@@ -285,9 +285,6 @@ export function mapRecurringRows(
 	}));
 }
 
-/** The backend's title for the spending of a category that no plan item has. */
-const UNPLANNED_TITLE = 'Unbudgeted spending';
-
 /** Whether a row of the drift is of a plan item, whose target can be nothing. Older answers have no id. */
 const isPlanned = (row: { id?: string; targetAmount: number }) =>
 	row.id ? !row.id.startsWith('unbudgeted-') : row.targetAmount > 0;
@@ -357,13 +354,14 @@ export function mapSpendToUnits(
 	// units of a fund that is priced in another currency are not right.
 	const unitsOf = (v: number | null | undefined) =>
 		v != null && v > 0 && priceCurrency.toUpperCase() === ccy.toUpperCase() ? units(v) : '';
-	// These rows have no id. The drift, of the same plan and expenses, has one for each.
-	const plannedOf = (title: string, amount: number): boolean | null => {
-		if (title === UNPLANNED_TITLE) return false;
-		const row = plan?.categories?.find(
-			(c) => c.title === title && cents(c.driftAmount) === cents(amount)
-		);
-		return row ? isPlanned(row) : null;
+	// These rows have no id. The backend makes them from the drift, in its order, and the
+	// drift has one. An expense may have come between the two answers, so they must agree.
+	const over = (plan?.categories ?? []).filter(
+		(c) => c.allocationKind === 'expense' && c.driftAmount > 0
+	);
+	const plannedOf = (at: number, title: string, amount: number): boolean | null => {
+		const row = over[at];
+		return row?.title === title && cents(row.driftAmount) === cents(amount) ? isPlanned(row) : null;
 	};
 	return {
 		symbol: value.symbol,
@@ -375,11 +373,11 @@ export function mapSpendToUnits(
 		price: value.price != null ? moneyIn(value.price, priceCurrency) : '',
 		quoteStale: value.price != null && value.quoteStale,
 		disclaimer: value.disclaimer,
-		overspend: (value.categories ?? []).map((row) => ({
+		overspend: (value.categories ?? []).map((row, at) => ({
 			title: row.title,
 			amount: moneyIn(row.overspendAmount, ccy),
 			units: unitsOf(row.units),
-			planned: plannedOf(row.title, row.overspendAmount)
+			planned: plannedOf(at, row.title, row.overspendAmount)
 		}))
 	};
 }

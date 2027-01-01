@@ -961,11 +961,42 @@ describe('what is left to invest', () => {
 				expect(portuguese).toContain(part);
 		});
 
+		const path = `/v1/budget/snapshots/${id}/drift`;
+		const rows = () => (answers[path] as { categories: object[] }).categories;
+
+		it('goes by the place of a row, which two of one name and amount do not share', async () => {
+			answers['/v1/budget/dca-capacity'] = {
+				...capacity,
+				categories: [spent('Unbudgeted spending', 40), spent('Unbudgeted spending', 40)]
+			};
+			answers[path] = {
+				...onPlan,
+				categories: [
+					// The backend leaves these two out of the rows.
+					{ ...drift('i8', 'Fund', 90), allocationKind: 'investment' },
+					drift('i9', 'Under plan', -5),
+					drift('i2', 'Unbudgeted spending', 40),
+					drift('unbudgeted-category:c1', 'Unbudgeted spending', 40)
+				]
+			};
+			expect(await shown()).toContain(
+				'Unbudgeted spending : €40.00 over plan Unbudgeted spending : €40.00 not in plan'
+			);
+		});
+
+		it('says only what holds for both when the two answers do not agree', async () => {
+			// An expense was added between them.
+			answers[path] = { ...onPlan, categories: [drift('i7', 'New', 99), ...rows()] };
+			const page = await shown();
+			expect(page).toContain('Electricity : €71.90 more than planned');
+			expect(page).not.toMatch(/not in plan,|€\d+\.\d+ over plan/);
+		});
+
 		it('says only what holds for both when the plan of that month is not known', async () => {
 			// October is shown, and the answer is about November.
 			const page = text(await load(true, '2026-10'));
 			expect(page).toContain('Electricity : €71.90 more than planned, 0.6 VWCE not bought');
-			expect(page).toContain('Unbudgeted spending : €40.00 not in plan');
+			expect(page).toContain('Unbudgeted spending : €40.00 more than planned');
 			expect(page).toContain('Gifts : €20.00 more than planned');
 			state.page.data.locale = 'pt-PT';
 			expect(text(await load(true, '2026-10'))).toContain(
