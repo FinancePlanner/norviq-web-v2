@@ -31,7 +31,7 @@ test('a restore that was led to another page restored nothing', async () => {
 		null,
 		new URLSearchParams()
 	);
-	render(Page, { data: { vm } as unknown as PageProps['data'], form: null, params: {} });
+	render(Page, { data: { vm } as PageProps['data'], form: null, params: {} });
 	await page.getByRole('button', { name: 'Restore purchases' }).click();
 
 	await expect.element(page.getByText('Could not restore purchases.')).toBeVisible();

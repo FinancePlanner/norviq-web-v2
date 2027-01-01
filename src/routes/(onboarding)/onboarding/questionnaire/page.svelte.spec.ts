@@ -260,6 +260,8 @@ test('everything is in Portuguese', async () => {
 
 	const english = await read('en');
 	const shown = await read('pt-PT');
+	expect(shown.flat()).toContain('O que atrapalha hoje?');
+	expect(shown.flat()).toContain('Terminar sessão');
 	for (const [i, wanted] of english.entries()) {
 		expect(wanted.length).toBeGreaterThan(0);
 		expect(shown[i]).toEqual(wanted.map((text) => texts[text] ?? `not translated: ${text}`));

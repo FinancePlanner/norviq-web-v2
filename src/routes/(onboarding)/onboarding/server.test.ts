@@ -469,7 +469,6 @@ describe('redirects always end on the right page', () => {
 		};
 		/** Of someone who is not finished. */
 		const place = () => {
-			// An open mark winning on a page opened directly is accepted here, not a rule.
 			if (step === 'import' || step === 'budget' || step === 'done') return `/onboarding/${step}`;
 			if (open) return QUESTIONS;
 			if (plansNext) return PLANS;
@@ -496,6 +495,7 @@ describe('redirects always end on the right page', () => {
 				return DONE;
 			case START:
 				return inApp(home);
+			// An open mark winning on a page opened directly is accepted here, not a rule.
 			case QUESTIONS:
 			case ABOUT:
 				return open ? QUESTIONS : inApp(home);

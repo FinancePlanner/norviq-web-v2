@@ -2,7 +2,7 @@
 
 import { currencyDigits, currencySigns } from '#lib/money.js';
 
-export const BUDGET_STEPS = ['pay', 'split'] as const;
+const BUDGET_STEPS = ['pay', 'split'] as const;
 export type BudgetStep = (typeof BUDGET_STEPS)[number];
 
 /** As the API stores them. */

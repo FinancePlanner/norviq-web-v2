@@ -69,7 +69,7 @@ export async function recordFunnelStep(event: RequestEvent, step: string): Promi
 }
 
 /** Best-effort too. Returns whether the server took it. */
-export async function recordFunnelComplete(event: RequestEvent): Promise<boolean> {
+async function recordFunnelComplete(event: RequestEvent): Promise<boolean> {
 	try {
 		await patchOnboardingProgress(event, { funnelCompleted: true });
 		return true;
@@ -83,7 +83,7 @@ export async function recordFunnelComplete(event: RequestEvent): Promise<boolean
 
 const flags = (event: RequestEvent) => event.locals.session.data.flags;
 
-export async function markOnboardingComplete(event: RequestEvent) {
+async function markOnboardingComplete(event: RequestEvent) {
 	await event.locals.session.set(OnboardingKey.Complete, true);
 }
 

@@ -22,8 +22,8 @@ vi.mock('$app/forms', () => ({ enhance: () => {} }));
 beforeEach(() => vi.mocked(capture).mockClear());
 
 const AnyPage = (page: unknown) => page as Component<Record<string, unknown>>;
-const show = async (page: unknown, data: object, form: object | null = null) => {
-	const shown = render(AnyPage(page), { data, form, params: {} });
+const show = async (page: unknown, loaded: object, answer: object | null = null) => {
+	const shown = render(AnyPage(page), { data: loaded, form: answer, params: {} });
 	await tick();
 	return {
 		/** What a new load or an answer to a form brings. */
