@@ -49,39 +49,6 @@
 	font-weight: 700;
 }
 
-.stock-thesis-grid {
-	display: grid;
-	gap: 1rem;
-}
-
-/* Two scoped rules declare this at min-width:1024px (the later one wins under
- * Vigil); the base repeats the winner. */
-@media (min-width: 1024px) {
-	.stock-thesis-grid {
-		grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 22rem);
-		align-items: start;
-	}
-}
-
-.stock-sub-nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem;
-	padding: 0.35rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-}
-
-.stock-sub-nav a {
-	font-size: 0.68rem;
-	padding: 0.4rem 0.65rem;
-	border-radius: 0.45rem;
-}
-
-.stock-sub-nav a[aria-current='page'] {
-	color: var(--color-tint);
-}
-
 .auth-container,
 .onboarding-page {
 	position: relative;
@@ -264,13 +231,6 @@
 .overview-holdings-stat-label {
 	font-size: 0.78rem;
 	opacity: 0.65;
-}
-
-.stock-thesis-title {
-	margin: 0.25rem 0 0;
-	font-size: clamp(1.25rem, 2vw, 1.65rem);
-	font-weight: 700;
-	letter-spacing: -0.03em;
 }
 
 /* Owns its own size, so call sites must not also pass text-3xl/md:text-4xl —
@@ -585,8 +545,13 @@
 .command-center-page .cc-rail {
 	display: flex;
 	flex-direction: column;
-	gap: var(--gap);
+	gap: var(--space-6);
 	margin-bottom: var(--gap);
+}
+
+html .command-center-page .cc-rail > *,
+html .command-center-page .cc-rail .why-moved-strip {
+	margin-block: 0;
 }
 
 /* Range control — links, not buttons, so the window stays in the URL. */
@@ -853,12 +818,6 @@
 	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 	gap: 1rem;
 	margin-bottom: 1rem;
-}
-
-.cc-pulse-title {
-	font-size: 0.9375rem;
-	font-weight: 600;
-	line-height: 1.3;
 }
 
 /* Ledger */
@@ -1326,30 +1285,6 @@ html .mcp-state.is-live {
 html .mcp-state.is-ready {
 	color: var(--color-tint);
 }
-.mcp-status-cta {
-	margin-top: auto;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 2.35rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-	font-size: 0.72rem;
-	font-weight: 700;
-	text-decoration: none;
-	transition:
-		background var(--motion-fast) var(--ease-standard),
-		box-shadow var(--motion-fast) var(--ease-standard);
-}
-
-html .mcp-status-cta {
-	border: 1px solid color-mix(in srgb, var(--color-tint) 40%, transparent);
-	color: var(--color-tint);
-}
-
-html .mcp-status-cta:hover {
-	background: color-mix(in srgb, var(--color-tint) 12%, transparent);
-}
 
 /* ---------- Why your portfolio moved ---------- */
 
@@ -1383,10 +1318,6 @@ html .why-moved-sentiment-bearish {
 html .settings-integrations .mcp-engine-room {
 	position: relative;
 	overflow: hidden;
-}
-
-.stock-thesis-drift-panel .mcp-status-cta {
-	display: inline-flex;
 }
 
 /* ---------- Primary buttons / pills ---------- */
@@ -1539,10 +1470,6 @@ html.dark:root .activity-panel .overview-activity-list {
 	padding-left: 0.35rem;
 }
 
-html .stock-detail-grid dd {
-	font-variant-numeric: tabular-nums;
-}
-
 html .expenses-modern-page .expenses-budget-value,
 html .expenses-modern-page .tabular-nums,
 html .expenses-plan-table td {
@@ -1554,37 +1481,8 @@ html .expenses-modern-page .expenses-budget-ring-card {
 	overflow: hidden;
 }
 
-html .stock-thesis-title {
-	margin: 0.25rem 0 0;
-	font-size: clamp(1.25rem, 2vw, 1.65rem);
-	font-weight: 700;
-	letter-spacing: -0.03em;
-}
-
-html .stock-thesis-grid {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	html .stock-thesis-grid {
-		grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 0.9fr);
-		align-items: start;
-	}
-}
-
-html .stock-detail-page .pressure-reading {
-	color: var(--color-tint);
-}
-
 html .stock-detail-page .pressure-track {
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-tint) 25%, transparent);
-}
-
-html .stock-detail-page .stock-notes-label,
-html .stock-detail-page .stock-section-title {
-	font-size: 0.72rem;
-	color: var(--color-tint);
 }
 
 html .sr-only {
@@ -1980,39 +1878,6 @@ html .vigil-dense-list {
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
-}
-
-html .stock-thesis-grid {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	html .stock-thesis-grid {
-		grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 22rem);
-		align-items: start;
-	}
-}
-
-html .stock-sub-nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem;
-	padding: 0.35rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-	background: color-mix(in srgb, var(--color-tint) 4%, var(--color-card-bg));
-}
-
-html .stock-sub-nav a {
-	font-size: 0.68rem;
-	padding: 0.4rem 0.65rem;
-	border-radius: 0.45rem;
-}
-
-html .stock-sub-nav a[aria-current='page'] {
-	color: var(--color-tint);
-	background: color-mix(in srgb, var(--color-tint) 12%, transparent);
 }
 
 /* Wealth routes: aside-first split (watchlist sidebar, chart builder metrics) */

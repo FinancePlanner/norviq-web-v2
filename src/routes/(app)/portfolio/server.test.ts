@@ -56,3 +56,19 @@ test('?portfolio=<id> selects that list (the param import redirects emit)', asyn
 	expect(loadHoldingsViewModel.mock.calls[0][2]).toBe('p2');
 	expect(res.vm.selectedPortfolio).toBe('p2');
 });
+
+test('?add=position&symbol= opens the add form on that stock', async () => {
+	const symbolOf = async (search: string) => {
+		loadHoldingsViewModel.mockResolvedValue({ addPosition: { symbol: '' } });
+		const { vm } = (await load({
+			url: new URL('http://x/portfolio' + search)
+		} as Parameters<typeof load>[0])) as {
+			vm: { showAddPosition: boolean; addPosition: { symbol: string } };
+		};
+		return [vm.showAddPosition, vm.addPosition.symbol];
+	};
+	expect(await symbolOf('?add=position&symbol=nvda')).toEqual([true, 'NVDA']);
+	expect(await symbolOf('?add=position&symbol=BRK.B')).toEqual([true, 'BRK.B']);
+	expect(await symbolOf('?add=position&symbol=<b>')).toEqual([true, '']);
+	expect(await symbolOf('?symbol=nvda')).toEqual([false, '']);
+});

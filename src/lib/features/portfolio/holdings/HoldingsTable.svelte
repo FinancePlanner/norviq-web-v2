@@ -26,6 +26,7 @@
 		isPro,
 		rangeKey,
 		portfolioKey = '',
+		stockPortfolio = '',
 		importHref,
 		onadd,
 		onaction,
@@ -39,6 +40,8 @@
 		rangeKey: string;
 		/** The portfolio named in the address, for the row actions. */
 		portfolioKey?: string;
+		/** The portfolio the links to a stock name; '' for the default one. */
+		stockPortfolio?: string;
 		importHref: string;
 		onadd: () => void;
 		/** A row action that answers with a panel for the dialog. */
@@ -143,7 +146,10 @@
 
 {#snippet name(row: PositionRowVM)}
 	<span class="flex flex-wrap items-center gap-2">
-		<a href={row.detailURL} class="font-semibold after:absolute after:inset-0">{row.symbol}</a>
+		<a
+			href={positionActionURL(row.detailURL, '', stockPortfolio)}
+			class="font-semibold after:absolute after:inset-0">{row.symbol}</a
+		>
 		{#if row.sentiment.hasReading}
 			<SentimentBadge vm={row.sentiment} />
 		{/if}

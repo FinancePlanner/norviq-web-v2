@@ -40,9 +40,9 @@
 
 {#snippet pilotSection(id: string, title: string, cards: PilotCardVM[])}
 	{#if cards.length > 0}
-		<vigil.Panel class="mt-6 p-5 md:p-6" titleID={id}>
+		<vigil.Panel titleID={id}>
 			<vigil.PanelHeader {id} {title} />
-			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{#each cards as card (card.slug)}
 					{@render pilotCard(card)}
 				{/each}
@@ -59,23 +59,20 @@
 	)}
 >
 	{#if vm.notice}
-		<div
-			class="mt-2 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
-			role="status"
-		>
+		<div class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm" role="status">
 			{tLabel(vm.notice)}
 		</div>
 	{/if}
-	<p class="mt-4 max-w-2xl text-sm text-muted-foreground">{tLabel(DISCLAIMER)}</p>
+	<p class="max-w-2xl text-sm text-muted-foreground">{tLabel(DISCLAIMER)}</p>
 	{#if vm.loadError}
-		<p class="mt-4 text-sm text-muted-foreground">
+		<p class="text-sm text-muted-foreground">
 			{t('Pilots are unavailable right now. Try again shortly.')}
 		</p>
 	{:else}
 		{#if vm.follows.length > 0}
-			<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilots-following-title">
+			<vigil.Panel titleID="pilots-following-title">
 				<vigil.PanelHeader id="pilots-following-title" title={t('Your follows')} />
-				<ul class="mt-4 divide-y divide-current/10" role="list">
+				<ul class="divide-y divide-current/10" role="list">
 					{#each vm.follows as row (row.id)}
 						<li class="flex items-center justify-between gap-3 py-3">
 							<div class="min-w-0">
@@ -91,7 +88,7 @@
 			</vigil.Panel>
 		{/if}
 		{#if vm.politicians.length === 0 && vm.funds.length === 0}
-			<p class="mt-4 text-sm text-muted-foreground">{t('No pilots are listed yet.')}</p>
+			<p class="text-sm text-muted-foreground">{t('No pilots are listed yet.')}</p>
 		{/if}
 		{@render pilotSection('pilots-politicians-title', t('Politicians'), vm.politicians)}
 		{@render pilotSection('pilots-funds-title', t('Funds'), vm.funds)}

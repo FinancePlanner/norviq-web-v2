@@ -1,6 +1,6 @@
 // Port of norviq-web internal/onboarding/pillars.go (budget pillar defs) plus
 // the small pillar helpers the expenses handlers share (resolvePillarKey,
-// pillarLabel, pillarIcon, categoryURL).
+// pillarLabel, categoryURL).
 
 export interface BudgetPillarDef {
 	key: string;
@@ -179,17 +179,3 @@ export function resolvePillarKey(raw: string | null | undefined): BudgetPillarDe
 }
 
 export const pillarLabel = (key: string) => resolvePillar(key).label;
-
-/** handlers.pillarIcon (dashboard_data.go): emoji for the activity rows. */
-export function pillarIcon(pillar: string): string {
-	switch (resolvePillar(pillar).key) {
-		case 'fundamentals':
-			return '🏠';
-		case 'futureYou':
-			return '🎯';
-		case 'fun':
-			return '🎉';
-		default:
-			return '💰';
-	}
-}

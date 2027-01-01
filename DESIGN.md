@@ -372,7 +372,7 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 | Section (a rule, not a card)      | `vigil.Section` (hairline, title, action)                       | canonical                                                                             |
 | Card (actionable object only)     | `vigil.Panel`                                                   | canonical                                                                             |
 | MoneyText / DeltaText             | `vigil.MoneyText`, `vigil.DeltaText`, on `src/lib/money.ts`     | canonical; `vigil.HeroDelta` is legacy, absorbed by `DeltaText` in P4                 |
-| MetricTile                        | `vigil.Metric`                                                  | canonical; `StatPill`, `HeroMetric` and `InsightKPIStrip` are legacy (P4/P5)          |
+| MetricTile                        | `vigil.Metric`                                                  | canonical; `StatPill` and `InsightKPIStrip` are legacy (P4/P5)                        |
 | DataTable                         | `vigil.DataTable`                                               | canonical; `tui/table` is legacy (P4/P5)                                              |
 | RangeControl                      | `vigil.RangeControl`                                            | canonical                                                                             |
 | SegmentedControl                  | `SegmentedControl`                                              | canonical (the existing component, kept)                                              |

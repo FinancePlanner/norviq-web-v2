@@ -1,17 +1,24 @@
 <script lang="ts">
 	// stock.SentimentTab, SentimentDailyPanel, SentimentAggregateHeader, SentimentPostCard
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, headlineCountLabel, SentimentBadge } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { sentimentHistoryLine } from '#lib/charts/index.js';
 	import SentimentLabelBadge from './SentimentLabelBadge.svelte';
+	import { goDate } from '../format.js';
+	import { dayLabels } from '../price-chart.js';
 	import type { SentimentPostVM, SentimentTabVM } from '../detail.js';
+	import TroubleNote from './TroubleNote.svelte';
 
 	let { vm }: { vm: SentimentTabVM } = $props();
 	const history = $derived(
 		vm.history
-			? sentimentHistoryLine('sentiment-history-chart', vm.history.labels, vm.history.points)
+			? sentimentHistoryLine(
+					'sentiment-history-chart',
+					dayLabels(vm.history, locale()),
+					vm.history.map((day) => day.score)
+				)
 			: null
 	);
 </script>
@@ -42,7 +49,9 @@
 								</div>{/if}
 						</div>
 					</div>
-					<div class="text-xs text-muted-foreground">{t('Measured %@', vm.asOf)}</div>
+					<div class="text-xs text-muted-foreground">
+						{t('Measured %@', tLabel(goDate(vm.asOf)))}
+					</div>
 				</div>
 				{#if vm.summary !== ''}<p class="mt-3 text-sm text-muted-foreground">{vm.summary}</p>{/if}
 				{#if vm.themes.length > 0}
@@ -93,6 +102,8 @@
 				'Sentiment describes the tone of news headlines, not whether they are right. Not investment advice.'
 			)}
 		</p>
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
 		<EmptyState
 			title={t('No sentiment yet')}

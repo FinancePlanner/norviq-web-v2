@@ -10,6 +10,9 @@ import type {
 	WatchlistListResponse,
 	WatchlistScreen
 } from './types.js';
+import { civilDateLabel } from '#lib/as-of.js';
+import { civilDate } from '#lib/timerange.js';
+import { intlLocale, money, type AppLocale } from '#lib/money.js';
 
 // Helpers from pages/portfolio/rebalancing.templ and pages/automation
 // (page.templ, options.go), same names and output.
@@ -18,8 +21,6 @@ import type {
 export const uuidString = (id: string | null | undefined) => (id ?? '').toLowerCase();
 
 /** money: "%s %.2f" */
-export const money = (value: number, currency: string) =>
-	`${currency} ${formatFloat(value ?? 0, 2)}`;
 export const basisPoints = (value: number) => formatFloat((value ?? 0) / 100, 2) + '%';
 export const signedBasisPoints = (value: number) =>
 	value > 0 ? '+' + basisPoints(value) : basisPoints(value);
@@ -200,4 +201,57 @@ export function metricOptions(catalog: ScreenMetricDescriptor[], selected: strin
 		{ value: '', label: 'Unused row', selected: selected === '' },
 		...catalog.map((m) => ({ value: m.id, label: m.label, selected: m.id === selected }))
 	];
+}
+
+// Money and dates as the automation pages write them. A missing value is a dash,
+// never a made-up zero.
+const MISSING = '\u2014';
+
+export const amount = (
+	value: number | null | undefined,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string =>
+	value === null || value === undefined || !Number.isFinite(value)
+		? MISSING
+		: money(value, currency, locale);
+
+/** The calendar day of a backend date or timestamp, the same in every time zone. */
+export const day = (raw: string | null | undefined, locale: AppLocale): string =>
+	raw ? civilDateLabel(raw, locale) : MISSING;
+
+// A date alone, or a time with no offset, names no instant: it stays a day.
+const INSTANT = /T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// Cached like money.ts: building a formatter is the dear part on a Worker.
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clock(locale: AppLocale, timeZone: string): Intl.DateTimeFormat {
+	const key = locale + timeZone;
+	let f = clocks.get(key);
+	if (!f) {
+		f = new Intl.DateTimeFormat(intlLocale(locale), { timeStyle: 'short', timeZone });
+		clocks.set(key, f);
+	}
+	return f;
+}
+
+/**
+ * The day and time of a backend timestamp on the clock of `timeZone`, which the
+ * load takes from the reader's cookie so server and browser write the same. UTC,
+ * also the fallback for an unknown zone, is named.
+ */
+export function moment(
+	raw: string | null | undefined,
+	locale: AppLocale,
+	timeZone: string
+): string {
+	const at = new Date(raw ?? '');
+	if (!raw || !INSTANT.test(raw) || Number.isNaN(at.getTime())) return day(raw, locale);
+	const { y, m, d } = civilDate(at, timeZone);
+	const time = clock(locale, timeZone).format(at);
+	// Runtimes differ in which space they put before AM and PM.
+	return `${civilDateLabel(`${y}-${pad(m)}-${pad(d)}`, locale)}, ${time.replace(/\s/g, '\u00a0')}${timeZone === 'UTC' ? ' UTC' : ''}`;
 }

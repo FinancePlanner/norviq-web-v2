@@ -4,58 +4,71 @@
 
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
-import { changeClass } from '#lib/format.js';
-import { signedPercent } from '#lib/money.js';
+import { APIError, apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
 import {
 	fetchQuoteBatch,
 	quoteBySymbol,
-	quoteRefreshStatusTime
+	portfolioStock,
+	type HeldStock
 } from '#lib/features/portfolio/market.server.js';
-import { findPortfolioStock } from './detail.server.js';
-import { priceFigures } from './figures.js';
+import { formatShares } from '#lib/format.js';
+import { changeOf, knownPrice, priceCurrency, priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
+import { isUpgrade, PLAN_UNCONFIRMED } from './upgrade.js';
 
 type S = components['schemas'];
 const enc = encodeURIComponent;
 
-/** LoadStockDetailQuoteViewModel: null where Go answered 404. */
+/**
+ * LoadStockDetailQuoteViewModel. Null when the holdings did not load, whatever the
+ * reason: "not held" would be a guess, and the page keeps its last good figures.
+ */
 export async function loadStockDetailQuote(
 	event: RequestEvent,
-	rawSymbol: string
+	rawSymbol: string,
+	rawPortfolio: string | null
 ): Promise<QuoteVM | null> {
 	const symbol = rawSymbol.trim().toUpperCase();
 	const vm: QuoteVM = {
 		symbol,
 		hasPosition: false,
-		currentPrice: 'Pending',
-		changePercent: '—',
-		changeClass: 'neutral',
-		positionValue: 'Pending',
-		costBasis: '-',
-		updatedAt: quoteRefreshStatusTime(new Date())
+		currentPrice: '—',
+		price: null,
+		dayChange: null,
+		positionValue: '—',
+		positionGain: null,
+		positionToday: null,
+		shares: '',
+		costBasis: '—'
 	};
 	if (symbol === '') return null;
-	const { item: position, error } = await findPortfolioStock(event, symbol);
-	if (error) {
-		console.warn('stock quote refresh position fetch failed', symbol, error);
+	let position: HeldStock | null;
+	try {
+		position = await portfolioStock(event, symbol, rawPortfolio);
+	} catch (err) {
+		console.warn('stock quote refresh position fetch failed', symbol, err);
 		return null;
 	}
 	const q = quoteBySymbol(await fetchQuoteBatch(event, [symbol])).get(symbol);
 	const { locale } = event.locals;
-	const figures = priceFigures(q?.c ?? null, position, locale);
+	const price = knownPrice(q?.c);
+	const figures = priceFigures(symbol, price, position, locale);
+	const priceIn = priceCurrency(symbol);
+	// Without a price, the change that came with it means nothing either.
+	const moved = price === null ? null : (q?.d ?? null);
+	const percent = price === null || q?.dp == null ? null : q.dp / 100;
 	vm.currentPrice = figures.currentPrice;
-	if (figures.position) {
+	vm.price = price;
+	vm.dayChange = changeOf(moved, percent, priceIn, locale);
+	if (position && figures.position) {
 		vm.hasPosition = true;
+		vm.shares = formatShares(position.shares);
 		vm.costBasis = figures.position.costBasis;
 		vm.positionValue = figures.position.positionValue;
-	}
-	if (q) {
-		if (q.dp != null) {
-			vm.changePercent = signedPercent(q.dp / 100, locale, 2);
-			vm.changeClass = changeClass(q.dp);
-		}
+		vm.positionGain = figures.position.positionGain;
+		if (moved !== null && figures.position.boughtAt.currency === priceIn)
+			vm.positionToday = changeOf(position.shares * moved, null, priceIn, locale);
 	}
 	return vm;
 }
@@ -85,8 +98,11 @@ export async function loadStockEarningsTranscript(
 			undefined,
 			{ query: { date } }
 		);
-	} catch {
-		resp = null;
+	} catch (err) {
+		if (isAPIError(err) && isUpgrade(err.code)) {
+			vm.error = PLAN_UNCONFIRMED;
+			return vm;
+		}
 	}
 	if (!resp) {
 		vm.error = 'Could not load this transcript.';
@@ -105,7 +121,7 @@ export async function loadStockEarningsTranscript(
 export async function loadValuationForm(
 	event: RequestEvent,
 	rawSymbol: string
-): Promise<ValuationFormVM> {
+): Promise<ValuationFormVM | null> {
 	const symbol = rawSymbol.trim().toUpperCase();
 	const vm: ValuationFormVM = {
 		symbol: symbol.toLowerCase(),
@@ -136,8 +152,9 @@ export async function loadValuationForm(
 			if (v.rationale != null) vm.rationale = v.rationale.trim();
 			if (v.targetDate) vm.targetDate = v.targetDate.slice(0, 10);
 		}
-	} catch {
-		// Go rendered the empty create form on any failure.
+	} catch (err) {
+		// There may be one: an empty form would offer to write over it.
+		if (!isAPIError(err) || err.status !== 404) return null;
 	}
 	return vm;
 }
@@ -201,8 +218,7 @@ export async function saveValuation(
 		create = !isAPIError(err) || err.status === 404;
 	}
 	try {
-		// Go checked only the transport error: a 4xx/5xx answer still redirected.
-		await apiFetch(
+		const res = await apiFetch(
 			event,
 			create ? 'POST' : 'PUT',
 			`/v1/stocks/symbol/${enc(symbol)}/valuation`,
@@ -211,6 +227,7 @@ export async function saveValuation(
 				headers: { 'Content-Type': 'application/json' }
 			}
 		);
+		if (!res.ok) throw new APIError(res.status, '');
 	} catch (err) {
 		console.warn('save stock valuation failed', symbol, err);
 		return {
