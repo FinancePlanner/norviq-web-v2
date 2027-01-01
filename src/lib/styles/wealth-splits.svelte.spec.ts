@@ -156,7 +156,7 @@ const splits = [
 ];
 
 describe.each(splits)('the two columns of $name', ({ Page, data }) => {
-	it.each([390, 1440])('stand one card padding apart at %ipx', async (width) => {
+	it.each([390, 1440])('stand 16px apart at %ipx', async (width) => {
 		await page.viewport(width, 900);
 		render(Harness, { props: { Page, props: { data, form: null, params: {} } } });
 		await expect.poll(() => document.querySelector('.vigil-command-split-aside')).toBeTruthy();

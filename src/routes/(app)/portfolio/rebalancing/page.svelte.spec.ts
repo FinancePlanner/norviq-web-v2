@@ -351,4 +351,14 @@ describe('Rebalancing', () => {
 			expect(contrast(link)).toBeGreaterThanOrEqual(4.5);
 		}
 	});
+
+	it('keeps the notes at the end of a card header quiet', async () => {
+		show(busy);
+		const muted = getComputedStyle(page.getByText('Current portfolio value').element()).color;
+		for (const note of ['Planning only', '0 alerts']) {
+			const style = getComputedStyle(page.getByText(note).element());
+			expect(style.color).toBe(muted);
+			expect(style.fontWeight).not.toBe('600');
+		}
+	});
 });
