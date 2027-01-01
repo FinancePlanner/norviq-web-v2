@@ -4,10 +4,14 @@ import { render } from 'vitest-browser-svelte';
 import '../../../../routes/layout.css';
 import type { ForecastTabVM } from '../detail.js';
 import NewsTab from './NewsTab.svelte';
+import CompareTab from './CompareTab.svelte';
+import ForecastTab from './ForecastTab.svelte';
+import StatementTable from './StatementTable.svelte';
 import EarningsTab from './EarningsTab.svelte';
 import StatementsTab from './StatementsTab.svelte';
 import ValuationTab from './ValuationTab.svelte';
-import { emptyAnalysisTab } from '../analysis/types.js';
+import AnalysisTab from '../analysis/AnalysisTab.svelte';
+import { emptyAnalysisTab, emptyDCFBand } from '../analysis/types.js';
 
 const nav = vi.hoisted(() => ({ invalidateAll: vi.fn<() => Promise<void>>() }));
 vi.mock('$app/navigation', () => ({ invalidateAll: nav.invalidateAll }));
@@ -115,6 +119,76 @@ it('a statement that did not load says so without a card in its card', async () 
 	// On its own it is the card.
 	await view.rerender({ vm: { ...vm, trouble: 'failed' } });
 	expect(note().padding).not.toBe('0px');
+});
+
+describe('figures stand still', () => {
+	const figure = '1,234.00';
+	const event = {
+		date: 'Dec 30, 2026',
+		dateISO: '2026-12-30',
+		epsActual: figure,
+		epsEstimated: '1.00',
+		revenueActual: figure,
+		revenueEstimated: '1.00',
+		surprise: '',
+		verdict: 'Beat',
+		verdictTone: '',
+		hasTranscript: false
+	};
+	const year = { year: '2027', revenue: figure, revenueGrowth: '5%', eps: '1', priceRange: '9' };
+	const mounts = {
+		compare: () =>
+			render(CompareTab, {
+				symbol: 'NVDA',
+				portfolio: '',
+				vm: {
+					hasData: true,
+					selectedPeer: 'AMD',
+					peers: [{ symbol: 'AMD', selected: true }],
+					rows: [{ label: 'Price', primary: figure, peer: '1.00' }]
+				} as never
+			}),
+		earnings: () =>
+			render(EarningsTab, {
+				vm: {
+					symbol: 'NVDA',
+					earnings: { hasData: true, trouble: '', streakHeadline: '', events: [event, event] }
+				} as never
+			}),
+		forecast: () =>
+			render(ForecastTab, {
+				vm: {
+					hasData: true,
+					trouble: '',
+					chart: null,
+					scenarios: [{ kind: 'Base', years: [year] }]
+				}
+			} as never),
+		analysis: () =>
+			render(AnalysisTab, {
+				vm: {
+					...emptyAnalysisTab(),
+					hasData: true,
+					kpis: [{ label: 'Price', value: figure, hint: '', tone: '' }],
+					dcfBand: { ...emptyDCFBand(), hasData: true, currentLabel: figure }
+				}
+			} as never),
+		statements: () => render(StatementTable, { rows: [{ label: 'Total assets', value: figure }] })
+	};
+
+	it.each(Object.entries(mounts))('and are all visible at once (%s)', async (_name, mount) => {
+		const { container } = await mount();
+		expect(container.textContent).toContain(figure);
+		// A reveal starts a frame after the mount.
+		for (let i = 0; i < 3; i++) {
+			expect(container.getAnimations({ subtree: true })).toEqual([]);
+			for (const element of container.querySelectorAll<HTMLElement>('*')) {
+				expect(element.style.opacity).toBe('');
+				expect(getComputedStyle(element).opacity).not.toBe('0');
+			}
+			await new Promise(requestAnimationFrame);
+		}
+	});
 });
 
 describe('a forecast that comes later', () => {

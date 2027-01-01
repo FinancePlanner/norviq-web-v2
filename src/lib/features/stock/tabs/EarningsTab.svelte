@@ -3,7 +3,6 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { EmptyState, NativeButton, SectionCard } from '#lib/components/norviq/index.js';
 	import { VisualizerCard } from '#lib/features/portfolio/earningsviz/index.js';
-	import { staggerOnMount } from '#lib/motion.js';
 	import { openTranscript } from '../panels.svelte.js';
 	import type { DetailViewModel } from '../detail.js';
 	import TroubleNote from './TroubleNote.svelte';
@@ -31,10 +30,7 @@
 				</p>
 			{/if}
 			{#if earnings.hasData}
-				<div
-					class="stock-earnings-list mt-4 space-y-3"
-					{@attach staggerOnMount(':scope > div', 35)}
-				>
+				<div class="stock-earnings-list mt-4 space-y-3">
 					{#each earnings.events as event, i (i)}
 						<div class="stock-earnings-row glass-card p-4 md:p-5">
 							<div class="flex flex-wrap items-start justify-between gap-3">
@@ -43,13 +39,13 @@
 									<dl class="stock-earnings-metrics mt-3 grid gap-2 sm:grid-cols-2">
 										<div>
 											<dt class="text-xs text-muted-foreground">{t('EPS actual / est.')}</dt>
-											<dd class="spring-pop font-semibold" data-motion="spring">
+											<dd class="font-semibold">
 												{event.epsActual} / {event.epsEstimated}
 											</dd>
 										</div>
 										<div>
 											<dt class="text-xs text-muted-foreground">{t('Revenue actual / est.')}</dt>
-											<dd class="spring-pop font-semibold" data-motion="spring">
+											<dd class="font-semibold">
 												{event.revenueActual} / {event.revenueEstimated}
 											</dd>
 										</div>

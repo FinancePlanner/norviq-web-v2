@@ -71,10 +71,7 @@
 							{#each vm.kpis as kpi, i (i)}
 								<div class="fin-analysis-kpi">
 									<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
-									<p
-										class={cls('fin-analysis-kpi-value spring-pop', metricToneClass(kpi.tone))}
-										data-motion="spring"
-									>
+									<p class={cls('fin-analysis-kpi-value', metricToneClass(kpi.tone))}>
 										{kpi.value}
 									</p>
 								</div>
@@ -88,7 +85,7 @@
 						<div class="flex flex-wrap items-end justify-between gap-3">
 							<div>
 								<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
-								<p class="fin-analysis-dcf-current spring-pop mt-1" data-motion="spring">
+								<p class="fin-analysis-dcf-current mt-1">
 									{tLabel(band.currentLabel)}
 								</p>
 								<p class="fin-analysis-dcf-sub mt-1">

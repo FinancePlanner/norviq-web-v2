@@ -58,10 +58,10 @@
 								{#each scenario.years as year, j (j)}
 									<tr>
 										<td>{year.year}</td>
-										<td class="spring-pop" data-motion="spring">{year.revenue}</td>
-										<td class="spring-pop" data-motion="spring">{year.revenueGrowth}</td>
-										<td class="spring-pop" data-motion="spring">{year.eps}</td>
-										<td class="spring-pop" data-motion="spring">{year.priceRange}</td>
+										<td>{year.revenue}</td>
+										<td>{year.revenueGrowth}</td>
+										<td>{year.eps}</td>
+										<td>{year.priceRange}</td>
 									</tr>
 								{/each}
 							</tbody>
