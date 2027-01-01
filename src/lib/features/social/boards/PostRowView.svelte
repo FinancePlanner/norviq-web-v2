@@ -22,11 +22,7 @@
 	});
 </script>
 
-<article
-	class="card-line flex gap-3"
-	id={'post-' + post.id}
-	data-post-row
->
+<article class="card-line flex gap-3" id={'post-' + post.id} data-post-row>
 	<VoteButton postID={post.id} score={post.score} voted={post.voted} canVote={viewer.canWrite} />
 	<div class="min-w-0 flex-1 wrap-anywhere">
 		<h2 class="text-base leading-snug font-semibold">
@@ -63,9 +59,7 @@
 				{tLabel(commentLabel(post.comments))}
 			</a>
 			{#if post.newComments > 0}
-				<a href={postURL(post)} class="font-medium text-tint"
-					>{t('%@ new', post.newComments)}</a
-				>
+				<a href={postURL(post)} class="font-medium text-tint">{t('%@ new', post.newComments)}</a>
 			{/if}
 		</div>
 	</div>
