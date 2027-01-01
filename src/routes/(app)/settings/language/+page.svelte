@@ -19,7 +19,7 @@
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Language')}>
-		<div class="glass-card p-6">
+		<div class="glass-card">
 			{#if data.successMessage !== ''}
 				<ToastBanner message={t(data.successMessage)} />
 			{/if}

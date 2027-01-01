@@ -973,7 +973,7 @@ html .muse-composer textarea:focus-visible {
   padding: 1rem;
 }
 
-.assistant-card h3 {
+.assistant-card h2 {
   font-family: var(--font-sans);
   font-size: 1rem;
 }
@@ -4455,7 +4455,7 @@ html.dark .theme-toggle-btn-active {
 }
 
 .achievements-grid {
-  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  @apply grid grid-cols-1 gap-(--card-pad) sm:grid-cols-2 lg:grid-cols-3;
 }
 
 .achievement-card {
@@ -6229,7 +6229,7 @@ html.dark .pines-search-results {
 .settings-card-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: var(--card-pad);
 }
 
 @media (min-width: 760px) {

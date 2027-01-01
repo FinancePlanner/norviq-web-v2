@@ -49,8 +49,8 @@
 		title={t('Connect your AI assistant')}
 	>
 		<!-- Shown on every plan: the why comes before the Pro gate. -->
-		<section class="glass-card mcp-what-it-does p-6" aria-labelledby="mcp-what-title">
-			<h2 id="mcp-what-title" class="text-lg leading-none font-semibold tracking-tight">
+		<section class="glass-card mcp-what-it-does" aria-labelledby="mcp-what-title">
+			<h2 id="mcp-what-title" class="nq-panel-title">
 				{t('What can it do?')}
 			</h2>
 			<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -69,7 +69,7 @@
 				<a href="/mcp" class="underline">{t('Full guide')}</a>
 			</p>
 		</section>
-		<section class="glass-card mcp-engine-room mt-6 p-6">
+		<section class="glass-card mcp-engine-room">
 			<CardHeader
 				title={t('Access tokens')}
 				desc={t(
@@ -98,8 +98,8 @@
 			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
 		{#if !data.isPro}
-			<div class="glass-card mt-6 p-6">
-				<h2 class="text-lg leading-none font-semibold tracking-tight">
+			<div class="glass-card">
+				<h2 class="nq-panel-title">
 					{t('Norviq Pro required')}
 				</h2>
 				<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -111,10 +111,12 @@
 			</div>
 		{:else}
 			{#if data.newToken !== ''}
-				<div class="glass-card mt-6 space-y-2 border border-success/40 p-6">
-					<h2 class="text-lg leading-none font-semibold tracking-tight">
-						{t('Copy your new token now')}
-					</h2>
+				<div class="glass-card space-y-2 border border-success/40">
+					<div>
+						<h2 class="nq-panel-title">
+							{t('Copy your new token now')}
+						</h2>
+					</div>
 					<p class="text-xs text-muted-foreground">
 						{t('This is the only time it will be shown. Store it somewhere safe.')}
 					</p>
@@ -215,8 +217,8 @@
 					verify={data.verify}
 				/>
 			{/if}
-			<div class="mt-6 space-y-3">
-				<h2 class="text-lg leading-none font-semibold tracking-tight">{t('Active tokens')}</h2>
+			<div class="space-y-3">
+				<div><h2 class="nq-panel-title">{t('Active tokens')}</h2></div>
 				{#if data.tokens.length === 0}
 					<EmptyState
 						title={t('No access tokens yet')}

@@ -40,7 +40,7 @@
 		</vigil.MetricStrip>
 	{/if}
 	{#if !data.errorMessage}
-		<vigil.Panel class="mt-6">
+		<vigil.Panel>
 			{#if data.events.length === 0}
 				<EmptyStateInline
 					title={t('No XP yet')}
@@ -64,7 +64,7 @@
 			{/if}
 		</vigil.Panel>
 		{#if data.nextCursor}
-			<div class="mt-4">
+			<div>
 				<SecondaryButton href={xpHistoryPath(data.nextCursor)} class="w-auto px-4"
 					>{t('Older')}</SecondaryButton
 				>

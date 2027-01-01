@@ -9,16 +9,16 @@
 	const subtitle = $derived(rowSubtitle(user));
 </script>
 
-<li class="nq-row">
+<li class="nq-row flex-wrap">
 	<span class="nq-row-icon text-subhead font-semibold" aria-hidden="true">{initials(user)}</span>
-	<div class="nq-row-body">
+	<div class="nq-row-body max-w-[calc(100%-3.75rem)] flex-none! wrap-anywhere">
 		<a class="nq-row-title block truncate" href={'/friends/u/' + user.id}>{userTitle(user)}</a>
 		{#if subtitle}
 			<p class="nq-row-subtitle">{tLabel(subtitle)}</p>
 		{/if}
 	</div>
 	{#if trailing}
-		<div class="nq-row-trailing flex flex-wrap items-center justify-end gap-2">
+		<div class="nq-row-trailing ml-auto flex flex-wrap items-center justify-end gap-2">
 			{@render trailing()}
 		</div>
 	{/if}

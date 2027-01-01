@@ -148,7 +148,7 @@
 		addFiles(files);
 	}
 
-	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes(t('Files')) ?? false;
+	const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
 
 	function onDragOver(event: DragEvent) {
 		if (attachEnabled && hasFiles(event)) event.preventDefault();

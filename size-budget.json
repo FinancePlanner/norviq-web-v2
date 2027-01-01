@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1764899,
+	"lazyTotalGzip": 1765471,
 	"routes": {
 		"/__dev/charts": 100738,
 		"/__dev/kit": 218521,
@@ -156,7 +156,7 @@
 		"/(onboarding)/onboarding/done": 106754,
 		"/(onboarding)/onboarding/import": 107227,
 		"/(onboarding)/onboarding/import/csv": 101712,
-		"/(onboarding)/onboarding/import/manual": 100081,
+		"/(onboarding)/onboarding/import/manual": 100345,
 		"/(onboarding)/onboarding/paywall": 82744,
 		"/(onboarding)/onboarding/questionnaire": 95924,
 		"/(public)": 148107,

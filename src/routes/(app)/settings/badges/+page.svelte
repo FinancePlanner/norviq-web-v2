@@ -22,12 +22,12 @@
 <div class="app-page-content vigil-document-page settings-modern-page settings-section-page">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Badges')}>
 		{#if vm.hasLoadError}
-			<div class="glass-card mt-6 p-6" role="alert">
-				<p class="font-semibold">{t('Could not load badges')}</p>
+			<div class="glass-card" role="alert">
+				<p class="nq-panel-title">{t('Could not load badges')}</p>
 				<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 			</div>
 		{:else}
-			<div class="settings-badges-summary glass-card mt-6 p-6 text-center">
+			<div class="settings-badges-summary glass-card text-center">
 				<p class="text-3xl font-bold">{vm.earnedTiers}</p>
 				<p class="text-sm text-muted-foreground">{t('of %@ tiers earned', vm.totalTiers)}</p>
 				{#if vm.totalTiers > 0}
@@ -36,11 +36,11 @@
 					</div>
 				{/if}
 			</div>
-			<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="grid grid-cols-1 gap-(--card-pad) sm:grid-cols-2 lg:grid-cols-3">
 				{#each vm.badges as badge, i (i)}
 					<div
 						class={[
-							'badge-card glass-card p-5 text-center',
+							'badge-card glass-card text-center wrap-anywhere',
 							badge.unlocked ? 'badge-card-unlocked' : 'opacity-80'
 						]}
 					>
