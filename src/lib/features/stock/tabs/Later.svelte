@@ -31,7 +31,9 @@
 		if (answer.from !== from || !box) return;
 		if (!shown) room = box.offsetHeight;
 		arrived = answer;
-		void tick().then(release);
+		// A link in the address is followed when the whole page is here.
+		if (document.readyState === 'complete') void tick().then(release);
+		else window.addEventListener('load', () => setTimeout(release), { once: true });
 		if (asked.place) void tell(asked.place);
 		asked.place = undefined;
 	}

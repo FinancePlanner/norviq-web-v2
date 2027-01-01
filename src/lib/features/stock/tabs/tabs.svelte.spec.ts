@@ -152,6 +152,27 @@ describe('a forecast that comes later', () => {
 				expect(empty()).toBeLessThan(10);
 			}
 		);
+
+		// A browser that opens the address goes to the link when all of it is here.
+		it('until the page has loaded, for the link in its address', async () => {
+			const state = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+			const late = held<ForecastTabVM>();
+			await render(ValuationTab, props(late.promise));
+			window.scrollTo(0, 0);
+			late.settle(failed);
+			await expect.element(waiting).not.toBeInTheDocument();
+			await frame();
+			document.querySelector('#forecast')!.scrollIntoView();
+			const landed = top();
+			expect(landed).toBeLessThan(200);
+			state.mockRestore();
+			window.dispatchEvent(new Event('load'));
+			await frame();
+			expect(top()).toBe(landed);
+			window.scrollTo(0, 0);
+			await frame();
+			expect(empty()).toBeLessThan(10);
+		});
 	});
 
 	it('says that it did not load when the connection breaks', async () => {
