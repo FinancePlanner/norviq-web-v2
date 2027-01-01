@@ -3,7 +3,7 @@
 	"lazyTotalGzip": 1737555,
 	"routes": {
 		"/__dev/charts": 100127,
-		"/__dev/kit": 217450,
+		"/__dev/kit": 217712,
 		"/(app)/__dev/digest": 215035,
 		"/(app)/[domain=domain]": 217489,
 		"/(app)/achievements": 219118,
