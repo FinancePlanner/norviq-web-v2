@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import '../../../../routes/layout.css';
 import type { ForecastTabVM } from '../detail.js';
 import NewsTab from './NewsTab.svelte';
+import StatementsTab from './StatementsTab.svelte';
 import ValuationTab from './ValuationTab.svelte';
 import { emptyAnalysisTab } from '../analysis/types.js';
 
@@ -81,6 +82,28 @@ describe('the headlines', () => {
 		}
 		await page.viewport(innerWidth, innerHeight);
 	});
+});
+
+it('a statement that did not load says so without a card in its card', async () => {
+	const vm = {
+		hasData: true,
+		trouble: '' as const,
+		troubles: { balanceSheet: '' as const, cashFlow: 'failed' as const, ratios: '' as const },
+		balanceSheet: [{ label: 'Total assets', value: '5' }],
+		cashFlow: [],
+		ratioRows: [{ label: 'Current ratio', value: '5' }],
+		balancePeriod: '',
+		cashFlowPeriod: '',
+		ratiosPeriod: ''
+	};
+	const view = await render(StatementsTab, { vm });
+	const note = () => getComputedStyle(document.querySelector('[data-trouble]')!.parentElement!);
+	expect(note().padding).toBe('0px');
+	expect(note().borderWidth).toBe('0px');
+	expect(note().boxShadow).toBe('none');
+	// On its own it is the card.
+	await view.rerender({ vm: { ...vm, trouble: 'failed' } });
+	expect(note().padding).not.toBe('0px');
 });
 
 describe('a forecast that comes later', () => {
@@ -204,6 +227,25 @@ describe('a forecast that comes later', () => {
 		late.settle(forecast('Late'));
 		await expect.element(page.getByText('Late scenario')).toBeInTheDocument();
 		await expect.element(page.getByText(FAILED)).not.toBeInTheDocument();
+	});
+
+	it('has tables that the keyboard can scroll on a phone', async () => {
+		await page.viewport(390, 844);
+		const [revenue, revenueGrowth, eps] = ['$200B', '+20.00%', '$5.00'];
+		const year = { year: '2027', revenue, revenueGrowth, eps, priceRange: '$100.00 - $180.00' };
+		await render(
+			ValuationTab,
+			props(forecast('', { scenarios: [{ kind: 'Base', years: [year] }] }))
+		);
+		const table = page.getByRole('region', { name: 'Base scenario' });
+		await expect.element(table).toHaveAttribute('tabindex', '0');
+		const wrap = table.element() as HTMLElement;
+		wrap.focus();
+		await userEvent.keyboard('{End}{ArrowRight>20/}');
+		await vi.waitFor(() =>
+			expect(wrap.querySelector('th:last-child')!.getBoundingClientRect().right).toBeLessThan(391)
+		);
+		expect(window.scrollX).toBe(0);
 	});
 
 	it('never shows that of another stock, and keeps its own while it loads again', async () => {

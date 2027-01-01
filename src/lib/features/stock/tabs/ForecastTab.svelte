@@ -36,7 +36,14 @@
 				{#if scenario.years.length === 0}
 					<p class="text-sm text-muted-foreground">{t('No projected years on file.')}</p>
 				{:else}
-					<div class="stock-forecast-table-wrap mt-4 overflow-x-auto">
+					<!-- Safari gives the keyboard no way to scroll it unless it can have the focus. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<div
+						class="stock-forecast-table-wrap mt-4 overflow-x-auto"
+						role="region"
+						aria-label={t('%@ scenario', scenario.kind)}
+						tabindex="0"
+					>
 						<table.Table class="stock-forecast-table">
 							<thead>
 								<tr>
