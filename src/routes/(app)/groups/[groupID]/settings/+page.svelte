@@ -86,7 +86,7 @@
 										class="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-1.5 hover:bg-black/5 dark:hover:bg-white/5"
 									>
 										<NativeInput name="user" type="checkbox" value={friend.id} />
-										<span>{friend.name}</span>
+										<span class="min-w-0 wrap-anywhere">{friend.name}</span>
 									</label>
 								</li>
 							{/each}

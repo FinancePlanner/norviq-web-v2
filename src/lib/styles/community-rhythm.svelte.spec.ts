@@ -181,6 +181,12 @@ describe('rows with buttons', () => {
 		}
 	});
 
+	it('wraps a long name in the list of friends to invite', async () => {
+		await show(320, 'groupSettings');
+		const list = one('[data-invite-friends]');
+		expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+	});
+
 	it('keeps a bank’s state on one line beside a long name', async () => {
 		for (const width of [320, 390]) {
 			await show(width, 'banks');
