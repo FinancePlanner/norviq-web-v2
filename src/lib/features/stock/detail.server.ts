@@ -536,12 +536,12 @@ export function mapBasicFinancials(
 	const beta = metricNumber(metric, 'beta');
 	if (beta != null) rows.push({ label: 'Beta', value: formatOptionalNumber(beta) });
 	for (const spec of [
-		{ key: 'salesPerShare', label: 'Sales/share' },
-		{ key: 'currentRatio', label: 'Current ratio (annual)' },
-		{ key: 'netMargin', label: 'Net margin (annual)' }
+		{ key: 'salesPerShare', label: 'Sales/share', format: formatOptionalNumber },
+		{ key: 'currentRatio', label: 'Current ratio (annual)', format: formatOptionalNumber },
+		{ key: 'netMargin', label: 'Net margin (annual)', format: formatOptionalRatioPercent }
 	]) {
 		const value = seriesLatestValue(series, spec.key, 'annual');
-		if (value != null) rows.push({ label: spec.label, value: formatOptionalNumber(value) });
+		if (value != null) rows.push({ label: spec.label, value: spec.format(value) });
 	}
 	// In the page's header, not in the rows.
 	const high = metricNumber(metric, '52WeekHigh');
