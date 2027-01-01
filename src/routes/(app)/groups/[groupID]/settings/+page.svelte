@@ -43,9 +43,9 @@
 		{/snippet}
 	</vigil.ModernPageHeader>
 	<Notices notice={data.notice} error={tLabel(data.error)} />
-	<div class="space-y-6">
-		<section class="glass-card dash-panel p-5" aria-labelledby="notifications-heading">
-			<h2 id="notifications-heading" class="text-base font-semibold">{t('Notifications')}</h2>
+	<div class="space-y-(--card-pad)">
+		<section class="glass-card dash-panel" aria-labelledby="notifications-heading">
+			<h2 id="notifications-heading" class="nq-panel-title">{t('Notifications')}</h2>
 			<form
 				method="post"
 				action={base + '/notifications'}
@@ -68,8 +68,8 @@
 			</form>
 		</section>
 		{#if data.canInvite}
-			<section id="invite" class="glass-card dash-panel p-5" aria-labelledby="invite-heading">
-				<h2 id="invite-heading" class="text-base font-semibold">{t('Invite friends')}</h2>
+			<section id="invite" class="glass-card dash-panel" aria-labelledby="invite-heading">
+				<h2 id="invite-heading" class="nq-panel-title">{t('Invite friends')}</h2>
 				{#if data.friends.length === 0}
 					<EmptyStateInline
 						title={t('No friends to invite yet')}
@@ -86,7 +86,7 @@
 										class="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-1.5 hover:bg-black/5 dark:hover:bg-white/5"
 									>
 										<NativeInput name="user" type="checkbox" value={friend.id} />
-										<span>{friend.name}</span>
+										<span class="min-w-0 wrap-anywhere">{friend.name}</span>
 									</label>
 								</li>
 							{/each}
@@ -119,8 +119,8 @@
 				</form>
 			</section>
 		{/if}
-		<section id="channels" class="glass-card dash-panel p-5" aria-labelledby="channels-heading">
-			<h2 id="channels-heading" class="text-base font-semibold">{t('Channels')}</h2>
+		<section id="channels" class="glass-card dash-panel" aria-labelledby="channels-heading">
+			<h2 id="channels-heading" class="nq-panel-title">{t('Channels')}</h2>
 			<ul class="mt-3 divide-y divide-[var(--color-border)]">
 				{#each data.channels as channel (channel.id)}
 					<li class="flex items-center gap-3 py-2">
@@ -145,7 +145,7 @@
 				<form
 					method="post"
 					action={base + '/channels'}
-					class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+					class="mt-4 flex flex-col items-start gap-3"
 				>
 					<Field
 						name="name"
@@ -153,15 +153,15 @@
 						placeholder={t('earnings')}
 						required
 						description={t('Lowercase letters, numbers and dashes.')}
-						wrapperClass="flex-1"
+						wrapperClass="w-full"
 					/>
 					<SubmitButton class="px-5">{t('Add')}</SubmitButton>
 				</form>
 			{/if}
 		</section>
 		{#if data.canEdit}
-			<section class="glass-card dash-panel p-5" aria-labelledby="edit-heading">
-				<h2 id="edit-heading" class="text-base font-semibold">{t('Details')}</h2>
+			<section class="glass-card dash-panel" aria-labelledby="edit-heading">
+				<h2 id="edit-heading" class="nq-panel-title">{t('Details')}</h2>
 				<form method="post" action={base + '/edit'} class="mt-3 space-y-4">
 					<Field name="name" label={t('Name')} value={data.form.name} required />
 					<Field
@@ -183,14 +183,14 @@
 				</form>
 			</section>
 		{/if}
-		<section id="members" class="glass-card dash-panel p-5" aria-labelledby="members-heading">
-			<h2 id="members-heading" class="text-base font-semibold">
+		<section id="members" class="glass-card dash-panel" aria-labelledby="members-heading">
+			<h2 id="members-heading" class="nq-panel-title">
 				{t('Members (%@)', data.group.members)}
 			</h2>
 			<ul class="mt-3 divide-y divide-[var(--color-border)]" data-group-members>
 				{#each data.members as member (member.userId)}
 					<li class="flex flex-wrap items-center gap-2 py-2">
-						<span class="min-w-0 flex-1 truncate">
+						<span class="min-w-0 flex-1 basis-40 truncate">
 							{member.name}
 							{#if member.self}
 								<span class="text-xs text-muted-foreground">{t('(you)')}</span>
@@ -251,8 +251,8 @@
 				{/each}
 			</ul>
 		</section>
-		<section class="glass-card dash-panel p-5" aria-labelledby="leave-heading">
-			<h2 id="leave-heading" class="text-base font-semibold">{t('Leave')}</h2>
+		<section class="glass-card dash-panel" aria-labelledby="leave-heading">
+			<h2 id="leave-heading" class="nq-panel-title">{t('Leave')}</h2>
 			{#if data.isOwner}
 				<p class="mt-1 text-sm text-muted-foreground">
 					{t(

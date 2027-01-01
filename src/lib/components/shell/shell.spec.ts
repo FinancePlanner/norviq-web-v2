@@ -160,7 +160,7 @@ describe('AppShell sidebar (DS 2.0 P3)', () => {
 		expect(linkTo(foot, '/settings')).toContain('aria-current="page"');
 		// The collapsed rail hides the text; both keep an accessible name.
 		expect(linkTo(foot, '/settings')).toContain('aria-label="Settings"');
-		expect(foot).toMatch(/<button[^>]*aria-label="Search and commands"/);
+		expect(foot).toMatch(/<button[^>]*aria-keyshortcuts="Meta\+K Control\+K"/);
 	});
 
 	it('does not mark Settings on Achievements', () => {

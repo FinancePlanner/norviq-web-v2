@@ -2,7 +2,6 @@
 	// Port of settings.IntegrationsPage (integrations.templ).
 	import { enhance } from '$app/forms';
 	import {
-		CardHeader,
 		CollapsibleSection,
 		CSVImportFormatHint,
 		EmptyState,
@@ -60,13 +59,13 @@
 				<FormErrorBanner message={tLabel(vm.errorMessage)} />
 			</div>
 		{/if}
-		<section class="glass-card mcp-engine-room mt-6 p-6">
-			<CardHeader
-				title={t('AI assistants')}
-				desc={t(
+		<section class="glass-card mcp-engine-room">
+			<h2 class="text-body font-semibold">{t('AI assistants')}</h2>
+			<p class="mt-0.5 text-footnote text-muted-foreground">
+				{t(
 					'Let Claude, Cursor, ChatGPT or another assistant use your Norviq data. Your assistant bills you for its own usage.'
 				)}
-			/>
+			</p>
 			<div class="mcp-engine-layout mt-5">
 				{#if !vm.mcp.needsPro}
 					<div>
@@ -147,7 +146,7 @@
 			title={t('Broker connections')}
 			desc={t('Import holdings from your broker with screenshots, a CSV export, or Q.')}
 		>
-			<div class="mt-4">
+			<div>
 				<CSVImportFormatHint />
 			</div>
 			{#if vm.brokers.length === 0}
@@ -163,7 +162,7 @@
 						<li
 							class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-4 py-3"
 						>
-							<div>
+							<div class="min-w-0 wrap-anywhere">
 								<p class="font-medium">{tLabel(broker.label)}</p>
 								<p class="text-xs text-muted-foreground">{broker.provider}</p>
 							</div>
@@ -181,7 +180,7 @@
 		</CollapsibleSection>
 		<CollapsibleSection title={t('Interactive Brokers (IBKR)')} open>
 			<div
-				class="mt-4 rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm text-muted-foreground"
+				class="rounded-lg border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] px-4 py-3 text-sm text-muted-foreground"
 				role="note"
 			>
 				<p class="font-medium">{t('Import IBKR holdings')}</p>
@@ -198,7 +197,9 @@
 				<div class="mt-4 flex flex-wrap items-center gap-3">
 					<span class="settings-status-pill">{tLabel(vm.ibkr.statusLabel)}</span>
 					{#if vm.ibkr.displayName !== ''}
-						<span class="text-sm text-muted-foreground">{vm.ibkr.displayName}</span>
+						<span class="min-w-0 text-sm wrap-anywhere text-muted-foreground"
+							>{vm.ibkr.displayName}</span
+						>
 					{/if}
 				</div>
 				{#if vm.ibkr.statusDetail !== ''}

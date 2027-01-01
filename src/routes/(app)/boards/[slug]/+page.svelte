@@ -64,7 +64,7 @@
 					href={boardURL(data.board.slug, s.sort, data.kind, data.tag)}
 					class={[
 						'rounded-full px-3 py-1 text-sm font-medium',
-						data.sort === s.sort && 'bg-[var(--color-accent)] text-white'
+						data.sort === s.sort && 'bg-primary text-primary-foreground'
 					]}
 					aria-current={data.sort === s.sort ? 'page' : undefined}>{tLabel(s.label)}</a
 				>
@@ -75,7 +75,7 @@
 				href={boardURL(data.board.slug, data.sort, toggleKind(data.kind, k.kind), data.tag)}
 				class={[
 					'rounded-full border border-[var(--color-border)] px-3 py-1 text-sm',
-					data.kind === k.kind && 'bg-[var(--color-accent)] text-white'
+					data.kind === k.kind && 'bg-primary text-primary-foreground'
 				]}>{tLabel(k.label)}</a
 			>
 		{/each}
@@ -92,14 +92,14 @@
 		aria-label={t('Posts')}
 	>
 		{#if data.posts.length === 0}
-			<p class="p-6 text-sm text-muted-foreground">{t('Nothing here yet.')}</p>
+			<p class="text-sm text-muted-foreground">{t('Nothing here yet.')}</p>
 		{/if}
 		{#each data.posts as post (post.id)}
 			<PostRowView {post} viewer={data.viewer} backURL={data.backURL} />
 		{/each}
 	</section>
 	{#if data.next}
-		<div class="mt-4">
+		<div>
 			<a
 				class="btn-secondary px-4"
 				href={boardURL(data.board.slug, data.sort, data.kind, data.tag) + '&cursor=' + data.next}

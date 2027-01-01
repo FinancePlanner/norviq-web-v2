@@ -64,7 +64,7 @@
 					<p class="text-sm font-semibold">{tLabel(option.title)}</p>
 					{#if option.badge !== ''}
 						<span
-							class="rounded-full border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+							class="rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
 							>{tLabel(option.badge)}</span
 						>
 					{/if}

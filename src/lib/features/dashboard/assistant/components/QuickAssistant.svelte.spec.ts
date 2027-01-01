@@ -3,11 +3,13 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 const state = vi.hoisted(() => {
-	const features: Record<string, boolean> = {};
-	return { page: { url: new URL('https://norviq.test/dashboard'), data: { features } } };
+	const data: { features: Record<string, boolean>; locale?: string } = { features: {} };
+	return { page: { url: new URL('https://norviq.test/dashboard'), data } };
 });
 vi.mock('$app/state', () => state);
 
+// oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
+import '#lib/i18n/register-pt-PT.js';
 import { requestQuickQ } from '../quick-open.svelte.js';
 import { QUOTA_EXHAUSTED, UPGRADE_REQUIRED } from '../stream.js';
 import QuickAssistant from './QuickAssistant.svelte';
@@ -72,6 +74,20 @@ test('Pro shows no count and does not ask for one', async () => {
 	await expect.element(page.getByLabelText('Attach files')).toBeInTheDocument();
 	expect(asked).not.toContain('GET /assistant/usage');
 	await expect.element(page.getByText(/free requests left/)).not.toBeInTheDocument();
+});
+
+test.each(['en', 'pt-PT'])('a file dropped on the card is attached (%s)', async (locale) => {
+	state.page.data = { features: { ai_insights: true }, locale };
+	await page.viewport(390, 844);
+	render(QuickAssistant);
+	await page.getByRole('button').first().click();
+	await expect.element(page.getByRole('dialog')).toBeVisible();
+	await expect.poll(() => document.querySelector('input[type=file]')).not.toBeNull();
+	const dataTransfer = new DataTransfer();
+	dataTransfer.items.add(new File(['a,b'], 'trades.csv', { type: 'text/csv' }));
+	const box = page.getByRole('dialog').getByRole('textbox').element();
+	box.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+	await expect.element(page.getByText('trades.csv')).toBeVisible();
 });
 
 test('the card loads on the first opening, closes, and opens again', async () => {

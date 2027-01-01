@@ -27,7 +27,7 @@
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Feedback')}>
 		<!-- Go swapped only #feedback-result, so the fields keep what was typed. -->
 		<form
-			class="glass-card space-y-4 p-6"
+			class="glass-card space-y-4"
 			method="POST"
 			use:enhance={withSpinner(
 				() =>

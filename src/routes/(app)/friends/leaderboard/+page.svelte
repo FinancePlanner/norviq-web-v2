@@ -54,12 +54,12 @@
 		{#snippet actions()}<InviteButton />{/snippet}
 	</vigil.ModernPageHeader>
 	<SectionTabs activePath="/friends/leaderboard" />
-	<div class="flex flex-col gap-3">
+	<div class="flex flex-col gap-3 [&_.segmented-control]:flex-wrap">
 		<SegmentedControl items={metricSegments} activePath={active} />
 		<SegmentedControl items={periodSegments} activePath={active} />
 	</div>
 	{#if data.metric === Leaderboard.ReturnPercent}
-		<p class="mt-4 text-subhead text-muted-foreground">
+		<p class="text-subhead text-muted-foreground">
 			{t(
 				'Only friends who chose to share their return appear here, and only percentages are shown, never amounts.'
 			)}
@@ -68,7 +68,7 @@
 	<FormErrorBanner message={tLabel(data.errorMessage)} />
 	{#if !data.errorMessage}
 		{#if !data.board || !hasFriends(data.board)}
-			<div class="mt-6">
+			<div>
 				<EmptyState
 					title={t('No friends to compare with yet')}
 					description={t(
@@ -79,7 +79,7 @@
 				/>
 			</div>
 		{:else}
-			<vigil.Panel class="mt-6">
+			<vigil.Panel>
 				<ol
 					class="nq-list leaderboard-list"
 					role="list"
@@ -98,7 +98,7 @@
 								class="nq-row-icon text-subhead font-semibold tabular-nums"
 								aria-label={t('Rank')}>{entry.rank}</span
 							>
-							<div class="nq-row-body">
+							<div class="nq-row-body wrap-anywhere">
 								{#if entry.isMe}
 									<p class="nq-row-title">{t('You')}</p>
 								{:else}

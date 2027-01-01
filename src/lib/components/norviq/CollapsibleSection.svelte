@@ -16,7 +16,7 @@
 </script>
 
 <details class="collapsible-section glass-card" open={initiallyOpen || undefined}>
-	<summary class="collapsible-section-summary flex cursor-pointer items-center gap-3 p-4 md:p-5">
+	<summary class="collapsible-section-summary flex cursor-pointer items-center gap-3">
 		<span class="min-w-0 flex-1">
 			<span class="block text-body font-semibold">{title}</span>
 			{#if desc}
@@ -28,7 +28,7 @@
 			data-lucide="icon"
 		/>
 	</summary>
-	<div class="collapsible-section-body px-4 pb-4 md:px-5 md:pb-5">
+	<div class="collapsible-section-body">
 		{@render children?.()}
 	</div>
 </details>

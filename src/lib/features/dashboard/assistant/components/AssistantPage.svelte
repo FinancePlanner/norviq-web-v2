@@ -73,10 +73,14 @@
 
 <div class="app-page-content vigil-canvas-page assistant-page assistant-modern-page">
 	<div class="assistant-grid">
-		<aside id="assistant-rail" class="assistant-rail assistant-signals-rail">
+		<aside
+			id="assistant-rail"
+			class="assistant-rail assistant-signals-rail"
+			aria-label={t('Conversations')}
+		>
 			<div class="assistant-identity">
 				<VigIcon class="assistant-vig" />
-				<h1 class="assistant-title">Q</h1>
+				<p class="assistant-title">Q</p>
 			</div>
 			<div class="mt-3 mb-4">
 				<ConnectAgentPill />
@@ -96,6 +100,9 @@
 				{/each}
 			</div>
 		</aside>
+		{#if slot.kind !== 'empty'}
+			<h1 class="sr-only">{t('Assistant')}</h1>
+		{/if}
 		{#if slot.kind === 'conversation'}
 			{#key slot.vm}
 				{@const conversationId = slot.vm.id}
@@ -119,12 +126,18 @@
 		{:else if slot.kind === 'consent'}
 			<AIConsentCard next={slot.next} dismissible />
 		{:else}
-			<main id="assistant-workspace" class="assistant-main muse-main">
+			<section
+				id="assistant-workspace"
+				class="assistant-main muse-main"
+				aria-labelledby="assistant-title"
+			>
 				<MuseHeader {muse} />
 				<div class="muse-stage">
 					<div class="muse-scrim" aria-hidden="true"></div>
 					<div class="muse-transcript muse-empty">
-						<h2 class="assistant-title">{t('Ask Q. Answers come from your data.')}</h2>
+						<h1 id="assistant-title" class="assistant-title">
+							{t('Ask Q. Answers come from your data.')}
+						</h1>
 						<p class="mt-3 text-sm text-muted-foreground">
 							{t(
 								'Create a conversation to review spending, budgets, holdings, or goals. Your data stays on your account.'
@@ -142,15 +155,15 @@
 						{/if}
 					</div>
 				</div>
-			</main>
+			</section>
 		{/if}
-		<aside class="assistant-context assistant-tools-rail">
+		<aside class="assistant-context assistant-tools-rail" aria-label={t('Requests and tips')}>
 			<div class="assistant-card">
-				<h3>{tLabel(usage.label)}</h3>
+				<h2>{tLabel(usage.label)}</h2>
 				<p class="mt-2 text-sm text-muted-foreground">{tLabel(usage.remaining)}</p>
 			</div>
 			<div class="assistant-card">
-				<h3>{t('Proactive tips')}</h3>
+				<h2>{t('Proactive tips')}</h2>
 				{#if vm.tips.length === 0}
 					<p class="mt-2 text-sm text-muted-foreground">
 						{t('No material changes need your attention.')}

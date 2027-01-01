@@ -17,5 +17,7 @@
 		{t('is optional.')}
 		{t('Also accepted:')} <code>quantity</code>, <code>average_cost</code>.
 	</p>
-	<code class="mt-2 block font-mono text-xs">symbol,shares,buy_price,buy_date,notes</code>
+	<code class="mt-2 block font-mono text-xs wrap-anywhere"
+		>symbol,shares,buy_price,buy_date,notes</code
+	>
 </div>
