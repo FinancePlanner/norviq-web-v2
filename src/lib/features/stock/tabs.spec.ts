@@ -233,7 +233,7 @@ const TWELVE: Record<string, Record<Plan, Seen>> = {
 function same(seen: Seen): Record<Plan, Seen> {
 	return { free: seen, pro: seen, unknown: seen };
 }
-/** Free accounts are told so without a request. With an unknown plan the API decides. */
+/** Free accounts are told so without a request. */
 function proOnly(lock: Seen, ...asks: string[]): Record<Plan, Seen> {
 	return { free: lock, pro: open200(...asks), unknown: open200(...asks) };
 }

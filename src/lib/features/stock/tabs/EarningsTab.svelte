@@ -13,7 +13,7 @@
 
 <div class="mt-6">
 	{#if earnings.trouble === 'refused'}
-		<!-- The API locks the visualizer and the history alike. -->
+		<!-- One note for the visualizer and the history. -->
 		<TroubleNote trouble="refused" />
 	{:else}
 		{#if vm.earningsVisualizer}<VisualizerCard
