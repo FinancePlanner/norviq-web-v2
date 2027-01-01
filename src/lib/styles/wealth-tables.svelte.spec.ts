@@ -11,6 +11,7 @@ import Follow from '../../routes/(app)/pilot-follows/[id]/+page.svelte';
 import Tax from '../../routes/(app)/tax/+page.svelte';
 import WatchlistImport from '#lib/features/portfolio/watchlist/WatchlistCSVImportPanel.svelte';
 import WatchlistRows from '#lib/features/portfolio/watchlist/WatchlistRowsPanel.svelte';
+import TaxScenario from '#lib/features/money/tax/components/ScenarioPanel.svelte';
 import ScreenshotPreview from '#lib/features/portfolio/workspace/ScreenshotImportPreviewPanel.svelte';
 
 vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
@@ -311,6 +312,27 @@ const TABLES: [string, unknown, object, string[]][] = [
 			}
 		},
 		['Positions']
+	],
+	[
+		'tax scenario',
+		TaxScenario,
+		{
+			s: {
+				id: 's1',
+				baseline: { currentYearTax: 0 },
+				harvestNow: { currentYearTax: 0 },
+				estimatedNetBenefit: 0,
+				warnings: [],
+				allocationImpacts: [
+					{
+						maximumWeightChange: 0.1,
+						changes: [{ symbol: long.replaceAll(' ', ''), beforeWeight: 0.5, afterWeight: 0.4 }]
+					}
+				]
+			},
+			submit: () => {}
+		},
+		['Allocation before and after']
 	]
 ];
 
