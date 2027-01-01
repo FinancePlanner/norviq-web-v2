@@ -78,7 +78,7 @@
 					<div class="mb-4 rounded-xl bg-card p-3 text-[var(--color-primary)]">
 						<Icon name={c.icon} class="h-6 w-6" />
 					</div>
-					<h3 class="nq-panel-title">{tLabel(c.title)}</h3>
+					<h2 class="nq-panel-title">{tLabel(c.title)}</h2>
 					<p class="mt-2 text-sm text-muted-foreground">{tLabel(c.desc)}</p>
 				</a>
 			{/each}

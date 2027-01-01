@@ -6,7 +6,6 @@
 	import X from '@lucide/svelte/icons/x';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
-		CardHeader,
 		ChartPlaceholder,
 		Icon,
 		NativeButton,
@@ -108,7 +107,7 @@
 	{#if cardID === 'net-worth'}
 		{@const c = vm.netWorth}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Net worth')} />
+			<h2 class="nq-panel-title">{t('Net worth')}</h2>
 			{#if c.available}
 				<p class="report-card-hero mt-4">
 					{c.totalValue}
@@ -129,7 +128,7 @@
 	{:else if cardID === 'quick-stats'}
 		{@const c = vm.quickStats}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Quick stats')} />
+			<h2 class="nq-panel-title">{t('Quick stats')}</h2>
 			{#if c.error}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
 			{:else if c.available}
@@ -150,7 +149,7 @@
 	{:else if cardID === 'insights'}
 		{@const c = vm.insights}
 		<article class="report-card report-card-wide glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Insights')} />
+			<h2 class="nq-panel-title">{t('Insights')}</h2>
 			{#if c.available && c.financialHealth}
 				<div class="report-insights-stack mt-4 space-y-4">
 					<FinancialHealthCard health={c.financialHealth} />
@@ -163,7 +162,7 @@
 	{:else if cardID === 'performance'}
 		{@const c = vm.performance}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Performance')} />
+			<h2 class="nq-panel-title">{t('Performance')}</h2>
 			{#if c.error}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
 			{:else if c.available}
@@ -185,7 +184,7 @@
 	{:else if cardID === 'allocation'}
 		{@const c = vm.allocation}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Allocation')} />
+			<h2 class="nq-panel-title">{t('Allocation')}</h2>
 			{#if c.available}
 				<div class="report-allocation mt-4">
 					{#if allocationChart}
@@ -215,7 +214,7 @@
 	{:else if cardID === 'spending'}
 		{@const c = vm.spending}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Spending')} />
+			<h2 class="nq-panel-title">{t('Spending')}</h2>
 			{#if c.available}
 				{#if c.latestMonth}
 					<p class="report-card-hero mt-4">
@@ -236,7 +235,7 @@
 	{:else if cardID === 'budget-tracking'}
 		{@const c = vm.budgetTracking}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Budget tracking')} />
+			<h2 class="nq-panel-title">{t('Budget tracking')}</h2>
 			{#if c.available}
 				<ul class="report-pillar-list mt-4 space-y-4">
 					{#each c.rows as row, i (i)}
@@ -270,7 +269,7 @@
 	{:else if cardID === 'savings-rate'}
 		{@const c = vm.savingsRate}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Savings rate')} />
+			<h2 class="nq-panel-title">{t('Savings rate')}</h2>
 			{#if c.available}
 				<p class="report-card-hero mt-4">{c.latestRate}</p>
 				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
@@ -286,7 +285,7 @@
 	{:else if cardID === 'household-split'}
 		{@const c = vm.householdSplit}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Household split')} />
+			<h2 class="nq-panel-title">{t('Household split')}</h2>
 			{#if c.available}
 				<dl class="report-stat-grid mt-4">
 					<div class="report-stat">
@@ -322,7 +321,7 @@
 	{:else if cardID === 'cash-flow'}
 		{@const c = vm.cashFlow}
 		<article class="report-card glass-card h-full p-5 md:p-6">
-			<CardHeader title={t('Cash flow')} />
+			<h2 class="nq-panel-title">{t('Cash flow')}</h2>
 			{#if c.available}
 				<p class="report-card-hero mt-4">{c.latestNet}</p>
 				<p class="text-sm text-muted-foreground">{t('Net this month')}</p>

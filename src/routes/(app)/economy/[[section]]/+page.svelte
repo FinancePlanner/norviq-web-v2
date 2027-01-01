@@ -6,7 +6,6 @@
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SegmentedControl from '#lib/components/norviq/SegmentedControl.svelte';
-	import CardHeader from '#lib/components/norviq/CardHeader.svelte';
 	import { formatFloat } from '#lib/format.js';
 	import EconomyNewsSection from '#lib/features/insights/economy/EconomyNewsSection.svelte';
 	import EconomyNewsShell from '#lib/features/insights/economy/EconomyNewsShell.svelte';
@@ -108,7 +107,7 @@
 {#snippet inflationBody()}
 	<vigil.CommandDeck class="is-3col gap-(--card-pad)!">
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-headline">
-			<h3 id="inflation-headline" class="nq-panel-title">{t('Headline inflation')}</h3>
+			<h2 id="inflation-headline" class="nq-panel-title">{t('Headline inflation')}</h2>
 			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
 				{tLabel(vm.headline.nowValue)}
 			</p>
@@ -141,7 +140,7 @@
 		</vigil.Panel>
 		{#if vm.gauges.length > 0}
 			<vigil.Panel class="rounded-lg p-6" titleID="inflation-gauges">
-				<CardHeader title={t('Gauges')} />
+				<h2 id="inflation-gauges" class="nq-panel-title">{t('Gauges')}</h2>
 				<div class="mt-4 divide-y divide-border">
 					{#each vm.gauges as g, i (i)}
 						<div class="flex items-center justify-between gap-3 py-3">
@@ -154,7 +153,7 @@
 		{/if}
 		{#if vm.movers.length > 0}
 			<vigil.Panel class="rounded-lg p-6" titleID="inflation-movers">
-				<CardHeader title={t('Top movers')} />
+				<h2 id="inflation-movers" class="nq-panel-title">{t('Top movers')}</h2>
 				<div class="mt-4 space-y-3">
 					{#each vm.movers as m, i (i)}
 						<div class="flex items-center justify-between gap-3 text-sm">
@@ -168,7 +167,7 @@
 	</vigil.CommandDeck>
 	{#if vm.trend.points}
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-trend">
-			<CardHeader title={t('Official inflation trend')} />
+			<h2 id="inflation-trend" class="nq-panel-title">{t('Official inflation trend')}</h2>
 			<div class="mt-5 overflow-hidden rounded-lg border border-current/10 p-3">
 				<div class="mb-2 flex justify-between text-xs text-muted-foreground">
 					<span>{tLabel(vm.trend.maxLabel)}</span><span>{t('YoY')}</span>
@@ -199,7 +198,7 @@
 	{/if}
 	{#if vm.components.length > 0}
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-components">
-			<CardHeader title={t('Inflation components')} />
+			<h2 id="inflation-components" class="nq-panel-title">{t('Inflation components')}</h2>
 			<div class="mt-4 grid gap-3 sm:grid-cols-2">
 				{#each vm.components as component, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
@@ -218,7 +217,7 @@
 	{/if}
 	{#if vm.items.length > 0}
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-items">
-			<CardHeader title={t('Everyday prices')} />
+			<h2 id="inflation-items" class="nq-panel-title">{t('Everyday prices')}</h2>
 			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each vm.items as item, i (i)}
 					<div class="rounded-lg border border-current/10 p-4">
@@ -302,10 +301,10 @@
 	</section>
 	{#if vm.personal.components.length > 0}
 		<section class="glass-card p-6">
-			<CardHeader
-				title={t('What drives your rate')}
-				desc={t('Official components weighted by your expenses')}
-			/>
+			<h2 class="nq-panel-title">{t('What drives your rate')}</h2>
+			<p class="mt-0.5 text-footnote text-muted-foreground">
+				{t('Official components weighted by your expenses')}
+			</p>
 			<div class="mt-4 divide-y divide-current/10">
 				{#each vm.personal.components as component, i (i)}
 					<div class="flex items-center justify-between gap-4 py-4">
@@ -335,7 +334,7 @@
 {#snippet growthBody()}
 	{#if vm.riskLabel || vm.officialRecession !== null || vm.yieldCurveSpread}
 		<section class="glass-card p-6">
-			<CardHeader title={t('Risk snapshot')} />
+			<h2 class="nq-panel-title">{t('Risk snapshot')}</h2>
 			<div class="mt-4 grid gap-3 sm:grid-cols-3">
 				{#if vm.riskLabel}
 					<div class="rounded-lg border border-current/10 p-4">
