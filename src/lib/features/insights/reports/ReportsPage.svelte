@@ -17,7 +17,6 @@
 	import { allocationPie, spendingLine, wealthLine } from '#lib/charts/index.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { ChartSpec } from '#lib/charts/index.js';
-	import { animateValue, staggerOnMount } from '#lib/motion.js';
 	import FinancialHealthCard from '#lib/features/dashboard/insights/FinancialHealthCard.svelte';
 	import InsightCardsGrid from '#lib/features/dashboard/insights/InsightCardsGrid.svelte';
 	import {
@@ -99,27 +98,6 @@
 				})
 			: null
 	);
-
-	// The x-init count-up: each hero number pops from 82% of its value.
-	function heroCountUp(node: HTMLElement) {
-		const raf = requestAnimationFrame(() => {
-			node.querySelectorAll<HTMLElement>('.report-card-hero').forEach((el) => {
-				const v = (el.textContent ?? '').trim();
-				// The count re-renders the digits en-US style, so a figure in
-				// another locale (pt-PT "1234,50 €") is shown as it is.
-				if (!v || el.dataset.animated || !/\d/.test(v) || locale() !== 'en') return;
-				el.dataset.prevValue = v;
-				el.dataset.animated = 'true';
-				const numMatch = v.replace(/[^0-9.-]/g, '');
-				if (numMatch) {
-					const n = parseFloat(numMatch) || 0;
-					el.textContent = v.replace(numMatch, String(Math.round(n * 0.82)));
-					animateValue(el, n * 0.82, v, 620);
-				}
-			});
-		});
-		return () => cancelAnimationFrame(raf);
-	}
 </script>
 
 {#snippet chartOrPlaceholder(spec: ChartSpec | null)}
@@ -129,11 +107,11 @@
 {#snippet card(cardID: string)}
 	{#if cardID === 'net-worth'}
 		{@const c = vm.netWorth}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Net worth')} />
 			{#if c.available}
 				<p
-					class="report-card-hero spring-pop mt-4"
+					class="report-card-hero mt-4"
 					data-format={c.totalValue.startsWith('$') ? '$' : undefined}
 					data-motion="spring"
 				>
@@ -154,7 +132,7 @@
 		</article>
 	{:else if cardID === 'quick-stats'}
 		{@const c = vm.quickStats}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Quick stats')} />
 			{#if c.error}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
@@ -175,10 +153,10 @@
 		</article>
 	{:else if cardID === 'insights'}
 		{@const c = vm.insights}
-		<article class="report-card report-card-wide glass-card card-hover p-5 md:p-6">
+		<article class="report-card report-card-wide glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Insights')} />
 			{#if c.available && c.financialHealth}
-				<div class="report-insights-stack mt-4 space-y-4">
+				<div class="report-insights-stack mt-4 space-y-4 [&_.insight-card]:transform-none!">
 					<FinancialHealthCard health={c.financialHealth} />
 					<InsightCardsGrid cards={c.insightCards} />
 				</div>
@@ -188,7 +166,7 @@
 		</article>
 	{:else if cardID === 'performance'}
 		{@const c = vm.performance}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Performance')} />
 			{#if c.error}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(c.error)}</p>
@@ -210,7 +188,7 @@
 		</article>
 	{:else if cardID === 'allocation'}
 		{@const c = vm.allocation}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Allocation')} />
 			{#if c.available}
 				<div class="report-allocation mt-4">
@@ -240,11 +218,11 @@
 		</article>
 	{:else if cardID === 'spending'}
 		{@const c = vm.spending}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Spending')} />
 			{#if c.available}
 				{#if c.latestMonth}
-					<p class="report-card-hero spring-pop mt-4" data-motion="spring">
+					<p class="report-card-hero mt-4" data-motion="spring">
 						{tLabel(c.latestMonth)}
 					</p>
 					<p class="text-sm text-muted-foreground">{t('Latest month')}</p>
@@ -261,7 +239,7 @@
 		</article>
 	{:else if cardID === 'budget-tracking'}
 		{@const c = vm.budgetTracking}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Budget tracking')} />
 			{#if c.available}
 				<ul class="report-pillar-list mt-4 space-y-4">
@@ -295,10 +273,10 @@
 		</article>
 	{:else if cardID === 'savings-rate'}
 		{@const c = vm.savingsRate}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Savings rate')} />
 			{#if c.available}
-				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestRate}</p>
+				<p class="report-card-hero mt-4" data-motion="spring">{c.latestRate}</p>
 				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
 						{tLabel(c.changeLabel)}
 					</p>{/if}
@@ -311,7 +289,7 @@
 		</article>
 	{:else if cardID === 'household-split'}
 		{@const c = vm.householdSplit}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Household split')} />
 			{#if c.available}
 				<dl class="report-stat-grid mt-4">
@@ -347,10 +325,10 @@
 		</article>
 	{:else if cardID === 'cash-flow'}
 		{@const c = vm.cashFlow}
-		<article class="report-card glass-card card-hover p-5 md:p-6">
+		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Cash flow')} />
 			{#if c.available}
-				<p class="report-card-hero spring-pop mt-4" data-motion="spring">{c.latestNet}</p>
+				<p class="report-card-hero mt-4" data-motion="spring">{c.latestNet}</p>
 				<p class="text-sm text-muted-foreground">{t('Net this month')}</p>
 				<dl class="report-stat-grid mt-4">
 					<div class="report-stat">
@@ -393,7 +371,7 @@
 
 <div class="app-page-content vigil-deck-page reports-page reports-modern-page">
 	<vigil.ModernPageHeader title={t('Reports')} actions={toolbarActions} />
-	<div>
+	<div class="[&_a]:whitespace-nowrap [&>nav]:flex-wrap">
 		<SegmentedControl items={reportTabs()} activePath={vm.activePath} />
 	</div>
 	{#if vm.hasLoadError}
@@ -402,11 +380,7 @@
 			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{/if}
-	<div
-		class="reports-grid mt-6 grid gap-4 sm:grid-cols-2"
-		{@attach staggerOnMount(':scope > article', 45)}
-		{@attach heroCountUp}
-	>
+	<div class="reports-grid mt-6 grid gap-(--card-pad) sm:grid-cols-2">
 		{#each DefaultCardOrder as cardID (cardID)}
 			{#if store.cardVisible(cardID)}
 				<div
@@ -468,7 +442,7 @@
 
 				<ul class="reports-customize-list mt-4 space-y-2">
 					{#each store.prefs.order as cardId, index (cardId)}
-						<li class="reports-customize-row glass-card row-hover card-hover px-4 py-3 transition">
+						<li class="reports-customize-row glass-card px-4 py-3">
 							<div class="reports-customize-row-main">
 								<span class="reports-customize-label">{tLabel(store.cardLabel(cardId))}</span>
 								{#if store.isHidden(cardId)}

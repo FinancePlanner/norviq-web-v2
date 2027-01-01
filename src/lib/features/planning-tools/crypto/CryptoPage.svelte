@@ -92,7 +92,7 @@
 
 <div class="app-page-content vigil-deck-page crypto-page crypto-modern-page">
 	<vigil.ModernPageHeader title={t('Crypto')} />
-	<div>
+	<div class="[&_a]:whitespace-nowrap [&>nav]:flex-wrap">
 		<SegmentedControl items={cryptoTabs} activePath={vm.activePath} />
 	</div>
 	{#if vm.hasLoadError && vm.tab !== 'news' && vm.tab !== 'portfolio'}
@@ -104,7 +104,7 @@
 		<CryptoMarkets view={vm.markets.view} tf={vm.markets.tf} size={vm.markets.size} />
 	{:else if vm.tab === 'news'}
 		<vigil.Panel class="mt-6 p-6">
-			<h2 class="font-semibold">{t('Crypto news')}</h2>
+			<h2 class="nq-panel-title">{t('Crypto news')}</h2>
 			{#if vm.news.length === 0}
 				<EmptyState
 					title={t('No headlines yet')}
@@ -123,7 +123,7 @@
 			<vigil.Panel class="p-6">
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div>
-						<h2 class="font-semibold">{t('Crypto portfolio')}</h2>
+						<h2 class="nq-panel-title">{t('Crypto portfolio')}</h2>
 						<p class="mt-1 text-sm text-muted-foreground">
 							{t('Track quantities and average buy price.')}
 						</p>
@@ -151,7 +151,7 @@
 							{#each vm.holdings as row (row.id)}
 								<vigil.ListRow title={row.symbol} subtitle={row.name}>
 									{#snippet trailing()}
-										<div class="flex items-center gap-3">
+										<div class="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
 											<div class="text-right">
 												<p class="nq-row-value">{row.quantity}</p>
 												<p class="nq-row-caption">{t('Avg %@', row.avgCost)}</p>
@@ -188,7 +188,7 @@
 		</div>
 	{:else}
 		<div class="crypto-overview-section">
-			<vigil.CommandDeck class="is-2col mt-6">
+			<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
 				<vigil.Panel class="p-6">
 					<CardHeader title={t('Your crypto')} />
 					<p class="vigil-mono mt-2 text-3xl font-bold tabular-nums">{vm.portfolioValue}</p>

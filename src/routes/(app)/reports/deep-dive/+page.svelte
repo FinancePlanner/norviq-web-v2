@@ -67,18 +67,18 @@
 
 <div class="app-page-content vigil-deck-page reports-page reports-modern-page">
 	<vigil.ModernPageHeader title={t('Deep Dive')} />
-	<div>
+	<div class="[&_a]:whitespace-nowrap [&>nav]:flex-wrap">
 		<SegmentedControl items={reportTabs()} activePath="/reports/deep-dive" />
 	</div>
 
-	<div class="mt-8">
-		<vigil.CommandDeck class="is-3col">
+	<div>
+		<vigil.CommandDeck class="is-3col gap-(--card-pad)!">
 			{#each cards as c (c.href)}
-				<a href={c.href} class="glass-card card-hover flex flex-col items-start p-6 text-left">
+				<a href={c.href} class="glass-card card-hover flex flex-col items-start p-5 text-left">
 					<div class="mb-4 rounded-xl bg-card p-3 text-[var(--color-primary)]">
 						<Icon name={c.icon} class="h-6 w-6" />
 					</div>
-					<h3 class="text-lg font-bold">{tLabel(c.title)}</h3>
+					<h3 class="nq-panel-title">{tLabel(c.title)}</h3>
 					<p class="mt-2 text-sm text-muted-foreground">{tLabel(c.desc)}</p>
 				</a>
 			{/each}

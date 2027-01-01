@@ -1,6 +1,7 @@
 <script lang="ts">
 	// reports.AdvancedPage
-	import { t as tr, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t as tr, tLabel } from '#lib/i18n/context.svelte.js';
+	import { readableDates } from '#lib/readable-dates.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -39,7 +40,9 @@
 
 <div class="app-page-content vigil-canvas-page advanced-reporting reports-modern-page">
 	<vigil.ModernPageHeader title={tr('Reporting center')} />
-	<div><SegmentedControl items={reportTabs()} activePath="/reports/advanced" /></div>
+	<div class="[&_a]:whitespace-nowrap [&>nav]:flex-wrap">
+		<SegmentedControl items={reportTabs()} activePath="/reports/advanced" />
+	</div>
 	{#if vm.notice}
 		<div
 			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
@@ -71,12 +74,12 @@
 		</section>
 	{/if}
 	<div class="mt-6">
-		<vigil.CommandSplit>
+		<vigil.CommandSplit class="flex flex-col gap-4">
 			<vigil.CommandSplitMain>
 				<vigil.Panel class="rounded-lg p-5 md:p-6" titleID="templates-title">
 					<div class="flex items-start justify-between gap-4">
 						<div>
-							<h2 id="templates-title" class="text-lg font-semibold">{tr('Report templates')}</h2>
+							<h2 id="templates-title" class="nq-panel-title">{tr('Report templates')}</h2>
 							<p class="mt-1 text-sm text-muted-foreground">
 								{tr('Choose the sections and portfolios each report captures.')}
 							</p>
@@ -108,7 +111,7 @@
 								{#if vm.isPro}
 									<form method="post" action="?/runs" class="mt-4" use:enhance={withSpinner()}>
 										<input type="hidden" name="template" value={item.id} />
-										<div class="flex gap-2">
+										<div class="flex flex-wrap items-center gap-2">
 											<CheckboxField
 												name="format"
 												label="PDF"
@@ -146,7 +149,7 @@
 			</vigil.CommandSplitMain>
 			<vigil.CommandSplitAside>
 				<vigil.Panel class="rounded-lg p-5 md:p-6" titleID="builder-title">
-					<h2 id="builder-title" class="text-lg font-semibold">{tr('New template')}</h2>
+					<h2 id="builder-title" class="nq-panel-title">{tr('New template')}</h2>
 					<form
 						method="post"
 						action="?/templates"
@@ -230,9 +233,9 @@
 			</vigil.CommandSplitAside>
 		</vigil.CommandSplit>
 	</div>
-	<div class="mt-5 grid gap-5 xl:grid-cols-2">
+	<div class="grid gap-(--card-pad) xl:grid-cols-2">
 		<section class="glass-card p-5 md:p-6" aria-labelledby="schedules-title">
-			<h2 id="schedules-title" class="text-lg font-semibold">{tr('Schedules')}</h2>
+			<h2 id="schedules-title" class="nq-panel-title">{tr('Schedules')}</h2>
 			<div class="mt-4 space-y-3">
 				{#each vm.schedules as item (item.id)}
 					<div class="rounded-lg bg-current/5 px-4 py-3">
@@ -247,7 +250,9 @@
 									]}
 								/>
 							</div>
-							<span class="text-xs text-muted-foreground">{tLabel(scheduleState(item))}</span>
+							<span class="text-xs text-muted-foreground"
+								>{readableDates(tLabel(scheduleState(item)), locale())}</span
+							>
 						</div>
 					</div>
 				{/each}
@@ -312,14 +317,16 @@
 			{/if}
 		</section>
 		<section class="glass-card p-5 md:p-6" aria-labelledby="history-title">
-			<h2 id="history-title" class="text-lg font-semibold">{tr('Generated files')}</h2>
+			<h2 id="history-title" class="nq-panel-title">{tr('Generated files')}</h2>
 			<div class="mt-4 space-y-3">
 				{#each vm.runs as run (run.id)}
 					<div class="rounded-lg border border-current/10 px-4 py-3">
 						<div class="flex flex-wrap items-center justify-between gap-3">
 							<div>
 								<p class="font-medium capitalize">{run.status.replaceAll('_', ' ')}</p>
-								<p class="mt-1 text-xs text-muted-foreground">{tLabel(run.createdAt)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{readableDates(tLabel(run.createdAt), locale())}
+								</p>
 							</div>
 							<div class="flex flex-wrap gap-2">
 								{#each run.artifacts ?? [] as artifact (artifact.id)}
