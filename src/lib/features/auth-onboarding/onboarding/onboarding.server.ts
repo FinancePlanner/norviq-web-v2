@@ -87,8 +87,9 @@ export async function markOnboardingComplete(event: RequestEvent) {
 	await event.locals.session.set(OnboardingKey.Complete, true);
 }
 
-/** Onboarding is over. Returns whether the next request will know. */
+/** Onboarding is over, which is said once. Returns whether the next request will know. */
 export async function completeOnboarding(event: RequestEvent, via: string): Promise<boolean> {
+	if (isOnboardingComplete(event)) return true;
 	const recorded = await recordFunnelComplete(event);
 	await markOnboardingComplete(event);
 	await setPostHogCaptureOnce(event.locals, 'onboarding_completed', { via });
@@ -258,13 +259,31 @@ export async function guardInProgress(event: RequestEvent): Promise<void> {
 	if (path === QUESTIONS_PATH || path === PLANS_PATH) redirect(303, path);
 }
 
-/** redirectAfterImport target: the end of onboarding; once onboarded, a CSV import returns to the portfolio, a manual one to Settings → Integrations. */
-export function afterImportPath(
+/** A first step left for later. */
+export async function leaveStepOut(event: RequestEvent, step: 'import' | 'budget') {
+	await markPaywallComplete(event);
+	await completeOnboarding(event, 'skip_' + step);
+	redirect(303, '/onboarding/done');
+}
+
+/**
+ * Holdings were saved. In onboarding that is the end of it, and this gives its last page. Null for
+ * someone who was finished before.
+ */
+export async function finishWithHoldings(event: RequestEvent): Promise<string | null> {
+	if ((await resume(event)) === null) return null;
+	await completeOnboarding(event, 'import');
+	return '/onboarding/done?from=holdings';
+}
+
+/** After an import: the end of onboarding. Once onboarded, a file leads to the portfolio, and what was typed to Settings → Integrations. */
+export async function afterImportPath(
 	event: RequestEvent,
 	source: 'csv' | 'manual',
 	portfolioListId?: string
-): string {
-	if (!isOnboardingComplete(event)) return '/onboarding/done?from=holdings';
+): Promise<string> {
+	const result = await finishWithHoldings(event);
+	if (result) return result;
 	if (source === 'manual') return '/settings/integrations?import=manual';
 	const id = portfolioListIdOrEmpty(portfolioListId);
 	return id ? '/portfolio?portfolio=' + encodeURIComponent(id) : '/portfolio';

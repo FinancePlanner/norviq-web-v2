@@ -14,7 +14,7 @@ import { load as start } from './+page.server.js';
 import { load as budget } from './budget/+page.server.js';
 import { POST as complete } from './complete/+server.js';
 import { load as done } from './done/+page.server.js';
-import { load as holdings } from './import/+page.server.js';
+import { actions as choose, load as holdings } from './import/+page.server.js';
 import { actions as typed } from './import/manual/+page.server.js';
 import { load as plans } from './paywall/+page.server.js';
 import { POST as choosePlan } from './paywall/continue/+server.js';
@@ -64,7 +64,7 @@ const ROUTES: Record<string, { id: string; get?: Handler; post?: Handler }> = {
 	},
 	[PLANS]: { id: '/(onboarding)/onboarding/paywall', get: plans },
 	[`${PLANS}/continue`]: { id: '/(onboarding)/onboarding/paywall/continue', post: choosePlan },
-	[IMPORT]: { id: '/(onboarding)/onboarding/import', get: holdings },
+	[IMPORT]: { id: '/(onboarding)/onboarding/import', get: holdings, post: choose.default },
 	[`${IMPORT}/manual`]: { id: '/(onboarding)/onboarding/import/manual', post: typed.default },
 	[BUDGET]: { id: '/(onboarding)/onboarding/budget', get: budget },
 	[DONE]: { id: '/(onboarding)/onboarding/done', get: done },
@@ -277,6 +277,8 @@ describe('where the gate sends someone this browser does not know yet', () => {
 		['the old welcome, spending', 'welcome', { goal: 'control_spending' }, BUDGET],
 		['the old welcome, investing', 'welcome', { goal: 'track_portfolio' }, IMPORT],
 		['the old welcome, a goal of the phone', 'welcome', { goal: 'planLongTerm' }, IMPORT],
+		['the old welcome, spending on the phone', 'welcome', { goal: 'saveSpendSmarter' }, BUDGET],
+		['the old welcome, saving on the phone', 'welcome', { goal: 'saveForSomething' }, GOALS],
 		['the old welcome, answers without a goal', 'welcome', { painPoints: ['x'] }, IMPORT],
 		['Free or Pro', 'paywall', null, PLANS],
 		['the holdings', 'import', null, IMPORT],
@@ -772,6 +774,7 @@ describe('after Free or Pro', () => {
 	test.each<[string, Stored | null, string]>([
 		['an answer from another device', { goal: 'control_spending' }, BUDGET],
 		['a goal of the phone', { goal: 'planLongTerm' }, IMPORT],
+		['another goal of the phone', { goal: 'seeWhereMoneyGoes' }, BUDGET],
 		['no goal', { painPoints: ['manual_tracking'] }, IMPORT],
 		['nothing stored', null, IMPORT]
 	])('%s is read from the server', async (_name, stored, path) => {
@@ -815,15 +818,15 @@ describe('after Free or Pro', () => {
 		expect(calls).toEqual([]);
 	});
 
-	test.each([
-		['import', IMPORT],
-		['budget', BUDGET]
-	])('leaving out the step %s ends at the last page', async (step, page) => {
+	test.each<[string, string, [string, Record<string, string>]]>([
+		['import', IMPORT, [IMPORT, { way: 'later' }]],
+		['budget', BUDGET, ['/onboarding/skip', { step: 'budget' }]]
+	])('leaving out the step %s ends at the last page', async (step, page, press) => {
 		await atPlans('control_spending', { onboardingPendingNext: JOIN });
 		await goOn();
 		expect(await pageAt(page)).toBe(page);
 
-		const { to } = await request('/onboarding/skip', { step });
+		const { to } = await request(...press);
 		expect(to).toBe(DONE);
 		expect(await flag('posthogCaptureProps')).toBe(`{"via":"skip_${step}"}`);
 		expect(account.finished).toBe(true);

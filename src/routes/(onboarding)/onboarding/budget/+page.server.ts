@@ -1,36 +1,39 @@
-import { redirect } from '@sveltejs/kit';
+import { isRedirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
+	answerBudget,
+	budgetCurrency,
+	showExisting
+} from '#lib/features/auth-onboarding/onboarding/budget.server.js';
+import type { BudgetStep } from '#lib/features/auth-onboarding/onboarding/budget.js';
+import {
 	guardInProgress,
-	markOnboardingComplete,
-	recordFunnelComplete,
 	recordFunnelStep
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
-import {
-	budgetPageVM,
-	submitBudget
-} from '#lib/features/auth-onboarding/onboarding/budget.server.js';
 
-// GET /onboarding/budget (onboarding.go Budget)
+const stepIn = ({ url }: Pick<RequestEvent, 'url'>): BudgetStep =>
+	url.searchParams.get('step') === 'split' ? 'split' : 'pay';
+
 export const load: PageServerLoad = async (event) => {
-	if (event.request.method === 'GET') {
-		await guardInProgress(event);
-		await recordFunnelStep(event, 'budget');
-	}
-	return { step: 3, vm: budgetPageVM() };
+	const step = stepIn(event);
+	// An answer to a post brings its own.
+	if (event.request.method !== 'GET') return { screen: step, currency: '' };
+	await guardInProgress(event);
+	// When it cannot be looked up, the answer to the form says so.
+	const existing = showExisting(event).catch((err: unknown) => {
+		if (isRedirect(err)) throw err;
+		console.warn('onboarding: look up the budget', err);
+	});
+	const [currency] = await Promise.all([
+		budgetCurrency(event),
+		existing,
+		step === 'pay' && recordFunnelStep(event, 'budget')
+	]);
+	return { screen: step, currency };
 };
 
 export const actions: Actions = {
-	// POST /onboarding/budget (BudgetSubmit). Go answered a failed native post
-	// with the bare BudgetForm fragment; here the whole page re-renders with the
-	// error banner.
-	default: async (event) => {
-		const form = await event.request.formData().catch(() => null);
-		if (!form) return { vm: budgetPageVM('Invalid form submission.') };
-		const error = await submitBudget(event, form);
-		if (error) return { vm: budgetPageVM(error) };
-		await recordFunnelComplete(event);
-		await markOnboardingComplete(event);
-		redirect(303, '/onboarding/done');
-	}
+	// One action for both screens: a named one would take ?step= out of the address.
+	default: async (event) =>
+		answerBudget(event, stepIn(event), await event.request.formData().catch(() => null))
 };

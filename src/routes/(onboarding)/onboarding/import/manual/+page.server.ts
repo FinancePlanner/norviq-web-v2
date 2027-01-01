@@ -8,18 +8,19 @@ import {
 	manualPageVMFromQuery,
 	parseBulkManualImport
 } from '#lib/features/auth-onboarding/onboarding/import.server.js';
+import { resume } from '#lib/server/onboarding.js';
 
 // GET /onboarding/import/manual (onboarding.go ImportManual). Reachable after
 // onboarding from Settings → Integrations; no funnel bounce.
-export const load: PageServerLoad = ({ url }) => {
-	const vm = manualPageVMFromQuery(url);
-	vm.added = url.searchParams.get('added') === '1';
-	return { step: 2, vm };
+export const load: PageServerLoad = async (event) => {
+	const vm = manualPageVMFromQuery(event.url);
+	vm.added = event.url.searchParams.get('added') === '1';
+	return { open: (await resume(event)) !== null, vm };
 };
 
 export const actions: Actions = {
 	// POST /onboarding/import/manual (ImportManualSubmit): re-renders the page
-	// with the entered rows (was an htmx swap of .onboarding-page).
+	// with the entered rows.
 	default: async (event) => {
 		const form = await event.request.formData().catch(() => null);
 		if (!form) return { vm: { ...defaultManualPageVM(), error: 'Invalid form submission.' } };
@@ -36,6 +37,6 @@ export const actions: Actions = {
 
 		const failure = await bulkCreateStocks(event, stocks);
 		if (failure) return { vm: { ...vm, error: failure } };
-		redirect(303, afterImportPath(event, 'manual'));
+		redirect(303, await afterImportPath(event, 'manual'));
 	}
 };

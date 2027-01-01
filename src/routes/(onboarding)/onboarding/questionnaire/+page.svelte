@@ -1,13 +1,14 @@
 <script lang="ts">
 	// The questions of a new user, one a screen. Every screen is a link or a form post, so it works
 	// without JavaScript too.
-	import { enhance, type SubmitFunction } from '$app/forms';
+	import { enhance } from '$app/forms';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import VigFull from '#lib/components/norviq/VigFull.svelte';
-	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import ChoiceList from '#lib/features/auth-onboarding/onboarding/ChoiceList.svelte';
+	import SkipForm from '#lib/features/auth-onboarding/onboarding/SkipForm.svelte';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
+	import { sendOnce } from '#lib/features/auth-onboarding/onboarding/send.js';
 	import {
 		FRICTIONS,
 		GOALS,
@@ -48,10 +49,7 @@
 		budget_blindspots: t("I don't know where my money goes")
 	};
 
-	const send = withSpinner();
-	// The spinner stops the pointer, not the keyboard.
-	const sendOnce: SubmitFunction = (input) =>
-		input.formElement.classList.contains('htmx-request') ? input.cancel() : send(input);
+	const send = sendOnce();
 
 	const title = $derived(
 		{
@@ -66,13 +64,6 @@
 	<title>{data.screen === 'welcome' ? t('Welcome') : title} - Norviq</title>
 </svelte:head>
 
-{#snippet skip()}
-	<form class="skip" method="POST" action="/onboarding/skip">
-		<input type="hidden" name="step" value="questions" />
-		<button>{t('Skip for now')}</button>
-	</form>
-{/snippet}
-
 {#if data.screen === 'welcome'}
 	<StepFrame
 		{title}
@@ -83,7 +74,7 @@
 		{#snippet picture()}<VigFull class="mx-auto h-75 w-auto" />{/snippet}
 		<div class="actions">
 			<PrimaryButton href="?step=goal" class="min-h-12">{t('Get started')}</PrimaryButton>
-			{@render skip()}
+			<SkipForm step="questions" />
 		</div>
 	</StepFrame>
 {:else if data.screen === 'goal'}
@@ -95,7 +86,7 @@
 	>
 		{#snippet children(heading)}
 			<div class="actions">
-				<form class="answers" method="POST" action="?step=goal" use:enhance={sendOnce}>
+				<form class="answers" method="POST" action="?step=goal" use:enhance={send}>
 					<ChoiceList
 						name="goal"
 						labelledby={heading}
@@ -105,7 +96,7 @@
 					/>
 					<SubmitButton class="min-h-12">{t('Continue')}</SubmitButton>
 				</form>
-				{@render skip()}
+				<SkipForm step="questions" />
 			</div>
 		{/snippet}
 	</StepFrame>
@@ -117,7 +108,7 @@
 		back="?step=goal"
 	>
 		{#snippet children(heading)}
-			<form class="answers" method="POST" action="?step=about" use:enhance={sendOnce}>
+			<form class="answers" method="POST" action="?step=about" use:enhance={send}>
 				<ChoiceList
 					multiple
 					name="pain_points"
@@ -144,19 +135,6 @@
 	.actions {
 		display: grid;
 		gap: var(--space-1);
-	}
-	.skip {
-		display: grid;
-		justify-items: center;
-	}
-	.skip button {
-		min-height: 2.75rem;
-		padding-inline: var(--space-4);
-		font-size: var(--text-subhead);
-		font-weight: 600;
-	}
-	.skip button:hover {
-		text-decoration: underline;
 	}
 	.answers {
 		display: grid;

@@ -108,16 +108,11 @@ test('another 4xx with a reason shows it; without one the generic error stays', 
 	);
 });
 
-const ev = (complete: boolean) => ({ locals: { session: { get: () => complete } } }) as never;
+const finished = { locals: { session: { get: () => true } } } as never;
 
-test('afterImportPath lands an onboarded csv import on the chosen portfolio', () => {
-	expect(afterImportPath(ev(true), 'csv', LIST)).toBe('/portfolio?portfolio=' + LIST);
-	expect(afterImportPath(ev(true), 'csv')).toBe('/portfolio');
-	expect(afterImportPath(ev(true), 'csv', 'junk')).toBe('/portfolio');
-	expect(afterImportPath(ev(true), 'manual')).toBe('/settings/integrations?import=manual');
-});
-
-test('afterImportPath ends onboarding with the holdings while it is open', () => {
-	expect(afterImportPath(ev(false), 'csv', LIST)).toBe('/onboarding/done?from=holdings');
-	expect(afterImportPath(ev(false), 'manual')).toBe('/onboarding/done?from=holdings');
+test('afterImportPath lands an onboarded csv import on the chosen portfolio', async () => {
+	expect(await afterImportPath(finished, 'csv', LIST)).toBe('/portfolio?portfolio=' + LIST);
+	expect(await afterImportPath(finished, 'csv')).toBe('/portfolio');
+	expect(await afterImportPath(finished, 'csv', 'junk')).toBe('/portfolio');
+	expect(await afterImportPath(finished, 'manual')).toBe('/settings/integrations?import=manual');
 });

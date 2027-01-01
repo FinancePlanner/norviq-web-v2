@@ -47,7 +47,7 @@ function currencyCode(currency: string | null | undefined): string | null {
 }
 
 type Sign = 'auto' | 'exceptZero';
-type Shape = 'cents' | 'whole' | 'compact';
+type Shape = 'cents' | 'whole' | 'compact' | 'exact';
 
 function format(
 	value: number,
@@ -63,7 +63,9 @@ function format(
 			? { notation: 'compact', maximumFractionDigits: 2 }
 			: kind === 'whole'
 				? whole
-				: {};
+				: kind === 'exact'
+					? { trailingZeroDisplay: 'stripIfInteger' }
+					: {};
 	if (code) {
 		const f = formatter(locale, { style: 'currency', currency: code, signDisplay, ...shape });
 		return normalise(f.format(value));
@@ -71,7 +73,9 @@ function format(
 	const f = formatter(locale, {
 		style: 'decimal',
 		signDisplay,
-		...(kind === 'cents' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : shape)
+		...(kind === 'cents' || kind === 'exact'
+			? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+			: shape)
 	});
 	return normalise(f.format(value)) + MISSING_CURRENCY;
 }
@@ -94,6 +98,15 @@ export function wholeMoney(
 	// Otherwise -0.4 prints as "−€0".
 	const shown = Math.abs(value) < 0.5 ? 0 : value;
 	return format(shown, currency, locale, 'auto', 'whole');
+}
+
+/** Cents only when there are any: "€1,300", "865,80 €". */
+export function exactMoney(
+	value: number,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string {
+	return format(value, currency, locale, 'auto', 'exact');
 }
 
 /** A delta: "+€13,480.10", "−$168.78", and zero unsigned. */
@@ -136,4 +149,25 @@ export function percentPoints(value: number, locale: AppLocale): string {
 		maximumFractionDigits: 1
 	});
 	return normalise(f.format(value / 100));
+}
+
+/** A value in percent points, decimals only when it has them: "1%", "0,5%". */
+export function plainPercent(value: number, locale: AppLocale): string {
+	return normalise(
+		formatter(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100)
+	);
+}
+
+/** What stands beside a typed amount, and whether it comes first: "€", "US$". */
+export function currencyUnit(
+	currency: string,
+	locale: AppLocale
+): { symbol: string; first: boolean } {
+	const code = currencyCode(currency);
+	if (!code) return { symbol: currency, first: false };
+	const parts = formatter(locale, { style: 'currency', currency: code }).formatToParts(1);
+	return {
+		symbol: parts.find(({ type }) => type === 'currency')?.value ?? code,
+		first: parts[0].type === 'currency'
+	};
 }

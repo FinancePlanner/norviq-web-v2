@@ -8,9 +8,11 @@
 	import CSVImportFormatHint from '#lib/components/norviq/CSVImportFormatHint.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
+	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
+	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,6 +21,7 @@
 		data.providers.map((p) => ({ value: p, label: p, selected: p === data.provider }))
 	);
 	const vm = $derived(form?.preview ?? null);
+	const next = $derived(form && 'next' in form ? form.next : undefined);
 	// Symbols the commit would replace although this import did not create them.
 	const conflicts = $derived(
 		vm ? vm.rows.filter((r) => r.foreignHolding).map((r) => r.symbol) : []
@@ -53,20 +56,18 @@
 
 <svelte:head><title>{t('CSV import')} - Norviq</title></svelte:head>
 
-<div class="onboarding-page onboarding-modern-page">
-	<a href="/onboarding/import" class="onboarding-back">{t('← Back')}</a>
-	<h1 class="onboarding-title">{t('CSV import')}</h1>
-	<p class="onboarding-lead mt-2">
-		{t("Upload a broker export. We'll preview rows before importing.")}
-	</p>
-	<div class="mt-6">
-		<CSVImportFormatHint />
-	</div>
+<StepFrame
+	title={t('CSV import')}
+	lead={t("Upload a broker export. We'll preview rows before importing.")}
+	part={data.open || next ? 3 : undefined}
+	back="/onboarding/import"
+>
+	<CSVImportFormatHint />
 	<form
 		id="csv-form"
 		method="POST"
 		action="?/preview"
-		class="onboarding-step-card glass-card mt-8 p-6 md:p-8"
+		class="onboarding-step-card glass-card p-6 md:p-8"
 		enctype="multipart/form-data"
 		use:enhance={submit}
 	>
@@ -89,9 +90,9 @@
 			wrapperClass="mt-6"
 			accept=".csv,text/csv"
 		/>
-		<SubmitButton class="mt-6 w-auto px-6">{t('Preview import')}</SubmitButton>
+		<SubmitButton class="mt-6 min-h-11 w-auto px-6">{t('Preview import')}</SubmitButton>
 	</form>
-	<div id="csv-preview" class="mt-6">
+	<div id="csv-preview">
 		{#if vm}
 			<div class="csv-preview onboarding-step-card glass-card p-6">
 				{#if vm.error}
@@ -111,6 +112,9 @@
 								<li>{tLabel(msg)}</li>
 							{/each}
 						</ul>
+					{/if}
+					{#if next}
+						<PrimaryButton href={next} class="mt-6 min-h-12 px-6">{t('Continue')}</PrimaryButton>
 					{/if}
 				{:else if !vm.error || vm.rows.length > 0}
 					{#if vm.errors.length > 0}
@@ -169,7 +173,7 @@
 						{/if}
 						<div class="mt-6 flex flex-wrap items-center gap-3">
 							<!-- form + formaction retarget this button at the commit action. -->
-							<SubmitButton class="w-auto px-6" form="csv-form" formaction="?/commit"
+							<SubmitButton class="min-h-11 w-auto px-6" form="csv-form" formaction="?/commit"
 								>{t('Import %@ positions', vm.rows.length)}</SubmitButton
 							>
 							<span class="text-xs text-muted-foreground">{t('Uses the file selected above')}</span>
@@ -179,4 +183,4 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</StepFrame>

@@ -8,44 +8,53 @@
 	interface Props {
 		title: string;
 		lead: string;
-		/** 1 to 4. The opening screen has none: it has no bar and is centred. */
+		/** 1 to 4. Without it there is no bar, and without a way back either it is the opening screen. */
 		part?: number;
+		/** Where Back leads. */
 		back?: string;
+		/** The id of a form that Back sends instead, with what was typed. */
+		backForm?: string;
 		/** Above the heading. */
 		picture?: Snippet;
 		/** Gets the id of the heading, to name a group of answers with. */
 		children: Snippet<[string]>;
 	}
-	let { title, lead, part, back, picture, children }: Props = $props();
+	let { title, lead, part, back, backForm, picture, children }: Props = $props();
 
 	const PARTS = 4;
 	const id = $props.id();
 	let heading: HTMLElement;
+	const goesBack = $derived(!!(back || backForm));
+	const opening = $derived(part === undefined && !goesBack);
 
 	afterNavigate(({ type }) => {
 		if (type !== 'enter') heading.focus();
 	});
 </script>
 
-<div class="frame" class:opening={part === undefined}>
-	{#if part !== undefined}
-		<div class="top">
+{#snippet arrow()}<ChevronLeft class="size-5" aria-hidden="true" />{/snippet}
+
+<div class="frame" class:opening>
+	{#if !opening}
+		<div class="top" class:goes-back={goesBack}>
 			{#if back}
-				<a href={back} aria-label={t('Back')}>
-					<ChevronLeft class="size-5" aria-hidden="true" />
-				</a>
+				<a href={back} aria-label={t('Back')}>{@render arrow()}</a>
+			{:else if backForm}
+				<button form={backForm} aria-label={t('Back')}>{@render arrow()}</button>
 			{/if}
-			<div
-				class="bar"
-				role="progressbar"
-				aria-label={t('Setup progress')}
-				aria-valuemin={1}
-				aria-valuemax={PARTS}
-				aria-valuenow={part}
-				aria-valuetext={t('Step %@ of %@', part, PARTS)}
-			>
-				{#each { length: PARTS }, i}<span class:reached={i < part}></span>{/each}
-			</div>
+			{#if part !== undefined}
+				<div
+					class="bar"
+					role="progressbar"
+					aria-label={t('Setup progress')}
+					aria-valuemin={1}
+					aria-valuemax={PARTS}
+					aria-valuenow={part}
+					aria-valuetext={t('Step %@ of %@', part, PARTS)}
+				>
+					{#each { length: PARTS }, i}<span class:reached={i < part}></span>{/each}
+				</div>
+			{/if}
 		</div>
 	{/if}
 	{@render picture?.()}
@@ -71,10 +80,12 @@
 		display: flex;
 		align-items: center;
 		min-height: 2.75rem;
-		/* The bar is as far from the right edge as from the left one. */
+	}
+	/* The bar is as far from the right edge as from the left one. */
+	.goes-back {
 		padding-inline-end: 2.5rem;
 	}
-	a {
+	.top > :is(a, button) {
 		display: grid;
 		flex: none;
 		place-items: center;

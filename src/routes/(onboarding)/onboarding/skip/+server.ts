@@ -1,8 +1,8 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import {
 	afterOnboardingPath,
-	completeOnboarding,
 	finishSkipped,
+	leaveStepOut,
 	markPaywallComplete,
 	skipQuestionnaire
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
@@ -29,10 +29,6 @@ export const POST: RequestHandler = async (event) => {
 		await markPaywallComplete(event);
 		redirect(303, '/onboarding');
 	}
-	if (step === 'import' || step === 'budget') {
-		await markPaywallComplete(event);
-		await completeOnboarding(event, 'skip_' + step);
-		redirect(303, '/onboarding/done');
-	}
+	if (step === 'budget') await leaveStepOut(event, step);
 	redirect(303, '/onboarding');
 };

@@ -29,11 +29,23 @@ export const FRICTIONS = [
 ] as const;
 export type Friction = (typeof FRICTIONS)[number];
 
-/** The one thing to do after the questions. */
+/** The one thing to do after the questions. The iPhone app stores goals under other names. */
 export function firstStepPath(
 	goal: string | undefined
 ): '/goals/setup' | '/onboarding/budget' | '/onboarding/import' {
-	if (goal === 'save_for_something') return '/goals/setup';
-	if (goal === 'control_spending') return '/onboarding/budget';
-	return '/onboarding/import';
+	switch (goal) {
+		case 'save_for_something':
+		case 'saveForSomething':
+			return '/goals/setup';
+		case 'control_spending':
+		case 'seeWhereMoneyGoes':
+		case 'saveSpendSmarter':
+			return '/onboarding/budget';
+		default:
+			return '/onboarding/import';
+	}
 }
+
+/** The ways to add holdings. */
+export const HOLDINGS_WAYS = ['csv', 'manual', 'later'] as const;
+export type HoldingsWay = (typeof HOLDINGS_WAYS)[number];

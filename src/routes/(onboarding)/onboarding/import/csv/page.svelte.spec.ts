@@ -17,7 +17,7 @@ const row = (line: number, symbol: string, replacesExisting: boolean, foreignHol
 
 describe('csv import page', () => {
 	it('notes which preview rows replace an existing holding', async () => {
-		const data = { step: 2, providers: ['generic'], provider: 'generic', portfolioListId: LIST };
+		const data = { open: true, providers: ['generic'], provider: 'generic', portfolioListId: LIST };
 		const form = {
 			preview: {
 				provider: 'generic',
@@ -37,14 +37,14 @@ describe('csv import page', () => {
 	});
 
 	it('carries the portfolio id through the form posts', () => {
-		const data = { step: 2, providers: ['generic'], provider: 'generic', portfolioListId: LIST };
+		const data = { open: true, providers: ['generic'], provider: 'generic', portfolioListId: LIST };
 		render(Page, { data, form: null } as never);
 		const input = document.querySelector('#csv-form input[name="portfolio_list_id"]');
 		expect((input as HTMLInputElement).value).toBe(LIST);
 	});
 
 	it('offers the replace toggle only for a holding the import does not own', async () => {
-		const data = { step: 2, providers: ['generic'], provider: 'generic', portfolioListId: '' };
+		const data = { open: true, providers: ['generic'], provider: 'generic', portfolioListId: '' };
 		const preview = (rows: ReturnType<typeof row>[], needsMergeConfirm = false) => ({
 			preview: {
 				provider: 'generic',
@@ -69,7 +69,7 @@ describe('csv import page', () => {
 	});
 
 	it('keeps the toggle after a mixed 409 re-preview, when no row is flagged foreign', async () => {
-		const data = { step: 2, providers: ['generic'], provider: 'generic', portfolioListId: '' };
+		const data = { open: true, providers: ['generic'], provider: 'generic', portfolioListId: '' };
 		render(Page, {
 			data,
 			form: {
@@ -89,5 +89,47 @@ describe('csv import page', () => {
 		const box = document.querySelector('input[name="confirm_merge_existing"]') as HTMLInputElement;
 		expect(box.checked).toBe(true);
 		await expect.element(page.getByText(/hold in\s+MSFT\. Without this/)).toBeVisible();
+	});
+
+	const csv = (open: boolean, form: object | null = null) =>
+		render(Page, {
+			data: { open, providers: ['generic'], provider: 'generic', portfolioListId: '' },
+			form
+		} as never);
+	const partly = {
+		provider: 'generic',
+		portfolioListId: '',
+		rows: [],
+		errors: ['Line 3: bad'],
+		error: '',
+		committed: true,
+		inserted: 1,
+		updated: 0,
+		needsMergeConfirm: false
+	};
+
+	it('is the third of four parts in onboarding, and only there', async () => {
+		const first = await csv(true);
+		await expect.element(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+		await expect
+			.element(page.getByRole('link', { name: 'Back' }))
+			.toHaveAttribute('href', '/onboarding/import');
+		await first.unmount();
+		await csv(false);
+		await expect.element(page.getByRole('link', { name: 'Back' })).toBeVisible();
+		expect(page.getByRole('progressbar').elements()).toHaveLength(0);
+	});
+
+	it('leads on when some rows were saved, though onboarding is over by then', async () => {
+		const next = '/onboarding/done?from=holdings';
+		const first = await csv(false, { preview: partly, next });
+		await expect
+			.element(page.getByRole('link', { name: 'Continue' }))
+			.toHaveAttribute('href', next);
+		await expect.element(page.getByText('Line 3: bad')).toBeVisible();
+		await expect.element(page.getByRole('progressbar')).toBeVisible();
+		await first.unmount();
+		await csv(false, { preview: partly });
+		expect(page.getByRole('link', { name: 'Continue' }).elements()).toHaveLength(0);
 	});
 });

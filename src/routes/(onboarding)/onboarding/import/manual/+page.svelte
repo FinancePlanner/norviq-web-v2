@@ -4,10 +4,12 @@
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
+	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import ToastBanner from '#lib/components/norviq/ToastBanner.svelte';
 	import VaultTextField from '#lib/components/norviq/VaultTextField.svelte';
+	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -32,14 +34,16 @@
 
 <svelte:head><title>{t('Add holdings')} - Norviq</title></svelte:head>
 
-<div class="onboarding-page onboarding-modern-page">
-	<a href="/onboarding/import" class="onboarding-back">{t('← Back')}</a>
-	<h1 class="onboarding-title">{t('Manual entry')}</h1>
-	<p class="onboarding-lead mt-2">{t('Add one or more positions, then import them together.')}</p>
+<StepFrame
+	title={t('Manual entry')}
+	lead={t('Add one or more positions, then import them together.')}
+	part={data.open ? 3 : undefined}
+	back="/onboarding/import"
+>
 	{#if vm.added}
 		<ToastBanner message={t('Positions imported.')} />
 	{/if}
-	<div class="onboarding-step-card glass-card mt-8 p-6 md:p-8">
+	<div class="onboarding-step-card glass-card p-6 md:p-8">
 		{#key generation}
 			<form method="POST" action="/onboarding/import/manual" id="manual-form" use:enhance={submit}>
 				<input type="hidden" name="row_count" value={String(vm.rows.length)} />
@@ -93,14 +97,16 @@
 				</div>
 				<p class="mt-4 text-sm text-muted-foreground">{t('%@ position(s) ready', ready)}</p>
 				<div class="mt-6 flex flex-wrap gap-3">
-					<SubmitButton class="w-auto px-6" name="action" value="continue"
+					<SubmitButton class="min-h-11 w-auto px-6" name="action" value="continue"
 						>{t('Import and continue')}</SubmitButton
 					>
 					{#if vm.rows.length < 25}
-						<SubmitButton class="px-6" name="action" value="add_row">{t('Add row')}</SubmitButton>
+						<SecondarySubmitButton class="min-h-11 px-6" name="action" value="add_row"
+							>{t('Add row')}</SecondarySubmitButton
+						>
 					{/if}
 				</div>
 			</form>
 		{/key}
 	</div>
-</div>
+</StepFrame>

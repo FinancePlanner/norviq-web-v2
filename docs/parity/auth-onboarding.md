@@ -46,13 +46,14 @@ registered outside every group in Go, so it is ungrouped here.
 - [x] `POST /onboarding/paywall/continue` → `(onboarding)/onboarding/paywall/continue/+server.ts`
 - [x] `GET /onboarding` → `(onboarding)/onboarding/+page.server.ts` (no page: it sends each reader to where they are)
 - [x] `GET /onboarding/import` → `(onboarding)/onboarding/import`
+- `POST /onboarding/import` → default action (new: the chosen way, `csv` / `manual` / `later`)
 - [x] `GET /onboarding/import/csv` → `(onboarding)/onboarding/import/csv`
 - [x] `POST /onboarding/import/csv/preview` → `?/preview` action on the CSV page (was an htmx fragment into `#csv-preview`)
 - [x] `POST /onboarding/import/csv/commit` → `?/commit` action on the CSV page (the commit button keeps `form="csv-form"` + `formaction`)
 - [x] `GET /onboarding/import/manual` → `(onboarding)/onboarding/import/manual`
 - [x] `POST /onboarding/import/manual` → default action (`action=add_row` / `continue`)
 - [x] `GET /onboarding/budget` → `(onboarding)/onboarding/budget`
-- [x] `POST /onboarding/budget` → default action
+- [x] `POST /onboarding/budget` → default action (`?step=` is the screen it leads to)
 - [x] `GET /onboarding/done` → `(onboarding)/onboarding/done`
 - [x] `POST /onboarding/skip` → `(onboarding)/onboarding/skip/+server.ts` (posted from several pages)
 - [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts`

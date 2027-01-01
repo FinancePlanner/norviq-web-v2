@@ -26,12 +26,17 @@ describe('the path after the questions', () => {
 		['control_spending', '/onboarding/budget'],
 		['track_portfolio', '/onboarding/import'],
 		['build_wealth', '/onboarding/import'],
-		['replace_spreadsheets', '/onboarding/import']
+		['replace_spreadsheets', '/onboarding/import'],
+		// As the iPhone app stores them.
+		['seeWhereMoneyGoes', '/onboarding/budget'],
+		['saveSpendSmarter', '/onboarding/budget'],
+		['saveForSomething', '/goals/setup'],
+		['planLongTerm', '/onboarding/import']
 	])('%s leads to %s', (goal, path) => {
 		expect(firstStepPath(goal)).toBe(path);
 	});
 
-	test.each([undefined, '', 'planLongTerm', 'toString'])('%j leads to the holdings', (goal) => {
+	test.each([undefined, '', 'toString'])('%j leads to the holdings', (goal) => {
 		expect(firstStepPath(goal)).toBe('/onboarding/import');
 	});
 });
