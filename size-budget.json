@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1683003,
+	"lazyTotalGzip": 1685785,
 	"routes": {
 		"/__dev/charts": 99719,
 		"/__dev/kit": 217450,
@@ -28,7 +28,7 @@
 		"/(app)/boards/p/[id]/delete": 209693,
 		"/(app)/boards/report": 209693,
 		"/(app)/cadence": 222787,
-		"/(app)/cadence/share": 210269,
+		"/(app)/cadence/share": 210538,
 		"/(app)/chart-builder": 211595,
 		"/(app)/crypto/[[tab]]": 239664,
 		"/(app)/crypto/coin/[symbol]": 227270,

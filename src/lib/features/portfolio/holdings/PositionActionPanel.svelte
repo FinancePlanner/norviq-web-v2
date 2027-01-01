@@ -15,7 +15,7 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
-	import { alertRangeQuery } from './client.js';
+	import { positionActionURL } from './client.js';
 	import type { PositionActionResult } from './types.js';
 
 	type Panel = Exclude<PositionActionResult, { redirect: string } | { panel: 'add' }>;
@@ -66,6 +66,7 @@
 				<FormErrorBanner message={tLabel(form.error)} />
 			{/if}
 			<input type="hidden" name="range" value={form.range} />
+			<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 			<input type="hidden" name="symbol" value={form.symbol} />
 			<section class="portfolio-form-section glass-card p-4">
 				<h3 class="portfolio-form-section-title vigil-modal-section-title">{t('Stock')}</h3>
@@ -127,7 +128,7 @@
 						confirmed(
 							t('Delete this position from your portfolio?'),
 							'DELETE',
-							'/portfolio/positions/' + form.id + '?range=' + form.range
+							positionActionURL('/portfolio/positions/' + form.id, form.range, form.portfolioID)
 						)}>{t('Delete position')}</button
 				>
 				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
@@ -145,6 +146,7 @@
 				<FormErrorBanner message={tLabel(form.error)} />
 			{/if}
 			<input type="hidden" name="range" value={form.range} />
+			<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 			<input type="hidden" name="symbol" value={form.symbol} />
 			<input type="hidden" name="max_shares" value={form.maxShares} />
 			<p class="text-sm text-muted-foreground">
@@ -201,6 +203,7 @@
 					<FormErrorBanner message={tLabel(form.error)} />
 				{/if}
 				<input type="hidden" name="range" value={form.range} />
+				<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 				<input type="hidden" name="target_id" value={form.targetID} />
 				<section class="portfolio-form-section glass-card space-y-4 p-4">
 					<VaultTextField
@@ -230,7 +233,11 @@
 								confirmed(
 									t('Remove price alert for %@?', form.symbol),
 									'DELETE',
-									'/portfolio/targets/' + form.targetID + alertRangeQuery(form.range)
+									positionActionURL(
+										'/portfolio/targets/' + form.targetID,
+										form.range,
+										form.portfolioID
+									)
 								)}
 						>
 							{t('Remove alert')}

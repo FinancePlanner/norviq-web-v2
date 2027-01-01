@@ -1,7 +1,9 @@
 import type { PageServerLoad } from './$types';
+import { defaultPortfolioID } from '#lib/features/portfolio/holdings/hero-vm.js';
 import {
 	buildOnePageRows,
 	loadHoldingsViewModel,
+	loadPortfolioOptions,
 	loadShareLink,
 	ONE_PAGE_MAX_ROWS,
 	shareScope
@@ -10,7 +12,10 @@ import type { OnePageVM } from '#lib/features/portfolio/holdings/types.js';
 
 // GET /portfolio/one-page — appHandler.PortfolioOnePage
 export const load: PageServerLoad = async (event) => {
-	const portfolioID = (event.url.searchParams.get('portfolio') ?? '').trim();
+	// One portfolio, as on Holdings: the one in the address, else the default.
+	const portfolioID =
+		(event.url.searchParams.get('portfolio') ?? '').trim() ||
+		defaultPortfolioID(await loadPortfolioOptions(event));
 	const [holdings, share] = await Promise.all([
 		loadHoldingsViewModel(event, '1M', portfolioID),
 		loadShareLink(event, shareScope(portfolioID))

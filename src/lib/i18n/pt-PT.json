@@ -5101,5 +5101,19 @@
 	"Nothing matches": "Nada corresponde",
 	"Clear filters": "Limpar filtros",
 	"Open %@ full screen": "Abrir %@ em ecrã completo",
-	"Loaded": "Carregado"
+	"Loaded": "Carregado",
+	"%d holdings": "%d posições",
+	"%@ shares": "%@ ações",
+	"%@ (%@) today": "%@ (%@) hoje",
+	"today": "hoje",
+	"Total gain": "Ganho total",
+	"Unrealized gain": "Ganho não realizado",
+	"Filter holdings": "Filtrar posições",
+	"See which holdings are cheap or expensive against their own history": "Veja que posições estão baratas ou caras face ao seu próprio histórico",
+	"News sentiment: %@, %@": "Sentimento das notícias: %@, %@",
+	"No holdings match this filter.": "Nenhuma posição corresponde a este filtro.",
+	"Couldn't delete the position. Try again.": "Não foi possível eliminar a posição. Tente novamente.",
+	"Not refreshing: figures from %@": "Sem atualização: valores das %@",
+	"Couldn't load the form. Try again.": "Não foi possível carregar o formulário. Tente novamente.",
+	"Refreshing again": "Atualização retomada"
 }
