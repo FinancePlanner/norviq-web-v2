@@ -18,9 +18,9 @@
 	method="POST"
 	action="/tax?/notifications"
 	use:enhance={withSpinner()}
-	class="glass-card self-start p-6"
+	class="glass-card self-start"
 >
-	<h2 class="text-xl font-semibold">{t('Opportunity alerts')}</h2>
+	<h2 class="nq-panel-title">{t('Opportunity alerts')}</h2>
 	<CheckboxField
 		name="enabled"
 		label={t('Notify me about actionable opportunities')}
@@ -57,5 +57,5 @@
 			'The platform minimum remains 250 or 0.5% of taxable portfolio value, whichever is greater.'
 		)}
 	</p>
-	<SecondarySubmitButton class="mt-5">{t('Save alerts')}</SecondarySubmitButton>
+	<SecondarySubmitButton class="mt-4">{t('Save alerts')}</SecondarySubmitButton>
 </form>

@@ -10,7 +10,7 @@
 	<div data-market-signal="insider">
 		{#if vm.clusterBuy}
 			<p
-				class="market-insider-cluster positive mb-3 inline-block rounded-full border px-3 py-1 text-sm font-semibold"
+				class="market-insider-cluster positive mb-3 inline-block rounded-full border border-border px-3 py-1 text-sm font-semibold"
 			>
 				{tLabel(vm.clusterBuy)}
 			</p>
@@ -35,7 +35,7 @@
 				</thead>
 				<tbody>
 					{#each vm.trades as trade, i (i)}
-						<tr class="border-t">
+						<tr class="border-t border-border">
 							<td class="py-2 whitespace-nowrap">{tLabel(trade.date)}</td>
 							<td class="py-2">
 								{trade.name}

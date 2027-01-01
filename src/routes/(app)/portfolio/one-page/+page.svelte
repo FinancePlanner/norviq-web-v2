@@ -46,7 +46,7 @@
 		</thead>
 		<tbody>
 			{#each vm.rows as row, i (i)}
-				<tr class="border-t">
+				<tr class="border-t border-border">
 					<td class="py-1 font-medium">{row.symbol}</td>
 					<td class="py-1 text-right">{row.weight}</td>
 					<td class="py-1 text-right">{row.marketValue}</td>
@@ -65,7 +65,7 @@
 				</tr>
 			{/each}
 			{#if vm.other !== ''}
-				<tr class="border-t text-muted-foreground">
+				<tr class="border-t border-border text-muted-foreground">
 					<td class="py-1">{t('Other')}</td>
 					<td class="py-1 text-right">{vm.other}</td>
 					<td></td>

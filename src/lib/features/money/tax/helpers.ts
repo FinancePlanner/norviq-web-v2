@@ -1,5 +1,6 @@
 import type { Option } from '#lib/components/norviq/types.js';
 import { sprintfFixed } from '#lib/format.js';
+import { money as formatMoney, type AppLocale } from '#lib/money.js';
 import type {
 	TaxActionPlanResponse,
 	TaxFundLotOption,
@@ -14,9 +15,12 @@ import type {
 // options.go, fund_lot_groups.go, viewmodel.go, filing.templ) and of the pure
 // helpers in internal/handlers/tax.go.
 
-/** page.templ money: "%s %.2f" */
-export function money(value: TaxMoney | null | undefined): string {
-	return `${value?.currency ?? ''} ${sprintfFixed(value?.amount ?? 0, 2)}`;
+/**
+ * An amount in the data's own currency; a dash when there is none. Ties round
+ * to even first, as in the exported files; the amount may arrive as text.
+ */
+export function money(value: TaxMoney | null | undefined, locale: AppLocale): string {
+	return value == null ? '—' : filingMoney(value.amount, value.currency, locale);
 }
 
 export function optionalFloat(value: number | null | undefined): string {
@@ -232,10 +236,17 @@ export function rebalancingPlanCount(plan: TaxActionPlanResponse): number {
 	return plan.rebalancingPlanIds?.length ?? 0;
 }
 
-/** Go time.Format("2006-01-02") of an RFC 3339 timestamp (UTC, as the Go web decoded it). */
-export function isoDate(value: string): string {
-	const d = new Date(value);
-	return Number.isNaN(d.getTime()) ? value.slice(0, 10) : d.toISOString().slice(0, 10);
+/**
+ * Half to even on the decimal text, as the exported files round: 1.015 is a
+ * tie there, though the binary number is a little below it.
+ */
+function toCents(value: number | string): number {
+	const parts = /^(-?)(\d+)\.(\d\d)(\d+)$/.exec(String(value));
+	if (!parts) return Number(sprintfFixed(Number(value), 2));
+	const [, sign, whole, cents, rest] = parts;
+	const beyond = rest.replace(/0+$/, '');
+	const up = beyond > '5' || (beyond === '5' && Number(cents) % 2 === 1);
+	return ((sign ? -1 : 1) * (Number(whole + cents) + Number(up))) / 100;
 }
 
 /** fmt.Sprint of a float: shortest round-trip form. */
@@ -249,8 +260,15 @@ export function yearOptions(years: number[], selected: number): Option[] {
 	return years.map((y) => ({ value: String(y), label: String(y), selected: y === selected }));
 }
 
-export function filingMoney(value: number | undefined, currency: string): string {
-	return `${sprintfFixed(value ?? 0, 2)} ${currency}`;
+export function filingMoney(
+	value: number | string | null | undefined,
+	currency: string,
+	locale: AppLocale
+): string {
+	const amount = value == null || value === '' ? NaN : Number(value);
+	if (!Number.isFinite(amount)) return '—';
+	// + 0 turns a rounded -0 into 0.
+	return formatMoney(toCents(value!) + 0, currency, locale);
 }
 
 export function filingTone(value: number | undefined): 'positive' | 'negative' | '' {

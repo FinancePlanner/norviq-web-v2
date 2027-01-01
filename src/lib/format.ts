@@ -81,6 +81,9 @@ export function formatFloat(v: number, prec: number): string {
 /** fmt.Sprintf("%.Nf", v). */
 export const sprintfFixed = formatFloat;
 
+/** A share count: whole numbers without decimals, else two. */
+export const formatShares = (shares: number) => formatFloat(shares, shares % 1 === 0 ? 0 : 2);
+
 // ---------------------------------------------------------------------------
 // internal/format
 

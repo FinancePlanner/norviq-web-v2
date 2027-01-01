@@ -2,9 +2,10 @@
 	// pages/portfolio/rebalancing.templ RebalancingPage. The Go simulate/plan/model
 	// forms were hx-post swaps of #rebalancing-page; here they are form actions
 	// with use:enhance (simulate keeps the page, the others redirect back).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import NativeInput from '#lib/components/norviq/NativeInput.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -15,12 +16,13 @@
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import RebalancingPolicyEditor from '#lib/features/portfolio/automation/RebalancingPolicyEditor.svelte';
 	import {
+		amount,
 		basisPoints,
 		defaultPlanName,
 		driftBadge,
 		driftTone,
 		fixed,
-		money,
+		moment,
 		severityLabel,
 		signedBasisPoints,
 		signedTradeAmount
@@ -47,6 +49,7 @@
 		return out;
 	});
 	const sel = $derived(vm.selected);
+	const zone = $derived(data.timezone ?? 'UTC');
 	const act = (name: string, extra: Record<string, string> = {}) =>
 		'/portfolio/rebalancing?' +
 		new URLSearchParams({ portfolio: sel?.id ?? '', ...extra }).toString() +
@@ -90,7 +93,7 @@
 		><td class={['py-3 text-right font-medium tabular-nums', driftTone(row.severity)]}
 			>{signedBasisPoints(row.driftBasisPoints)}</td
 		><td class="py-3 text-right text-muted-foreground tabular-nums"
-			>{money(row.driftValue, currency)}</td
+			>{amount(row.driftValue, currency, locale())}</td
 		>
 	</tr>
 {/snippet}
@@ -98,36 +101,26 @@
 <div id="rebalancing-page" class="app-page-content vigil-canvas-page portfolio-modern-page">
 	<vigil.ModernPageHeader title={t('Rebalancing')} />
 	{#if vm.notice}
-		<div
-			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
-			role="status"
-		>
+		<div class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm" role="status">
 			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	{#if vm.error}
-		<div
-			class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
-			role="alert"
-		>
+		<div class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm" role="alert">
 			{tLabel(vm.error)}
 		</div>
 	{/if}
-	<nav class="mt-5 flex flex-wrap gap-2" aria-label={t('Portfolio scope')}>
+	<nav class="segmented-control w-fit flex-wrap" aria-label={t('Portfolio scope')}>
 		{#each vm.portfolios as item (item.id)}
 			{@const active = sel !== null && sel.id === item.id}
 			<a
 				href={'/portfolio/rebalancing?portfolio=' + item.id}
-				class={[
-					'rounded-xl px-3 py-2 text-sm font-medium transition active:scale-[.98]',
-					active && 'bg-[var(--color-accent)] text-white',
-					!active && 'bg-current/5 hover:bg-current/10'
-				]}>{item.name}</a
+				class={['segmented-link', active && 'segmented-link-active']}>{item.name}</a
 			>
 		{/each}
 	</nav>
 	{#if sel === null}
-		<section class="mt-6 rounded-lg border border-dashed border-current/20 p-10 text-center">
+		<section class="rounded-lg border border-dashed border-current/20 p-8 text-center">
 			<h2 class="text-xl font-semibold">{t('Create a portfolio first')}</h2>
 			<p class="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
 				{t('Each portfolio has its own allocation policy.')}
@@ -137,19 +130,19 @@
 			>
 		</section>
 	{:else}
-		<div class="vigil-command-split mt-6">
-			<div class="vigil-command-split-main space-y-5">
+		<div class="vigil-command-split grid gap-4">
+			<div class="vigil-command-split-main">
 				<!-- rebalancingOverview -->
-				<section class="glass-card overflow-hidden" aria-labelledby="drift-title">
+				<section class="glass-card overflow-hidden p-0!" aria-labelledby="drift-title">
 					<div class="grid gap-px bg-current/10 md:grid-cols-[1.1fr_.9fr]">
-						<div class="bg-[var(--color-card-bg)] p-6 md:p-8">
+						<div class="bg-[var(--color-card-bg)] p-4 md:p-5">
 							<p class="text-footnote font-semibold text-muted-foreground">
 								{sel.name.toUpperCase()}
 							</p>
 							<div class="mt-4 flex flex-wrap items-end justify-between gap-4">
 								<div>
 									<p class="text-4xl font-semibold tabular-nums">
-										{money(vm.overview.totalValue, vm.overview.baseCurrency)}
+										{amount(vm.overview.totalValue, vm.overview.baseCurrency, locale())}
 									</p>
 									<p class="mt-2 text-sm text-muted-foreground">{t('Current portfolio value')}</p>
 								</div>
@@ -169,18 +162,20 @@
 								>
 								<span class="opacity-55">{t('Prices: %@', vm.overview.priceQuality)}</span>
 								{#if vm.overview.pricedAt}
-									<span class="opacity-55">{t('as of %@', vm.overview.pricedAt)}</span>
+									<span class="opacity-55"
+										>{t('as of %@', moment(vm.overview.pricedAt, locale(), zone))}</span
+									>
 								{/if}
 							</div>
 						</div>
-						<div class="bg-[var(--color-card-bg)] p-6 md:p-8">
-							<h2 id="drift-title" class="text-lg font-semibold">{t('Current vs target')}</h2>
+						<div class="bg-[var(--color-card-bg)] p-4 md:p-5">
+							<vigil.PanelHeader id="drift-title" title={t('Current vs target')} />
 							{#if !vm.overview.model}
-								<p class="mt-3 text-sm leading-6 text-muted-foreground">
+								<p class="text-sm leading-6 text-muted-foreground">
 									{t('Set target weights to see how far each holding has drifted.')}
 								</p>
 							{:else}
-								<div class="mt-4 space-y-4">
+								<div class="space-y-4">
 									{#each vm.overview.rows ?? [] as row, i (i)}
 										<div>
 											<div class="flex justify-between gap-3 text-sm">
@@ -210,7 +205,7 @@
 						</div>
 					</div>
 					{#if (vm.overview.warnings ?? []).length > 0}
-						<div class="border-t border-current/10 px-6 py-4">
+						<div class="border-t border-current/10 p-4 md:p-5">
 							{#each vm.overview.warnings ?? [] as warning, i (i)}
 								<p class="text-sm text-warning">{tLabel(warning.message)}</p>
 							{/each}
@@ -219,22 +214,20 @@
 				</section>
 				{#if vm.overview.model}
 					<!-- rebalancingDriftTable -->
-					<section class="glass-card p-5 md:p-6" aria-labelledby="allocation-drift-title">
-						<div class="flex items-end justify-between gap-4">
-							<div>
-								<h2 id="allocation-drift-title" class="text-lg font-semibold">
-									{t('Allocation drift')}
-								</h2>
-								<p class="mt-1 text-sm text-muted-foreground">
-									{t('Positive drift is overweight; negative drift is underweight.')}
-								</p>
-							</div>
-							<span class="text-sm text-muted-foreground tabular-nums"
-								>{t('%@ alerts', vm.overview.openAlertCount)}</span
-							>
-						</div>
-						<div class="mt-5 overflow-x-auto">
-							<vigil.DataTable>
+					<section class="glass-card" aria-labelledby="allocation-drift-title">
+						<vigil.PanelHeader
+							id="allocation-drift-title"
+							title={t('Allocation drift')}
+							desc={t('Positive drift is overweight; negative drift is underweight.')}
+						>
+							{#snippet trailing()}
+								<span class="text-sm text-muted-foreground tabular-nums"
+									>{t('%@ alerts', vm.overview.openAlertCount)}</span
+								>
+							{/snippet}
+						</vigil.PanelHeader>
+						<div class="overflow-x-auto">
+							<vigil.DataTable box={scrollRegion(t('Table: %@', t('Allocation drift')))}>
 								<thead
 									><tr
 										><th>{t('Group / holding')}</th><th class="text-right">{t('Current')}</th><th
@@ -256,20 +249,20 @@
 						</div>
 					</section>
 					<!-- rebalancingSimulator -->
-					<section class="glass-card p-5 md:p-6" aria-labelledby="simulator-title">
-						<div class="flex flex-wrap items-start justify-between gap-4">
-							<div>
-								<h2 id="simulator-title" class="text-lg font-semibold">{t('What-if simulator')}</h2>
-								<p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-									{t(
-										'Try a deposit, a withdrawal or exact trades. Nothing is ordered and no holding changes.'
-									)}
-								</p>
-							</div>
-							<span class="rounded-lg bg-current/5 px-2.5 py-1 text-xs font-medium"
-								>{t('Planning only')}</span
-							>
-						</div>
+					<section class="glass-card" aria-labelledby="simulator-title">
+						<vigil.PanelHeader
+							id="simulator-title"
+							title={t('What-if simulator')}
+							desc={t(
+								'Try a deposit, a withdrawal or exact trades. Nothing is ordered and no holding changes.'
+							)}
+						>
+							{#snippet trailing()}
+								<span class="rounded-lg bg-current/5 px-2 py-1 text-xs font-medium"
+									>{t('Planning only')}</span
+								>
+							{/snippet}
+						</vigil.PanelHeader>
 						<form
 							method="POST"
 							action={act('simulate')}
@@ -278,7 +271,6 @@
 									async ({ update }) =>
 										update({ reset: false })
 							)}
-							class="mt-5"
 						>
 							{@render simulationHidden()}
 							<div class="flex flex-col gap-3 sm:flex-row">
@@ -293,7 +285,7 @@
 								/><SubmitButton class="self-end">{t('Calculate plan')}</SubmitButton>
 							</div>
 							{#if vm.simulation}
-								<div class="mt-6 grid gap-3 sm:grid-cols-4">
+								<div class="mt-4 grid gap-3 sm:grid-cols-4">
 									{@render simMetric(
 										t('Drift before'),
 										basisPoints(vm.simulation.driftBeforeBasisPoints)
@@ -304,14 +296,18 @@
 									)}
 									{@render simMetric(
 										t('Estimated fees'),
-										money(vm.simulation.estimatedFees, vm.simulation.baseCurrency)
+										amount(vm.simulation.estimatedFees, vm.simulation.baseCurrency, locale())
 									)}
 									{@render simMetric(
 										t('Est. realized G/L'),
-										money(vm.simulation.estimatedRealizedGainLoss, vm.simulation.baseCurrency)
+										amount(
+											vm.simulation.estimatedRealizedGainLoss,
+											vm.simulation.baseCurrency,
+											locale()
+										)
 									)}
 								</div>
-								<div class="mt-5 space-y-2">
+								<div class="mt-4 space-y-2">
 									{#each trades as trade, i (i)}
 										<div
 											class="grid items-center gap-3 rounded-lg bg-current/5 px-4 py-3 sm:grid-cols-[5rem_1fr_8rem_10rem]"
@@ -329,15 +325,16 @@
 													{t(
 														'%@ shares @ %@',
 														fixed(trade.quantity, 4),
-														money(trade.price, trade.currency)
+														amount(trade.price, trade.currency, locale())
 													)}
 												</p>
 											</div>
 											<span class="text-right tabular-nums"
-												>{money(trade.notional, trade.currency)}</span
+												>{amount(trade.notional, trade.currency, locale())}</span
 											><label
 												><span class="sr-only">{t('Override %@ amount', trade.symbol)}</span
 												><NativeInput
+													data-nq-control="input"
 													name="overrideAmount[]"
 													type="number"
 													value={fixed(signedTradeAmount(trade), 2)}
@@ -360,7 +357,7 @@
 								method="POST"
 								action={act('plans')}
 								use:enhance={withSpinner()}
-								class="mt-4 flex flex-col gap-3 border-t border-current/10 pt-5 sm:flex-row"
+								class="mt-4 flex flex-col gap-3 border-t border-current/10 pt-4 sm:flex-row"
 							>
 								{@render simulationHidden()}
 								{#each trades as trade, i (i)}
@@ -384,22 +381,21 @@
 				{/if}
 			</div>
 			<vigil.CommandSplitAside>
-				<div class="space-y-5">
+				<div class="flex flex-col gap-4">
 					{#key data.vm}
 						<RebalancingPolicyEditor {vm} />
 					{/key}
 					<!-- rebalancingAlerts -->
-					<section class="glass-card p-5 md:p-6">
-						<div class="flex items-center justify-between gap-4">
-							<div>
-								<h2 class="text-lg font-semibold">{t('Drift alerts')}</h2>
-								<p class="mt-1 text-sm text-muted-foreground">
-									{t('Resolve automatically below 80% of the threshold.')}
-								</p>
-							</div>
-							<span class="text-2xl font-semibold tabular-nums">{vm.alerts.length}</span>
-						</div>
-						<div class="mt-4 space-y-2">
+					<section class="glass-card">
+						<vigil.PanelHeader
+							title={t('Drift alerts')}
+							desc={t('Resolve automatically below 80% of the threshold.')}
+						>
+							{#snippet trailing()}
+								<span class="text-2xl font-semibold tabular-nums">{vm.alerts.length}</span>
+							{/snippet}
+						</vigil.PanelHeader>
+						<div class="space-y-2">
 							{#each vm.alerts as alert (alert.id)}
 								<div class="rounded-lg bg-current/5 p-3">
 									<div class="flex justify-between gap-3">
@@ -445,9 +441,9 @@
 						</form>
 					</section>
 					<!-- rebalancingDiscipline -->
-					<section class="glass-card p-5 md:p-6">
-						<h2 class="text-lg font-semibold">{t('Discipline record')}</h2>
-						<div class="mt-4 grid grid-cols-2 gap-3">
+					<section class="glass-card">
+						<vigil.PanelHeader title={t('Discipline record')} />
+						<div class="grid grid-cols-2 gap-3">
 							{@render simMetric(t('Completed'), String(vm.history.completedCount))}
 							{@render simMetric(
 								t('Avg. drift before'),
@@ -469,20 +465,21 @@
 			</vigil.CommandSplitAside>
 		</div>
 		<!-- rebalancingPlanHistory -->
-		<section class="glass-card mt-5 p-5 md:p-6" aria-labelledby="plan-history-title">
-			<div>
-				<h2 id="plan-history-title" class="text-lg font-semibold">{t('Plan history')}</h2>
-				<p class="mt-1 text-sm text-muted-foreground">
-					{t('Exports are instructions for manual review. Norviq never places these orders.')}
-				</p>
-			</div>
-			<div class="mt-5 grid gap-3 lg:grid-cols-2">
+		<section class="glass-card" aria-labelledby="plan-history-title">
+			<vigil.PanelHeader
+				id="plan-history-title"
+				title={t('Plan history')}
+				desc={t('Exports are instructions for manual review. Norviq never places these orders.')}
+			/>
+			<div class="grid gap-3 lg:grid-cols-2">
 				{#each vm.plans as plan (plan.id)}
 					<article class="rounded-lg bg-current/5 p-4">
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<h3 class="font-semibold">{tLabel(defaultPlanName(plan.name))}</h3>
-								<p class="mt-1 text-xs text-muted-foreground">{tLabel(plan.createdAt)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{moment(plan.createdAt, locale(), zone)}
+								</p>
 							</div>
 							<span class="rounded-lg bg-current/5 px-2 py-1 text-xs capitalize"
 								>{tLabel(plan.status)}</span
@@ -537,7 +534,7 @@
 				{/each}
 			</div>
 			{#if vm.plans.length === 0}
-				<div class="mt-5 rounded-lg border border-dashed border-current/20 p-8 text-center">
+				<div class="rounded-lg border border-dashed border-current/20 p-8 text-center">
 					<p class="font-medium">{t('No planning records yet')}</p>
 					<p class="mt-2 text-sm text-muted-foreground">
 						{t('Run the simulator, review the exact trades, then save a plan.')}

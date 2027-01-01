@@ -2,18 +2,18 @@
 // Plain serializable data: the growth sparklines carry their points, and the
 // component draws them with <GrowthSparkline> (Go stored the SVG string).
 import type { GrowthSparklinePoint } from '#lib/charts/growth-sparkline.js';
+import type { Trouble } from '../detail.js';
 import { emptyConsensus, type ConsensusVM } from '../types.js';
 
 /** AnalysisTabVM holds fundamental analysis metrics. */
 export interface AnalysisTabVM {
 	hasData: boolean;
-	/** Never set by the Go loader; kept for shape parity. */
-	error: string;
+	/** Of what is missing, beside what did load too. */
+	trouble: Trouble;
 	kpis: AnalysisMetricVM[];
 	sections: AnalysisSectionVM[];
 	estimates: AnalysisEstimateRowVM[];
 	consensus: ConsensusVM;
-	dcf: DCFCardVM;
 	dcfBand: DCFBandVM;
 }
 
@@ -67,15 +67,6 @@ export interface DCFBandVM {
 	downsideLabel: string;
 }
 
-/** DCFCardVM summarizes discounted cash flow estimates. */
-export interface DCFCardVM {
-	hasData: boolean;
-	bear: string;
-	base: string;
-	bull: string;
-	current: string;
-}
-
 export const emptyDCFBand = (): DCFBandVM => ({
 	hasData: false,
 	bearLabel: '',
@@ -87,22 +78,13 @@ export const emptyDCFBand = (): DCFBandVM => ({
 	downsideLabel: ''
 });
 
-export const emptyDCFCard = (): DCFCardVM => ({
-	hasData: false,
-	bear: '',
-	base: '',
-	bull: '',
-	current: ''
-});
-
 /** The zero AnalysisTabVM (what Go's DetailViewModel held before the loader ran). */
 export const emptyAnalysisTab = (): AnalysisTabVM => ({
 	hasData: false,
-	error: '',
+	trouble: '',
 	kpis: [],
 	sections: [],
 	estimates: [],
 	consensus: emptyConsensus(),
-	dcf: emptyDCFCard(),
 	dcfBand: emptyDCFBand()
 });

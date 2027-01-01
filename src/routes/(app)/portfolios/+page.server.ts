@@ -5,6 +5,7 @@ import { requireFeature } from '#lib/server/guards.js';
 import { loadBillingContext } from '#lib/server/app-context.js';
 import { Feature, isPro } from '#lib/billing.js';
 import { safeRedirect } from '#lib/helpers.js';
+import { socialTimezone } from '#lib/features/settings-admin/social/social.server.js';
 import {
 	encodeQuery,
 	escapePath,
@@ -32,6 +33,7 @@ export const load: PageServerLoad = async (event) => {
 	const vm = {
 		notice: q.get('notice') ?? '',
 		error: q.get('error') ?? '',
+		timezone: socialTimezone(event),
 		isPro: isPro(billing),
 		pilotsEnabled: pilotsOn,
 		portfolios: [] as ManagedPortfolio[],

@@ -8,6 +8,7 @@
 	import ProGateWrap from '#lib/components/norviq/ProGateWrap.svelte';
 	import CommandDeck from '#lib/components/norviq/vigil/CommandDeck.svelte';
 	import Panel from '#lib/components/norviq/vigil/Panel.svelte';
+	import PanelHeader from '#lib/components/norviq/vigil/PanelHeader.svelte';
 	import type { AIInsightsResult } from '../types.js';
 
 	let { isPro, ai }: { isPro: boolean; ai: Promise<AIInsightsResult> | null } = $props();
@@ -18,21 +19,24 @@
 {/snippet}
 
 {#snippet gridShell()}
-	<div id="ai-insights-grid" class="ai-insights-grid">
+	<!-- The lock card lies over this preview, so a free account needs its height. -->
+	<div id="ai-insights-grid" class={['ai-insights-grid', !isPro && 'min-h-112']}>
 		{#if ai}
 			{#await ai}
 				{@render loading()}
 			{:then result}
 				{#if result.consentRequired}
-					<AIConsentCard next={result.next} dismissible />
+					<div class="col-span-full sm:[&_.btn-primary]:w-auto!">
+						<AIConsentCard next={result.next} dismissible />
+					</div>
 				{:else if result.cards.length === 0}
 					<p class="ai-console-loading">
 						{t('No insights yet. They appear once you have holdings or expenses recorded.')}
 					</p>
 				{:else}
-					<CommandDeck class="is-2col mt-2">
+					<CommandDeck class="is-2col col-span-full">
 						{#each result.cards as card, i (i)}
-							<article class="ai-insight-card glass-card p-5">
+							<article class="ai-insight-card glass-card">
 								{#if card.error}
 									<p class="text-sm text-danger">{t(card.error)}</p>
 								{:else}
@@ -68,23 +72,15 @@
 	</div>
 {/snippet}
 
-<Panel
-	class="ai-insights-section ai-console-panel mt-8 rounded-lg p-6"
-	titleID="ai-insights-heading"
->
-	<div class="ai-console-header">
-		<div>
-			<h2 id="ai-insights-heading" class="text-xl font-semibold">{t('Educational insights')}</h2>
-			<p class="mt-1 text-sm text-muted-foreground">
-				{t('Plain-language takeaways from your portfolio and spending - not financial advice.')}
-			</p>
-		</div>
-	</div>
-	<div class="mt-5">
-		{#if !isPro}
-			<ProGateWrap {isPro} featureName="AI insights">{@render gridShell()}</ProGateWrap>
-		{:else}
-			{@render gridShell()}
-		{/if}
-	</div>
+<Panel class="ai-insights-section ai-console-panel" titleID="ai-insights-heading">
+	<PanelHeader
+		id="ai-insights-heading"
+		title={t('Educational insights')}
+		desc={t('Plain-language takeaways from your portfolio and spending - not financial advice.')}
+	/>
+	{#if !isPro}
+		<ProGateWrap {isPro} featureName="AI insights">{@render gridShell()}</ProGateWrap>
+	{:else}
+		{@render gridShell()}
+	{/if}
 </Panel>

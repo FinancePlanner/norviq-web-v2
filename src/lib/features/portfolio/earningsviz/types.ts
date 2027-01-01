@@ -23,8 +23,9 @@ export interface VisualizerVM {
 	action: string;
 	filing: string;
 	filingLabel: string;
-	currency: string;
 	eps: string;
+	/** That of the statement; '' when it is not known. */
+	currency: string;
 	hasData: boolean;
 	error: string;
 	filings: FilingOptionVM[];
@@ -57,8 +58,8 @@ export function emptyVisualizer(): VisualizerVM {
 		action: '',
 		filing: '',
 		filingLabel: '',
-		currency: '',
 		eps: '',
+		currency: '',
 		hasData: false,
 		error: '',
 		filings: [],
