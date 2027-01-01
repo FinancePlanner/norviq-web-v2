@@ -7,7 +7,11 @@ vi.mock('$app/state', () => app);
 vi.mock('#lib/server/guards.js', () => ({ requireFeature: () => Promise.resolve() }));
 const GET = vi.fn<(path: string) => Promise<unknown>>();
 const PATCH = vi.fn<(path: string, opts: { body: unknown }) => Promise<unknown>>();
-vi.mock('#lib/server/api.js', () => ({ api: () => ({ GET, PATCH }) }));
+const apiJSON = vi.fn<(event: unknown, method: string, path: string) => Promise<unknown>>();
+vi.mock('#lib/server/api.js', () => ({
+	api: () => ({ GET, PATCH }),
+	apiJSON: (...args: Parameters<typeof apiJSON>) => apiJSON(...args)
+}));
 
 const { load, actions } = await import('./+page.server.js');
 const { default: Page } = await import('./+page.svelte');
@@ -70,17 +74,31 @@ const unchanged = [
 type LoadEvent = Parameters<typeof load>[0];
 type ActionEvent = Parameters<typeof actions.default>[0];
 
-function backend(cased: (id: string) => string) {
+/** The salary that gives Rent its stored amount: 12.5% of it is 1234.56. */
+const SALARY = 9876.48;
+
+/** `changes` overrides stored settings, item by item. */
+function backend(
+	cased: (id: string) => string,
+	{ changes = [] as Partial<(typeof stored)[number]>[], netSalary = SALARY } = {}
+) {
 	const snapshotId = cased(SNAPSHOT);
-	GET.mockImplementation((path) => {
-		const data =
-			path === '/v1/budget/snapshots'
-				? [{ id: snapshotId, currency: 'USD' }]
-				: path === '/v1/budget/items'
-					? stored.map((item, i) => ({ ...item, id: cased(ITEMS[i]), snapshotId, pillar: 'fun' }))
-					: { snapshotId, revision: 4 };
-		return Promise.resolve({ response: { ok: true }, data });
-	});
+	const snapshots = [{ id: snapshotId, currency: 'USD', netSalary }];
+	const items = stored.map((item, i) => ({
+		...item,
+		...changes[i],
+		id: cased(ITEMS[i]),
+		snapshotId,
+		pillar: 'fun'
+	}));
+	const read = (path: string) =>
+		path === '/v1/budget/snapshots'
+			? snapshots
+			: path === '/v1/budget/items'
+				? items
+				: { snapshotId, revision: 4 };
+	GET.mockImplementation((path) => Promise.resolve({ response: { ok: true }, data: read(path) }));
+	apiJSON.mockImplementation((_, __, path) => Promise.resolve(read(path)));
 }
 
 async function save(form: [string, string][]) {
@@ -125,8 +143,16 @@ async function renderedForm() {
 	return submitted(render(Page, { props: { data } as never }).body);
 }
 
+/** The rendered form with some of its fields typed over. */
+async function formWith(typed: Record<string, string>) {
+	const form = new Map(await renderedForm());
+	for (const [name, value] of Object.entries(typed)) form.set(name, value);
+	return [...form];
+}
+
 beforeEach(() => {
 	GET.mockReset();
+	apiJSON.mockReset();
 	PATCH.mockReset();
 	PATCH.mockResolvedValue({ response: { ok: true }, data: {} });
 });
@@ -136,6 +162,7 @@ describe.each([
 	['small letters', (id: string) => id]
 ])('bulk edit, ids in %s', (_ids, cased) => {
 	const [first, second] = ITEMS.map(cased);
+	beforeEach(() => backend(cased));
 	const head: [string, string][] = [
 		['snapshot_id', cased(SNAPSHOT)],
 		['revision', '4'],
@@ -180,7 +207,6 @@ describe.each([
 	});
 
 	test('an unchanged save sends back what was loaded', async () => {
-		backend(cased);
 		const form = await renderedForm();
 		// Three hidden fields, five per item, less the two unticked boxes and nothing else.
 		expect(form.map(([name]) => name)).toEqual([
@@ -197,7 +223,6 @@ describe.each([
 	});
 
 	test('a box that is switched off arrives as false', async () => {
-		backend(cased);
 		const form = (await renderedForm()).filter(([name]) => name !== `eligible_${first}`);
 		expect(await patched(form)).toEqual({
 			expectedRevision: 4,
@@ -206,7 +231,6 @@ describe.each([
 	});
 
 	test('an income share with an unchanged amount keeps its percentage', async () => {
-		backend(cased);
 		expect(await patched(await renderedForm())).toMatchObject({
 			items: [
 				{ plannedAmount: 1234.56, targetType: 'percentageIncome', incomePercentage: 12.5 },
@@ -214,6 +238,112 @@ describe.each([
 				{}
 			]
 		});
+	});
+
+	test('an amount typed over an income share makes it a fixed item', async () => {
+		const body = await patched(await formWith({ [`amount_${first}`]: '1300' }));
+		expect(body).toEqual({
+			expectedRevision: 4,
+			items: [
+				{
+					id: ITEMS[0],
+					plannedAmount: 1300,
+					targetType: 'fixed',
+					thresholdOverride: 0,
+					reallocationEligible: true
+				},
+				unchanged[1],
+				unchanged[2]
+			]
+		});
+		expect(apiJSON.mock.calls.filter(([, , path]) => path === '/v1/budget/items')).toHaveLength(1);
+	});
+
+	test('an amount that the share already gives keeps the income share', async () => {
+		backend(cased, { netSalary: 10000 });
+		expect(await patched(await formWith({ [`amount_${first}`]: '1250' }))).toMatchObject({
+			items: [
+				{ plannedAmount: 1250, targetType: 'percentageIncome', incomePercentage: 12.5 },
+				{},
+				{}
+			]
+		});
+	});
+
+	test('a percentage typed with the amount counts', async () => {
+		const form = await formWith({ [`amount_${first}`]: '1300', [`percentage_${first}`]: '20' });
+		expect(await patched(form)).toMatchObject({
+			items: [{ plannedAmount: 1300, targetType: 'percentageIncome', incomePercentage: 20 }, {}, {}]
+		});
+	});
+
+	test('a type switched to income share with an amount counts', async () => {
+		const form = await formWith({
+			[`amount_${second}`]: '90',
+			[`type_${second}`]: 'percentageIncome',
+			[`percentage_${second}`]: '10'
+		});
+		expect(await patched(form)).toMatchObject({
+			items: [{}, { plannedAmount: 90, targetType: 'percentageIncome', incomePercentage: 10 }, {}]
+		});
+	});
+
+	test('an income share switched to fixed is fixed', async () => {
+		const form = await formWith({ [`type_${first}`]: 'fixed' });
+		expect(await patched(form)).toMatchObject({
+			items: [{ plannedAmount: 1234.56, targetType: 'fixed' }, {}, {}]
+		});
+	});
+
+	test('an amount shown to the cent and left alone is sent as stored', async () => {
+		// The salary no longer gives these amounts: nothing was typed, so the shares stay.
+		backend(cased, {
+			changes: [{ plannedAmount: 12.345 }, { plannedAmount: 12.345 }],
+			netSalary: 5000
+		});
+		const form = await renderedForm();
+		expect(new Map(form).get(`amount_${first}`)).toBe('12.35');
+		expect(await patched(form)).toMatchObject({
+			items: [
+				{ plannedAmount: 12.345, targetType: 'percentageIncome', incomePercentage: 12.5 },
+				{ plannedAmount: 12.345, targetType: 'fixed' },
+				{ plannedAmount: 0, targetType: 'percentageIncome', incomePercentage: 0 }
+			]
+		});
+	});
+
+	test('of two income shares, only the changed one becomes fixed', async () => {
+		const third = cased(ITEMS[2]);
+		expect(await patched(await formWith({ [`amount_${third}`]: '50' }))).toEqual({
+			expectedRevision: 4,
+			items: [
+				unchanged[0],
+				unchanged[1],
+				{
+					id: ITEMS[2],
+					plannedAmount: 50,
+					targetType: 'fixed',
+					thresholdOverride: 7.5,
+					reallocationEligible: false
+				}
+			]
+		});
+	});
+
+	test.each([
+		['the items cannot be read', '/v1/budget/items', () => Promise.reject(new Error('down'))],
+		['an item is no longer there', '/v1/budget/items', () => Promise.resolve([])],
+		['the salary cannot be read', '/v1/budget/snapshots', () => Promise.reject(new Error('down'))]
+	])('saves nothing when %s', async (_, broken, answer) => {
+		const form = await formWith({ [`amount_${first}`]: '1300' });
+		const read = apiJSON.getMockImplementation()!;
+		apiJSON.mockImplementation((...args) => (args[2] === broken ? answer() : read(...args)));
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		await expect(save(form)).rejects.toMatchObject({
+			status: 409,
+			body: { message: 'Budget changed. Refresh and try again.' }
+		});
+		expect(PATCH).not.toHaveBeenCalled();
 	});
 
 	test.each([
