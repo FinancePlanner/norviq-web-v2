@@ -9,7 +9,9 @@
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import {
+		amount,
 		fixed,
+		moment,
 		policyCadence,
 		policyCurrency,
 		policyDrift,
@@ -17,7 +19,6 @@
 		portfolioOptions,
 		targetText
 	} from '#lib/features/portfolio/automation/format.js';
-	import { amount, moment } from '#lib/features/portfolio/automation/amount.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

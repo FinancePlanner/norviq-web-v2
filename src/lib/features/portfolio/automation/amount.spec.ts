@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amount, day, moment } from './amount.js';
+import { amount, day, moment } from './format.js';
 
 describe('amount', () => {
 	it('is money in its own currency', () => {

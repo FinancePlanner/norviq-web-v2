@@ -3,7 +3,6 @@
 	// forms were hx-post swaps of #rebalancing-page; here they are form actions
 	// with use:enhance (simulate keeps the page, the others redirect back).
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { amount, moment } from '#lib/features/portfolio/automation/amount.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -16,11 +15,13 @@
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import RebalancingPolicyEditor from '#lib/features/portfolio/automation/RebalancingPolicyEditor.svelte';
 	import {
+		amount,
 		basisPoints,
 		defaultPlanName,
 		driftBadge,
 		driftTone,
 		fixed,
+		moment,
 		severityLabel,
 		signedBasisPoints,
 		signedTradeAmount

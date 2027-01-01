@@ -14,7 +14,7 @@
 		pilotFollowingFor,
 		withSpinner
 	} from '#lib/components/norviq/index.js';
-	import { amount, day, moment } from '#lib/features/portfolio/automation/amount.js';
+	import { amount, day, moment } from '#lib/features/portfolio/automation/format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
