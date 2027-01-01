@@ -681,6 +681,23 @@ describe('spending without a plan item', () => {
 		expect(await shown()).toContain('Gastos sem orçamento Fora do plano 50,00 €');
 	});
 
+	it('does not say it of a plan item with a target of nothing', async () => {
+		answers[`/v1/budget/snapshots/${id}/drift`] = {
+			...onPlan,
+			categories: [row({ ...unplanned, id: 'i2', title: 'Gifts' })]
+		};
+		expect(await shown()).toContain('Gifts Over threshold €50.00 €0.00 €50.00 ');
+		expect(await shown()).not.toMatch(/Not in plan|Unbudgeted/);
+	});
+
+	it('goes by the target when the answer has no id', async () => {
+		answers[`/v1/budget/snapshots/${id}/drift`] = {
+			...onPlan,
+			categories: [row({ ...unplanned, id: undefined, title: 'Gifts' })]
+		};
+		expect(await shown()).toContain('Gifts Not in plan €50.00 — €50.00');
+	});
+
 	it('keeps the name of an expense that has the words of a label', async () => {
 		state.page.data.locale = 'pt-PT';
 		answers[`/v1/budget/snapshots/${id}/drift`] = {
@@ -842,20 +859,160 @@ describe('what is left to invest', () => {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00Z') });
 		answers['/v1/budget/dca-capacity'] = capacity;
+		answers[`/v1/budget/snapshots/${id}/drift`] = {
+			...onPlan,
+			categories: [
+				{
+					id: 'i1',
+					title: 'Dining',
+					targetAmount: 100,
+					actualAmount: 130,
+					driftAmount: 30,
+					driftPercent: 30,
+					level: 'red',
+					allocationKind: 'expense',
+					reallocationEligible: false
+				}
+			]
+		};
 		return () => vi.useRealTimers();
 	});
 
 	it('is one sentence with the fund, and the units at the last price', async () => {
 		const page = await shown();
 		expect(page).toContain(
-			'€620.00 would go to VWCE this month. Not an order, not financial advice. Equivalent at last price: 5.16 VWCE at €120.20.'
+			'€620.00 would go to VWCE this month. Not an order, not financial advice. That is what you have not spent of this month’s spending targets. Equivalent at last price: 5.16 VWCE at €120.20.'
 		);
 		expect(page).toContain('Dining : €30.00 over plan, 0.25 VWCE not bought');
 		expect(page).not.toContain('Not financial advice.');
 		state.page.data.locale = 'pt-PT';
 		expect(await shown()).toContain(
-			'620,00 € iriam para VWCE este mês. Não é uma ordem nem aconselhamento financeiro. Equivalente ao último preço: 5,16 VWCE a 120,20 €.'
+			'620,00 € iriam para VWCE este mês. Não é uma ordem nem aconselhamento financeiro. É o que ainda não gastou das metas de gastos deste mês. Equivalente ao último preço: 5,16 VWCE a 120,20 €.'
 		);
+	});
+
+	describe('what went over', () => {
+		const spent = (title: string, overspendAmount: number, units?: number) => ({
+			title,
+			overspendAmount,
+			units
+		});
+		const drift = (rowID: string, title: string, driftAmount: number) => ({
+			id: rowID,
+			title,
+			targetAmount: 0,
+			actualAmount: driftAmount,
+			driftAmount,
+			driftPercent: null,
+			level: 'red',
+			allocationKind: 'expense',
+			reallocationEligible: false
+		});
+		beforeEach(() => {
+			answers['/v1/budget/dca-capacity'] = {
+				...capacity,
+				categories: [
+					spent('Electricity', 71.9, 0.6),
+					spent('Unbudgeted spending', 40),
+					spent('Gifts', 20),
+					spent('Gifts', 15)
+				]
+			};
+			answers[`/v1/budget/snapshots/${id}/drift`] = {
+				...onPlan,
+				categories: [
+					drift('unbudgeted-title:electricity', 'Electricity', 71.9),
+					drift('unbudgeted-category:c1', 'Unbudgeted spending', 40),
+					drift('i2', 'Gifts', 20),
+					drift('unbudgeted-title:gifts', 'Gifts', 15)
+				]
+			};
+		});
+
+		it('is not in the plan when there is no plan item for it', async () => {
+			const page = await shown();
+			for (const part of [
+				'Electricity : €71.90 not in plan, 0.6 VWCE not bought',
+				'Unbudgeted spending : €40.00 not in plan',
+				'Gifts : €20.00 over plan',
+				'Gifts : €15.00 not in plan'
+			])
+				expect(page).toContain(part);
+			expect(page).not.toContain('€71.90 over plan');
+			state.page.data.locale = 'pt-PT';
+			const portuguese = await shown();
+			for (const part of [
+				'Electricity : 71,90 € fora do plano, 0,6 VWCE por comprar',
+				'Gastos sem orçamento : 40,00 € fora do plano',
+				'Gifts : 20,00 € acima do plano'
+			])
+				expect(portuguese).toContain(part);
+		});
+
+		it('says only what holds for both when the plan of that month is not known', async () => {
+			// October is shown, and the answer is about November.
+			const page = text(await load(true, '2026-10'));
+			expect(page).toContain('Electricity : €71.90 more than planned, 0.6 VWCE not bought');
+			expect(page).toContain('Unbudgeted spending : €40.00 not in plan');
+			expect(page).toContain('Gifts : €20.00 more than planned');
+			state.page.data.locale = 'pt-PT';
+			expect(text(await load(true, '2026-10'))).toContain(
+				'Gifts : 20,00 € a mais do que o planeado'
+			);
+		});
+	});
+
+	describe('says what its amount is', () => {
+		const target = 'That is this month’s investment target, less what went over plan.';
+		const rest = 'That is what you have not spent of this month’s spending targets.';
+		const either =
+			'That comes from the month’s investment target or, without one, from its spending targets.';
+		const invests = { ...onPlan, investmentContributionTarget: 620 };
+		const drift = `/v1/budget/snapshots/${id}/drift`;
+
+		it('the investment target, when there is one', async () => {
+			answers[drift] = invests;
+			const page = await shown();
+			expect(page).toContain(target);
+			expect(page).not.toContain(rest);
+			state.page.data.locale = 'pt-PT';
+			expect(await shown()).toContain(
+				'É a meta de investimento deste mês, menos o que passou do plano.'
+			);
+		});
+
+		it('the rest of the spending targets, when there is none', async () => {
+			const page = await shown();
+			expect(page).toContain(rest);
+			expect(page).not.toContain(target);
+			state.page.data.locale = 'pt-PT';
+			expect(await shown()).toContain('É o que ainda não gastou das metas de gastos deste mês.');
+		});
+
+		it('one of the two, when the plan of that month is not known', async () => {
+			answers[drift] = invests;
+			expect(text(await load(true, '2026-10'))).toContain(either);
+			answers[drift] = FAILS;
+			expect(await shown()).toContain(either);
+			state.page.data.locale = 'pt-PT';
+			expect(await shown()).toContain(
+				'Vem da meta de investimento do mês ou, se não houver, das metas de gastos.'
+			);
+		});
+
+		it('nothing, without an amount', async () => {
+			answers[drift] = invests;
+			answers['/v1/budget/dca-capacity'] = { ...capacity, surplusAmount: 0 };
+			expect(await shown()).not.toMatch(/That is|That comes from/);
+		});
+
+		it('the rest of the spending targets, when only the drift answered', async () => {
+			answers[drift] = invests;
+			answers['/v1/budget/dca-capacity'] = FAILS;
+			const page = await shown();
+			expect(page).toContain('+€99.50 leftover');
+			expect(page).toContain(rest);
+		});
 	});
 
 	it('gives no units for a fund priced in another currency, and says when the price is old', async () => {
@@ -913,6 +1070,14 @@ describe('what is left to invest', () => {
 			expect(page).toContain('Invest what is left Could not load this estimate.');
 		});
 	});
+});
+
+it('says that the monthly surplus leaves out what is invested', async () => {
+	expect(await shown()).toContain(
+		'Monthly surplus Spending against your targets, without what you plan to invest.'
+	);
+	state.page.data.locale = 'pt-PT';
+	expect(await shown()).toContain('Gastos face às suas metas, sem o que planeia investir.');
 });
 
 describe('a free and a Pro account', () => {

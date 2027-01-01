@@ -108,12 +108,15 @@ export interface SpendToUnitsVM {
 	month: string;
 	surplus: string;
 	hasSurplus: boolean;
+	/** What the surplus is taken from; empty when the plan of its month is not known. */
+	source: 'investment' | 'spending' | '';
 	/** Empty when unknown. */
 	units: string;
 	price: string;
 	quoteStale: boolean;
 	disclaimer: string;
-	overspend: { title: string; amount: string; units: string }[];
+	/** `planned` is null when it is not known whether a plan item has this spending. */
+	overspend: { title: string; amount: string; units: string; planned: boolean | null }[];
 }
 
 export interface BudgetDisciplineVM {

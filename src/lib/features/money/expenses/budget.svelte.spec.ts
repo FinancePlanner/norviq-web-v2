@@ -134,6 +134,7 @@ const vm = {
 		month: '',
 		surplus: '€69.50',
 		hasSurplus: true,
+		source: 'investment',
 		units: '0.58',
 		price: '€120.20',
 		quoteStale: false,

@@ -284,6 +284,13 @@ export function mapRecurringRows(
 	}));
 }
 
+/** The backend's title for the spending of a category that no plan item has. */
+const UNPLANNED_TITLE = 'Unbudgeted spending';
+
+/** Whether a row of the drift is of a plan item, whose target can be nothing. Older answers have no id. */
+const isPlanned = (row: { id?: string; targetAmount: number }) =>
+	row.id ? !row.id.startsWith('unbudgeted-') : row.targetAmount > 0;
+
 function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.BudgetDriftVM {
 	const ccy = value.currencyCode;
 	// The size of a drift: its percentage has the sign.
@@ -310,7 +317,7 @@ function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.Budge
 		if (c.allocationKind !== 'expense') continue;
 		const suggested = Math.min(Math.max(c.driftAmount, 0), c.targetAmount);
 		// The server rates any spending without a target red. It is over nothing.
-		const inPlan = c.targetAmount > 0;
+		const inPlan = isPlanned(c);
 		const row: VM.CategoryDriftVM = {
 			id: c.id,
 			title: c.title,
@@ -318,7 +325,7 @@ function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.Budge
 			target: inPlan ? size(c.targetAmount) : '',
 			actual: size(c.actualAmount),
 			drift: size(c.driftAmount),
-			driftPercent: inPlan ? optionalPercent(c.driftPercent) : '',
+			driftPercent: c.driftPercent == null ? '' : optionalPercent(c.driftPercent),
 			level: c.level,
 			levelLabel: inPlan ? driftLevelLabel(c.level) : 'Not in plan',
 			eligible: c.reallocationEligible && c.level === 'red' && suggested > 0,
@@ -331,12 +338,16 @@ function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.Budge
 	return vm;
 }
 
-/** `units` prints a number of shares. `month` names the month of the figures, unless it is the one shown. */
+/**
+ * `units` prints a number of shares. `month` names the month of the figures, unless it is the one
+ * shown. `plan` is the drift of that same month, which tells what the amounts are; null if unknown.
+ */
 export function mapSpendToUnits(
 	value: SpendToUnitsCapacity | null,
 	moneyIn: MoneyIn,
 	units: (v: number) => string,
-	month: string
+	month: string,
+	plan: BudgetDriftDashboard | null
 ): VM.SpendToUnitsVM | null {
 	if (!value || !value.symbol) return null;
 	const ccy = value.currencyCode;
@@ -345,11 +356,20 @@ export function mapSpendToUnits(
 	// units of a fund that is priced in another currency are not right.
 	const unitsOf = (v: number | null | undefined) =>
 		v != null && v > 0 && priceCurrency.toUpperCase() === ccy.toUpperCase() ? units(v) : '';
+	// These rows have no id. The drift, of the same plan and expenses, has one for each.
+	const plannedOf = (title: string, amount: number): boolean | null => {
+		if (title === UNPLANNED_TITLE) return false;
+		const row = plan?.categories?.find(
+			(c) => c.title === title && cents(c.driftAmount) === cents(amount)
+		);
+		return row ? isPlanned(row) : null;
+	};
 	return {
 		symbol: value.symbol,
 		month,
 		surplus: moneyIn(value.surplusAmount, ccy),
 		hasSurplus: value.surplusAmount > 0,
+		source: !plan ? '' : plan.investmentContributionTarget > 0 ? 'investment' : 'spending',
 		units: unitsOf(value.surplusUnits),
 		price: value.price != null ? moneyIn(value.price, priceCurrency) : '',
 		quoteStale: value.price != null && value.quoteStale,
@@ -357,7 +377,8 @@ export function mapSpendToUnits(
 		overspend: (value.categories ?? []).map((row) => ({
 			title: row.title,
 			amount: moneyIn(row.overspendAmount, ccy),
-			units: unitsOf(row.units)
+			units: unitsOf(row.units),
+			planned: plannedOf(row.title, row.overspendAmount)
 		}))
 	};
 }
@@ -692,7 +713,8 @@ export async function loadPlannerViewModel(
 				v
 			),
 		// It answers for the present month, whichever one the page shows.
-		vm.monthQuery === monthQueryString(now) ? '' : monthLabel(now)
+		vm.monthQuery === monthQueryString(now) ? '' : monthLabel(now),
+		vm.monthQuery === monthQueryString(now) ? drift : null
 	);
 	if (discipline) {
 		vm.discipline = {

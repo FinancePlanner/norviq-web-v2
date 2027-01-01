@@ -58,7 +58,7 @@
 	<vigil.PanelHeader
 		id="budget-drift-title"
 		title={t('Monthly surplus')}
-		desc={t('Spending against your targets. What is left over can go to your investment plan.')}
+		desc={t('Spending against your targets, without what you plan to invest.')}
 	>
 		{#snippet trailing()}
 			{#if drift.hasTargets}

@@ -1,12 +1,12 @@
 <script lang="ts">
-	// What is left of the month, as a purchase of the chosen fund.
+	// What the month's plan has for investing, as a purchase of the chosen fund.
 	import { enhance } from '$app/forms';
 	import { Field, SecondarySubmitButton } from '#lib/components/norviq/index.js';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import HeadAction from './HeadAction.svelte';
-	import type { PlannerViewModel } from './vm.js';
+	import type { PlannerViewModel, SpendToUnitsVM } from './vm.js';
 
 	let { vm, onsetup }: { vm: PlannerViewModel; onsetup: () => void } = $props();
 
@@ -17,7 +17,26 @@
 
 	// The backend's sentence. What it says is in the text below; any other one is shown.
 	const KNOWN_DISCLAIMER = 'Equivalent at last price. Not an order. Not financial advice.';
+
+	const overspent = (row: SpendToUnitsVM['overspend'][number], symbol: string) => {
+		const { amount, units, planned } = row;
+		if (planned)
+			return units
+				? t('%@ over plan, %@ %@ not bought', amount, units, symbol)
+				: t('%@ over plan', amount);
+		if (planned === false)
+			return units
+				? t('%@ not in plan, %@ %@ not bought', amount, units, symbol)
+				: t('%@ not in plan', amount);
+		return units
+			? t('%@ more than planned, %@ %@ not bought', amount, units, symbol)
+			: t('%@ more than planned', amount);
+	};
 </script>
+
+{#snippet restOfTargets()}
+	{t('That is what you have not spent of this month’s spending targets.')}
+{/snippet}
 
 <section id="expenses-dca-panel">
 	<vigil.PanelHeader title={t('Invest what is left')}>
@@ -51,6 +70,19 @@
 				)}
 			{/if}
 		</p>
+		{#if capacity.hasSurplus}
+			<p class="mt-1 text-footnote text-muted-foreground">
+				{#if capacity.source === 'investment'}
+					{t('That is this month’s investment target, less what went over plan.')}
+				{:else if capacity.source === 'spending'}
+					{@render restOfTargets()}
+				{:else}
+					{t(
+						'That comes from the month’s investment target or, without one, from its spending targets.'
+					)}
+				{/if}
+			</p>
+		{/if}
 		{#if capacity.price}
 			<p class="mt-1 text-footnote text-muted-foreground tabular-nums">
 				{capacity.units
@@ -68,10 +100,10 @@
 			<ul class="mt-2 space-y-1 text-footnote text-muted-foreground tabular-nums">
 				{#each capacity.overspend as row, i (i)}
 					<li>
-						<span class="font-medium text-foreground">{row.title}</span>:
-						{row.units
-							? t('%@ over plan, %@ %@ not bought', row.amount, row.units, capacity.symbol)
-							: t('%@ over plan', row.amount)}
+						<span class="font-medium text-foreground"
+							>{row.title === 'Unbudgeted spending' ? t('Unbudgeted spending') : row.title}</span
+						>:
+						{overspent(row, capacity.symbol)}
 					</li>
 				{/each}
 			</ul>
@@ -115,6 +147,7 @@
 		<p class="text-subhead">
 			<strong class="font-semibold tabular-nums">{t('+%@ leftover', vm.drift.surplusReady)}</strong>
 		</p>
+		<p class="mt-1 text-footnote text-muted-foreground">{@render restOfTargets()}</p>
 		<p class="mt-1 text-footnote text-muted-foreground tabular-nums">
 			{t('Investment target %@', vm.drift.investmentTarget)}
 		</p>
