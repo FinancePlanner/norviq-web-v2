@@ -281,7 +281,10 @@ describe('the tax pages', () => {
 			expect(sideways()).toBeLessThanOrEqual(0);
 			cleanup();
 		}
+		app.page.data.locale = 'pt-PT';
 		for (const [width, panel, props] of [
+			[360, ActionPlan, { plan: f.actionPlan }],
+			[390, ActionPlan, { plan: f.actionPlan }],
 			[1440, ActionPlan, { plan: f.actionPlan }],
 			[390, ScenarioPanel, { s: f.taxScenario, submit: () => {} }]
 		] as const) {
@@ -553,12 +556,19 @@ describe('a narrow phone, in Portuguese', () => {
 				const box = one('table').parentElement!;
 				expect(box.scrollWidth - box.clientWidth, `${width}`).toBe(0);
 				expect(stickingOut()).toEqual([]);
-				// Ordinary values are not broken in the middle.
-				const broken = all('td').filter((cell) => legs[0] !== large && lines(cell) > 1);
-				expect(
-					broken.map((cell) => cell.textContent),
-					`${width}`
-				).toEqual([]);
+				// An ordinary value may take two lines, but no word is broken.
+				const broken = all('td')
+					.flatMap((cell) => {
+						const node = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode() as Text;
+						return [...node.data.matchAll(/[^ ]+/g)].map((word) => {
+							const range = document.createRange();
+							range.setStart(node, word.index);
+							range.setEnd(node, word.index + word[0].length);
+							return { word: word[0], parts: range.getClientRects().length };
+						});
+					})
+					.filter(({ parts }) => legs[0] !== large && parts > 1);
+				expect(broken, `${width}`).toEqual([]);
 				cleanup();
 			}
 	});
@@ -610,6 +620,8 @@ describe('the time of a suggestion', () => {
 		['2026-09-30T14:05:00Z', 'As of 30 Sep 2026, 14:05:00 UTC'],
 		['2026-09-30 14:05', 'As of 30 Sep 2026 14:05'],
 		['2026-09-30T14:05:09+01:00', 'As of 30 Sep 2026, 14:05:09+01:00'],
+		['2026-09-30T23:30:00Z', 'As of 30 Sep 2026, 23:30:00 UTC'],
+		['2026-09-30T00:30:00+02:00', 'As of 30 Sep 2026, 00:30:00+02:00'],
 		['last week', 'As of last week']
 	])('reads %s', async (asOf, shown) => {
 		await show(390, Suggestion, {

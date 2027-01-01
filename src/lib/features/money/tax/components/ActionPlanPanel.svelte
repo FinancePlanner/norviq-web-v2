@@ -21,7 +21,7 @@
 	</div>
 	{#if plan.legs}
 		<div class="mt-4 overflow-x-auto">
-			<table class="w-full text-left text-xs sm:text-sm [&_:is(td,th):not(:last-child)]:pr-1">
+			<table class="w-full text-left text-xs sm:text-sm [&_:is(td,th):not(:last-child)]:pr-2">
 				<thead
 					><tr class="border-b border-current/10"
 						><th class="py-2">{t('Side')}</th><th>{t('Symbol')}</th><th>{t('Notional')}</th><th
@@ -33,7 +33,7 @@
 					{#each plan.legs as leg (leg.id)}
 						<tr class="border-b border-current/5"
 							><td class="py-3">{tLabel(leg.side)}</td><td>{leg.symbol}</td><td
-								class="wrap-anywhere">{money(leg.notional, locale())}</td
+								class="wrap-anywhere">{money(leg.notional, locale()).replace(/\s(?=\D+$)/, ' ')}</td
 							><td>{leg.lotIds.length}</td><td>{tLabel(leg.status)}</td></tr
 						>
 					{/each}
