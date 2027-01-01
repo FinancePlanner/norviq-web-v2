@@ -5,9 +5,15 @@ import '../../../../routes/layout.css';
 
 const app = vi.hoisted(() => ({
 	locale: 'en' as 'en' | 'pt-PT',
-	page: null as { url: URL } | null
+	page: null as { url: URL } | null,
+	going: null as string | null
 }));
 vi.mock('$app/state', () => ({
+	navigating: {
+		get type() {
+			return app.going;
+		}
+	},
 	page: {
 		get data() {
 			return { locale: app.locale };
@@ -58,6 +64,7 @@ beforeEach(async () => {
 	app.page = address;
 	address.url = new URL('http://x/portfolio/acme');
 	app.locale = 'en';
+	app.going = null;
 	answers = { '/portfolio/ACME/quote': quote() };
 	nav.goto.mockReset();
 	nav.invalidateAll.mockReset();
@@ -661,6 +668,8 @@ describe('the dialog of the holding', () => {
 			await settle();
 			expect(isOpen()).toBe(false);
 			expect(nav.goto).not.toHaveBeenCalled();
+			// That it was saved is an answer: the site is there.
+			expect(asked.map((one) => one.url)).not.toContain('/robots.txt');
 			expect(alerts()).toEqual([]);
 		});
 
@@ -699,9 +708,15 @@ describe('the dialog of the holding', () => {
 		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
 		answers[SELL] = answer();
 		dialog().querySelector('form')!.requestSubmit();
+		return page;
 	}
 
 	describe('whether a change was saved is not known', () => {
+		const SITE = '/robots.txt';
+		const probes = () => asked.filter((a) => a.url === SITE);
+		beforeEach(() => {
+			answers[SITE] = {};
+		});
 		const maybe =
 			'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 		const alert = () => dialog().querySelector('[role="alert"]')?.textContent.trim();
@@ -743,17 +758,59 @@ describe('the dialog of the holding', () => {
 			await close();
 			await settle();
 			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			expect(probes()).toEqual([]);
 		});
 
 		// That load would fail, and take the page with it.
-		it('keeps the page while there is no connection', async () => {
-			const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		it.each([
+			['does not answer', offline],
+			['answers with an error', () => undefined]
+		])('keeps the page while the site %s', async (_how, site) => {
 			await sold(offline);
 			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			const answer = site();
+			// It is only asked for once the dialog is closed.
+			void answer?.catch(() => {});
+			answers[SITE] = answer;
+			expect(probes()).toEqual([]);
 			await close();
+			await vi.waitFor(() => expect(probes()).toEqual([{ method: 'HEAD', url: SITE }]));
 			await settle();
 			expect(nav.invalidateAll).not.toHaveBeenCalled();
-			online.mockRestore();
+		});
+
+		// The site answers late: what the person did by then comes first.
+		async function asking() {
+			const slow = later<unknown>();
+			const page = await sold(offline);
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			answers[SITE] = slow.promise;
+			await close();
+			await vi.waitFor(() => expect(probes()).toHaveLength(1));
+			return { page, slow };
+		}
+
+		it('waits for the next form, and then asks again', async () => {
+			const { page, slow } = await asking();
+			answers[EDIT] = { panel: 'edit', form: form('ACME') };
+			editNotes(page);
+			await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+			slow.give({});
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			answers[SITE] = {};
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			expect(probes()).toHaveLength(2);
+		});
+
+		// A load would stop the way there.
+		it('does not stop the way to another page', async () => {
+			const { slow } = await asking();
+			app.going = 'link';
+			slow.give({});
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
 		});
 	});
 

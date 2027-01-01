@@ -3,6 +3,8 @@
 // Once no form is open, what failed is told and what was saved is loaded.
 
 import { onDestroy } from 'svelte';
+import { navigating } from '$app/state';
+import { siteAnswers } from './site-answers.js';
 
 export class Visits {
 	/** The component is gone: nobody is there to be told anything. */
@@ -10,7 +12,9 @@ export class Visits {
 	/** Why changes failed whose form was left, each to be told once. */
 	#missed = $state.raw<string[]>([]);
 	/** A change was saved, or may be: the page does not show it yet. */
-	#outdated = $state(false);
+	#outdated = $state<'' | 'saved' | 'maybe'>('');
+	/** Counts the loads of the page: a later one makes an earlier one needless. */
+	#loads = 0;
 	// Opening the dialog is a new visit, and so is closing it: a form sent in another
 	// visit was left.
 	#visit = 0;
@@ -39,11 +43,24 @@ export class Visits {
 				const [first, ...rest] = this.#missed;
 				this.#missed = rest;
 				tell(first);
-			} else if (this.#outdated) {
-				this.#outdated = false;
+			} else if (this.#outdated === 'saved') {
+				this.loading();
 				reload();
+			} else if (this.#outdated) {
+				this.loading();
+				void this.#reloadIfAnswered(() => open() || busy(), reload);
 			}
 		});
+	}
+
+	/** After no answer the connection may still be gone: the page then stays as it is. */
+	async #reloadIfAnswered(taken: () => boolean, reload: () => unknown) {
+		const load = this.#loads;
+		const answered = await siteAnswers();
+		// Another load came first, or the way to another page, which this one would stop.
+		if (!answered || this.gone || load !== this.#loads || navigating.type) return;
+		if (taken()) this.outdated();
+		else reload();
 	}
 
 	/** The dialog opens, with the next form or with something to tell. */
@@ -60,12 +77,12 @@ export class Visits {
 	/** The answer to a form that was left: why it failed, '' when it was saved. */
 	settle(reason: string) {
 		if (reason) this.#missed = [...this.#missed, reason];
-		else this.outdated();
+		else this.#outdated = 'saved';
 	}
 
-	/** To load the page once no form is open and nothing is left to tell. */
+	/** To load the page, for a change that may be done, once no form is open. */
 	outdated() {
-		this.#outdated = true;
+		this.#outdated ||= 'maybe';
 	}
 
 	/** Whether something is still to be told. */
@@ -75,6 +92,7 @@ export class Visits {
 
 	/** The page is loaded by what comes next. */
 	loading() {
-		this.#outdated = false;
+		this.#loads++;
+		this.#outdated = '';
 	}
 }

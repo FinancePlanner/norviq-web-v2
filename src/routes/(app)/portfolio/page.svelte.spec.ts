@@ -10,6 +10,7 @@ import Page from './+page.svelte';
 
 const app = vi.hoisted(() => ({ url: '', locale: 'en' as 'en' | 'pt-PT' }));
 vi.mock('$app/state', () => ({
+	navigating: { type: null },
 	page: {
 		get data() {
 			return { locale: app.locale };
@@ -112,6 +113,7 @@ const good = {
 type Reply = (url: string, method: string) => Response | Promise<Response>;
 const server = {
 	get: null as Reply | null,
+	site: (() => new Response(null)) as Reply,
 	poll: (() => new Response(null, { status: 503 })) as Reply,
 	del: null as Reply | null
 };
@@ -121,6 +123,7 @@ beforeEach(() => {
 	app.url = 'http://x/portfolio?portfolio=p1';
 	app.locale = 'en';
 	server.get = null;
+	server.site = () => new Response(null);
 	server.poll = () => new Response(null, { status: 503 });
 	server.del = null;
 	nav.goto.mockReset();
@@ -131,6 +134,7 @@ beforeEach(() => {
 		vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
 			const method = init?.method ?? 'GET';
 			calls.push({ url, method });
+			if (method === 'HEAD') return server.site(url, method);
 			if (method === 'DELETE') {
 				if (!server.del) throw new TypeError('offline');
 				return server.del(url, method);
@@ -294,6 +298,21 @@ describe('delete from the row menu', () => {
 			setTimeout(done, 60);
 		});
 		expect(nav.invalidateAll).toHaveBeenCalledTimes(loads);
+	});
+
+	it('keeps the page, without a connection to load it again', async () => {
+		server.site = () => {
+			throw new TypeError('offline');
+		};
+		await mount();
+		await remove();
+		await vi.waitFor(() => expect(actionDialog().open).toBe(true));
+		actionDialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(calls).toContainEqual({ url: '/robots.txt', method: 'HEAD' }));
+		await new Promise((done) => {
+			setTimeout(done, 60);
+		});
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
 	});
 
 	it('follows the redirect of a delete that worked', async () => {

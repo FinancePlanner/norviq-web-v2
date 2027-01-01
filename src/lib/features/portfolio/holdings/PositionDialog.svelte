@@ -43,8 +43,7 @@
 		open: () => open,
 		busy: () => blocked,
 		tell: (message) => show(message),
-		// Without a connection that fails, and takes the page with it.
-		reload: () => navigator.onLine && invalidateAll()
+		reload: () => invalidateAll()
 	});
 
 	$effect.pre(() => {
