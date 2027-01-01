@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import '../../../../routes/layout.css';
 import type { ForecastTabVM } from '../detail.js';
 import NewsTab from './NewsTab.svelte';
+import EarningsTab from './EarningsTab.svelte';
 import StatementsTab from './StatementsTab.svelte';
 import ValuationTab from './ValuationTab.svelte';
 import { emptyAnalysisTab } from '../analysis/types.js';
@@ -84,6 +85,17 @@ describe('the headlines', () => {
 	});
 });
 
+const note = () => getComputedStyle(document.querySelector('[data-trouble]')!.parentElement!);
+
+it('an earnings history that did not load says so without a card in its card', async () => {
+	const earnings = { hasData: false, trouble: 'failed', streakHeadline: '', events: [] };
+	await render(EarningsTab, { vm: { symbol: 'NVDA', earnings } as never });
+	await expect.element(page.getByText('Earnings history')).toBeVisible();
+	expect(note().padding).toBe('0px');
+	expect(note().borderWidth).toBe('0px');
+	expect(note().boxShadow).toBe('none');
+});
+
 it('a statement that did not load says so without a card in its card', async () => {
 	const vm = {
 		hasData: true,
@@ -97,7 +109,6 @@ it('a statement that did not load says so without a card in its card', async () 
 		ratiosPeriod: ''
 	};
 	const view = await render(StatementsTab, { vm });
-	const note = () => getComputedStyle(document.querySelector('[data-trouble]')!.parentElement!);
 	expect(note().padding).toBe('0px');
 	expect(note().borderWidth).toBe('0px');
 	expect(note().boxShadow).toBe('none');
