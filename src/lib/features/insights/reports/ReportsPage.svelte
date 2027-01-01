@@ -154,7 +154,7 @@
 			{#if c.available && c.financialHealth}
 				<div class="report-insights-stack mt-4 space-y-4">
 					<FinancialHealthCard health={c.financialHealth} />
-					<InsightCardsGrid cards={c.insightCards} lift={false} />
+					<InsightCardsGrid cards={c.insightCards} />
 				</div>
 			{:else}
 				<p class="report-card-empty mt-4">{t('Insights unavailable right now.')}</p>
