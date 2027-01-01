@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page as browser } from 'vitest/browser';
+import { page as browser, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../../../routes/layout.css';
 
@@ -1142,7 +1142,7 @@ describe('the actions of a section', () => {
 		return value;
 	};
 
-	it.each(shared)('are ink and a link is gold, whatever the head says: %s', (rule) => {
+	it.each(shared)('are ink and a link is gold, whatever the head says: %s', async (rule) => {
 		const style = document.createElement('style');
 		style.textContent = `.nq-panel-trailing { ${rule} }`;
 		document.head.appendChild(style);
@@ -1155,6 +1155,10 @@ describe('the actions of a section', () => {
 			for (const button of [edit, valuation]) {
 				expect(getComputedStyle(button).color).toBe(colour('--foreground'));
 				expect(getComputedStyle(button).fontWeight).toBe('600');
+				expect(getComputedStyle(button).textDecorationLine).toBe('none');
+				await userEvent.hover(button);
+				expect(getComputedStyle(button).textDecorationLine).toBe('underline');
+				await userEvent.unhover(button);
 			}
 			const links = root.querySelectorAll('a.link-tint');
 			expect(links.length).toBeGreaterThan(0);

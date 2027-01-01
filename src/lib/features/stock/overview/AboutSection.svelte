@@ -70,7 +70,7 @@
 				<vigil.PanelHeader id="stock-notes-title" title={t('Your notes')}>
 					{#snippet trailing()}
 						<NativeButton
-							class="font-semibold text-foreground"
+							class="font-semibold text-foreground hover:underline"
 							aria-label={`${t('Edit')}: ${t('Your notes')}`}
 							onclick={onedit}>{t('Edit')}</NativeButton
 						>
