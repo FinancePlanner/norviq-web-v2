@@ -46,7 +46,7 @@
 		<a
 			href={vm.allHref}
 			class={[
-				'rounded-full border border-border px-3 py-1 text-sm',
+				'rounded-full border border-input px-3 py-1 text-sm hover:bg-muted',
 				!mine && 'bg-muted font-semibold'
 			]}
 			aria-current={!mine ? 'page' : undefined}
@@ -56,7 +56,7 @@
 		<a
 			href={vm.mineHref}
 			class={[
-				'rounded-full border border-border px-3 py-1 text-sm',
+				'rounded-full border border-input px-3 py-1 text-sm hover:bg-muted',
 				mine && 'bg-muted font-semibold'
 			]}
 			aria-current={mine ? 'page' : undefined}

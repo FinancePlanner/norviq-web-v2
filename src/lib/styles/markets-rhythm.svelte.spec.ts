@@ -179,11 +179,11 @@ const lines = (el: Element) => {
 	range.selectNodeContents(el);
 	return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
 };
-/** Contrast of an element's text against everything painted behind it. */
-const contrast = (el: Element) => {
+/** Contrast of a colour of an element, its text's or another, against all painted behind it. */
+const contrast = (el: Element, colour = getComputedStyle(el).color) => {
 	const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-	const paint = (colour: string) => {
-		canvas.fillStyle = colour;
+	const paint = (fill: string) => {
+		canvas.fillStyle = fill;
 		canvas.fillRect(0, 0, 1, 1);
 	};
 	const luminance = () => {
@@ -200,7 +200,7 @@ const contrast = (el: Element) => {
 	const behind = luminance();
 	// Text that lets its background through is as pale as it looks.
 	canvas.globalAlpha = chain.reduce((a, node) => a * Number(getComputedStyle(node).opacity), 1);
-	paint(getComputedStyle(el).color);
+	paint(colour);
 	const ink = luminance();
 	return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05);
 };
@@ -520,6 +520,15 @@ describe('readable in both themes', () => {
 				);
 			cleanup();
 		}
+	});
+
+	// Nothing but the edge tells that the one not chosen can be pressed.
+	it.each(['light', 'dark'])('shows the edge of the filters of earnings, %s', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		await open('earnings', 390);
+		const other = one('nav.markets-earnings-scope a:not([aria-current])');
+		const edge = getComputedStyle(other).borderTopColor;
+		expect(contrast(other, edge)).toBeGreaterThanOrEqual(3);
 	});
 
 	it.each(['light', 'dark'])('is readable in the choice of a country, %s', async (theme) => {
