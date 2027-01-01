@@ -197,6 +197,8 @@ const contrast = (el: Element) => {
 	paint(getComputedStyle(document.body).backgroundColor);
 	for (const node of chain) paint(getComputedStyle(node).backgroundColor);
 	const behind = luminance();
+	// Text that lets its background through is as pale as it looks.
+	canvas.globalAlpha = chain.reduce((a, node) => a * Number(getComputedStyle(node).opacity), 1);
 	paint(getComputedStyle(el).color);
 	const ink = luminance();
 	return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05);
@@ -492,6 +494,14 @@ describe('readable in both themes', () => {
 				);
 			cleanup();
 		}
+	});
+
+	it.each(['light', 'dark'])('is readable in the choice of a country, %s', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		await open('inflation', 390);
+		const names = all('[role=group][aria-label=Country] a > span');
+		expect(names.length).toBeGreaterThan(1);
+		for (const name of names) expect(contrast(name), name.textContent).toBeGreaterThanOrEqual(4.5);
 	});
 });
 

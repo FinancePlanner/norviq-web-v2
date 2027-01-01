@@ -49,7 +49,7 @@
 				class={countryChipClass(vm.country, opt.code)}
 			>
 				{opt.code}
-				<span class="opacity-60"> {tLabel(opt.label)}</span>
+				<span> {tLabel(opt.label)}</span>
 			</a>
 		{/each}
 	</div>
