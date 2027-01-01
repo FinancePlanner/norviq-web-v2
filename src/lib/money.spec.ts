@@ -7,6 +7,7 @@ import {
 	percentPoints,
 	signedMoney,
 	signedPercent,
+	wholeMoney,
 	type AppLocale
 } from './money.js';
 
@@ -90,5 +91,24 @@ describe('percentPoints', () => {
 		expect(percentPoints(12.5, 'en')).toBe('12.5%');
 		expect(percentPoints(-3.21, 'pt-PT')).toBe(`${MINUS}3,2%`);
 		expect(percentPoints(0, 'en')).toBe('0.0%');
+	});
+});
+
+describe('wholeMoney', () => {
+	it('prints no decimals', () => {
+		expect(wholeMoney(5000, 'EUR', 'en')).toBe('€5,000');
+		expect(wholeMoney(514.4, 'EUR', 'pt-PT')).toBe(`514${NBSP}€`);
+		expect(wholeMoney(514.5, 'EUR', 'en')).toBe('€515');
+	});
+
+	it('signs a negative amount with U+2212, and never a zero', () => {
+		expect(wholeMoney(-120, 'EUR', 'en')).toBe(`${MINUS}€120`);
+		expect(wholeMoney(-120, 'EUR', 'pt-PT')).toBe(`${MINUS}120${NBSP}€`);
+		expect(wholeMoney(-0.4, 'EUR', 'en')).toBe('€0');
+	});
+
+	it('marks a missing currency', () => {
+		expect(wholeMoney(1234.6, null, 'en')).toBe(`1,235${NBSP}${EM_DASH}`);
+		expect(wholeMoney(120, '', 'pt-PT')).toBe(`120${NBSP}${EM_DASH}`);
 	});
 });

@@ -31,6 +31,7 @@ import {
 	parseFloatStrict,
 	parsePositiveFloat
 } from './planner.server.js';
+import { isPercentageOfIncome, updatedPlanItem } from './plan-item-update.js';
 import type { BudgetPlanItem, BudgetSnapshot } from './types.js';
 import type * as VM from './vm.js';
 import { formValue } from '#lib/form-value.js';
@@ -570,6 +571,14 @@ async function ensurePlannerSnapshot(event: RequestEvent, month: Month): Promise
 	return created.id;
 }
 
+/** The net salary of the budget an item belongs to, which may not be the month on screen. */
+async function snapshotNetSalary(event: RequestEvent, snapshotID: string): Promise<number> {
+	const all = await apiJSON<BudgetSnapshot[]>(event, 'GET', '/v1/budget/snapshots');
+	const own = all.find((s) => s.id.toLowerCase() === snapshotID.toLowerCase());
+	if (!own) throw new Error('the budget of this plan item was not found');
+	return own.netSalary;
+}
+
 export async function submitPlanItem(event: RequestEvent, itemID: string) {
 	const fd = await event.request.formData();
 	const renderError = async (msg: string) => {
@@ -589,37 +598,51 @@ export async function submitPlanItem(event: RequestEvent, itemID: string) {
 	if (!title) return renderError('Enter a title for this plan item.');
 	const amount = parsePositiveFloat(field(fd, 'planned_amount'));
 	if (amount === null) return renderError('Enter a valid planned amount.');
-	const pillar = resolvePillarKey(field(fd, 'pillar'))?.key ?? BUDGET_PILLARS[0].key;
-	const split = parseSplit(fd);
-	let snapshotID = field(fd, 'snapshot_id');
-	if (!isUUID(snapshotID)) {
-		try {
-			snapshotID = await ensurePlannerSnapshot(event, month);
-		} catch {
-			return renderError('Could not save plan item.');
-		}
-	}
-	const body = {
-		snapshotId: snapshotID,
-		title,
-		plannedAmount: amount,
-		pillar,
-		splitMode: split.mode,
-		userSharePercent: split.share
-	};
+	const pillar = resolvePillarKey(field(fd, 'pillar'))?.key;
 
-	if (!itemID) {
-		try {
-			await apiJSON(event, 'POST', '/v1/budget/items', body);
-		} catch {
-			return renderError('Could not save plan item.');
-		}
-	} else {
+	if (itemID) {
 		if (!isUUID(itemID)) return renderError('Invalid plan item.');
 		try {
-			await apiJSON(event, 'PATCH', `/v1/budget/items/${itemID}`, body);
+			// The form does not show every field, and the backend clears the ones it is not sent.
+			const items = await apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items');
+			const item = items.find((i) => i.id.toLowerCase() === itemID.toLowerCase());
+			if (!item) return await renderError('Plan item not found.');
+			const split = parseSplit(fd, item.userSharePercent);
+			const edit = {
+				title,
+				plannedAmount: amount,
+				pillar: pillar ?? item.pillar,
+				// Without a partner the form has no split fields: the item's split stays.
+				splitMode: field(fd, 'split_mode') ? split.mode : item.splitMode,
+				userSharePercent: split.share
+			};
+			const netSalary = isPercentageOfIncome(item)
+				? await snapshotNetSalary(event, item.snapshotId)
+				: null;
+			await apiJSON(
+				event,
+				'PATCH',
+				`/v1/budget/items/${itemID}`,
+				updatedPlanItem(item, edit, netSalary)
+			);
 		} catch {
 			return renderError('Could not update plan item.');
+		}
+	} else {
+		const split = parseSplit(fd);
+		try {
+			let snapshotID = field(fd, 'snapshot_id');
+			if (!isUUID(snapshotID)) snapshotID = await ensurePlannerSnapshot(event, month);
+			await apiJSON(event, 'POST', '/v1/budget/items', {
+				snapshotId: snapshotID,
+				title,
+				plannedAmount: amount,
+				pillar: pillar ?? BUDGET_PILLARS[0].key,
+				splitMode: split.mode,
+				userSharePercent: split.share
+			});
+		} catch {
+			return renderError('Could not save plan item.');
 		}
 	}
 	redirect(303, expensesPlannerURL(month));

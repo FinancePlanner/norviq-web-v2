@@ -36,13 +36,15 @@ Legend: `[x]` done · `[~]` partial (why) · `[ ]` not done (why).
 
 ## /goals (7)
 
-- [x] `GET /goals` → `src/routes/(app)/goals/+page.{server.ts,svelte}`
-- [x] `POST /goals` → form action `?/create`
-- [x] `POST /goals/bulk` → form action `?/bulk` (Go's Pause/Activate buttons never submitted; fixed here, with paused goals listed so they can be activated again)
-- [x] `POST /goals/{id}/what-if` → form action `?/whatIf`, result rendered in `#what-if-result`
-- [x] `POST /goals/{id}/contributions` → `+server.ts` at the same path (no Go page posts to it)
-- [x] `POST /goals/{id}/suggestions/{suggestionID}/accept` → form action `?/accept`
-- [x] `GET /goals/{id}/report.pdf` → `+server.ts`; fpdf subset ported to `features/dashboard/goals/pdf.ts` (no npm dep; WinAnsi text, so `·`/`•`/`—` no longer print as mojibake)
+No longer a port: the pages are new. This is where each thing the Go web could do is now.
+
+- [x] `GET /goals` → `src/routes/(app)/goals/+page.{server.ts,svelte}`: the money plan. A goal has its own page, `/goals/{id}`, and `/goals/setup` sets the plan up
+- [x] `POST /goals` → `/goals/new`, form action `?/create`
+- [x] `POST /goals/bulk` → form action `?/status` for one goal at a time, on `/goals`, `/goals/setup` and `/goals/{id}` (the buttons of the Go web never submitted)
+- [x] `POST /goals/{id}/what-if` → `/goals/{id}`, form action `?/whatIf`, for invested goals
+- [x] `POST /goals/{id}/contributions` → `/goals/{id}`, form action `?/log`; there is no endpoint at the old path
+- [x] `POST /goals/{id}/suggestions/{suggestionID}/accept` → `/goals/{id}`, form action `?/accept`
+- [x] `GET /goals/{id}/report.pdf` → `+server.ts`, for invested goals only; fpdf subset ported to `features/dashboard/goals/pdf.ts` (no npm dep; WinAnsi text, so `·`/`•`/`—` no longer print as mojibake)
 
 ## /news (1)
 

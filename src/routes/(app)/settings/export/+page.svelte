@@ -10,6 +10,7 @@
 		withSpinner
 	} from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { EXPORT_TYPES } from '#lib/features/settings-admin/export-types.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -18,13 +19,7 @@
 	const successMessage = $derived(form ? '' : data.successMessage);
 	const errorMessage = $derived(form?.errorMessage ?? data.errorMessage);
 
-	const typeOptions = [
-		{ value: 'portfolio', label: t('Portfolio holdings') },
-		{ value: 'transactions', label: t('Transactions') },
-		{ value: 'watchlist', label: t('Watchlist') },
-		{ value: 'insights', label: t('Insights') },
-		{ value: 'all', label: t('Everything') }
-	];
+	const typeOptions = [...EXPORT_TYPES].map(([value, label]) => ({ value, label: tLabel(label) }));
 	const formatOptions = [
 		{ value: 'csv', label: 'CSV' },
 		{ value: 'json', label: 'JSON' }
@@ -65,7 +60,9 @@
 			{#each data.exports as row (row.id)}
 				<article class="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
 					<div>
-						<p class="font-medium capitalize">{row.type} ({row.format})</p>
+						<p class="font-medium">
+							{tLabel(EXPORT_TYPES.get(row.type) ?? row.type)} ({row.format})
+						</p>
 						<p class="text-xs text-muted-foreground">{t('Created %@', row.createdAt)}</p>
 						{#if row.expiresAt !== ''}
 							<p class="text-xs text-muted-foreground">{t('Expires %@', row.expiresAt)}</p>
