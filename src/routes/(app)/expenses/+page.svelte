@@ -261,6 +261,9 @@
 				{t('%@ of %@ planned', vm.spentTotal, vm.plannedTotal)}
 			</p>
 		{/if}
+		{#if vm.ownShare}
+			<p class="text-footnote text-muted-foreground">{t('Your share of shared spending')}</p>
+		{/if}
 		<div class="expenses-budget-meta">
 			{#if donut}
 				<div class="expenses-donut overview-chart-wrap">

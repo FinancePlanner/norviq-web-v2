@@ -127,15 +127,47 @@ async function attempt<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 	}
 }
 
+/** What the page counts as planned and spent. `own` is the person's share of it, not the whole. */
+interface MonthFigures {
+	planned: number;
+	spent: number;
+	plans: PillarMap;
+	actuals: PillarMap;
+	own: boolean;
+}
+
+/** An answer without the person's shares counts in full. */
+function reportFigures(r: BudgetMonthSummary, hasPartner: boolean): MonthFigures {
+	if (r.myPlanned == null || r.myActual == null || !r.myPillarPlans || !r.myPillarActuals)
+		return {
+			planned: r.planned,
+			spent: r.actual,
+			plans: r.pillarPlans,
+			actuals: r.pillarActuals,
+			own: false
+		};
+	return {
+		planned: r.myPlanned,
+		spent: r.myActual,
+		plans: r.myPillarPlans,
+		actuals: r.myPillarActuals,
+		own: hasPartner || r.myPlanned !== r.planned || r.myActual !== r.actual
+	};
+}
+
 /** The spending of a month that has no report row: the backend reports on budgets only. */
-function spendingOf(rows: ExpenseRow[], part: (row: ExpenseRow) => number) {
-	const pillars: Record<string, number> = {};
-	let total = 0;
+function listedFigures(rows: ExpenseRow[], hasPartner: boolean): MonthFigures {
+	const actuals: Record<string, number> = {};
+	let spent = 0;
+	let own = hasPartner;
 	for (const row of rows) {
-		total += part(row);
-		pillars[row.pillar] = (pillars[row.pillar] ?? 0) + part(row);
+		const shared = row.splitMode === 'shared' && row.userSharePercent != null;
+		const part = shared ? (row.amount * row.userSharePercent!) / 100 : row.amount;
+		own ||= part !== row.amount;
+		spent += part;
+		actuals[row.pillar] = (actuals[row.pillar] ?? 0) + part;
 	}
-	return { total, pillars };
+	return { planned: 0, spent, plans: null, actuals, own };
 }
 
 function pillarProgressState(pct: number): string {
@@ -419,6 +451,7 @@ export async function loadPlannerViewModel(
 		salary: '',
 		plannedTotal: '',
 		spentTotal: '',
+		ownShare: false,
 		spentPct: 0,
 		donut: null,
 		pillars: [],
@@ -595,35 +628,37 @@ export async function loadPlannerViewModel(
 	}));
 	vm.portfolioLists = (portfolios ?? []).map((p) => ({ id: p.id, name: p.name }));
 
-	let planned = 0;
-	let spent = 0;
-	let pillarPlans: PillarMap = {};
-	let pillarActuals: PillarMap = {};
+	const partnerName = partner?.displayName?.trim();
+	if (partnerName) {
+		vm.hasPartner = true;
+		vm.partnerName = partnerName;
+	}
+
+	// From the report, or from the month's expenses when there is no budget to report on.
+	let figures: MonthFigures | null = null;
 	if (monthSummary) {
-		planned = monthSummary.planned;
-		spent = monthSummary.actual;
-		pillarPlans = monthSummary.pillarPlans;
-		pillarActuals = monthSummary.pillarActuals;
+		figures = reportFigures(monthSummary, vm.hasPartner);
+		vm.plannedTotal = money(figures.planned);
 		if (monthSummary.salary > 0 && !vm.hasSnapshot) vm.salary = money(monthSummary.salary);
 	} else if (reportRes.ok && expensesRes.ok) {
-		({ total: spent, pillars: pillarActuals } = spendingOf(expenseRows, (row) => row.amount));
+		figures = listedFigures(expenseRows, vm.hasPartner);
 	}
-	// Known from the report, or from the month's expenses when there is no budget to report on.
-	const spendingKnown = !!monthSummary || (reportRes.ok && expensesRes.ok);
-	vm.spendingFailed = !spendingKnown;
-	if (spendingKnown) vm.spentTotal = money(spent);
-	if (monthSummary) vm.plannedTotal = money(planned);
-	if (planned > 0) {
-		vm.spentPct = clampPercent((spent / planned) * 100);
-		vm.donut = { spent, remaining: Math.max(0, planned - spent) };
-	}
+	if (figures) {
+		const { planned, spent } = figures;
+		vm.spentTotal = money(spent);
+		vm.ownShare = figures.own;
+		if (planned > 0) {
+			vm.spentPct = clampPercent((spent / planned) * 100);
+			vm.donut = { spent, remaining: Math.max(0, planned - spent) };
+		}
+	} else vm.spendingFailed = true;
 
 	vm.pillars = defaultPillarCards(
 		month,
 		snapshot?.netSalary ?? 0,
 		snapshot?.targetShares,
-		monthSummary ? pillarPlans : null,
-		spendingKnown ? pillarActuals : null,
+		figures?.plans,
+		figures?.actuals,
 		money
 	);
 	vm.activity = mapExpenseActivity(expenseRows, money);
@@ -654,11 +689,6 @@ export async function loadPlannerViewModel(
 	}
 	vm.categories = mapCategoryRows(categories ?? []);
 	vm.recurring = mapRecurringRows(recurring ?? [], money);
-	const name = partner?.displayName?.trim();
-	if (name) {
-		vm.hasPartner = true;
-		vm.partnerName = name;
-	}
 	return vm;
 }
 

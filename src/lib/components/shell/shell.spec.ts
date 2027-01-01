@@ -535,6 +535,7 @@ describe('one name per destination (§4.4)', () => {
 			salary: '',
 			plannedTotal: '',
 			spentTotal: '',
+			ownShare: false,
 			spentPct: 0,
 			donut: null,
 			pillars: [],

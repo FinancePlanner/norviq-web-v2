@@ -27,6 +27,11 @@ export interface BudgetMonthSummary {
 	salary: number;
 	pillarPlans: Record<string, number>;
 	pillarActuals: Record<string, number>;
+	/** The person's own share of the four above. */
+	myPlanned?: number;
+	myActual?: number;
+	myPillarPlans?: Record<string, number>;
+	myPillarActuals?: Record<string, number>;
 }
 
 export interface ExpenseRow {

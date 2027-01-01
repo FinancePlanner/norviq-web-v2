@@ -22,6 +22,8 @@ export interface PlannerViewModel {
 	plannedTotal: string;
 	/** Empty when the month's spending could not be loaded. */
 	spentTotal: string;
+	/** Planned and spent are the person's share of shared spending, not the whole. */
+	ownShare: boolean;
 	spentPct: number;
 	/** Go DonutHTML: AllocationPie(["Spent","Remaining"]); null when nothing is planned. */
 	donut: { spent: number; remaining: number } | null;

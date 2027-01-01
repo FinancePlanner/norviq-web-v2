@@ -190,3 +190,77 @@ describe('a month report that could not be loaded', () => {
 		expect(await shown()).toContain('Não foi possível carregar os gastos de novembro de 2026.');
 	});
 });
+
+describe('spending shared with a partner', () => {
+	const shared = {
+		...report,
+		myPlanned: 1425,
+		myActual: 1450.5,
+		myPillarPlans: { fundamentals: 625, fun: 800 },
+		myPillarActuals: { fundamentals: 500, fun: 950.5 }
+	};
+	const line = 'Your share of shared spending';
+
+	beforeEach(() => {
+		answers['/v1/reports/expenses'] = [shared];
+		answers['/v1/expenses/partner'] = { displayName: 'Partner' };
+	});
+
+	it('counts the person’s own share, in the total and in the pillars, and says so', async () => {
+		const vm = await load();
+		expect(vm).toMatchObject({ spentTotal: '€1,450.50', plannedTotal: '€1,425.00' });
+		expect(vm.pillars[0]).toMatchObject({
+			spent: '€500.00',
+			planned: '€625.00',
+			left: '€1,500.00'
+		});
+		expect(text(vm)).toContain(line);
+	});
+
+	it('keeps the full amount on a single row', async () => {
+		answers['/v1/expenses'] = [expense({ splitMode: 'shared', userSharePercent: 50 })];
+		expect((await load()).activity[0].amount).toBe('−€950.50');
+	});
+
+	it('says it in Portuguese', async () => {
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('A sua parte dos gastos partilhados');
+	});
+
+	it('says it without a partner too, when the share is not the whole', async () => {
+		expect(await shown(false)).toContain(line);
+	});
+
+	it('does not say it when nothing is shared and there is no partner', async () => {
+		answers['/v1/reports/expenses'] = [
+			{
+				...report,
+				myPlanned: report.planned,
+				myActual: report.actual,
+				myPillarPlans: report.pillarPlans,
+				myPillarActuals: report.pillarActuals
+			}
+		];
+		expect(await shown(false)).not.toContain(line);
+	});
+
+	it('counts the full amounts, and does not say it, when the answer has no shares', async () => {
+		answers['/v1/reports/expenses'] = [report];
+		const vm = await load();
+		expect(vm).toMatchObject({ spentTotal: '€1,950.50', plannedTotal: '€2,050.00' });
+		expect(text(vm)).not.toContain(line);
+	});
+
+	it('counts the own share of the listed expenses in a month without a budget', async () => {
+		answers['/v1/budget/snapshots?month'] = [];
+		answers['/v1/reports/expenses'] = [];
+		answers['/v1/expenses'] = [
+			expense({ amount: 100, splitMode: 'shared', userSharePercent: 40 }),
+			expense({ id: 'e2', amount: 10 })
+		];
+		const vm = await load();
+		expect(vm.spentTotal).toBe('€50.00');
+		expect(vm.pillars.find((p) => p.key === 'fun')?.spent).toBe('€50.00');
+		expect(text(vm)).toContain(line);
+	});
+});
