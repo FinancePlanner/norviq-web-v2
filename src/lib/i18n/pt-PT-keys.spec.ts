@@ -46,7 +46,7 @@ describe('translateLabel', () => {
 		['3 price alerts', '3 alertas (price)'],
 		['+5 vs yesterday', '+5 face a ontem'],
 		['On track', 'No bom caminho'],
-		['3 months behind', '3 meses de atraso'],
+		['3 posts', '3 publicações'],
 		['1 of 5 free requests left this month', 'Restam 1 de 5 pedidos gratuitos este mês'],
 		['12 of 40 positions (30%)', '12 de 40 posições (30%)'],
 		[
@@ -80,7 +80,7 @@ describe('translateLabel', () => {
 	});
 
 	it('leaves English readers and unknown text alone', () => {
-		expect(translateLabel('en', '3 months behind')).toBe('3 months behind');
+		expect(translateLabel('en', '3 posts')).toBe('3 posts');
 		expect(translateLabel('pt-PT', 'Dinner with Ana')).toBe('Dinner with Ana');
 		expect(translateLabel('pt-PT', 'Coffee from Lisbon')).toBe('Coffee from Lisbon');
 		expect(translateLabel('pt-PT', undefined)).toBe('');
