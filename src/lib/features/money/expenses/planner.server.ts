@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { APIError, apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
+import { APIError, apiFetch, apiJSON } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
-import type { Locale } from '#lib/i18n/index.js';
+import { translator, type Locale } from '#lib/i18n/index.js';
 import { intlLocale, money as formatMoney } from '#lib/money.js';
 import {
 	mergePillarKeys,
@@ -24,6 +24,9 @@ import {
 	parseExpensesMonth,
 	type Month
 } from './month.js';
+import { shortDate } from '../category-page/month.js';
+import { ownShare } from './own-share.js';
+import { reportsBack, reportsUsedUp } from './reports-limit.server.js';
 import type {
 	BudgetDisciplineSummary,
 	BudgetDriftDashboard,
@@ -126,23 +129,7 @@ async function attempt<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 	}
 }
 
-/**
- * The plan's reports of this month are used up. The same code without a limit, or
- * for another feature, is a part of a plan the person does not have.
- */
-function reportsUsedUp(res: Loaded<unknown>): boolean {
-	if (res.ok || !isAPIError(res.err) || res.err.status !== 403) return false;
-	const body = res.err.body as { code?: string; feature?: string; limit?: number } | null;
-	return (
-		body?.code === 'upgrade_required' && body.feature === 'report_generations' && body.limit != null
-	);
-}
-
-/** The month after the present one in UTC, which is how the backend counts reports. */
-function nextReportMonth(): Month {
-	const now = new Date();
-	return addMonths({ year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 }, 1);
-}
+const usedUp = (res: Loaded<unknown>) => !res.ok && reportsUsedUp(res.err);
 
 /** An amount in whole cents: comparing or adding the sums themselves would show their last bits. */
 const cents = (v: number) => goRound(v * 100);
@@ -158,20 +145,13 @@ interface MonthFigures {
 
 /** An answer without the person's shares counts in full. */
 function reportFigures(r: BudgetMonthSummary, hasPartner: boolean): MonthFigures {
-	if (r.myPlanned == null || r.myActual == null || !r.myPillarPlans || !r.myPillarActuals)
-		return {
-			planned: r.planned,
-			spent: r.actual,
-			plans: r.pillarPlans,
-			actuals: r.pillarActuals,
-			own: false
-		};
+	const [[own]] = ownShare([r]);
 	return {
-		planned: r.myPlanned,
-		spent: r.myActual,
-		plans: r.myPillarPlans,
-		actuals: r.myPillarActuals,
-		own: hasPartner || r.myPlanned !== r.planned || r.myActual !== r.actual
+		planned: own.planned,
+		spent: own.actual,
+		plans: own.pillarPlans,
+		actuals: own.pillarActuals,
+		own: own !== r && (hasPartner || own.planned !== r.planned || own.actual !== r.actual)
 	};
 }
 
@@ -196,10 +176,12 @@ export function defaultPillarCards(
 	targetShares: PillarMap,
 	plans: PillarMap,
 	actuals: PillarMap,
-	money: Money
+	money: Money,
+	/** A pillar to have a card for even when nothing above names it. */
+	wanted = ''
 ): VM.PillarCardVM[] {
 	const shares = normalizeShares(targetShares);
-	const defs = resolvePillars(...mergePillarKeys(shares, plans, actuals));
+	const defs = resolvePillars(...mergePillarKeys(shares, plans, actuals), wanted);
 	return defs.map((p) => {
 		const spent = cents(pillarValue(actuals, p.key));
 		const target = cents(netSalary * shareOrDefault(shares, p));
@@ -473,8 +455,9 @@ async function readExpenses(
 	};
 }
 
-/** The largest page GET /v1/expenses gives, and how many of them are read after the first answer. */
-const SUM_PAGE = 200;
+/** The largest page GET /v1/expenses gives. */
+const FULL_PAGE = 200;
+/** How many of them are read after the first answer to add up a month. */
 const SUM_PAGES = 4;
 
 /** All expenses of a month whose first page is known; null when there are too many to read. */
@@ -489,7 +472,7 @@ async function readAllExpenses(
 		// The backend goes on before the time of the last row, and expenses have a day
 		// only: the rest of that day would be left out. So the day is read again in full.
 		const cursor = new Date(Date.parse(next) + 1).toISOString();
-		const more = await readExpenses(event, { ...query, limit: SUM_PAGE, cursor });
+		const more = await readExpenses(event, { ...query, limit: FULL_PAGE, cursor });
 		const known = rows.size;
 		for (const row of more.rows) rows.set(row.id, row);
 		next = more.next;
@@ -509,6 +492,152 @@ const getMonthReport = (event: RequestEvent, query: { from: string; to: string }
 			Array.isArray(body) && body.length > 0 ? (body[0] as BudgetMonthSummary) : null
 		)
 	);
+
+interface Spending {
+	figures: MonthFigures | null;
+	/** Why there are no figures, or that they are known. */
+	state: VM.PlannerViewModel['spending'];
+}
+
+/** From the report, or from the month's expenses when there is no budget to report on. */
+async function monthSpending(
+	event: RequestEvent,
+	range: { from: string; to: string },
+	hasBudget: boolean,
+	hasPartner: boolean,
+	report: Loaded<BudgetMonthSummary | null>,
+	/** The first page of all expenses of the month. */
+	firstPage: () => Promise<Loaded<ExpensePage>>
+): Promise<Spending> {
+	if (!report.ok) return { figures: null, state: usedUp(report) ? 'refused' : 'failed' };
+	if (report.value) return { figures: reportFigures(report.value, hasPartner), state: 'known' };
+	const expenses = hasBudget ? null : await firstPage();
+	if (!expenses?.ok) return { figures: null, state: 'failed' };
+	const all = await attempt(
+		'expenses of the month fetch failed',
+		readAllExpenses(event, range, expenses.value)
+	);
+	if (!all.ok) return { figures: null, state: 'failed' };
+	return all.value
+		? { figures: listedFigures(all.value, hasPartner), state: 'known' }
+		: { figures: null, state: 'tooMany' };
+}
+
+/**
+ * A month without a budget spends in the currency of the latest one. Without
+ * any, or when the month's budget could not be read, the currency is unknown.
+ */
+async function spendCurrency(
+	event: RequestEvent,
+	budget: Loaded<BudgetSnapshot | null>
+): Promise<string | undefined> {
+	if (!budget.ok) return undefined;
+	const snapshot =
+		budget.value ?? (await soft('latest budget fetch failed', getLatestSnapshot(event), null));
+	return snapshot?.currencyCode;
+}
+
+/**
+ * One pillar of a month, with the figures of its row on the budget page, and the
+ * month's expenses in it. `isPro` may still be on its way.
+ */
+export async function loadPillarMonth(
+	event: RequestEvent,
+	month: Month,
+	pillar: string,
+	isPro: Promise<boolean>
+) {
+	const [from, to] = monthDateRange(month);
+	const list = (key?: string) =>
+		attempt(
+			'expenses list fetch failed',
+			readExpenses(event, { from, to, limit: FULL_PAGE, ...(key && { pillar: key }) })
+		);
+	const isPillar = (key: string) => key.trim().toLowerCase() === pillar.toLowerCase();
+	const { key: fixedKey, isCustom } = resolvePillar(pillar);
+	const [budgetRes, firstReport, fixedList, partner] = await Promise.all([
+		attempt('expenses snapshots fetch failed', getSnapshot(event, month)),
+		getMonthReport(event, { from, to }),
+		isCustom ? null : list(fixedKey),
+		isPro.then((pro) => (pro ? getPartner(event) : null))
+	]);
+	const snapshot = budgetRes.ok ? budgetRes.value : null;
+	// As on the budget page: this report answered before the month's budget was made.
+	const reportRes =
+		snapshot && firstReport.ok && !firstReport.value
+			? await getMonthReport(event, { from, to })
+			: firstReport;
+	const [{ figures, state }, currency] = await Promise.all([
+		monthSpending(event, { from, to }, !!snapshot, !!partner?.displayName?.trim(), reportRes, () =>
+			attempt('expenses of the month fetch failed', readExpenses(event, { from, to }))
+		),
+		spendCurrency(event, budgetRes)
+	]);
+	// The backend looks for a pillar letter by letter, and a link has it in small letters:
+	// the month's figures tell how one of the person's own is spelled. Else all are asked for.
+	const known = [figures?.actuals, figures?.plans, snapshot?.targetShares];
+	const expensesRes =
+		fixedList ?? (await list(known.flatMap((map) => Object.keys(map ?? {})).find(isPillar)));
+	const money: Money = (value) => formatMoney(value, currency, event.locals.locale);
+	const expenses = (expensesRes.ok ? expensesRes.value.rows : [])
+		.filter((row) => isPillar(row.pillar))
+		.map((row) => ({
+			id: row.id,
+			/** YYYY-MM-DD, which the edit form needs to find the expense. */
+			day: row.occurredOn,
+			title: row.title,
+			amount: money(row.amount),
+			date: shortDate(row.occurredOn)
+		}));
+	// Sentences in the person's language, like the amounts.
+	const t = translator(event.locals.locale);
+	const label = monthLabel(month);
+	const noSpending = t('Could not load the spending of %@.', label);
+	const cut = expensesRes.ok && !!expensesRes.value.next;
+	const spent = pillarValue(figures?.actuals, pillar) !== 0;
+	return {
+		card: defaultPillarCards(
+			month,
+			snapshot?.netSalary ?? 0,
+			snapshot?.targetShares,
+			figures?.plans,
+			figures?.actuals,
+			money,
+			pillar
+		).find((card) => isPillar(card.key))!,
+		usedUp:
+			state === 'refused'
+				? t(
+						'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of %@.',
+						reportsBack()
+					)
+				: '',
+		failures: [
+			budgetRes.ok ? '' : t('Could not load the budget for %@.', label),
+			// Expenses that could not be loaded are named in their own section.
+			state === 'failed' && expensesRes.ok ? noSpending : ''
+		].filter(Boolean),
+		note:
+			state === 'tooMany'
+				? t('There are more expenses in %@ than this page can add up.', label)
+				: figures?.own
+					? t('Your share of shared spending')
+					: '',
+		listNote: [
+			expensesRes.ok ? '' : noSpending,
+			figures?.own && expenses.length ? t('Each expense in full, as paid') : '',
+			cut ? t('This list covers the latest %@ expenses only.', FULL_PAGE) : '',
+			expensesRes.ok && !cut && !expenses.length
+				? spent
+					? noSpending
+					: `${t('No expenses in this pillar yet')}. ${t('Recorded spending in this pillar will show up here.')}`
+				: ''
+		]
+			.filter(Boolean)
+			.join('. '),
+		expenses
+	};
+}
 
 const getPlanItems = (event: RequestEvent) =>
 	attempt('plan items fetch failed', apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items'));
@@ -607,7 +736,7 @@ export async function loadPlannerViewModel(
 			: null,
 		isPro ? getPartner(event) : Promise.resolve(null)
 	]);
-	if (reportsUsedUp(suggestionsRes)) vm.suggestionsRefused = true;
+	if (usedUp(suggestionsRes)) vm.suggestionsRefused = true;
 	else if (!suggestionsRes.ok) vm.suggestionsError = 'Could not load suggestions.';
 	else if (!suggestionsRes.value) vm.suggestionsError = 'No suggestions available.';
 	const snapshot = budgetRes.ok ? budgetRes.value : null;
@@ -676,18 +805,11 @@ export async function loadPlannerViewModel(
 			]);
 	}
 	const monthSummary = reportRes.ok ? reportRes.value : null;
-	if (vm.suggestionsRefused || reportsUsedUp(reportRes))
-		vm.reportsBack = monthLabel(nextReportMonth());
+	if (vm.suggestionsRefused || usedUp(reportRes)) vm.reportsBack = reportsBack();
 
-	// A month without a budget spends in the currency of the latest one. Without
-	// any, or when the month's budget could not be read, the currency is unknown.
-	const currencyOf =
-		snapshot ??
-		(budgetRes.ok
-			? await soft('latest budget fetch failed', getLatestSnapshot(event), null)
-			: null);
+	const spendIn = await spendCurrency(event, budgetRes);
 	const moneyIn: MoneyIn = (value, currency) => formatMoney(value, currency, event.locals.locale);
-	const money: Money = (value) => moneyIn(value, currencyOf?.currencyCode);
+	const money: Money = (value) => moneyIn(value, spendIn);
 
 	if (snapshot) {
 		vm.hasSnapshot = true;
@@ -743,19 +865,18 @@ export async function loadPlannerViewModel(
 		vm.partnerName = partnerName;
 	}
 
-	// From the report, or from the month's expenses when there is no budget to report on.
-	let figures: MonthFigures | null = null;
-	if (monthSummary) {
-		figures = reportFigures(monthSummary, vm.hasPartner);
+	const { figures, state } = await monthSpending(
+		event,
+		{ from, to },
+		!!snapshot,
+		vm.hasPartner,
+		reportRes,
+		() => Promise.resolve(expensesRes)
+	);
+	vm.spending = state;
+	if (monthSummary && figures) {
 		vm.plannedTotal = money(figures.planned);
 		if (monthSummary.salary > 0 && !vm.hasSnapshot) vm.salary = money(monthSummary.salary);
-	} else if (reportRes.ok && !snapshot && expensesRes.ok) {
-		const all = await attempt(
-			'expenses of the month fetch failed',
-			readAllExpenses(event, { from, to }, expensesRes.value)
-		);
-		if (all.ok && all.value) figures = listedFigures(all.value, vm.hasPartner);
-		else if (all.ok) vm.spending = 'tooMany';
 	}
 	if (figures) {
 		const planned = cents(figures.planned) / 100;
@@ -767,8 +888,7 @@ export async function loadPlannerViewModel(
 			vm.spentPct = (spent / planned) * 100;
 			if (spent > planned) vm.overPlan = money(spent - planned);
 		}
-	} else if (reportsUsedUp(reportRes)) vm.spending = 'refused';
-	else if (vm.spending === 'known') vm.spending = 'failed';
+	}
 
 	vm.pillars = defaultPillarCards(
 		month,

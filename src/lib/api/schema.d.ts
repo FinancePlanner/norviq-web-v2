@@ -10775,8 +10775,11 @@ export interface components {
 			company: string;
 			/** Format: double */
 			latestPrice: number;
-			/** Format: double */
-			changePercent: number;
+			/**
+			 * Format: double
+			 * @description Day change in percent, so 1.5 is 1.5%. Left out when it is not known.
+			 */
+			changePercent?: number;
 		};
 		StockHistory: {
 			/** Format: date */

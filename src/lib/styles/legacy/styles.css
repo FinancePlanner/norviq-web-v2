@@ -4788,32 +4788,6 @@ html.dark .theme-toggle-btn-active {
   @apply max-w-[8rem];
 }
 
-.expenses-salary-card {
-  @apply block w-full cursor-pointer border-0 text-left;
-}
-
-.expenses-activity-list {
-  @apply divide-y divide-white/5;
-}
-
-.expenses-activity-row {
-  @apply flex items-center gap-3 py-3;
-}
-
-.expenses-activity-icon {
-  @apply text-lg;
-}
-
-.expenses-plan-row,
-.expenses-category-row {
-  @apply flex items-center justify-between gap-3;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--hairline);
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-
 .month-heatmap-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4912,18 +4886,6 @@ html.dark .theme-toggle-btn-active {
 
 .subscription-upgrade {
   margin-top: var(--gap);
-}
-
-.expenses-delete-btn {
-  color: var(--color-tint);
-}
-
-.expenses-category-toolbar {
-  @apply mb-4;
-}
-
-.month-heatmap-bar {
-  @apply w-full;
 }
 
 .earnings-calendar-grid {
@@ -5523,7 +5485,6 @@ html.dark .pines-search-results {
 .activity-timeline-panel,
 .earnings-calendar-panel,
 .earnings-upcoming-panel,
-.expenses-plan-panel,
 .settings-profile-hero,
 .ai-console-panel {
   background: var(--color-card-bg);
@@ -6019,128 +5980,11 @@ html.dark .pines-search-results {
   font-size: 0.72rem;
 }
 
-@media (min-width: 760px) {
-  .expenses-budget-hero {
-    grid-template-columns: minmax(0, 1.35fr) minmax(12rem, 0.65fr);
-  }
-}
-
-.expenses-budget-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4) var(--space-8);
-}
-
-.expenses-plan-panel {
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--color-card-bg);
-  box-shadow: var(--panel-shadow);
-  padding: 1.15rem 1.25rem;
-}
-
 .expenses-modern-page .expenses-donut {
   width: 6.5rem;
   max-width: 6.5rem;
   flex-shrink: 0;
   margin: 0;
-}
-
-/* Salary is a metric you can tap: no box, no border, the label + value stack. */
-.expenses-budget-salary,
-.expenses-budget-partner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.expenses-budget-partner {
-  cursor: default;
-}
-
-.expenses-pillars {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  margin-bottom: 1.35rem;
-}
-
-/* auto-fit rather than a fixed 3, because custom pillars mean the count is not
- * bounded at three. */
-@media (min-width: 760px) {
-  .expenses-pillars {
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  }
-}
-
-.pillar-card {
-  min-height: 0;
-  box-shadow: var(--panel-shadow);
-  display: block;
-  padding: 1rem;
-}
-
-/* The pillar glyph and the progress fill both read --pillar-color, which the
- * card sets inline from the pillar's token. One property per card keeps the
- * per-pillar colour out of the class list. */
-.pillar-card-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.pillar-card-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  flex: none;
-  border-radius: 0.625rem;
-  color: var(--pillar-color, var(--color-tint));
-  background: color-mix(in srgb, var(--pillar-color, var(--color-tint)) 14%, transparent);
-}
-
-.pillar-card-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
-.pillar-card-title {
-  font-weight: 600;
-}
-
-.pillar-card-subtitle {
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-}
-
-.pillar-card-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  margin-top: 1rem;
-}
-
-.pillar-metric {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.pillar-card-progress-label {
-  margin-top: 0.75rem;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
 }
 
 .pillar-progress {
@@ -6173,10 +6017,6 @@ html.dark .pines-search-results {
   color: var(--muted-foreground);
   font-size: 0.78rem;
   font-weight: 700;
-}
-
-.expenses-secondary-grid {
-  display: contents;
 }
 
 .settings-modern-page {

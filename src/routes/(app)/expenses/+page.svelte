@@ -240,7 +240,7 @@
 		{#if vm.ownShare}
 			<p class="mt-1 text-footnote text-muted-foreground">{t('Your share of shared spending')}</p>
 		{/if}
-		<div class="budget-strip">
+		<div class="figure-strip mt-4">
 			<vigil.MetricStrip>
 				<vigil.Metric label={t('Net salary')} value={vm.salary || DASH} />
 				<vigil.Metric label={t('Goals')} value={vm.goalsTotal || DASH} />
@@ -399,32 +399,6 @@
 		width: 100%;
 		order: 1;
 	}
-	/* The figures under the first one: lines on a phone, one row from 640px. */
-	.budget-strip {
-		margin-top: var(--space-4);
-		border-bottom: 1px solid var(--border);
-	}
-	.budget-strip :global(.vigil-metric-strip) {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0;
-		margin-bottom: 0;
-	}
-	.budget-strip :global(.command-metric) {
-		flex-direction: row;
-		justify-content: space-between;
-		gap: var(--space-3);
-		padding-block: var(--space-3);
-		border-top: 1px solid var(--border);
-	}
-	.budget-strip :global(.command-metric-label) {
-		font-size: var(--text-subhead);
-		font-weight: 400;
-	}
-	.budget-strip :global(.command-metric-value) {
-		font-size: var(--text-subhead);
-		line-height: var(--text-subhead--line-height);
-		text-align: right;
-	}
 	.budget-section {
 		border-top: 1px solid var(--border);
 		padding-top: var(--space-6);
@@ -444,29 +418,6 @@
 		}
 		.budget-actions {
 			margin-left: auto;
-		}
-		.budget-strip {
-			border-top: 1px solid var(--border);
-			padding-block: var(--space-4);
-		}
-		.budget-strip :global(.vigil-metric-strip) {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: var(--space-4);
-		}
-		.budget-strip :global(.command-metric) {
-			min-width: 0;
-			flex-direction: column;
-			gap: var(--space-1);
-			padding: 0;
-			border-top: 0;
-		}
-		.budget-strip :global(.command-metric-label) {
-			font-size: var(--text-footnote);
-		}
-		.budget-strip :global(.command-metric-value) {
-			font-size: var(--text-body);
-			line-height: var(--text-body--line-height);
-			text-align: left;
 		}
 	}
 	@media (min-width: 1024px) {

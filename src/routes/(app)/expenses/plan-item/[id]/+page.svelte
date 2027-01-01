@@ -5,4 +5,4 @@
 </script>
 
 <svelte:head><title>{t('Budget planner')} - Norviq</title></svelte:head>
-<div class="app-page-content"><PlanItemPanel vm={data.vm} /></div>
+<div class="app-page-content"><PlanItemPanel vm={data.vm} backURL={data.backURL} /></div>

@@ -7,7 +7,7 @@
 // PUBLIC_API_TOKEN and the result is cached and served to every visitor.
 
 import type { RequestEvent } from '@sveltejs/kit';
-import { apiJSON } from '#lib/server/api.js';
+import { APIError, apiJSON } from '#lib/server/api.js';
 import { config } from '#lib/server/env.js';
 import { changeClass, formatFloat, formatSignedPercent } from '#lib/format.js';
 import { goFormat } from '#lib/features/dashboard/shared.js';
@@ -45,8 +45,13 @@ const publicRenderTimeoutMs = 60_000;
 /** publicPageTTL */
 const publicPageTTLMs = 15 * 60_000;
 
+/** A page with parts missing for the moment: long enough to hold off a crawler, no longer. */
+const incompletePageTTLMs = 60_000;
+
 /** One cache per Worker isolate (Go: one per process). */
-const cache = new PublicPageCache<StockVM>(publicPageTTLMs);
+const cache = new PublicPageCache<StockVM>((vm) =>
+	vm.incomplete ? incompletePageTTLMs : publicPageTTLMs
+);
 
 /** normalizePublicSymbol */
 export function normalizePublicSymbol(raw: string): string | null {
@@ -71,6 +76,17 @@ function publicStockDescription(vm: StockVM): string {
 }
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Whether a failed call is worth asking again soon. Our own rate limit always
+ * is. Anything else only for the name and the price: the other sections can be
+ * unavailable all day, and would keep every page from being cached.
+ */
+function passing(what: string, err: unknown): boolean {
+	const status = err instanceof APIError ? err.status : 0;
+	if (status === 429) return true;
+	return (what === 'details' || what === 'profile') && (status === 0 || status >= 500);
+}
 
 export function cachedPublicStock(event: RequestEvent, symbol: string): Promise<StockVM> {
 	return cache.do(symbol, () => loadPublicStockViewModel(event, symbol));
@@ -102,7 +118,8 @@ export async function loadPublicStockViewModel(
 		title: '',
 		metaDescription: '',
 		canonicalURL: publicAbsoluteURL(base, '/s/' + symbol),
-		ogImageURL: publicAbsoluteURL(base, '/static/images/og.png')
+		ogImageURL: publicAbsoluteURL(base, '/static/images/og.png'),
+		incomplete: false
 	};
 
 	if (cfg.publicAPIToken) {
@@ -116,6 +133,7 @@ export async function loadPublicStockViewModel(
 			query?: Record<string, string | number>
 		): Promise<T | null> =>
 			apiJSON<T>(event, 'GET', path, undefined, { auth: 'public', query, signal }).catch((err) => {
+				if (passing(what, err)) vm.incomplete = true;
 				if (what === 'earnings' && typeof err?.status === 'number') {
 					console.warn('public stock earnings fetch refused', {
 						symbol,
@@ -191,8 +209,9 @@ function applyHeader(
 	const company = (details.company ?? '').trim();
 	if (company && vm.companyName === vm.symbol) vm.companyName = company;
 	if (details.latestPrice) vm.price = '$' + formatFloat(details.latestPrice, 2);
-	vm.changePct = formatSignedPercent(details.changePercent ?? 0);
-	vm.changeTone = changeClass(details.changePercent ?? 0);
+	if (details.changePercent == null) return;
+	vm.changePct = formatSignedPercent(details.changePercent);
+	vm.changeTone = changeClass(details.changePercent);
 }
 
 function applySparkline(vm: StockVM, history: HistoryResponse | null) {

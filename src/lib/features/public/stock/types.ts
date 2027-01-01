@@ -55,12 +55,15 @@ export interface StockVM {
 	metaDescription: string;
 	canonicalURL: string;
 	ogImageURL: string;
+	/** The API refused or dropped calls this page needs: reload it soon. */
+	incomplete: boolean;
 }
 
 // ---- backend shapes (follow the Go client, not schema.d.ts) ----
 
 export interface StockDetailsResponse {
-	changePercent: number;
+	/** In percent: 1.5 is 1.5%. Left out when it is not known. */
+	changePercent?: number | null;
 	company: string;
 	latestPrice: number;
 	symbol: string;

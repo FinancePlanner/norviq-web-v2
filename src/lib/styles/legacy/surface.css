@@ -60,48 +60,6 @@
 	gap: 0.85rem;
 }
 
-.expenses-command-deck {
-	margin-bottom: 1.25rem;
-}
-
-.vigil-command-deck.expenses-command-deck {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	.vigil-command-deck.expenses-command-deck.is-3col {
-		grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1fr);
-		align-items: stretch;
-	}
-}
-
-.expenses-deck-panel {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	padding: 1rem 1.1rem;
-	min-height: 100%;
-}
-
-.expenses-dca-gauge {
-	position: relative;
-	height: 5.5rem;
-	margin: 0.5rem auto;
-	max-width: 14rem;
-	border-radius: 999px 999px 0 0;
-	border: 1px solid var(--border);
-	overflow: hidden;
-}
-
-.expenses-dca-gauge-fill {
-	position: absolute;
-	inset: auto 0 0;
-	height: var(--dca-pct, 50%);
-	background: var(--color-tint);
-	opacity: 0.55;
-}
-
 .vigil-command-deck {
 	display: grid;
 	gap: 1rem;
@@ -242,20 +200,6 @@
 	font-weight: 700;
 	letter-spacing: -0.02em;
 	line-height: 1.2;
-}
-
-.expenses-dca-hero {
-	font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-	font-weight: 700;
-	color: var(--foreground);
-	font-variant-numeric: tabular-nums;
-	text-align: center;
-}
-
-.expenses-deck-amount {
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
-	color: var(--color-danger);
 }
 
 .vigil-modal-section-title,
@@ -520,24 +464,6 @@
 .mcp-state.is-off {
 	color: var(--muted-foreground);
 	opacity: 0.75;
-}
-
-.expenses-deck-amount.is-credit {
-	color: var(--color-success);
-}
-
-.expenses-ai-tag {
-	font-size: 0.62rem;
-	font-weight: 700;
-	padding: 0.15rem 0.45rem;
-	border-radius: 0.35rem;
-	border: 1px solid var(--border);
-}
-
-/* Colour comes from --pillar-color, set inline from the pillar's token, so the
- * chip, the planner card and the spend chart cannot disagree. */
-.expenses-ai-tag {
-	color: var(--pillar-color, var(--color-tint));
 }
 
 /* ---------- Command center rails (NOW / PULSE / LEDGER) ---------- */
@@ -1470,15 +1396,9 @@ html.dark:root .activity-panel .overview-activity-list {
 	padding-left: 0.35rem;
 }
 
-html .expenses-modern-page .expenses-budget-value,
 html .expenses-modern-page .tabular-nums,
 html .expenses-plan-table td {
 	font-variant-numeric: tabular-nums;
-}
-
-html .expenses-modern-page .expenses-budget-ring-card {
-	position: relative;
-	overflow: hidden;
 }
 
 html .stock-detail-page .pressure-track {
@@ -1591,91 +1511,6 @@ html .assistant-tools-rail {
 	display: flex;
 	flex-direction: column;
 	gap: 0.85rem;
-}
-
-/* ---------- Expenses command deck (Watch II) ---------- */
-
-html .expenses-command-deck {
-	margin-bottom: 1.25rem;
-}
-
-html .vigil-command-deck.expenses-command-deck {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	html .vigil-command-deck.expenses-command-deck.is-3col {
-		grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1fr);
-		align-items: stretch;
-	}
-}
-
-html .expenses-deck-panel {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	padding: 1rem 1.1rem;
-	min-height: 100%;
-}
-
-html .expenses-deck-amount {
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
-	color: var(--color-danger);
-}
-
-html .expenses-deck-amount.is-credit {
-	color: var(--color-success);
-}
-
-html .expenses-ai-tag {
-	font-size: 0.62rem;
-	font-weight: 700;
-	padding: 0.15rem 0.45rem;
-	border-radius: 0.35rem;
-	border: 1px solid color-mix(in srgb, var(--pillar-color, var(--color-tint)) 30%, transparent);
-}
-
-html .expenses-ai-tag {
-	color: var(--pillar-color, var(--color-tint));
-	background: color-mix(in srgb, var(--pillar-color, var(--color-tint)) 12%, transparent);
-}
-
-html .expenses-dca-hero {
-	font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-	font-weight: 700;
-	color: var(--foreground);
-	font-variant-numeric: tabular-nums;
-	text-align: center;
-}
-
-html .expenses-dca-gauge {
-	position: relative;
-	height: 5.5rem;
-	margin: 0.5rem auto;
-	max-width: 14rem;
-	border-radius: 999px 999px 0 0;
-	border: 1px solid color-mix(in srgb, var(--color-tint) 35%, transparent);
-	overflow: hidden;
-	background: color-mix(in srgb, var(--color-tint) 4%, transparent);
-}
-
-html .expenses-dca-gauge-fill {
-	position: absolute;
-	inset: auto 0 0;
-	height: var(--dca-pct, 50%);
-	/* Progress, not profit: brand gold, flat. */
-	background: var(--color-tint);
-	opacity: 0.55;
-}
-
-html .expenses-tax-teaser-chart {
-	min-height: 7rem;
-	border: 1px solid var(--border);
-	border-radius: 0.65rem;
-	padding: 0.65rem;
-	font-size: 0.72rem;
 }
 
 /* ---------- Automation / tax / reports ---------- */
@@ -1988,9 +1823,4 @@ html .cc-ledger-filter[data-active='true'] {
 .expenses-month-step:focus-visible {
 	outline: 2px solid var(--color-tint);
 	outline-offset: 2px;
-}
-
-/* A hairline divides sub-groups inside one panel instead of a nested box. */
-.expenses-ruled {
-	border-top: 1px solid var(--border);
 }

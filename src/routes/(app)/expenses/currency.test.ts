@@ -161,7 +161,7 @@ const planner = (sign: string) => [
 const category = (sign: string) => [
 	`Planned ${sign}800.00`,
 	`Spent ${sign}950.50`,
-	`Remaining ${sign}0.00`,
+	`Left ${sign}150.50 over`,
 	`${sign}950.50 Edit Delete`
 ];
 
@@ -197,11 +197,11 @@ describe('amounts are in the currency of the month’s budget', () => {
 		});
 	}
 
-	// /expenses prints no currency it does not know: see figures.test.ts.
-	it('the pillar and bulk pages stay in $ without a budget, and when it cannot be read', async () => {
+	// The other two print no currency they do not know: see their figures.test.ts.
+	it('only the bulk page stays in $ without a budget, and when it cannot be read', async () => {
 		for (budget of ['none', 'fails'] as const) {
 			expect(await budgetPage()).not.toContain('$');
-			expect(await categoryPage()).toContain('Spent $950.50');
+			expect(await categoryPage()).not.toContain('$');
 			expect(await bulk()).toMatchObject({ planItems: [{ planned: '$1,250.00' }] });
 		}
 	});

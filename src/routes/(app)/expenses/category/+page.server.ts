@@ -1,5 +1,5 @@
 import type { Actions, PageServerLoad } from './$types';
-import { submitCategory } from '#lib/features/money/expenses/forms.server.js';
+import { expenseDeleteTarget, submitCategory } from '#lib/features/money/expenses/forms.server.js';
 
 // GET /expenses/category (ExpensesCategoryLabelForm, fragment) and POST (ExpensesCategoryLabelCreate).
 // DELETE /expenses/category/{id} is the ?/deleteCategory action on /expenses.
@@ -9,7 +9,8 @@ export const load: PageServerLoad = (event) => ({
 		name: '',
 		pillar: '',
 		error: ''
-	}
+	},
+	backURL: expenseDeleteTarget(event.url)
 });
 
 export const actions: Actions = { default: submitCategory };

@@ -4,14 +4,23 @@
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
 
-	let { children }: { children?: Snippet } = $props();
+	/** `backURL`: where it leads when the form is a page of its own, not in the dialog. */
+	let { backURL, children }: { backURL?: string; children?: Snippet } = $props();
 </script>
 
-<NativeButton
-	class="portfolio-form-cancel"
-	data-tui-dialog-close=""
-	data-tui-dialog-target="expense-action-dialog"
-	onclick={() => closeDialog('expense-action-dialog')}
->
+{#snippet label()}
 	{#if children}{@render children()}{:else}{t('Cancel')}{/if}
-</NativeButton>
+{/snippet}
+
+{#if backURL}
+	<a href={backURL} class="portfolio-form-cancel">{@render label()}</a>
+{:else}
+	<NativeButton
+		class="portfolio-form-cancel"
+		data-tui-dialog-close=""
+		data-tui-dialog-target="expense-action-dialog"
+		onclick={() => closeDialog('expense-action-dialog')}
+	>
+		{@render label()}
+	</NativeButton>
+{/if}

@@ -27,9 +27,7 @@
 {#snippet bar(pillar: PillarCardVM)}
 	{#if pillar.spentShare !== null}
 		<div class="pillar-bar" role="img" aria-label={t('%@%% of goal spent', pillar.spentShare)}>
-			<div
-				style={`width: ${Math.max(0, Math.min(100, pillar.spentShare))}%; ${color(pillar)}`}
-			></div>
+			<div style={`width: ${Math.max(0, pillar.spentShare)}%; ${color(pillar)}`}></div>
 		</div>
 	{/if}
 {/snippet}
@@ -136,17 +134,6 @@
 	.pillar-name {
 		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-	.pillar-bar {
-		width: 100%;
-		height: 0.375rem;
-		overflow: hidden;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--foreground) 8%, transparent);
-	}
-	.pillar-bar > div {
-		height: 100%;
-		border-radius: 999px;
 	}
 	.pillar-table td {
 		padding-block: var(--space-3);

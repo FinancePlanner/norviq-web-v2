@@ -1,3 +1,5 @@
+import { civilDateLabel } from '#lib/as-of.js';
+import type { AppLocale } from '#lib/money.js';
 import { BUDGET_PILLARS, resolvePillarKey } from '../pillars.js';
 import {
 	MAX_RECEIPT_BATCH_IMAGES,
@@ -56,7 +58,11 @@ function lineItemsReconcile(d: ReceiptDraft): [boolean, boolean] {
  * only when they reconcile with the printed total; otherwise the receipt falls
  * back to a single expense and says why.
  */
-export function receiptEntryVM(index: number, draft: ReceiptDraft): ReceiptImportEntryVM {
+export function receiptEntryVM(
+	index: number,
+	draft: ReceiptDraft,
+	locale: AppLocale
+): ReceiptImportEntryVM {
 	let merchant = 'Receipt';
 	if (draft.merchant && draft.merchant.trim() !== '') merchant = draft.merchant.trim();
 	else if (draft.taxId) merchant = 'Receipt · ' + draft.taxId;
@@ -65,6 +71,7 @@ export function receiptEntryVM(index: number, draft: ReceiptDraft): ReceiptImpor
 		index,
 		merchant,
 		date: draft.date ?? '',
+		day: civilDateLabel(draft.date ?? '', locale),
 		currency: draft.currency ?? '',
 		total: draft.total != null ? draft.total.toFixed(2) : '',
 		lines: [],

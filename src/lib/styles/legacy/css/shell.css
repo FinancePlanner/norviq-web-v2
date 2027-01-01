@@ -78,6 +78,15 @@ html[data-sidebar='collapsed'] .app-sidebar-group-panel {
 	-webkit-overflow-scrolling: touch;
 }
 
+/* The phone Q button (QuickAssistant.svelte, 64px) floats over the end of this
+ * column: the last control of a page comes to rest above it. */
+@media (max-width: 1023.98px) {
+	body:has(.quick-q-button) .app-main {
+		padding-bottom: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
+		scroll-padding-bottom: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
+	}
+}
+
 @media (min-width: 1024px) {
 	.app-main {
 		padding-bottom: 1.5rem;

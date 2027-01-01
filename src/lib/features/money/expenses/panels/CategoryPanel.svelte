@@ -11,12 +11,13 @@
 	import PanelHeader from './PanelHeader.svelte';
 	import CancelButton from './CancelButton.svelte';
 
-	let { vm: initial }: { vm: CategoryFormVM } = $props();
+	/** `backURL`: where Cancel goes when the form is a page of its own, not in the dialog. */
+	let { vm: initial, backURL }: { vm: CategoryFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={t('Add category')} />
+	<PanelHeader title={t('Add category')} {backURL} />
 	{#if vm.error}
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error)}</p>
 	{/if}
@@ -47,7 +48,7 @@
 				options={pillarOptionsWithAll(vm.pillar)}
 			/>
 			<div class="portfolio-form-actions">
-				<CancelButton />
+				<CancelButton {backURL} />
 				<SubmitButton class="portfolio-form-save">{t('Save category')}</SubmitButton>
 			</div>
 		</form>

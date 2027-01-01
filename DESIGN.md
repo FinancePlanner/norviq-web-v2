@@ -243,15 +243,17 @@ Three page grammars set the column width:
 
 Every signed-in page follows one spacing rule. The allowed steps are 4, 8, 12, 16, 20, 24 and 32px, from existing tokens.
 
-| What                                                                   | Value                                                                                                                       |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Gap between cards, which equals the padding inside them (`--card-gap`) | 16px on phones, 20px from 768px. The stock page stacks cards, so its blocks use this too. Intelligence modules: 12 and 16px |
-| Page title to content, and between page sections (`--page-gap`)        | 24px                                                                                                                        |
-| Inside a card: title to content, between groups, between lines         | 12, 16, 8px                                                                                                                 |
-| Card title                                                             | `vigil.PanelHeader`: title on the left, one control on the right. No other `h2` style in a card                             |
-| Cards side by side (`.card-row`)                                       | Same height and top edge; one column below 1024px                                                                           |
-| A list that is itself the card (`.card-line`)                          | Each row reaches the card’s edges and takes its padding, 12px above and below. The card gives up its own at that end        |
-| Numbers                                                                | Right-aligned and tabular; label above or to the left, never mixed in one card                                              |
+| What                                                                   | Value                                                                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Gap between cards, which equals the padding inside them (`--card-gap`) | 16px on phones, 20px from 768px. The stock page stacks cards, so its blocks use this too. Intelligence modules: 12 and 16px     |
+| Page title to content, and between page sections (`--page-gap`)        | 24px                                                                                                                            |
+| Inside a card: title to content, between groups, between lines         | 12, 16, 8px                                                                                                                     |
+| Card title                                                             | `vigil.PanelHeader`: title on the left, one control on the right. No other `h2` style in a card                                 |
+| Cards side by side (`.card-row`)                                       | Same height and top edge; one column below 1024px                                                                               |
+| A list that is itself the card (`.card-line`)                          | Each row reaches the card’s edges and takes its padding, 12px above and below. The card gives up its own at that end            |
+| A few figures that need no card (`.figure-strip`)                      | Between two hairlines. On a phone one line each, label left and figure right; one row from 640px                                |
+| The one control of a section’s title in Money (`HeadAction`)           | A link in the tint colour, or a button that opens a form. A 44px touch height that pushes the title no further from its content |
+| Numbers                                                                | Right-aligned and tabular; label above or to the left, never mixed in one card                                                  |
 
 The space between a page's blocks is set once, on the direct children of `.app-page-content` (and of the settings shell inside it), in `shell.css`. It wins over `mt-*`, `mb-*` and `space-y-*`, so do not add them there. Things that belong closer together than 24px, such as a total and its caption, go in one wrapper element. A link that opens a page leads back and stays 8px above what follows. Mind the settings shell, which is a flex column: a wrapper with two conditional children keeps a space between them when both are absent, so it is not `:empty`, still takes a slot and doubles the gap. Those wrappers use `class="contents"`.
 
@@ -417,7 +419,7 @@ Below 1024px, toasts own the top of the viewport and the Q button owns the botto
 
 | Viewport      | Rule                                                                                                                                                                                                              |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Below 1024px  | Toasts sit at the top, just below the top bar (`--app-topbar-height`, plus the notch inset). Q is bottom-right, above the tab bar by `--float-offset`.                                                            |
+| Below 1024px  | Toasts sit at the top, just below the top bar (`--app-topbar-height`, plus the notch inset). Q is bottom-right, above the tab bar by `--float-offset`. The page ends with room for it, so it covers no control.   |
 | 1024px and up | The desktop top bar (`--app-desktop-topbar-height`) holds Q. Toasts sit top-right, 0.75rem below that bar and 1.5rem from the right edge. The Q card opens top-right, 0.5rem below the bar. No floating Q button. |
 
 `--float-offset` (0.5rem), `--app-topbar-height` and `--app-desktop-topbar-height` (4.25rem) are defined in `src/lib/styles/legacy/theme.css`; a new floating control uses them and does not invent its own offsets.
