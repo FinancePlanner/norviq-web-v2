@@ -13,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>{t('Retail sentiment')} - Norviq</title>
+	<title>{t('News sentiment')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -57,7 +57,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page markets-page">
-	<vigil.ModernPageHeader title={t('Retail sentiment')} />
+	<vigil.ModernPageHeader title={t('News sentiment')} />
 	<div id="markets-sentiment">
 		{#await data.board}
 			<div class="grid gap-4 md:grid-cols-2">
@@ -73,8 +73,8 @@
 			{:else}
 				<div class="grid gap-4 md:grid-cols-2">
 					{@render sentimentCard(
-						t('Most discussed'),
-						t('Loudest relative to their own normal volume.'),
+						t('Most in the news'),
+						t('Most headlines relative to their own normal volume.'),
 						vm.mostDiscussed
 					)}
 					{@render sentimentCard(
@@ -84,18 +84,18 @@
 					)}
 					{@render sentimentCard(
 						t('Most bullish'),
-						t('Where the conversation leans positive.'),
+						t('Where the headlines lean positive.'),
 						vm.bullish
 					)}
 					{@render sentimentCard(
 						t('Most bearish'),
-						t('Where the conversation leans negative.'),
+						t('Where the headlines lean negative.'),
 						vm.bearish
 					)}
 				</div>
 				<p class="mt-6 text-xs text-muted-foreground">
 					{t(
-						'Sentiment reflects what retail investors are posting, not whether they are right. It is not investment advice. Measured %@.',
+						'Sentiment reflects the tone of news headlines, not whether they are right. It is not investment advice. Measured %@.',
 						vm.asOf
 					)}
 				</p>

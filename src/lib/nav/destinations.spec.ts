@@ -395,7 +395,7 @@ describe('destination model (DS 2.0 P3)', () => {
 	it('sub-nav needs at least two visible children', () => {
 		expect(subNavLinks(id, allOn, '/markets/congress').map((l) => l.label)).toEqual([
 			'Overview',
-			'Retail sentiment',
+			'News sentiment',
 			'Congress',
 			'Earnings'
 		]);

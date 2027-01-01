@@ -4,7 +4,7 @@ import {
 	type SentimentBadgeVM
 } from '#lib/components/norviq/sentiment.js';
 
-// pages/portfolio/sentiment_rollup.go — retail sentiment across a whole
+// pages/portfolio/sentiment_rollup.go — news sentiment across a whole
 // portfolio or watchlist. Coverage is always shown with the score.
 
 export interface SentimentRollupVM {
