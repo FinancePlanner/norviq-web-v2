@@ -45,8 +45,9 @@ vi.mock('$app/forms', () => ({
 			const update = () => Promise.resolve(forms.update());
 			await (after ? after({ ...input, result, update }) : update());
 		};
-		form.addEventListener('submit', send);
-		return { destroy: () => form.removeEventListener('submit', send) };
+		const listener = (event: SubmitEvent) => void send(event);
+		form.addEventListener('submit', listener);
+		return { destroy: () => form.removeEventListener('submit', listener) };
 	}
 }));
 
