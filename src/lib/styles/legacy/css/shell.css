@@ -82,9 +82,8 @@ html[data-sidebar='collapsed'] .app-sidebar-group-panel {
  * column: the last control of a page comes to rest above it. */
 @media (max-width: 1023.98px) {
 	body:has(.quick-q-button) .app-main {
-		--q-room: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
-		padding-bottom: var(--q-room);
-		scroll-padding-bottom: var(--q-room);
+		padding-bottom: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
+		scroll-padding-bottom: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
 	}
 }
 
