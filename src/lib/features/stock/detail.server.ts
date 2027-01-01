@@ -1029,11 +1029,10 @@ async function loadCompare(
 			primary: formatOptionalRatioPercent(primary.ttmEPSGrowth),
 			peer: formatOptionalRatioPercent(peer.ttmEPSGrowth)
 		},
-		{
-			label: 'DCF base',
-			primary: primaryDCF,
-			peer: peerDCF
-		}
+		// Left out when there is a fair value for neither.
+		...(primary.dcfBasePrice == null && peer.dcfBasePrice == null
+			? []
+			: [{ label: 'DCF base', primary: primaryDCF, peer: peerDCF }])
 	];
 
 	// loadComparePriceChart: only the primary symbol's recent closes, as %
