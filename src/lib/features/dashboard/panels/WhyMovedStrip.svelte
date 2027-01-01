@@ -55,8 +55,7 @@
 						>
 						{#if chip.sentimentLabel}
 							<span class={['why-moved-sentiment', sentimentClass(chip.sentimentLabel)]}
-								>{tLabel(chip.sentimentLabel)}, {chip.postCount}
-								{chip.postCount === 1 ? 'post' : 'posts'}</span
+								>{tLabel(chip.sentimentLabel)}, {tLabel(chip.headlineCount)}</span
 							>
 						{/if}
 					</a>
