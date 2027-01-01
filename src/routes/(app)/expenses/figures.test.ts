@@ -451,6 +451,26 @@ describe('the table of pillars', () => {
 	});
 });
 
+it('names the pillar of an expense as the table does, so that the filter finds it', async () => {
+	const key = 'casa-de-férias';
+	answers['/v1/budget/snapshots?month'] = [
+		{ ...snapshot, targetShares: { ...snapshot.targetShares, [key]: 0.1 } }
+	];
+	answers['/v1/expenses'] = [
+		expense({ pillar: key }),
+		expense({ id: 'e2', pillar: 'futureYou' }),
+		expense({ id: 'e3', pillar: 'fundamentals' })
+	];
+	const vm = await load();
+	const label = (of: string) => vm.pillars.find((p) => p.key === of)?.label;
+	expect(vm.activity.map((item) => item.pillar)).toEqual([
+		label(key),
+		label('futureYou'),
+		label('fundamentals')
+	]);
+	expect(label(key)).toBeTruthy();
+});
+
 describe('the latest expenses', () => {
 	const many = (n: number) =>
 		Array.from({ length: n }, (_, i) => expense({ id: 'e' + i, title: 'Expense ' + i }));
