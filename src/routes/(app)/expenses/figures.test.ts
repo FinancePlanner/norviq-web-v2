@@ -279,7 +279,9 @@ describe('the first visit of a new month', () => {
 		copied = false;
 		answers['/v1/budget/snapshots?month'] = async () => {
 			// There is a plan when this has answered, not when it was asked for.
-			await new Promise((resolve) => setTimeout(resolve, 5));
+			await new Promise((resolve) => {
+				setTimeout(resolve, 5);
+			});
 			copied = true;
 			return [snapshot];
 		};
