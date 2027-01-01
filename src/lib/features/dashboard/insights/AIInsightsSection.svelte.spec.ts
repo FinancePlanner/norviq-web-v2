@@ -1,0 +1,46 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import '../../../../routes/layout.css';
+import AIInsightsSection from './AIInsightsSection.svelte';
+
+vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
+
+const { innerWidth, innerHeight } = window;
+afterEach(async () => {
+	await page.viewport(innerWidth, innerHeight);
+});
+
+const card = (title: string) => ({
+	kindLabel: 'Portfolio',
+	title,
+	body: 'Your portfolio moved lower over the most recent trading day.',
+	highlights: [{ label: 'Portfolio value', value: '17,852.93' }],
+	disclaimer: 'Educational information, not financial advice.',
+	error: ''
+});
+const ai = Promise.resolve({
+	cards: [card('At a glance'), card('Where your money went'), card('Summary')],
+	consentRequired: false,
+	next: ''
+});
+
+describe('the AI insights', () => {
+	it('give their cards the whole width of the section', async () => {
+		await page.viewport(1440, 900);
+		render(AIInsightsSection, { isPro: true, ai });
+		await expect.element(page.getByText('At a glance')).toBeVisible();
+		const grid = document.querySelector('#ai-insights-grid')!.getBoundingClientRect();
+		const first = document.querySelector('.ai-insight-card')!.getBoundingClientRect();
+		expect(first.width).toBeGreaterThan(grid.width * 0.4);
+	});
+
+	it.each([390, 1440])('show the whole lock to a free account at %ipx', async (width) => {
+		await page.viewport(width, 900);
+		render(AIInsightsSection, { isPro: false, ai: null });
+		const plans = page.getByRole('link', { name: 'See plans' });
+		await expect.element(plans).toBeInTheDocument();
+		const section = document.querySelector('.ai-insights-section')!.getBoundingClientRect();
+		expect(plans.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(section.bottom);
+	});
+});

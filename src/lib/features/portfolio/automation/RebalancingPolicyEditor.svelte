@@ -13,6 +13,7 @@
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import CheckboxField from '#lib/components/norviq/CheckboxField.svelte';
+	import PanelHeader from '#lib/components/norviq/vigil/PanelHeader.svelte';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import {
 		editorAssetThreshold,
@@ -81,14 +82,13 @@
 	);
 </script>
 
-<section class="glass-card p-5 md:p-6" aria-labelledby="policy-title">
-	<div>
-		<h2 id="policy-title" class="text-lg font-semibold">{t('Allocation policy')}</h2>
-		<p class="mt-1 text-sm text-muted-foreground">
-			{t('Set a target for each group and for the holdings inside it.')}
-		</p>
-	</div>
-	<form method="POST" {action} use:enhance={withSpinner()} class="mt-5 space-y-4">
+<section class="glass-card" aria-labelledby="policy-title">
+	<PanelHeader
+		id="policy-title"
+		title={t('Allocation policy')}
+		desc={t('Set a target for each group and for the holdings inside it.')}
+	/>
+	<form method="POST" {action} use:enhance={withSpinner()} class="space-y-4">
 		{#if vm.overview.model}
 			<input type="hidden" name="modelId" value={vm.overview.model.id} />
 			<input type="hidden" name="revision" value={String(vm.overview.model.revision)} />
@@ -144,6 +144,7 @@
 					<div class="rounded-lg bg-current/5 p-3" data-rebalance-group={String(index)}>
 						<div class="grid grid-cols-[1fr_6rem] gap-2">
 							<input type="hidden" name="bucketId[]" value={group.bucket.id} /><NativeInput
+								class="w-full min-w-0"
 								name="bucketName[]"
 								value={group.bucket.name}
 								required
@@ -152,7 +153,7 @@
 								name="bucketTarget[]"
 								type="number"
 								value={fixed(group.bucket.targetBasisPoints / 100, 2)}
-								class="text-right"
+								class="w-full min-w-0 text-right"
 								step="0.01"
 								required
 								aria-label={t('Group target percent')}
@@ -175,6 +176,7 @@
 					<div class="rounded-lg bg-current/5 p-3" data-rebalance-group={String(index)}>
 						<div class="grid grid-cols-[1fr_6rem] gap-2">
 							<NativeInput
+								class="w-full min-w-0"
 								name="bucketName[]"
 								placeholder={t('Group name')}
 								required
@@ -182,7 +184,7 @@
 							/><NativeInput
 								name="bucketTarget[]"
 								type="number"
-								class="text-right"
+								class="w-full min-w-0 text-right"
 								step="0.01"
 								placeholder={t('Target %')}
 								required
@@ -230,27 +232,28 @@
 				name="leafId[]"
 				value={row.leaf.id}
 			/><NativeSelect
+				class="w-full min-w-0"
 				name="leafKind[]"
 				aria-label={t('Holding kind')}
 				options={kindOptions(row.leaf.kind)}
 			/><NativeInput
 				name="leafSymbol[]"
 				value={row.leaf.symbol ?? ''}
-				class="tabular-nums"
+				class="w-full min-w-0 tabular-nums"
 				placeholder={t('Ticker')}
 				aria-label={t('Ticker')}
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
 				value={fixed(row.leaf.targetBasisPoints / 100, 2)}
-				class="text-right"
+				class="w-full min-w-0 text-right"
 				step="0.01"
 				required
 				aria-label={t('Target percent')}
 			/><NativeInput
 				name="leafName[]"
 				value={row.leaf.name}
-				class="col-span-3"
+				class="col-span-3 w-full min-w-0"
 				placeholder={t('Target name')}
 				required
 				aria-label={t('Holding name')}
@@ -267,6 +270,8 @@
 				type="hidden"
 				name="leafId[]"
 			/><SelectField
+				wrapperClass="min-w-0"
+				class="w-full"
 				name="leafKind[]"
 				aria-label={t('Holding kind')}
 				options={[
@@ -275,20 +280,20 @@
 				]}
 			/><NativeInput
 				name="leafSymbol[]"
-				class="tabular-nums"
+				class="w-full min-w-0 tabular-nums"
 				placeholder={t('Ticker')}
 				aria-label={t('Ticker')}
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
-				class="text-right"
+				class="w-full min-w-0 text-right"
 				step="0.01"
 				placeholder="%"
 				required
 				aria-label={t('Target percent')}
 			/><NativeInput
 				name="leafName[]"
-				class="col-span-3"
+				class="col-span-3 w-full min-w-0"
 				placeholder={t('Target name')}
 				required
 				aria-label={t('Holding name')}
@@ -305,20 +310,21 @@
 				type="hidden"
 				name="leafId[]"
 			/><input type="hidden" name="leafKind[]" value="security" /><NativeInput
+				class="w-full min-w-0"
 				name="leafName[]"
 				placeholder={t('Holding name')}
 				required
 				aria-label={t('Holding name')}
 			/><NativeInput
 				name="leafSymbol[]"
-				class="tabular-nums"
+				class="w-full min-w-0 tabular-nums"
 				placeholder={t('Ticker')}
 				required
 				aria-label={t('Ticker')}
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
-				class="text-right"
+				class="w-full min-w-0 text-right"
 				step="0.01"
 				placeholder="%"
 				required
