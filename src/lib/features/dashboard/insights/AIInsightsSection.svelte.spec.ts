@@ -91,5 +91,10 @@ describe('the AI insights', () => {
 		const grid = document.querySelector('#ai-insights-grid')!.getBoundingClientRect();
 		const card = document.querySelector('#ai-consent-card')!.getBoundingClientRect();
 		expect(Math.round(card.width)).toBe(Math.round(grid.width));
+		// A wide card must not make "Allow" a bar across the page.
+		const box = (name: string) =>
+			page.getByRole('button', { name }).element().getBoundingClientRect();
+		expect(box('Allow').width).toBeLessThan(card.width / 2);
+		expect(box('Not now').top).toBe(box('Allow').top);
 	});
 });

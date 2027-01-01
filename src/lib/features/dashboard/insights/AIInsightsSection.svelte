@@ -26,7 +26,7 @@
 				{@render loading()}
 			{:then result}
 				{#if result.consentRequired}
-					<div class="col-span-full">
+					<div class="col-span-full sm:[&_.btn-primary]:w-auto!">
 						<AIConsentCard next={result.next} dismissible />
 					</div>
 				{:else if result.cards.length === 0}
