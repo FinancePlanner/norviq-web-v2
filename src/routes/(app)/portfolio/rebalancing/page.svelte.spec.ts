@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../../layout.css';
+import '../../../../lib/i18n/register-pt-PT.js';
 import type { RebalancingViewModel } from '#lib/features/portfolio/automation/types.js';
 import Page from './+page.svelte';
 
-vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
+const app = vi.hoisted(() => ({ page: { data: { locale: 'en' } } }));
+vi.mock('$app/state', () => app);
 
 const { innerWidth, innerHeight } = window;
 afterEach(async () => {
@@ -102,6 +104,10 @@ function contrast(element: Element): number {
 	return (Math.max(back, front) + 0.05) / (Math.min(back, front) + 0.05);
 }
 
+beforeEach(() => {
+	app.page.data.locale = 'en';
+});
+
 describe('Rebalancing', () => {
 	it.each([320, 390, 1440])(
 		'keeps every field of the policy inside its card at %ipx',
@@ -152,10 +158,16 @@ describe('Rebalancing', () => {
 		expect(cut).toEqual([]);
 	});
 
-	it.each([390, 1440])('shows each choice whole at %ipx', async (width) => {
+	it.each([
+		[390, 'en'],
+		[1440, 'en'],
+		[390, 'pt-PT'],
+		[1440, 'pt-PT']
+	])('shows each choice whole at %ipx in %s', async (width, language) => {
+		app.page.data.locale = language;
 		await page.viewport(width, 900);
 		show();
-		await expect.element(page.getByRole('textbox', { name: 'Group name' })).toBeVisible();
+		await expect.poll(() => document.querySelector('[name="bucketName[]"]')).toBeTruthy();
 		const measure = document.createElement('canvas').getContext('2d')!;
 		const selects = Array.from(
 			document.querySelectorAll('[aria-labelledby="policy-title"] select')

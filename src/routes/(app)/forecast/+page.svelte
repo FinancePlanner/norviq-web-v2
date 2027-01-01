@@ -252,7 +252,7 @@
 				</p>
 			{/if}
 			<div class="mt-4 overflow-x-auto">
-				<table.Table class="w-full text-sm">
+				<table.Table class="w-full text-sm [&_td+td]:pl-3 [&_th+th]:pl-3">
 					<thead
 						><tr class="text-left"
 							><th>{t('Month')}</th><th class="text-right">{t('Income')}</th><th class="text-right"

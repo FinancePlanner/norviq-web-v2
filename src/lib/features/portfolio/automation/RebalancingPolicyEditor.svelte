@@ -105,8 +105,8 @@
 			<SelectField
 				name="groupingMode"
 				label={t('Grouping')}
-				wrapperClass="text-sm"
-				class="w-full px-2!"
+				wrapperClass="col-span-full text-sm"
+				class="w-full"
 				options={groupingOptionList(editorGrouping(vm))}
 			/>
 			<Field
