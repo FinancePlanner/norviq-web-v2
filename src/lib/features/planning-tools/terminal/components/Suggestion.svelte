@@ -15,17 +15,10 @@
 		$props();
 
 	/** An ISO day reads as a date; a time and zone that came with it are kept. */
-	function asOfLabel(raw: string): string {
-		const m =
-			/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?)?\s*(Z|UTC|[+-]\d{2}:?\d{2})?$/.exec(
-				raw
-			);
-		if (!m) return raw;
-		const [, day, time, zone] = m;
-		const date = civilDateLabel(day, locale());
-		if (!time) return date;
-		return `${date}, ${time}${zone ? ` ${zone === 'Z' ? 'UTC' : zone}` : ''}`;
-	}
+	const asOfLabel = (raw: string) =>
+		/^\d{4}-\d\d-\d\d/.test(raw)
+			? civilDateLabel(raw, locale()) + raw.slice(10).replace('T', ', ').replace('Z', ' UTC')
+			: raw;
 </script>
 
 {#snippet dismissSuggestion()}

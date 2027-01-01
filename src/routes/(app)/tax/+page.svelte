@@ -86,10 +86,10 @@
 		<SecondarySubmitButton class="h-10.5 px-4">{t('Update rules')}</SecondarySubmitButton>
 	</form>
 	{#if vm.errorMessage !== ''}
-		<div><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
+		<FormErrorBanner message={tLabel(vm.errorMessage)} />
 	{/if}
 	{#if actionError !== ''}
-		<div><FormErrorBanner message={actionError} /></div>
+		<FormErrorBanner message={actionError} />
 	{/if}
 
 	<!-- jurisdictionSupportBanner -->
@@ -132,22 +132,20 @@
 		{/if}
 	</section>
 
-	<div>
-		<vigil.MetricStrip>
-			<vigil.Metric
-				label={t('Estimated tax drag')}
-				value={money(vm.dashboard.summary.embeddedUnrealizedLiability, locale())}
-			/>
-			<vigil.Metric
-				label={t('Harvestable losses')}
-				value={money(vm.dashboard.summary.harvestableLosses, locale())}
-			/>
-			<vigil.Metric
-				label={t('Potential net benefit')}
-				value={money(vm.dashboard.summary.estimatedNetBenefit, locale())}
-			/>
-		</vigil.MetricStrip>
-	</div>
+	<vigil.MetricStrip>
+		<vigil.Metric
+			label={t('Estimated tax drag')}
+			value={money(vm.dashboard.summary.embeddedUnrealizedLiability, locale())}
+		/>
+		<vigil.Metric
+			label={t('Harvestable losses')}
+			value={money(vm.dashboard.summary.harvestableLosses, locale())}
+		/>
+		<vigil.Metric
+			label={t('Potential net benefit')}
+			value={money(vm.dashboard.summary.estimatedNetBenefit, locale())}
+		/>
+	</vigil.MetricStrip>
 	{#if vm.dashboard.taxDrag}
 		<vigil.Panel class="rounded-lg" titleID="tax-drag-panel">
 			<vigil.PanelHeader id="tax-drag-panel" title={t('Tax drag projection')} />

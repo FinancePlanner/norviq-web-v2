@@ -21,11 +21,8 @@
 	</div>
 	{#if plan.legs}
 		<div class="mt-4 overflow-x-auto">
-			<!-- On a phone each leg is a small grid whose cells carry their column's name. -->
-			<table
-				class="w-full text-left text-sm max-sm:block sm:[&_:is(td,th):not(:last-child)]:pr-2 max-sm:[&_tbody]:block max-sm:[&_td]:p-0 max-sm:[&_td]:before:block max-sm:[&_td]:before:text-xs max-sm:[&_td]:before:text-muted-foreground max-sm:[&_td]:before:content-[attr(data-label)]"
-			>
-				<thead class="max-sm:sr-only"
+			<table class="w-full text-left text-xs sm:text-sm [&_:is(td,th):not(:last-child)]:pr-1">
+				<thead
 					><tr class="border-b border-current/10"
 						><th class="py-2">{t('Side')}</th><th>{t('Symbol')}</th><th>{t('Notional')}</th><th
 							>{t('Lots')}</th
@@ -34,13 +31,10 @@
 				>
 				<tbody>
 					{#each plan.legs as leg (leg.id)}
-						<tr
-							class="border-b border-current/5 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:py-3"
-							><td class="py-3" data-label={t('Side')}>{tLabel(leg.side)}</td><td
-								data-label={t('Symbol')}>{leg.symbol}</td
-							><td data-label={t('Notional')}>{money(leg.notional, locale())}</td><td
-								data-label={t('Lots')}>{leg.lotIds.length}</td
-							><td data-label={t('Status')}>{tLabel(leg.status)}</td></tr
+						<tr class="border-b border-current/5"
+							><td class="py-3">{tLabel(leg.side)}</td><td>{leg.symbol}</td><td
+								class="wrap-anywhere">{money(leg.notional, locale())}</td
+							><td>{leg.lotIds.length}</td><td>{tLabel(leg.status)}</td></tr
 						>
 					{/each}
 				</tbody>
