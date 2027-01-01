@@ -113,14 +113,14 @@ beforeEach(() => {
 		[`/v1/budget/snapshots/${id}/drift`]: onPlan
 	};
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
-	vi.stubGlobal('fetch', (input: Request | URL, init?: RequestInit) => {
+	vi.stubGlobal('fetch', async (input: Request | URL, init?: RequestInit) => {
 		const { pathname, searchParams } = new URL(new Request(input, init).url);
 		const month = pathname === '/v1/budget/snapshots' && searchParams.has('month');
 		const path = pathname + (month ? '?month' : '');
 		asked.push(path);
 		const given = answers[path] ?? null;
-		const answer = typeof given === 'function' ? (given as Answer)(searchParams) : given;
-		return Promise.resolve(answer instanceof Response ? answer.clone() : Response.json(answer));
+		const answer = typeof given === 'function' ? await (given as Answer)(searchParams) : given;
+		return answer instanceof Response ? answer.clone() : Response.json(answer);
 	});
 });
 
@@ -277,7 +277,9 @@ describe('the first visit of a new month', () => {
 	};
 	beforeEach(() => {
 		copied = false;
-		answers['/v1/budget/snapshots?month'] = () => {
+		answers['/v1/budget/snapshots?month'] = async () => {
+			// There is a plan when this has answered, not when it was asked for.
+			await new Promise((resolve) => setTimeout(resolve, 5));
 			copied = true;
 			return [snapshot];
 		};
@@ -330,6 +332,81 @@ describe('the first visit of a new month', () => {
 		answers['/v1/reports/expenses'] = answer;
 		await load();
 		expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([1, 1]);
+	});
+
+	describe('when only the plan items come from before the copy', () => {
+		const drift = `/v1/budget/snapshots/${id}/drift`;
+		const planned = {
+			id: 'i1',
+			title: 'Rent',
+			targetAmount: 1250,
+			actualAmount: 1000,
+			driftAmount: -250,
+			driftPercent: -20,
+			level: 'green',
+			allocationKind: 'expense',
+			reallocationEligible: false
+		};
+		beforeEach(() => {
+			answers['/v1/reports/expenses'] = [report];
+			answers[drift] = { ...onPlan, categories: [planned] };
+		});
+
+		it('reads them once more, and no report', async () => {
+			const page = await shown();
+			expect(page).toContain('of €2,050.00 planned');
+			expect(page).toContain('Rent Fundamentals €1,250.00');
+			expect(page).not.toContain('No plan items yet');
+			expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([1, 2]);
+		});
+
+		it.each([
+			['fails', FAILS],
+			['is refused', USED_UP]
+		])('goes by the drift when the report %s', async (_, answer) => {
+			answers['/v1/reports/expenses'] = answer;
+			const page = await shown();
+			expect(page).toContain('Rent Fundamentals €1,250.00');
+			expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([1, 2]);
+		});
+
+		it.each([
+			['the report', [report]],
+			['the drift', FAILS]
+		])('says that they could not be loaded when %s still tells of a plan', async (_, answer) => {
+			answers['/v1/reports/expenses'] = answer;
+			answers['/v1/budget/items'] = [planItem({ snapshotId: otherID })];
+			const page = await shown();
+			expect(page).toContain('Could not load plan items.');
+			expect(page).not.toContain('No plan items yet');
+			expect(times('/v1/budget/items')).toBe(2);
+		});
+
+		it.each([
+			['the report', [{ ...report, planned: 0, pillarPlans: {} }]],
+			['the drift', FAILS]
+		])('reads the empty plan of a month once, by %s', async (_, answer) => {
+			answers['/v1/reports/expenses'] = answer;
+			answers['/v1/budget/items'] = [planItem({ snapshotId: otherID })];
+			answers[drift] = {
+				...onPlan,
+				categories: [{ ...planned, id: 'unbudgeted-title:rent', targetAmount: 0, driftAmount: 9 }]
+			};
+			expect(await shown()).toContain('No plan items yet');
+			expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([1, 1]);
+		});
+
+		it('does not read them again when the budget could not be read', async () => {
+			answers['/v1/budget/snapshots?month'] = FAILS;
+			expect(await shown()).toContain('Could not load plan items.');
+			expect(times('/v1/budget/items')).toBe(1);
+		});
+
+		it('does not read items again that failed', async () => {
+			answers['/v1/budget/items'] = FAILS;
+			expect(await shown()).toContain('Could not load plan items.');
+			expect(times('/v1/budget/items')).toBe(1);
+		});
 	});
 
 	it('does not ask again in a month without a budget', async () => {

@@ -789,8 +789,16 @@ export async function loadPlannerViewModel(
 	vm.activityCut = expenseRows.length > LATEST;
 
 	// The answer has the items of every month.
-	for (const item of planItemsRes.ok ? (planItemsRes.value ?? []) : []) {
-		if (item.snapshotId !== snapshot?.id) continue;
+	const ofMonth = (all: typeof planItemsRes) =>
+		all.ok ? (all.value ?? []).filter((item) => item.snapshotId === snapshot?.id) : [];
+	// The items may have answered before the month's copy was there, and the rest after it.
+	const hasPlanItems = monthSummary
+		? monthSummary.planned > 0
+		: !!drift?.categories?.some(isPlanned);
+	const contradicted = () =>
+		!!snapshot && hasPlanItems && planItemsRes.ok && ofMonth(planItemsRes).length === 0;
+	if (!tooEarly && contradicted()) planItemsRes = await getPlanItems(event);
+	for (const item of ofMonth(planItemsRes)) {
 		vm.planItems.push({
 			id: item.id,
 			title: item.title,
@@ -803,10 +811,13 @@ export async function loadPlannerViewModel(
 			reallocationEligible: item.reallocationEligible
 		});
 	}
-	// A plan that is empty while the report still has no row for its month is not known to be.
+	// Nor is a plan known to be empty while the report still has no row for its month.
 	vm.planItemsFailed =
 		!budgetRes.ok ||
-		(!!snapshot && (!planItemsRes.ok || (tooEarly && !monthSummary && vm.planItems.length === 0)));
+		(!!snapshot &&
+			(!planItemsRes.ok ||
+				contradicted() ||
+				(tooEarly && !monthSummary && vm.planItems.length === 0)));
 	const suggestions = suggestionsRes.ok ? suggestionsRes.value?.suggestions : null;
 	vm.suggestions = (suggestions ?? []).map((s) => ({
 		id: s.id,
