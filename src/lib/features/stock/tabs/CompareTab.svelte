@@ -61,12 +61,12 @@
 				</div>
 			{/if}
 			<div class="stock-compare-table-wrap mt-4 overflow-x-auto">
-				<table.Table class="stock-forecast-table">
+				<table.Table class="stock-forecast-table min-w-0!">
 					<thead>
 						<tr>
 							<th>{t('Metric')}</th>
-							<th>{t('Primary')}</th>
-							<th>{t('Peer')}</th>
+							<th>{symbol}</th>
+							<th>{vm.selectedPeer}</th>
 						</tr>
 					</thead>
 					<tbody>
