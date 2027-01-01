@@ -1052,7 +1052,7 @@ describe('what is left to invest', () => {
 				...onPlan,
 				categories: [
 					// The backend leaves these two out of the rows.
-					{ ...drift('i8', 'Fund', 90), allocationKind: 'investment' },
+					{ ...drift('i8', 'Fund', 90), allocationKind: 'investmentContribution' },
 					drift('i9', 'Under plan', -5),
 					drift('i2', 'Unbudgeted spending', 40),
 					drift('unbudgeted-category:c1', 'Unbudgeted spending', 40)
