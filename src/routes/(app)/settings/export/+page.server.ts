@@ -4,6 +4,7 @@ import type { components } from '#lib/api/schema.js';
 import { apiJSON } from '#lib/server/api.js';
 import { errorMessage, errorStatus } from '#lib/features/settings-admin/api-errors.js';
 import { shortDate, shortDateTime } from '#lib/features/settings-admin/go-time.js';
+import { EXPORT_TYPES } from '#lib/features/settings-admin/export-types.js';
 import { formValue } from '#lib/form-value.js';
 
 type ExportListItem = components['schemas']['ExportListItem'];
@@ -18,7 +19,6 @@ interface ExportRow {
 	canDownload: boolean;
 }
 
-const EXPORT_TYPES = new Set(['all', 'insights', 'portfolio', 'transactions', 'watchlist']);
 const EXPORT_FORMATS = new Set(['csv', 'json']);
 
 // Go LoadExportVM.

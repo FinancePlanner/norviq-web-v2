@@ -28,7 +28,7 @@
 {#if notFoundWhat}
 	<div class="app-page-content vigil-document-page boards-page">
 		<vigil.ModernPageHeader title="Not found" />
-		<p class="glass-card dash-panel max-w-xl p-6 text-sm">
+		<p class="glass-card dash-panel max-w-xl text-sm">
 			That {notFoundWhat} doesn't exist or was removed.
 			<a class="underline" href="/boards">All boards</a>
 		</p>
@@ -36,7 +36,7 @@
 {:else if banned}
 	<div class="app-page-content vigil-document-page boards-page">
 		<vigil.ModernPageHeader title="Boards" />
-		<p class="glass-card dash-panel max-w-xl p-6 text-sm">
+		<p class="glass-card dash-panel max-w-xl text-sm">
 			Your access to Norviq Boards has been removed. The rest of Norviq works as usual. If you think
 			this is a mistake, write to us from Settings → Feedback.
 		</p>

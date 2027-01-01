@@ -139,7 +139,7 @@ export const actions: Actions = {
 				unreadable++;
 				continue;
 			}
-			vm.receipts.push(receiptEntryVM(vm.receipts.length, result.draft));
+			vm.receipts.push(receiptEntryVM(vm.receipts.length, result.draft, event.locals.locale));
 		}
 		if (unreadable > 0) vm.errors.push(`${unreadable} photo(s) could not be read as a receipt.`);
 		if (vm.receipts.length === 0 && vm.error === '')

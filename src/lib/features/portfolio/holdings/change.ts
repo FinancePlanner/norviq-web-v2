@@ -14,9 +14,15 @@ type PerformancePoint = components['schemas']['PerformancePoint'];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Labels "Jan 2", or "Jan 2, '06" when the series spans years. */
+const MONTHS_PT = 'jan fev mar abr mai jun jul ago set out nov dez'.split(' ');
+
+/**
+ * Labels "Jan 2", or "Jan 2, '06" when the series spans years; in Portuguese
+ * "2 jan" and "2 jan '06", for a caller that passes the locale.
+ */
 export function performancePointSeries(
-	points: Pick<PerformancePoint, 'date' | 'value'>[] | null | undefined
+	points: Pick<PerformancePoint, 'date' | 'value'>[] | null | undefined,
+	locale: AppLocale = 'en'
 ): {
 	labels: string[];
 	values: number[];
@@ -26,8 +32,10 @@ export function performancePointSeries(
 	const years = dates.map((d) => d.y);
 	const multiYear = Math.max(...years) > Math.min(...years);
 	const labels = dates.map((d) => {
-		const base = `${MONTHS[d.m - 1]} ${d.d}`;
-		return multiYear ? `${base}, '${String(d.y % 100).padStart(2, '0')}` : base;
+		const pt = locale === 'pt-PT';
+		const base = pt ? `${d.d} ${MONTHS_PT[d.m - 1]}` : `${MONTHS[d.m - 1]} ${d.d}`;
+		const year = `'${String(d.y % 100).padStart(2, '0')}`;
+		return multiYear ? `${base}${pt ? ' ' : ', '}${year}` : base;
 	});
 	return { labels, values: points.map((p) => p.value) };
 }
@@ -164,4 +172,21 @@ export function changeSummary(
 			? t('Portfolio down %@ %@', pct, basis)
 			: t('Portfolio down %@ over %@', pct, basis);
 	return dated ? t('Portfolio flat %@', basis) : t('Portfolio flat over %@', basis);
+}
+
+/** A value axis of about five grid lines around the values; {} when they are all one. */
+export function axisTicks(
+	values: readonly number[]
+): { min: number; max: number; interval: number } | Record<string, never> {
+	const low = Math.min(...values);
+	const high = Math.max(...values);
+	if (!(high > low)) return {};
+	const raw = (high - low) / 4;
+	const unit = 10 ** Math.floor(Math.log10(raw));
+	const interval = unit * ([1, 2, 2.5, 5, 10].find((m) => m * unit >= raw) ?? 10);
+	return {
+		min: Math.floor(low / interval) * interval,
+		max: Math.ceil(high / interval) * interval,
+		interval
+	};
 }

@@ -13,17 +13,17 @@
 </script>
 
 <svelte:head>
-	<title>{t('Retail sentiment')} - Norviq</title>
+	<title>{t('News sentiment')} - Norviq</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 {#snippet sentimentCard(title: string, subtitle: string, rows: SentimentRowVM[])}
 	<card.Card>
-		<card.Header>
-			<card.Title>{title}</card.Title>
+		<card.Header class="p-(--card-pad) pb-0">
+			<card.Title level={2} class="nq-panel-title">{title}</card.Title>
 			<card.Description>{tLabel(subtitle)}</card.Description>
 		</card.Header>
-		<card.Content>
+		<card.Content class="p-(--card-pad)">
 			{#if rows.length === 0}
 				<p class="text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>
 			{:else}
@@ -57,10 +57,10 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page markets-page">
-	<vigil.ModernPageHeader title={t('Retail sentiment')} />
+	<vigil.ModernPageHeader title={t('News sentiment')} />
 	<div id="markets-sentiment">
 		{#await data.board}
-			<div class="grid gap-4 md:grid-cols-2">
+			<div class="grid gap-(--card-pad) md:grid-cols-2">
 				{#each [0, 1, 2, 3] as i (i)}
 					<SkeletonBlock heightClass="h-56 rounded-lg" />
 				{/each}
@@ -71,10 +71,10 @@
 					<p class="text-sm text-muted-foreground">{tLabel(vm.emptyReason)}</p>
 				</div>
 			{:else}
-				<div class="grid gap-4 md:grid-cols-2">
+				<div class="grid gap-(--card-pad) md:grid-cols-2">
 					{@render sentimentCard(
-						t('Most discussed'),
-						t('Loudest relative to their own normal volume.'),
+						t('Most in the news'),
+						t('Most headlines relative to their own normal volume.'),
 						vm.mostDiscussed
 					)}
 					{@render sentimentCard(
@@ -84,18 +84,18 @@
 					)}
 					{@render sentimentCard(
 						t('Most bullish'),
-						t('Where the conversation leans positive.'),
+						t('Where the headlines lean positive.'),
 						vm.bullish
 					)}
 					{@render sentimentCard(
 						t('Most bearish'),
-						t('Where the conversation leans negative.'),
+						t('Where the headlines lean negative.'),
 						vm.bearish
 					)}
 				</div>
 				<p class="mt-6 text-xs text-muted-foreground">
 					{t(
-						'Sentiment reflects what retail investors are posting, not whether they are right. It is not investment advice. Measured %@.',
+						'Sentiment reflects the tone of news headlines, not whether they are right. It is not investment advice. Measured %@.',
 						vm.asOf
 					)}
 				</p>

@@ -51,6 +51,12 @@ describe('ErrorRetry', () => {
 		expect(out).toMatch(/<button[^>]*>[\s\S]*Try again/);
 	});
 
+	it('is only the message with an empty title', () => {
+		const out = html(ErrorRetry, { title: '', message: 'Could not load activity' });
+		expect(out).toContain('Could not load activity');
+		expect(out).not.toMatch(/vigil-error-retry-title|Something went wrong/);
+	});
+
 	it('translates in pt-PT', () => {
 		state.page.data.locale = 'pt-PT';
 		expect(html(ErrorRetry, { message: 'x' })).toContain('Tentar novamente');

@@ -24,6 +24,8 @@ const APP_ROUTES = [
 	'friends/u/[userId]',
 	'friends/u/[userId]/achievements',
 	'friends/x/callback',
+	'goals/[id]',
+	'goals/new',
 	'groups/[groupID]/settings',
 	'groups/new',
 	'more',

@@ -22,7 +22,7 @@
 
 {#if vm.loadError}
 	<section id="terminal-workspace" aria-label={t('Terminal scenarios')}>
-		<vigil.Panel class="p-5">
+		<vigil.Panel>
 			<p role="alert" class="text-subhead">
 				{t('Terminal sizing is unavailable right now. Try again shortly.')}
 			</p>
@@ -34,7 +34,7 @@
 			<p role="alert" class="text-footnote text-destructive">{tLabel(vm.notice)}</p>
 		{/if}
 		<CreateForm vm={vm.create} {onworkspace} />
-		<vigil.DataTable class="terminal-table">
+		<vigil.DataTable class="terminal-table relative">
 			<thead>
 				<tr>
 					<th scope="col">{t('Ticker')}</th>

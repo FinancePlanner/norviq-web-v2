@@ -82,7 +82,7 @@
 			/>
 		{/if}
 	{:else}
-		<vigil.Panel class="mt-4">
+		<vigil.Panel>
 			<ul id="feed-list" class="divide-y divide-border">
 				{#each items as item (item.id)}
 					<li class="flex items-start gap-3 py-3">
@@ -92,7 +92,7 @@
 						<span class="achievement-icon" aria-hidden="true"
 							><AchievementIcon iconKey={item.achievement.iconKey} class="h-5 w-5" /></span
 						>
-						<div class="min-w-0 flex-1">
+						<div class="min-w-0 flex-1 wrap-anywhere">
 							<p class="text-body">
 								<a class="font-semibold" href={'/friends/u/' + item.actor.id}
 									>{userTitle(item.actor)}</a
@@ -116,7 +116,7 @@
 				{/each}
 			</ul>
 		</vigil.Panel>
-		<div id="feed-more" class={['mt-4', loading && 'htmx-request']}>
+		<div id="feed-more" class={[loading && 'htmx-request']}>
 			{#if failed}
 				<p class="mb-2 text-subhead text-danger" role="alert">
 					{t("Couldn't load more. Try again.")}

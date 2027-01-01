@@ -12,7 +12,6 @@ import {
 	formatCompactNumber,
 	formatCurrency,
 	formatFloat,
-	formatMoney,
 	formatPercentValue,
 	formatSignedCurrency,
 	formatSignedPercent,
@@ -199,8 +198,6 @@ describe('Go golden output', () => {
 			expect(formatCompactNumber(row.In)).toBe(row.CompactNumber);
 			expect(formatSignedCurrency(row.In)).toBe(row.SignedCurrency);
 			expect(formatPercentValue(row.In)).toBe(row.Percent);
-			expect(formatMoney(row.In, 'EUR')).toBe(row.Money);
-			expect(formatMoney(row.In, 'SEK')).toBe(row.MoneySEK);
 			expect(formatCompactCurrency(row.In)).toBe(row.CompactCurrency);
 			expect(changeClass(row.In)).toBe(row.ChangeClass);
 		});

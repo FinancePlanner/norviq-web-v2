@@ -17,7 +17,7 @@
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
-<div class="app-page-content vigil-deck-page automation-modern-page space-y-6">
+<div class="app-page-content vigil-deck-page automation-modern-page">
 	<vigil.ModernPageHeader
 		title={t('Notification inbox')}
 		subtitle={t('%@ unread', vm.page.unreadCount)}
@@ -31,13 +31,13 @@
 	{#if vm.error}
 		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
-	<div class="space-y-3">
+	<div class="space-y-(--card-pad)">
 		{#each vm.items as row (row.item.id)}
-			<article class="glass-card p-4">
+			<article class="glass-card">
 				<div class="flex items-start justify-between gap-4">
-					<div>
-						<p class="text-footnote font-semibold text-muted-foreground">{tLabel(row.item.kind)}</p>
-						<h2 class="font-semibold">{tLabel(row.item.title)}</h2>
+					<div class="min-w-0 wrap-anywhere">
+						<h2 class="nq-panel-title">{tLabel(row.item.title)}</h2>
+						<p class="nq-panel-desc">{tLabel(row.item.kind)}</p>
 						<p class="mt-1 text-sm text-muted-foreground">{tLabel(row.item.body)}</p>
 						{#if row.webLink}
 							<a class="mt-2 inline-block text-sm underline" href={row.webLink}>{t('Review')}</a>

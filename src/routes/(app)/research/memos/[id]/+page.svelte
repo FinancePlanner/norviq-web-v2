@@ -1,7 +1,8 @@
 <script lang="ts">
 	// /research/memos/{id} (internal/pages/research/memo.templ MemoPage). Every
 	// figure in the mark block comes from the server; sections are escaped prose.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { readableDates } from '#lib/as-of.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import AIConsentPage from '#lib/components/norviq/AIConsentPage.svelte';
@@ -30,16 +31,16 @@
 		<div class="mt-4 flex flex-wrap items-center gap-3">
 			<MemoSaveButton id={vm.id} bookmarked={vm.bookmarked} />
 			<form method="POST" action={'/research/memos/' + vm.id + '/delete'} onsubmit={postAndFollow}>
-				<SecondarySubmitButton class="px-3 py-1 text-xs text-[var(--color-danger)]"
+				<SecondarySubmitButton class="min-h-11 px-3 py-1 text-xs text-[var(--color-danger)]"
 					>{t('Delete')}</SecondarySubmitButton
 				>
 			</form>
-			<a href="/research" class="btn-secondary px-4">{t('All research')}</a>
+			<a href="/research" class="btn-secondary min-h-11 px-4">{t('All research')}</a>
 		</div>
-		<div class="mt-6 space-y-4">
+		<div class="flex flex-col gap-(--card-pad)">
 			{#if vm.mark.length > 0}
 				<article class="glass-card dash-panel p-6" data-memo-mark>
-					<h2 class="text-lg font-semibold">{t('Your mark')}</h2>
+					<h2 class="nq-panel-title">{t('Your mark')}</h2>
 					<dl class="mt-4 grid gap-3 sm:grid-cols-2">
 						{#each vm.mark as row, i (i)}
 							<div>
@@ -52,7 +53,7 @@
 			{/if}
 			{#each vm.sections as section, i (i)}
 				<article class="glass-card dash-panel p-6">
-					<h2 class="text-lg font-semibold">{tLabel(section.heading)}</h2>
+					<h2 class="nq-panel-title">{tLabel(section.heading)}</h2>
 					{#each section.paragraphs as paragraph, j (j)}
 						<p class="mt-3 text-sm leading-relaxed">{paragraph}</p>
 					{/each}
@@ -60,14 +61,14 @@
 			{/each}
 			{#if vm.verdict}
 				<article class="glass-card dash-panel p-6">
-					<h2 class="text-lg font-semibold">{t("Q's view")}</h2>
+					<h2 class="nq-panel-title">{t("Q's view")}</h2>
 					<p class="mt-3 text-sm leading-relaxed">{tLabel(vm.verdict)}</p>
 				</article>
 			{/if}
 			<p class="text-xs text-muted-foreground">{tLabel(vm.footer)}</p>
 			{#if vm.sources.length > 0}
 				<article class="glass-card dash-panel p-6">
-					<h2 class="text-sm font-semibold">{t('Sources')}</h2>
+					<h2 class="nq-panel-title">{t('Sources')}</h2>
 					<ul class="mt-3 space-y-1 text-xs">
 						{#each vm.sources as source, i (i)}
 							<li>
@@ -82,7 +83,9 @@
 									<span>{source.label}</span>
 								{/if}
 								{#if source.meta}
-									<span class="ml-2 text-muted-foreground">{source.meta}</span>
+									<span class="ml-2 text-muted-foreground"
+										>{readableDates(source.meta, locale())}</span
+									>
 								{/if}
 							</li>
 						{/each}

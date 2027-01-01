@@ -10118,9 +10118,20 @@ export interface components {
 			catalysts?: string;
 			referenceLinks?: string[];
 		};
-		/** @enum {string} */
+		/**
+		 * @description financialGoals has one row per goal of any status, with the figures and choices entered for it. goalContributions has the money logged to goals, oldest first, each amount in its goal's currency. moneyPlan has the plan's settings, yearly costs and closed months, told apart by the record field. In it, monthOfYear is the month of a yearly cost, 1 to 12, and month is a closed month like 2027-01. The date and portfolio filters do not apply to these three.
+		 * @enum {string}
+		 */
 		ExportType:
-			'portfolio' | 'transactions' | 'watchlist' | 'insights' | 'onboardingAnswers' | 'all';
+			| 'portfolio'
+			| 'transactions'
+			| 'watchlist'
+			| 'insights'
+			| 'onboardingAnswers'
+			| 'financialGoals'
+			| 'goalContributions'
+			| 'moneyPlan'
+			| 'all';
 		/** @enum {string} */
 		ExportFormat: 'csv' | 'json';
 		/** @enum {string} */
@@ -10764,8 +10775,11 @@ export interface components {
 			company: string;
 			/** Format: double */
 			latestPrice: number;
-			/** Format: double */
-			changePercent: number;
+			/**
+			 * Format: double
+			 * @description Day change in percent, so 1.5 is 1.5%. Left out when it is not known.
+			 */
+			changePercent?: number;
 		};
 		StockHistory: {
 			/** Format: date */

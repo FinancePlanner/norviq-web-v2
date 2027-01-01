@@ -8,6 +8,7 @@
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import TextareaField from '#lib/components/norviq/TextareaField.svelte';
+	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import { DISCLAIMER } from './articles.js';
 	import type { ComposeVM } from './types.js';
@@ -56,14 +57,13 @@
 	<title>{tLabel(vm.heading) + ' - Norviq'}</title>
 </svelte:head>
 
-<div class="mx-auto w-full max-w-3xl px-6 py-8">
-	<h1 class="text-2xl font-semibold">{tLabel(vm.heading)}</h1>
-	<p class="mt-1 text-sm text-muted-foreground">
-		{t("Your article is public and shows on each ticker's page.")}
-		{tLabel(DISCLAIMER)}
-	</p>
+<vigil.DocumentPage
+	pageClass="articles-compose-page"
+	title={tLabel(vm.heading)}
+	subtitle={t("Your article is public and shows on each ticker's page.") + ' ' + tLabel(DISCLAIMER)}
+>
 	{#if vm.error !== ''}
-		<p role="alert" class="mt-4 rounded-lg border border-[var(--color-danger)] p-3 text-sm">
+		<p role="alert" class="rounded-lg border border-[var(--color-danger)] p-3 text-sm">
 			{tLabel(vm.error)}
 		</p>
 	{/if}
@@ -72,7 +72,7 @@
 			method="post"
 			action={vm.action}
 			enctype="multipart/form-data"
-			class="mt-6 space-y-5"
+			class="space-y-5"
 			use:enhance={submit}
 		>
 			{#if vm.form.idempotencyKey !== ''}
@@ -150,4 +150,4 @@
 			<SubmitButton>{tLabel(vm.submit)}</SubmitButton>
 		</form>
 	{/if}
-</div>
+</vigil.DocumentPage>

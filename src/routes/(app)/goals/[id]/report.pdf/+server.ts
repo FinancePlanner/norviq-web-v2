@@ -5,7 +5,8 @@ import { buildGoalProgressPDF, safeGoalFilename } from '#lib/features/dashboard/
 import type { GoalPlan, PlanningGoalProgress } from '#lib/features/dashboard/goals/types.js';
 
 // GET /goals/{id}/report.pdf → FinancialGoalPDF (goal_planning_pdf.go). The Go
-// web renders the PDF itself; see pdf.ts for the fpdf subset it uses.
+// web renders the PDF itself; see pdf.ts for the fpdf subset it uses. Its text
+// counts on a monthly contribution, which savings and debts do not have.
 export const GET: RequestHandler = async (event) => {
 	const id = parseUUID(event.params.id);
 	if (!id) return new Response('Invalid financial goal\n', { status: 400 });
@@ -13,6 +14,7 @@ export const GET: RequestHandler = async (event) => {
 	let goal: GoalPlan;
 	try {
 		goal = await apiJSON<GoalPlan>(event, 'GET', base);
+		if ((goal.kind ?? 'invest') !== 'invest') throw new Error('no report for this kind');
 	} catch {
 		return new Response('Could not load financial goal\n', { status: 502 });
 	}

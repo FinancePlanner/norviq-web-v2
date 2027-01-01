@@ -13,8 +13,8 @@
 
 <div class="app-page-content vigil-document-page settings-modern-page settings-appearance-card">
 	<vigil.SettingsShell backHref="/settings" backLabel={t('← Settings')} title={t('Appearance')}>
-		<div class="glass-card p-6">
-			<p class="text-sm font-medium">{t('Appearance')}</p>
+		<div class="glass-card">
+			<p class="nq-panel-title">{t('Appearance')}</p>
 			<p class="mt-1 text-sm leading-relaxed text-muted-foreground">
 				{t('System follows your device setting. Light and Dark stay fixed.')}
 			</p>

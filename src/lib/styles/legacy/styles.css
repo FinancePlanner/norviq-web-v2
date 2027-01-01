@@ -297,15 +297,6 @@ output,
   filter: saturate(1);
 }
 
-.scrub-word {
-  opacity: 0.18;
-  transition: opacity 260ms var(--ease-standard);
-}
-
-.scrub-word.is-visible {
-  opacity: 1;
-}
-
 /* --- Assistant (Watch III) — token-driven, works in all 4 theme combos ---- */
 
 .assistant-page {
@@ -982,7 +973,7 @@ html .muse-composer textarea:focus-visible {
   padding: 1rem;
 }
 
-.assistant-card h3 {
+.assistant-card h2 {
   font-family: var(--font-sans);
   font-size: 1rem;
 }
@@ -1329,7 +1320,7 @@ html .muse-composer textarea:focus-visible {
 }
 
 .pressure-bar-hot {
-  background: var(--color-tint);
+  background: var(--foreground);
 }
 
 .pressure-bar-mid {
@@ -3320,22 +3311,6 @@ html.dark .health-gauge-arc {
   padding: 1.15rem;
 }
 
-.activity-panel-header,
-.focus-teaser-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--overview-border, var(--border));
-}
-
-.activity-panel-lead {
-  margin-top: 0.2rem;
-  color: var(--overview-muted);
-  font-size: 0.85rem;
-}
-
 .activity-panel-body {
   margin-top: 0.75rem;
 }
@@ -3345,154 +3320,24 @@ html.dark .health-gauge-arc {
   @apply pb-4;
 }
 
-.portfolio-hero-chart .container,
-.portfolio-hero-chart .item {
-  width: 100% !important;
-}
-
 .portfolio-metric-row {
   @apply grid grid-cols-3 gap-2;
 }
 
-.portfolio-filter-row {
-  @apply flex flex-wrap gap-2;
-}
-
-.portfolio-filter-btn {
-  @apply rounded border px-3 py-1.5 text-xs font-semibold opacity-70 transition;
-  border-color: var(--border);
-  background: transparent;
-}
-
-.portfolio-filter-btn-active {
-  @apply opacity-100;
-  background: color-mix(in srgb, var(--color-tint) 10%, transparent);
-  color: var(--color-tint);
-  border-color: var(--border);
-}
-
-.portfolio-row {
-  @apply py-3 transition;
-}
-
-/* Hairline between positions; the wrapper divs are the Alpine filter hooks. */
-.portfolio-positions > div + div {
-  border-top: 1px solid var(--border);
-}
-
-/* Holdings rows line up because every row resolves the SAME track list, not
- * because they are one grid — each .portfolio-row-layout is its own grid
- * container two levels below the list, and the x-show filter wrapper in
- * holdings.templ rules out subgrid. Every track has a fixed minmax() minimum,
- * so identical definitions resolve identically at equal container width.
- * Defined once here and referenced below so a header row cannot drift. */
-.portfolio-positions {
-  --portfolio-row-tracks:
-    minmax(220px, 1.15fr) minmax(120px, 0.45fr) minmax(190px, 0.75fr)
-    36px;
-}
-
-.portfolio-row-layout {
-  @apply grid items-center gap-3;
-  grid-template-columns: var(
-    --portfolio-row-tracks,
-    minmax(220px, 1.15fr) minmax(120px, 0.45fr) minmax(190px, 0.75fr) 36px
-  );
-}
-
-/* Explicit placement, not auto-placement. Auto-placement is what broke this:
- * .portfolio-row-spark used to render only when the symbol had close data, so
- * sparkline-less rows silently walked the quote into track 2 (120px) and the
- * menu into track 3 (190px), while their neighbours put the quote in track 3.
- * row.templ now always emits the cell, and these declarations mean a future
- * conditional cell cannot reintroduce the bug. */
 @media (min-width: 641px) {
-  .portfolio-row-main {
-    grid-column: 1;
-  }
-
   .portfolio-row-spark {
     grid-column: 2;
-  }
-
-  .portfolio-row-quote {
-    grid-column: 3;
-  }
-
-  .portfolio-row-menu {
-    grid-column: 4;
   }
 }
 
 @media (max-width: 640px) {
-  .portfolio-row-layout {
-    grid-template-columns: minmax(0, 1fr) 36px;
-  }
-
   .portfolio-row-spark {
     display: none;
   }
-
-  .portfolio-row-main {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .portfolio-row-quote {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    text-align: left;
-  }
-
-  .portfolio-row-menu {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-}
-
-.portfolio-row-main {
-  @apply flex min-w-0 items-center gap-3;
 }
 
 .portfolio-row-spark .item {
   @apply min-h-[28px];
-}
-
-.portfolio-row-menu {
-  @apply relative;
-}
-
-.portfolio-row-quote {
-  min-width: 0;
-}
-
-.portfolio-row-menu-btn {
-  @apply flex h-9 w-9 items-center justify-center rounded border opacity-65 transition hover:opacity-100;
-  border-color: var(--border);
-  background: transparent;
-}
-
-.portfolio-row-menu-panel {
-  @apply fixed z-50 min-w-[168px] overflow-hidden rounded p-1 shadow-lg;
-  background: var(--color-card-bg);
-  border: 1px solid var(--border);
-  /* Scale in from the trigger corner when x-show flips display; exit stays
-     instant — these menus open dozens of times a day */
-  transform-origin: top right;
-  transition:
-    opacity 150ms var(--ease-decelerate),
-    transform 150ms var(--ease-decelerate);
-}
-@starting-style {
-  .portfolio-row-menu-panel {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-.portfolio-row-menu-item {
-  @apply block w-full rounded px-3 py-2 text-left text-sm font-medium transition hover:brightness-[1.05];
 }
 
 .watchlist-table-header,
@@ -3505,32 +3350,8 @@ html.dark .health-gauge-arc {
   overflow-x: auto;
 }
 
-.portfolio-row-avatar {
-  @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-subhead font-semibold;
-  background: color-mix(in srgb, var(--color-tint) 14%, transparent);
-  color: var(--color-tint);
-}
-
-.portfolio-row-symbol {
-  @apply text-subhead font-semibold;
-}
-
-.portfolio-row-subtitle,
-.portfolio-row-shares {
-  @apply text-footnote text-muted-foreground;
-}
-
-.portfolio-row-alert {
-  @apply mt-1 inline-flex items-center gap-1 text-xs font-semibold;
-  color: var(--color-warning);
-}
-
 .portfolio-row-value {
   @apply text-subhead font-semibold tabular-nums;
-}
-
-.portfolio-row-trend {
-  @apply text-footnote font-medium tabular-nums;
 }
 
 .portfolio-empty,
@@ -3608,108 +3429,6 @@ html.dark .health-gauge-arc {
   @apply pb-6;
 }
 
-.stock-detail-toolbar {
-  @apply mb-4 flex flex-wrap items-center justify-between gap-3;
-}
-
-.stock-hero-card {
-  @apply relative overflow-hidden;
-}
-
-.stock-subnav-wrap {
-  @apply min-w-0;
-}
-
-.stock-hero-symbol {
-  @apply text-2xl font-semibold md:text-3xl;
-  letter-spacing: -0.02em;
-}
-
-.stock-hero-company {
-  @apply mt-1 text-sm;
-  color: var(--muted-foreground);
-}
-
-.stock-hero-meta,
-.stock-hero-position {
-  @apply mt-1 text-xs tabular-nums;
-  color: var(--muted-foreground);
-}
-
-.stock-hero-change {
-  @apply shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums;
-}
-
-.stock-change-positive {
-  background: color-mix(in srgb, var(--color-success) 16%, transparent);
-  color: var(--color-success);
-}
-
-.stock-change-negative {
-  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-  color: var(--color-danger);
-}
-
-.stock-change-neutral {
-  @apply opacity-60;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-
-.stock-section-title {
-  @apply text-sm font-bold opacity-50;
-}
-
-.stock-detail-grid {
-  @apply grid gap-4 sm:grid-cols-2;
-}
-
-.stock-detail-grid dt {
-  @apply text-xs font-bold opacity-45;
-}
-
-.stock-detail-grid dd {
-  @apply mt-1 text-base font-semibold;
-}
-
-.stock-notes-label {
-  @apply text-xs font-bold opacity-45;
-}
-
-.stock-notes-body {
-  @apply mt-2 text-sm leading-relaxed opacity-80;
-}
-
-.stock-target-row {
-  @apply flex items-center justify-between gap-4 rounded-2xl px-4 py-3;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-
-.stock-target-scenario {
-  @apply text-sm font-semibold;
-}
-
-.stock-target-date {
-  @apply mt-0.5 text-xs opacity-60;
-}
-
-.stock-target-price {
-  @apply text-base font-bold;
-}
-
-.stock-detail-actions {
-  @apply relative;
-}
-
-.stock-detail-actions-btn {
-  @apply rounded-full px-4 py-2 text-sm font-semibold transition;
-  color: var(--color-tint);
-  background: color-mix(in srgb, var(--color-tint) 12%, transparent);
-}
-
-.stock-detail-actions-panel {
-  @apply fixed z-50 min-w-[10rem];
-}
-
 .stock-pro-badge {
   @apply ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold;
   background: color-mix(in srgb, var(--color-tint) 20%, transparent);
@@ -3723,80 +3442,6 @@ html.dark .health-gauge-arc {
 
 .stock-statement-period {
   @apply text-xs font-semibold opacity-50;
-}
-
-/* Stronger Target Scenario Visuals */
-.stock-target-list {
-  @apply space-y-2;
-}
-
-.stock-target-row {
-  @apply flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 transition-[border-color,background-color,box-shadow];
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--color-card-bg) 98%, transparent);
-}
-.stock-target-main {
-  @apply min-w-0 flex-1;
-}
-
-.stock-target-badge {
-  @apply inline-flex items-center rounded-full px-2.5 py-px text-[10px] font-bold;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.target-bear .stock-target-badge {
-  color: var(--color-danger);
-}
-.target-base .stock-target-badge {
-  color: var(--color-tint);
-}
-.target-bull .stock-target-badge {
-  color: var(--color-success);
-}
-
-.stock-target-date {
-  @apply text-[10px] opacity-50;
-}
-
-.stock-target-price {
-  @apply text-xl font-semibold tabular-nums;
-}
-
-.stock-target-delta-badge {
-  @apply inline-block rounded px-2 py-px text-xs font-bold tabular-nums;
-}
-.delta-positive {
-  background: color-mix(in srgb, var(--color-success) 16%, transparent);
-  color: var(--color-success);
-}
-.delta-negative {
-  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-  color: var(--color-danger);
-}
-.delta-neutral {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  color: var(--muted-foreground);
-}
-
-.stock-target-visual {
-  @apply w-16;
-}
-
-.target-bar {
-  @apply h-1.5 w-full overflow-hidden rounded-full;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.target-bar-fill {
-  @apply h-full rounded-full transition-[width] duration-500;
-  background: currentColor;
-}
-.target-bear .target-bar-fill {
-  background: var(--color-danger);
-}
-.target-base .target-bar-fill {
-  background: var(--color-tint);
-}
-.target-bull .target-bar-fill {
-  background: var(--color-success);
 }
 
 .stock-statement-table {
@@ -3851,16 +3496,51 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-footnote {
-  @apply px-1 text-[11px] leading-relaxed opacity-40;
+  @apply px-1 text-[11px] leading-relaxed;
+  color: var(--muted-foreground);
 }
 
-.fin-analysis-eyebrow {
-  @apply text-[10px] font-bold opacity-45;
+/* As many columns as there are figures, up to --columns; four stand two by two. The
+ * cells of a last row that is not full share it. */
+.fin-analysis-kpi-grid,
+.fin-analysis-metric-grid {
+  @apply flex flex-wrap gap-px overflow-hidden rounded-2xl;
+}
+
+.fin-analysis-kpi-grid > *,
+.fin-analysis-metric-grid > * {
+  @apply min-w-0;
+  flex: 1 1 calc(100% / var(--columns) - 1px);
 }
 
 .fin-analysis-kpi-grid {
-  @apply grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/8 md:grid-cols-3 xl:grid-cols-6;
+  @apply border border-white/8;
+  --columns: 2;
   background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.fin-analysis-metric-grid {
+  @apply border border-white/6;
+  --columns: 1;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+@media (min-width: 640px) {
+  .fin-analysis-metric-grid {
+    --columns: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .fin-analysis-kpi-grid:not(:has(> :nth-child(4):last-child)) {
+    --columns: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .fin-analysis-metric-grid:not(:has(> :nth-child(4):last-child)) {
+    --columns: 3;
+  }
 }
 
 .fin-analysis-kpi {
@@ -3873,7 +3553,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-kpi-label {
-  @apply text-[10px] font-bold opacity-45;
+  @apply text-[10px] font-bold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-kpi-value {
@@ -3885,7 +3566,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-dcf-sub {
-  @apply text-sm opacity-65;
+  @apply text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-dcf-track {
@@ -3920,20 +3602,24 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-nav-link {
-  @apply inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold opacity-55 transition hover:bg-white/4 hover:opacity-100;
-  color: var(--color-tint);
+  @apply inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition hover:bg-white/4;
+  color: var(--muted-foreground);
+}
+
+.fin-analysis-nav-link:hover,
+.fin-analysis-nav-link.is-active {
+  color: var(--foreground);
 }
 
 .fin-analysis-nav-link.is-active {
-  @apply opacity-100;
   background: color-mix(in srgb, var(--color-tint) 14%, transparent);
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--color-tint) 22%, transparent);
 }
 
 .fin-analysis-nav-count {
-  @apply rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums opacity-70;
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  @apply rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .fin-consensus-bar-wrap {
@@ -3962,7 +3648,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-consensus-legend {
-  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold opacity-55;
+  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-consensus-legend-item {
@@ -3991,7 +3678,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-label {
-  @apply text-xs font-semibold opacity-70;
+  @apply text-xs font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-growth-sparkline-latest {
@@ -4009,7 +3697,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-years {
-  @apply mt-1 flex justify-between text-[10px] font-semibold opacity-40;
+  @apply mt-1 flex justify-between text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-section-head {
@@ -4170,16 +3859,6 @@ html.dark .card-hover:hover {
   box-shadow: none;
 }
 
-.card-hero {
-  position: relative;
-}
-.card-hero::after {
-  display: none;
-}
-html.dark .card-hero::after {
-  display: none;
-}
-
 /* Row / list item hover state */
 .row-hover {
   transition:
@@ -4306,13 +3985,6 @@ form.htmx-request button[type='submit'] {
   @apply h-11 w-auto shrink-0;
 }
 
-/* Onboarding greets with the whole character, then names the product. This is
-   the full body's home: a centered card with vertical room and no CTA competing
-   for the fold, unlike the landing hero. */
-.onboarding-vig {
-  @apply h-50 w-auto;
-}
-
 /* Landing: the intelligence station is the only one that is literally about Q. */
 .landing-station-vig {
   @apply mb-3 h-14 w-auto;
@@ -4413,12 +4085,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-section-sub {
-  @apply mt-1 text-sm opacity-60;
-}
-
-.fin-analysis-metric-grid {
-  @apply grid gap-px overflow-hidden rounded-2xl border border-white/6 sm:grid-cols-2 xl:grid-cols-3;
-  background: color-mix(in srgb, currentColor 5%, transparent);
+  @apply mt-1 text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-metric {
@@ -4431,7 +4099,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-metric-hint {
-  @apply mt-1 text-[11px] opacity-45;
+  @apply mt-1 text-[11px];
+  color: var(--muted-foreground);
 }
 
 .fin-tone-positive {
@@ -4513,15 +4182,8 @@ html.dark .pro-badge {
   @apply p-4 md:p-5;
 }
 
-.financial-health-panel-header,
-.activity-panel-header,
-.focus-teaser-header {
+.financial-health-panel-header {
   @apply mb-4 flex items-start justify-between gap-3;
-}
-
-.activity-panel-lead {
-  @apply mt-1 text-xs;
-  color: var(--muted-foreground);
 }
 
 /* Financial health ring */
@@ -4793,7 +4455,7 @@ html.dark .theme-toggle-btn-active {
 }
 
 .achievements-grid {
-  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  @apply grid grid-cols-1 gap-(--card-pad) sm:grid-cols-2 lg:grid-cols-3;
 }
 
 .achievement-card {
@@ -5126,32 +4788,6 @@ html.dark .theme-toggle-btn-active {
   @apply max-w-[8rem];
 }
 
-.expenses-salary-card {
-  @apply block w-full cursor-pointer border-0 text-left;
-}
-
-.expenses-activity-list {
-  @apply divide-y divide-white/5;
-}
-
-.expenses-activity-row {
-  @apply flex items-center gap-3 py-3;
-}
-
-.expenses-activity-icon {
-  @apply text-lg;
-}
-
-.expenses-plan-row,
-.expenses-category-row {
-  @apply flex items-center justify-between gap-3;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--hairline);
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-
 .month-heatmap-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5250,18 +4886,6 @@ html.dark .theme-toggle-btn-active {
 
 .subscription-upgrade {
   margin-top: var(--gap);
-}
-
-.expenses-delete-btn {
-  color: var(--color-tint);
-}
-
-.expenses-category-toolbar {
-  @apply mb-4;
-}
-
-.month-heatmap-bar {
-  @apply w-full;
 }
 
 .earnings-calendar-grid {
@@ -5464,65 +5088,12 @@ html.dark .theme-toggle-btn-active {
   @apply flex items-center justify-between px-4 py-4 md:px-8;
 }
 
-.onboarding-progress-list {
-  @apply flex flex-wrap items-center justify-center gap-2 md:gap-4;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.onboarding-progress-item {
-  @apply flex items-center gap-2 text-xs font-medium opacity-45 md:text-sm;
-}
-
-.onboarding-progress-item-done {
-  opacity: 0.65;
-}
-
-.onboarding-progress-item-active {
-  opacity: 1;
-  color: var(--color-tint);
-}
-
-.onboarding-progress-dot {
-  @apply flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-
-.onboarding-progress-item-active .onboarding-progress-dot {
-  background: var(--color-tint);
-  color: white;
-}
-
-.onboarding-progress-item-done .onboarding-progress-dot {
-  background: color-mix(in srgb, var(--color-success) 20%, transparent);
-  color: var(--color-success);
-}
-
 .onboarding-title {
   @apply text-2xl font-bold md:text-3xl;
 }
 
 .onboarding-lead {
   @apply text-base opacity-70;
-}
-
-.onboarding-back {
-  @apply text-sm font-medium opacity-60 transition hover:opacity-100;
-}
-
-.onboarding-choice-grid {
-  @apply grid gap-4;
-}
-
-.onboarding-choice {
-  @apply block no-underline text-inherit;
-}
-
-.onboarding-choice-icon {
-  @apply flex h-10 w-10 items-center justify-center rounded-xl text-lg font-semibold;
-  background: color-mix(in srgb, var(--color-tint) 12%, transparent);
-  color: var(--color-tint);
 }
 
 /* Onboarding card surfaces.
@@ -5533,39 +5104,18 @@ html.dark .theme-toggle-btn-active {
  * rendered as a translucent-white card under Vigil instead of picking up the
  * dark glass treatment — on the app's highest conversion-risk flow.
  * docs/ui-conventions.md: never hardcode colors. */
-.onboarding-option {
-  @apply rounded-2xl border p-4 text-sm font-semibold transition;
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--color-card-bg) 70%, transparent);
-}
-
-.onboarding-option:hover {
-  border-color: var(--border);
-}
-
 .onboarding-field-card {
   @apply rounded-2xl border p-4;
   border-color: var(--border);
 }
 
-html .onboarding-option,
 html .onboarding-field-card {
   border-color: var(--border);
   background: color-mix(in srgb, var(--color-card-bg) 88%, transparent);
 }
 
-html .onboarding-option:hover {
-  border-color: var(--border);
-}
-
 .onboarding-skip-link {
   @apply bg-transparent border-0 cursor-pointer underline-offset-2 hover:underline;
-}
-
-.onboarding-done-badge {
-  @apply mx-auto flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold;
-  background: color-mix(in srgb, var(--color-success) 18%, transparent);
-  color: var(--color-success);
 }
 
 .csv-preview-table th,
@@ -5753,10 +5303,6 @@ html.dark .pines-search-results {
   }
 }
 
-.focus-teaser-header {
-  @apply flex items-center justify-between gap-3;
-}
-
 .focus-teaser-title {
   @apply text-sm font-semibold opacity-50;
 }
@@ -5939,7 +5485,6 @@ html.dark .pines-search-results {
 .activity-timeline-panel,
 .earnings-calendar-panel,
 .earnings-upcoming-panel,
-.expenses-plan-panel,
 .settings-profile-hero,
 .ai-console-panel {
   background: var(--color-card-bg);
@@ -6049,7 +5594,7 @@ html.dark .pines-search-results {
 }
 
 .ai-console-panel {
-  padding: 0;
+  padding: var(--card-pad);
   background:
     linear-gradient(
       135deg,
@@ -6058,26 +5603,9 @@ html.dark .pines-search-results {
     );
 }
 
-.ai-console-header {
-  padding: 1.35rem 1.35rem 0.4rem;
-}
-
-.ai-console-header h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.ai-console-header p {
-  margin-top: 0.45rem;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-}
-
 .ai-insights-grid {
   display: grid;
   gap: 1rem;
-  padding: 1.1rem 1.35rem 1.35rem;
 }
 
 @media (min-width: 1024px) {
@@ -6452,128 +5980,11 @@ html.dark .pines-search-results {
   font-size: 0.72rem;
 }
 
-@media (min-width: 760px) {
-  .expenses-budget-hero {
-    grid-template-columns: minmax(0, 1.35fr) minmax(12rem, 0.65fr);
-  }
-}
-
-.expenses-budget-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4) var(--space-8);
-}
-
-.expenses-plan-panel {
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--color-card-bg);
-  box-shadow: var(--panel-shadow);
-  padding: 1.15rem 1.25rem;
-}
-
 .expenses-modern-page .expenses-donut {
   width: 6.5rem;
   max-width: 6.5rem;
   flex-shrink: 0;
   margin: 0;
-}
-
-/* Salary is a metric you can tap: no box, no border, the label + value stack. */
-.expenses-budget-salary,
-.expenses-budget-partner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.expenses-budget-partner {
-  cursor: default;
-}
-
-.expenses-pillars {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  margin-bottom: 1.35rem;
-}
-
-/* auto-fit rather than a fixed 3, because custom pillars mean the count is not
- * bounded at three. */
-@media (min-width: 760px) {
-  .expenses-pillars {
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  }
-}
-
-.pillar-card {
-  min-height: 0;
-  box-shadow: var(--panel-shadow);
-  display: block;
-  padding: 1rem;
-}
-
-/* The pillar glyph and the progress fill both read --pillar-color, which the
- * card sets inline from the pillar's token. One property per card keeps the
- * per-pillar colour out of the class list. */
-.pillar-card-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.pillar-card-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  flex: none;
-  border-radius: 0.625rem;
-  color: var(--pillar-color, var(--color-tint));
-  background: color-mix(in srgb, var(--pillar-color, var(--color-tint)) 14%, transparent);
-}
-
-.pillar-card-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
-.pillar-card-title {
-  font-weight: 600;
-}
-
-.pillar-card-subtitle {
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-}
-
-.pillar-card-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  margin-top: 1rem;
-}
-
-.pillar-metric {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.pillar-card-progress-label {
-  margin-top: 0.75rem;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
 }
 
 .pillar-progress {
@@ -6606,10 +6017,6 @@ html.dark .pines-search-results {
   color: var(--muted-foreground);
   font-size: 0.78rem;
   font-weight: 700;
-}
-
-.expenses-secondary-grid {
-  display: contents;
 }
 
 .settings-modern-page {
@@ -6662,7 +6069,7 @@ html.dark .pines-search-results {
 .settings-card-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: var(--card-pad);
 }
 
 @media (min-width: 760px) {
@@ -6734,8 +6141,7 @@ html.dark .pines-search-results {
   box-shadow: var(--panel-shadow-lg);
 }
 
-.portfolio-page-toolbar,
-.stock-detail-toolbar {
+.portfolio-page-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -6744,18 +6150,12 @@ html.dark .pines-search-results {
   margin-bottom: 1rem;
 }
 
-.portfolio-positions,
 .watchlist-table,
 .reports-grid,
 .crypto-page,
 .research-page,
 .stock-detail-page {
   scroll-margin-bottom: calc(var(--app-tabbar-height) + 1rem);
-}
-
-.portfolio-targets-page .portfolio-container {
-  max-width: 64rem;
-  padding: 0;
 }
 
 .portfolio-targets-page .portfolio-container > .glass-card,

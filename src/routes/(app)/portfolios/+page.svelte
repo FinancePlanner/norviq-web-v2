@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/workspace.templ WorkspacePage
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -14,7 +14,7 @@
 		pilotFollowingFor,
 		withSpinner
 	} from '#lib/components/norviq/index.js';
-	import { formatFloat } from '#lib/format.js';
+	import { amount, day, moment } from '#lib/features/portfolio/automation/format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -49,36 +49,30 @@
 		actions={data.pilotsEnabled ? pilotsLink : undefined}
 	/>
 	{#if data.notice}
-		<div
-			class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
-			role="status"
-		>
+		<div class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm" role="status">
 			{tLabel(data.notice)}
 		</div>
 	{/if}
 	{#if data.error}
-		<div
-			class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
-			role="alert"
-		>
+		<div class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm" role="alert">
 			{tLabel(data.error)}
 		</div>
 	{/if}
-	<div class="vigil-command-split mt-6">
+	<div class="vigil-command-split grid gap-4">
 		<div class="vigil-command-split-main">
-			<vigil.Panel class="p-5 md:p-6" titleID="portfolio-list-title">
-				<div class="flex items-start justify-between gap-4">
-					<div>
-						<h2 id="portfolio-list-title" class="text-lg font-semibold">{t('Your portfolios')}</h2>
-						<p class="mt-1 text-sm text-muted-foreground">
-							{t('Actual portfolios affect totals. Sandboxes stay separate.')}
-						</p>
-					</div>
-					<span class="text-sm text-muted-foreground tabular-nums"
-						>{`${data.portfolios.length} / 25`}</span
-					>
-				</div>
-				<div class="mt-5 grid gap-3 sm:grid-cols-2">
+			<vigil.Panel titleID="portfolio-list-title">
+				<vigil.PanelHeader
+					id="portfolio-list-title"
+					title={t('Your portfolios')}
+					desc={t('Actual portfolios affect totals. Sandboxes stay separate.')}
+				>
+					{#snippet trailing()}
+						<span class="text-sm text-muted-foreground tabular-nums"
+							>{`${data.portfolios.length} / 25`}</span
+						>
+					{/snippet}
+				</vigil.PanelHeader>
+				<div class="grid gap-3 sm:grid-cols-2">
 					{#each data.portfolios as item (item.id)}
 						{@const active = selected?.id === item.id}
 						{@const following = pilotFollowingFor(data.pilotFollows, item.id)}
@@ -115,7 +109,7 @@
 					{/each}
 				</div>
 				{#if data.portfolios.length === 0}
-					<div class="mt-5 rounded-lg border border-dashed border-current/20 p-8 text-center">
+					<div class="mt-4 rounded-lg border border-dashed border-current/20 p-8 text-center">
 						<p class="font-medium">{t('Create your first portfolio')}</p>
 						<p class="mt-2 text-sm text-muted-foreground">
 							{t('Start with one personal actual portfolio.')}
@@ -125,9 +119,9 @@
 			</vigil.Panel>
 		</div>
 		<vigil.CommandSplitAside>
-			<vigil.Panel class="p-5 md:p-6" titleID="create-portfolio-title">
-				<h2 id="create-portfolio-title" class="text-lg font-semibold">{t('New portfolio')}</h2>
-				<form method="post" action="?/create" class="mt-5 space-y-4" use:enhance={withSpinner()}>
+			<vigil.Panel titleID="create-portfolio-title">
+				<vigil.PanelHeader id="create-portfolio-title" title={t('New portfolio')} />
+				<form method="post" action="?/create" class="space-y-4" use:enhance={withSpinner()}>
 					{@render workspaceField(t('Portfolio name'), 'name', t('Long-term investments'), 'text')}
 					<div class="grid grid-cols-2 gap-3">
 						<SelectField
@@ -189,7 +183,7 @@
 	</div>
 	{#if selected}
 		{@const following = pilotFollowingFor(data.pilotFollows, selected.id)}
-		<section class="glass-card mt-5 p-5 md:p-6">
+		<section class="glass-card">
 			<div class="flex flex-wrap items-start justify-between gap-4">
 				<div>
 					<p class="text-footnote font-semibold text-muted-foreground">{t('Selected portfolio')}</p>
@@ -217,9 +211,11 @@
 						>
 					{/if}
 					{#if selected.capabilities?.canEdit}
-						<form method="post" action="?/clone" use:enhance={withSpinner()}>
+						<form method="post" action="?/clone" class="flex" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
-							<SecondarySubmitButton>{t('Create what-if copy')}</SecondarySubmitButton>
+							<SecondarySubmitButton class="h-auto"
+								>{t('Create what-if copy')}</SecondarySubmitButton
+							>
 						</form>
 					{/if}
 				</div>
@@ -227,7 +223,7 @@
 			{#if following}
 				<PilotFollowingBanner vm={following} />
 			{/if}
-			<div class="mt-6 grid gap-5 lg:grid-cols-3">
+			<div class="mt-6 grid gap-4 lg:grid-cols-3">
 				<div>
 					<h3 class="font-semibold">{t('Cash balances')}</h3>
 					<div class="mt-3 space-y-2">
@@ -235,10 +231,12 @@
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<div class="flex justify-between gap-3">
 									<span>{cash.label}</span><strong
-										>{`${cash.currency} ${formatFloat(cash.balance, 2)}`}</strong
+										>{amount(cash.balance, cash.currency, locale())}</strong
 									>
 								</div>
-								<p class="mt-1 text-xs text-muted-foreground">{t('As of %@', cash.asOf)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{t('As of %@', day(cash.asOf, locale()))}
+								</p>
 							</div>
 						{/each}
 						{#if data.cash.length === 0}
@@ -306,7 +304,9 @@
 						{#each data.invitations as invite (invite.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<p class="font-medium">{invite.email}</p>
-								<p class="text-xs text-muted-foreground">{t('Expires %@', invite.expiresAt)}</p>
+								<p class="text-xs text-muted-foreground">
+									{t('Expires %@', moment(invite.expiresAt, locale(), data.timezone ?? 'UTC'))}
+								</p>
 							</div>
 						{/each}
 						{#if data.invitations.length === 0}
@@ -314,7 +314,7 @@
 						{/if}
 					</div>
 					{#if selected.capabilities?.canArchive}
-						<form method="post" action="?/archive" class="mt-6" use:enhance={withSpinner()}>
+						<form method="post" action="?/archive" class="mt-4" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
 							<SecondarySubmitButton class="w-full">{t('Archive portfolio')}</SecondarySubmitButton>
 						</form>

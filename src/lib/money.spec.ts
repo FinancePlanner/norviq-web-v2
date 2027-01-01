@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import fixtures from './__fixtures__/money.json';
 import {
 	compactMoney,
+	exactMoney,
 	money,
 	normalise,
 	percentPoints,
+	plainPercent,
 	signedMoney,
 	signedPercent,
+	wholeMoney,
 	type AppLocale
 } from './money.js';
 
@@ -90,5 +93,47 @@ describe('percentPoints', () => {
 		expect(percentPoints(12.5, 'en')).toBe('12.5%');
 		expect(percentPoints(-3.21, 'pt-PT')).toBe(`${MINUS}3,2%`);
 		expect(percentPoints(0, 'en')).toBe('0.0%');
+	});
+});
+
+describe('wholeMoney', () => {
+	it('prints no decimals', () => {
+		expect(wholeMoney(5000, 'EUR', 'en')).toBe('€5,000');
+		expect(wholeMoney(514.4, 'EUR', 'pt-PT')).toBe(`514${NBSP}€`);
+		expect(wholeMoney(514.5, 'EUR', 'en')).toBe('€515');
+	});
+
+	it('signs a negative amount with U+2212, and never a zero', () => {
+		expect(wholeMoney(-120, 'EUR', 'en')).toBe(`${MINUS}€120`);
+		expect(wholeMoney(-120, 'EUR', 'pt-PT')).toBe(`${MINUS}120${NBSP}€`);
+		expect(wholeMoney(-0.4, 'EUR', 'en')).toBe('€0');
+	});
+
+	it('marks a missing currency', () => {
+		expect(wholeMoney(1234.6, null, 'en')).toBe(`1,235${NBSP}${EM_DASH}`);
+		expect(wholeMoney(120, '', 'pt-PT')).toBe(`120${NBSP}${EM_DASH}`);
+	});
+});
+
+describe('exactMoney', () => {
+	it.each<[number, string, AppLocale, string]>([
+		[1300, 'EUR', 'en', '€1,300'],
+		[865.8, 'EUR', 'en', '€865.80'],
+		[2600 * 0.2, 'EUR', 'en', '€520'],
+		[865.8, 'EUR', 'pt-PT', '865,80 €'],
+		[1300.5, 'JPY', 'en', '¥1,301'],
+		[1.2345, 'KWD', 'en', `KWD${NBSP}1.235`]
+	])('%d %s in %s', (value, currency, locale, expected) => {
+		expect(exactMoney(value, currency, locale)).toBe(expected.replace(' €', `${NBSP}€`));
+	});
+});
+
+describe('plainPercent', () => {
+	it.each<[number, AppLocale, string]>([
+		[1, 'en', '1%'],
+		[0.5, 'en', '0.5%'],
+		[0.25, 'pt-PT', '0,25%']
+	])('%d in %s', (value, locale, expected) => {
+		expect(plainPercent(value, locale)).toBe(expected);
 	});
 });

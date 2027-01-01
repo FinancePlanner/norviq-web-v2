@@ -37,7 +37,7 @@
 			{/if}
 		</vigil.MetricStrip>
 		{#if vm.showcase.length > 0}
-			<section class="achievements-showcase mt-6" aria-labelledby="achievements-showcase-title">
+			<section class="achievements-showcase" aria-labelledby="achievements-showcase-title">
 				<h2 id="achievements-showcase-title" class="nq-panel-title">{t('Showcase')}</h2>
 				<p class="nq-panel-desc">{t('Pinned achievements friends see on your profile.')}</p>
 				<div class="achievements-grid mt-3">
@@ -48,7 +48,7 @@
 			</section>
 		{/if}
 		{#each vm.sections as section (section.key)}
-			<section class="achievements-section mt-6" aria-labelledby={'achievements-' + section.key}>
+			<section class="achievements-section" aria-labelledby={'achievements-' + section.key}>
 				<h2 id={'achievements-' + section.key} class="nq-panel-title">{tLabel(section.title)}</h2>
 				<div class="achievements-grid mt-3">
 					{#each section.cards as card (card.key)}

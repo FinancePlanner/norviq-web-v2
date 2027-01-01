@@ -41,24 +41,24 @@
 		class="text-sm text-muted-foreground hover:underline">← /{post.boardSlug}</a
 	>
 	<Banners {viewer} {notice} {errorText} />
-	<section class="glass-card dash-panel mt-3">
+	<section class="glass-card dash-panel">
 		<PostRowView {post} {viewer} {backURL} />
 		{#if body}
-			<div class="px-4 pb-4 pl-15 text-sm leading-relaxed whitespace-pre-line">{body}</div>
+			<div class="pl-11 text-sm leading-relaxed wrap-anywhere whitespace-pre-line">{body}</div>
 		{/if}
 	</section>
 	{#if viewer.canWrite}
 		<form
 			method="post"
 			action={'/boards/p/' + pathEscape(post.id) + '/comments'}
-			class="mt-4 space-y-2"
+			class="space-y-2"
 			use:enhance={commentSubmit(post)}
 		>
 			<TextareaField name="body" label={t('Add a comment')} rows={3} required />
 			<SubmitButton>{t('Comment')}</SubmitButton>
 		</form>
 	{/if}
-	<section class="mt-6 space-y-3" aria-label={t('Comments')}>
+	<section class="space-y-3" aria-label={t('Comments')}>
 		{#each comments as comment (comment.id)}
 			<CommentView {post} {viewer} {backURL} {comment} />
 		{/each}

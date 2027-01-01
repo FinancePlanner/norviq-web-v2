@@ -126,7 +126,7 @@
 	set: (v: string) => void,
 	onchange?: () => void
 )}
-	<label class="cursor-pointer">
+	<label class="flex-auto cursor-pointer">
 		<input
 			type="radio"
 			{name}
@@ -140,7 +140,7 @@
 		/>
 		<span
 			class={[
-				'block rounded-lg px-2 py-2 text-center text-xs font-semibold transition',
+				'block rounded-lg px-3 py-2 text-center text-xs font-semibold whitespace-nowrap transition',
 				current === value
 					? 'bg-[var(--color-surface)] text-[var(--foreground)] shadow-sm'
 					: 'text-[var(--muted-foreground)]'
@@ -249,12 +249,12 @@
 			</vigil.CommandSplitAside>
 			<div class="vigil-command-split-main min-w-0 space-y-4">
 				<vigil.Panel class="p-5 md:p-6">
-					<div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+					<div class="flex flex-wrap gap-5 [&>*]:flex-auto">
 						<fieldset>
 							<legend class="text-footnote font-semibold text-[var(--muted-foreground)]"
 								>{tr('Period')}</legend
 							>
-							<div class="mt-2 grid grid-cols-3 rounded-xl bg-[var(--color-elevated-card)] p-1">
+							<div class="mt-2 flex rounded-xl bg-[var(--color-elevated-card)] p-1">
 								{@render radio('period', 'annual', tr('Annual'), period, (v) => (period = v))}
 								{@render radio('period', 'quarter', tr('Quarterly'), period, (v) => (period = v))}
 								{@render radio(
@@ -272,7 +272,7 @@
 							<legend class="text-footnote font-semibold text-[var(--muted-foreground)]"
 								>{tr('Chart')}</legend
 							>
-							<div class="mt-2 grid grid-cols-2 rounded-xl bg-[var(--color-elevated-card)] p-1">
+							<div class="mt-2 flex rounded-xl bg-[var(--color-elevated-card)] p-1">
 								{@render radio('chartType', 'bar', tr('Bar'), chartType, (v) => (chartType = v))}
 								{@render radio('chartType', 'line', tr('Line'), chartType, (v) => (chartType = v))}
 							</div>

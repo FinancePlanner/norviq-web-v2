@@ -55,6 +55,25 @@ describe('SpendingTile', () => {
 		const out = html(SpendingTile, { vm: { ...spendingBase, state: 'error' } });
 		expect(out).toContain('role="alert"');
 	});
+
+	it('nothing planned: what was spent, without a bar, a rest or “over”', () => {
+		const out = html(SpendingTile, {
+			vm: { ...spendingBase, spent: 90, planned: 0, remaining: -90, dailyAllowance: null }
+		});
+		expect(out).toContain('€90.00');
+		expect(out).toContain('Nothing planned yet');
+		expect(out).not.toContain('progressbar');
+		expect(out).not.toMatch(/over|left<|Set your/);
+	});
+
+	it('used up: what Budget says, with the plans and no retry', () => {
+		const out = html(SpendingTile, {
+			vm: { ...spendingBase, state: 'used-up', usedUp: 'They are used up.' }
+		});
+		expect(out).toContain('They are used up.');
+		expect(out).toMatch(/<a[^>]*href="\/settings\/subscription"[^>]*>See plans<\/a>/);
+		expect(out).not.toMatch(/role="alert"|Try again|<button/);
+	});
 });
 
 const goalsBase: GoalsTileVM = {
@@ -80,6 +99,8 @@ describe('GoalsTile', () => {
 		expect(out).toContain('House');
 		expect(out).toContain('Car');
 		expect(out.match(/goal-behind/g)).toHaveLength(1);
+		expect(out).toMatch(/<a[^>]*href="\/goals\/g1"[^>]*>House</);
+		expect(out).toMatch(/<a[^>]*href="\/goals\/g2"[^>]*>Car</);
 	});
 
 	it('prints the 0–1 fraction as a whole percent', () => {

@@ -4,7 +4,7 @@ import {
 	type SentimentBadgeVM
 } from '#lib/components/norviq/sentiment.js';
 
-// pages/portfolio/sentiment_rollup.go — retail sentiment across a whole
+// pages/portfolio/sentiment_rollup.go — news sentiment across a whole
 // portfolio or watchlist. Coverage is always shown with the score.
 
 export interface SentimentRollupVM {
@@ -12,6 +12,8 @@ export interface SentimentRollupVM {
 	badge: SentimentBadgeVM;
 	coverageLabel: string;
 	coverageThin: boolean;
+	/** Every position is in the score. */
+	coverageFull: boolean;
 	mostBullish: string;
 	mostBearish: string;
 	asOf: string;
@@ -37,6 +39,7 @@ export function buildSentimentRollup(
 			badge: buildSentimentBadge('', null, null, 0),
 			coverageLabel: '',
 			coverageThin: false,
+			coverageFull: false,
 			mostBullish: '',
 			mostBearish: '',
 			asOf: ''
@@ -47,6 +50,7 @@ export function buildSentimentRollup(
 		badge: buildSentimentBadge(label, score, null, postCount),
 		coverageLabel: sentimentCoverageLabel(covered, total),
 		coverageThin: coverage < THIN_COVERAGE_THRESHOLD,
+		coverageFull: covered >= total,
 		mostBullish: mostBullish ? `Most bullish: ${mostBullish}` : '',
 		mostBearish: mostBearish ? `Most bearish: ${mostBearish}` : '',
 		asOf

@@ -16,7 +16,10 @@ declare global {
 			proGate?: string;
 		}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** The entry before this one is the step before it (/goals/setup). */
+			fromStep?: boolean;
+		}
 	}
 }
 

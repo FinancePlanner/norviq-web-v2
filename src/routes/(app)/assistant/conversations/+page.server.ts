@@ -1,4 +1,4 @@
-import { error, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { apiJSON } from '#lib/server/api.js';
 import { aiConsentReturnPath, hasAIConsent } from '#lib/features/dashboard/ai-consent.server.js';
@@ -9,9 +9,9 @@ import { formValue } from '#lib/form-value.js';
 // here natively. It is a page action rather than a +server.ts so the
 // consent page renders inside the shell, as in Go.
 
-// Go registered only POST; chi answered a GET with 405.
+// The address only takes posts; opened directly, it leads to the assistant.
 export const load: PageServerLoad = (event) => {
-	if (event.request.method === 'GET') error(405, 'Method Not Allowed');
+	if (event.request.method === 'GET') redirect(303, '/assistant');
 	return {};
 };
 

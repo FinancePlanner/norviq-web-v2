@@ -213,10 +213,7 @@ async function pollUntilEntitled(): Promise<boolean> {
 		try {
 			const res = await fetch('/api/v1/billing/me', { credentials: 'same-origin' });
 			if (!res.ok) continue;
-			if (isPro(await res.json<BillingContext>())) {
-				await refreshAll();
-				return true;
-			}
+			if (isPro(await res.json<BillingContext>())) return true;
 		} catch {
 			continue; // A dropped request is worth retrying; the deadline ends it.
 		}
@@ -230,13 +227,12 @@ async function syncBackendEntitlement(
 	root: HTMLElement
 ) {
 	const res = await fetch(restoreURL, { method: 'POST', credentials: 'same-origin' });
-	if (!res.ok) {
+	// A guard that sends the request to a page answers 200 as well, and nothing was confirmed.
+	if (!res.ok || res.redirected) {
 		showBillingNotice('Payment went through. Confirming your subscription…');
-		if (await pollUntilEntitled()) {
-			hideBillingError();
-			return;
-		}
-		throw new Error('Purchase succeeded but subscription sync failed.');
+		if (!(await pollUntilEntitled()))
+			throw new Error('Purchase succeeded but subscription sync failed.');
+		hideBillingError();
 	}
 
 	if (analytics.event) {
@@ -244,8 +240,12 @@ async function syncBackendEntitlement(
 	}
 	const continueURL = root.dataset.continueUrl;
 	if (continueURL) {
-		await fetch(continueURL, { method: 'POST', credentials: 'same-origin' });
-		window.location.assign('/onboarding');
+		// Not a fetch: it would use up the page that was set aside for after onboarding.
+		const form = document.createElement('form');
+		form.method = 'POST';
+		form.action = continueURL;
+		document.body.appendChild(form);
+		form.submit();
 		return;
 	}
 	await refreshAll();

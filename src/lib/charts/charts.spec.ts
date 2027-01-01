@@ -68,6 +68,13 @@ function expected(name: string): Record<string, unknown> {
 		delete opt.legend;
 		(opt.xAxis as Record<string, unknown>[])[0].data = ['Tech', 'Health'];
 	}
+	if (name.startsWith('treemap')) {
+		// Go's 100% by 100% left the box with the insets of ECharts 6.
+		const [series] = opt.series as Record<string, unknown>[];
+		delete series.width;
+		delete series.height;
+		Object.assign(series, { left: 0, right: 0, top: 30, bottom: 0 });
+	}
 	return opt;
 }
 

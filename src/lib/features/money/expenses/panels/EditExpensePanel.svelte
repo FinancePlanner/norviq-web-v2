@@ -29,11 +29,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	{#if backURL}
-		<h1 class="text-xl font-semibold">{t('Edit expense')}</h1>
-	{:else}
-		<PanelHeader title={t('Edit expense')} />
-	{/if}
+	<PanelHeader title={t('Edit expense')} {backURL} />
 	{#if vm.error || gateError}
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(gateError)}</p>
 	{/if}
@@ -125,11 +121,7 @@
 					/>
 				{/if}
 				<div class="portfolio-form-actions">
-					{#if backURL}
-						<a href={backURL} class="portfolio-form-cancel">{t('Cancel')}</a>
-					{:else}
-						<CancelButton />
-					{/if}
+					<CancelButton {backURL} />
 					<SubmitButton class="portfolio-form-save">{t('Save changes')}</SubmitButton>
 				</div>
 			</form>

@@ -70,9 +70,3 @@ export function shortDate(raw: string): string {
 	if (!m) return raw;
 	return `${shortMonth(+m[2] - 1)} ${m[3]}`;
 }
-
-export function clampPercent(v: number): number {
-	if (v < 0) return 0;
-	if (v > 100) return 100;
-	return v;
-}

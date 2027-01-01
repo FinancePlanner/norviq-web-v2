@@ -117,7 +117,8 @@ export const actions: Actions = {
 			analysis.preview,
 			warnings,
 			analysis.amountSign,
-			analysis.dateFormat ?? ''
+			analysis.dateFormat ?? '',
+			event.locals.locale
 		);
 		return { panel: { kind: 'review', vm } satisfies ImportPanel };
 	},
@@ -154,7 +155,8 @@ export const actions: Actions = {
 			preview.preview,
 			preview.warnings,
 			value('amount_sign'),
-			value('date_order')
+			value('date_order'),
+			event.locals.locale
 		);
 		return { panel: { kind: 'review', vm } satisfies ImportPanel };
 	},

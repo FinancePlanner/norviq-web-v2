@@ -32,7 +32,7 @@ Tick a box in the pull request that finishes it.
 
 ### Fixes
 
-- [x] Goals: "Pause selected" works, and paused goals are listed with "Activate selected" (`src/routes/(app)/goals/+page.svelte`).
+- [x] Goals: `/goals` answers whether the money left each month covers the goals, and says when each one is reached. A goal has its own page (`/goals/[id]`), where it is changed, parked or made active, and where money is logged to it. `/goals/new` adds a goal or a debt, and `/goals/setup` sets up a plan in four steps. The code is in `src/lib/features/dashboard/goals`.
 - [x] Assistant: free accounts get 5 requests a month. The API counts them; no route under `src/routes/(app)/assistant` has a plan gate (`free-access.test.ts` checks). Files and position memos stay Pro.
 - [ ] Plan page: "Price, dividend, and earnings alerts" promises dividend alerts, which do not exist (`src/lib/features/settings-admin/subscription.ts`). The API has the same text.
 - [x] Plan page, onboarding paywall and landing page state the limits of the free plan. The amounts are in `src/lib/features/settings-admin/subscription.ts` and must match `FreeLimits` in the backend.

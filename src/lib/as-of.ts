@@ -35,3 +35,21 @@ export function civilDateLabel(raw: string, locale: AppLocale): string {
 	}
 	return `${c.d} ${f.format(new Date(Date.UTC(c.y, c.m - 1, 1)))} ${c.y}`;
 }
+
+// Not inside a longer word, number, path or id; year 0001 is the backend's "no date".
+// The character before is a group, not a lookbehind: Safari before 16.4 cannot parse one.
+const ISO =
+	/(^|[^\w/-])([1-9]\d{3}-\d\d-\d\d)(?:T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d(?::?\d\d)?)?)?(?![\w/-])/g;
+
+/**
+ * Every ISO date in the text as "4 Mar 2026". The day, the time and the zone
+ * are the ones written, never converted to the reader's own.
+ */
+export const readableDates = (text: string, locale: AppLocale) =>
+	text.replace(ISO, (raw, before: string, day: string, time?: string, zone?: string) => {
+		// A day the calendar does not have (2026-02-30) stays as written.
+		if (new Date(day).getUTCDate() !== +day.slice(8)) return raw;
+		const date = before + civilDateLabel(day, locale);
+		if (!time) return date;
+		return `${date}, ${time}${zone ? ' ' + (zone === 'Z' ? 'UTC' : zone) : ''}`;
+	});

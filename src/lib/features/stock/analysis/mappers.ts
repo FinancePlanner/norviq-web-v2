@@ -1,17 +1,16 @@
 // Port of norviq-web internal/handlers/stock_detail_analysis_data.go
-// (buildAnalysisTabVM and its mappers) plus the mapBasicFinancials helpers it
-// borrows from stock_detail_market_depth.go. Pure functions, no I/O.
+// (buildAnalysisTabVM and its mappers). Pure functions, no I/O.
 import type { components } from '#lib/api/schema.js';
 import type { GrowthSparklinePoint } from '#lib/charts/growth-sparkline.js';
-import { formatCurrency, formatFloat, formatSignedPercent } from '#lib/format.js';
-import { mapGradesConsensus } from '../consensus.js';
+import { formatFloat, formatSignedPercent } from '#lib/format.js';
+import { compactMoney, money, type AppLocale } from '#lib/money.js';
+import { shareCountText } from '../figures.js';
 import {
-	formatOptionalCompactCurrency,
-	formatOptionalCurrency,
 	formatOptionalNumber,
-	formatOptionalRatioPercent
+	formatOptionalRatioPercent,
+	optionalCompactMoney
 } from '../format.js';
-import type { StatementRowVM } from '../types.js';
+import type { ConsensusVM, StatementRowVM } from '../types.js';
 import {
 	emptyAnalysisTab,
 	emptyDCFBand,
@@ -20,7 +19,6 @@ import {
 	type AnalysisSectionVM,
 	type AnalysisTabVM,
 	type DCFBandVM,
-	type DCFCardVM,
 	type GrowthSparklineVM
 } from './types.js';
 
@@ -29,20 +27,39 @@ export type StockAnalysisMetricsResponse = Schemas['StockAnalysisMetricsResponse
 export type RatiosTTMResponse = Schemas['RatiosTTMResponse'];
 export type FinancialGrowthResponse = Schemas['FinancialGrowthResponse'];
 export type AnalystEstimatesResponse = Schemas['AnalystEstimatesResponse'];
-export type BasicFinancialsResponse = Schemas['BasicFinancialsResponse'];
-export type BasicFinancialSeriesPoint = Schemas['BasicFinancialSeriesPoint'];
-export type GradesConsensusResponse = Schemas['GradesConsensusResponse'];
 
 type Num = number | null | undefined;
 
-/** metricKind (Go iota). */
+/** What each kind of figure is in; null when that is not known. */
+export interface Currencies {
+	/** The share price, and what is made of it alone. */
+	price: string | null;
+	/** The company's accounts. */
+	reports: string | null;
+	/** What is worked out of the accounts with the price in it (`workedOutIn`). */
+	mixed: string | null;
+}
+
+/** What the page has asked for already, whatever its tab. */
+export interface PageFigures {
+	basics: StatementRowVM[];
+	consensus: ConsensusVM;
+	currencies: Currencies;
+	locale: AppLocale;
+}
+
 const MetricKind = {
 	Multiple: 0,
 	Percent: 1,
-	Currency: 2,
-	CompactCurrency: 3,
-	Plain: 4,
-	Turnover: 5
+	Price: 2,
+	CompactPrice: 3,
+	Reported: 4,
+	CompactReported: 5,
+	Mixed: 6,
+	CompactMixed: 7,
+	Shares: 8,
+	Plain: 9,
+	Turnover: 10
 } as const;
 type MetricKind = (typeof MetricKind)[keyof typeof MetricKind];
 
@@ -58,26 +75,21 @@ export function buildAnalysisTabVM(
 	ratiosTTM: RatiosTTMResponse | null,
 	growthRows: FinancialGrowthResponse[] | null,
 	estimates: AnalystEstimatesResponse[] | null,
-	financials: BasicFinancialsResponse | null,
-	consensus: GradesConsensusResponse[] | null
+	page: PageFigures
 ): AnalysisTabVM {
 	const tab = emptyAnalysisTab();
 
 	if (analysis) {
-		tab.kpis = analysisKPIs(analysis);
-		tab.dcf = mapAnalysisDCF(analysis);
-		tab.dcfBand = mapDCFBand(analysis);
-		tab.sections.push(...analysisCoreSections(analysis));
+		tab.kpis = analysisKPIs(analysis, page);
+		tab.dcfBand = mapDCFBand(analysis, page);
+		tab.sections.push(...analysisCoreSections(analysis, page));
 	}
 
 	if (ratiosTTM) {
-		tab.sections.push(...ratiosTTMSections(ratiosTTM));
+		tab.sections.push(...ratiosTTMSections(ratiosTTM, page));
 	}
 
-	if (financials) {
-		const basics = basicFinancialsSection(financials);
-		if (basics.metrics.length > 0) tab.sections.push(basics);
-	}
+	if (page.basics.length > 0) tab.sections.push(basicFinancialsSection(page.basics));
 
 	if (growthRows) {
 		const growth = financialGrowthSection(growthRows);
@@ -85,7 +97,7 @@ export function buildAnalysisTabVM(
 	}
 
 	if (estimates) {
-		tab.estimates = mapAnalystEstimateRows(estimates);
+		tab.estimates = mapAnalystEstimateRows(estimates, page);
 		if (tab.estimates.length > 0) {
 			tab.sections.push(
 				section(
@@ -97,14 +109,11 @@ export function buildAnalysisTabVM(
 		}
 	}
 
-	if (consensus) {
-		tab.consensus = mapGradesConsensus(consensus);
-	}
+	tab.consensus = page.consensus;
 
 	tab.hasData =
 		tab.kpis.length > 0 ||
 		tab.sections.length > 0 ||
-		tab.dcf.hasData ||
 		tab.consensus.hasData ||
 		tab.estimates.length > 0;
 
@@ -117,7 +126,7 @@ function section(id: string, title: string, subtitle: string): AnalysisSectionVM
 
 type Field = [label: string, value: Num, kind: MetricKind];
 
-function analysisKPIs(m: StockAnalysisMetricsResponse): AnalysisMetricVM[] {
+function analysisKPIs(m: StockAnalysisMetricsResponse, page: PageFigures): AnalysisMetricVM[] {
 	const candidates: Field[] = [
 		['TTM P/E', m.ttmPE, MetricKind.Multiple],
 		['Forward P/E', m.forwardPE, MetricKind.Multiple],
@@ -127,11 +136,14 @@ function analysisKPIs(m: StockAnalysisMetricsResponse): AnalysisMetricVM[] {
 		['Net margin', m.netMargin, MetricKind.Percent]
 	];
 	const out: AnalysisMetricVM[] = [];
-	for (const [label, value, kind] of candidates) appendAnalysisMetric(out, label, value, kind);
+	for (const field of candidates) appendAnalysisMetric(out, field, page);
 	return out;
 }
 
-function analysisCoreSections(m: StockAnalysisMetricsResponse): AnalysisSectionVM[] {
+function analysisCoreSections(
+	m: StockAnalysisMetricsResponse,
+	page: PageFigures
+): AnalysisSectionVM[] {
 	const valuation = section(
 		'valuation',
 		'Valuation',
@@ -146,10 +158,10 @@ function analysisCoreSections(m: StockAnalysisMetricsResponse): AnalysisSectionV
 	const forecast = section('dcf-inputs', 'DCF inputs', 'Terminal assumptions and exit multiples');
 
 	const valuationFields: Field[] = [
-		['Current price', m.currentPrice, MetricKind.Currency],
-		['Market cap', m.marketCap, MetricKind.CompactCurrency],
-		['Shares outstanding', m.sharesOutstanding, MetricKind.CompactCurrency],
-		['Net debt', m.netDebt, MetricKind.CompactCurrency],
+		['Current price', m.currentPrice, MetricKind.Price],
+		['Market cap', m.marketCap, MetricKind.CompactPrice],
+		['Shares outstanding', m.sharesOutstanding, MetricKind.Shares],
+		['Net debt', m.netDebt, MetricKind.CompactReported],
 		['TTM P/E', m.ttmPE, MetricKind.Multiple],
 		['Forward P/E', m.forwardPE, MetricKind.Multiple],
 		['2Y forward P/E', m.twoYearForwardPE, MetricKind.Multiple],
@@ -182,27 +194,24 @@ function analysisCoreSections(m: StockAnalysisMetricsResponse): AnalysisSectionV
 	const dcfFields: Field[] = [
 		['Terminal growth rate', m.terminalGrowthRate, MetricKind.Percent],
 		['Terminal margin', m.terminalMargin, MetricKind.Percent],
-		['DCF bear', m.dcfBearPrice, MetricKind.Currency],
-		['DCF base', m.dcfBasePrice, MetricKind.Currency],
-		['DCF bull', m.dcfBullPrice, MetricKind.Currency],
+		['DCF bear', m.dcfBearPrice, MetricKind.Mixed],
+		['DCF base', m.dcfBasePrice, MetricKind.Mixed],
+		['DCF bull', m.dcfBullPrice, MetricKind.Mixed],
 		['Base year', m.baseYear, MetricKind.Plain]
 	];
 
-	for (const [label, value, kind] of valuationFields)
-		appendAnalysisMetric(valuation.metrics, label, value, kind);
-	for (const [label, value, kind] of profitFields)
-		appendAnalysisMetric(profitability.metrics, label, value, kind);
+	for (const field of valuationFields) appendAnalysisMetric(valuation.metrics, field, page);
+	for (const field of profitFields) appendAnalysisMetric(profitability.metrics, field, page);
 	for (const [label, value] of growthFields) {
 		if (value == null) continue;
 		appendGrowthMetric(growth.metrics, label, value);
 	}
-	for (const [label, value, kind] of dcfFields)
-		appendAnalysisMetric(forecast.metrics, label, value, kind);
+	for (const field of dcfFields) appendAnalysisMetric(forecast.metrics, field, page);
 
 	return [valuation, profitability, growth, forecast].filter((s) => s.metrics.length > 0);
 }
 
-function ratiosTTMSections(r: RatiosTTMResponse): AnalysisSectionVM[] {
+function ratiosTTMSections(r: RatiosTTMResponse, page: PageFigures): AnalysisSectionVM[] {
 	const groups: { id: string; title: string; subtitle: string; fields: Field[] }[] = [
 		{
 			id: 'ttm-valuation',
@@ -217,7 +226,7 @@ function ratiosTTMSections(r: RatiosTTMResponse): AnalysisSectionVM[] {
 				['PEG (TTM)', r.priceToEarningsGrowthRatioTTM, MetricKind.Multiple],
 				['Forward PEG (TTM)', r.forwardPriceToEarningsGrowthRatioTTM, MetricKind.Multiple],
 				['EV multiple (TTM)', r.enterpriseValueMultipleTTM, MetricKind.Multiple],
-				['Enterprise value (TTM)', r.enterpriseValueTTM, MetricKind.CompactCurrency],
+				['Enterprise value (TTM)', r.enterpriseValueTTM, MetricKind.CompactMixed],
 				['Dividend yield (TTM)', r.dividendYieldTTM, MetricKind.Percent],
 				['Dividend payout (TTM)', r.dividendPayoutRatioTTM, MetricKind.Percent]
 			]
@@ -265,13 +274,13 @@ function ratiosTTMSections(r: RatiosTTMResponse): AnalysisSectionVM[] {
 				['Payables turnover (TTM)', r.payablesTurnoverTTM, MetricKind.Turnover],
 				['Fixed asset turnover (TTM)', r.fixedAssetTurnoverTTM, MetricKind.Turnover],
 				['Working capital turnover (TTM)', r.workingCapitalTurnoverRatioTTM, MetricKind.Turnover],
-				['Revenue / share (TTM)', r.revenuePerShareTTM, MetricKind.Currency],
-				['Net income / share (TTM)', r.netIncomePerShareTTM, MetricKind.Currency],
-				['FCF / share (TTM)', r.freeCashFlowPerShareTTM, MetricKind.Currency],
-				['OCF / share (TTM)', r.operatingCashFlowPerShareTTM, MetricKind.Currency],
-				['Book value / share (TTM)', r.bookValuePerShareTTM, MetricKind.Currency],
-				['Cash / share (TTM)', r.cashPerShareTTM, MetricKind.Currency],
-				['CapEx / share (TTM)', r.capexPerShareTTM, MetricKind.Currency]
+				['Revenue / share (TTM)', r.revenuePerShareTTM, MetricKind.Reported],
+				['Net income / share (TTM)', r.netIncomePerShareTTM, MetricKind.Reported],
+				['FCF / share (TTM)', r.freeCashFlowPerShareTTM, MetricKind.Reported],
+				['OCF / share (TTM)', r.operatingCashFlowPerShareTTM, MetricKind.Reported],
+				['Book value / share (TTM)', r.bookValuePerShareTTM, MetricKind.Reported],
+				['Cash / share (TTM)', r.cashPerShareTTM, MetricKind.Reported],
+				['CapEx / share (TTM)', r.capexPerShareTTM, MetricKind.Reported]
 			]
 		},
 		{
@@ -301,22 +310,19 @@ function ratiosTTMSections(r: RatiosTTMResponse): AnalysisSectionVM[] {
 	const out: AnalysisSectionVM[] = [];
 	for (const g of groups) {
 		const s = section(g.id, g.title, g.subtitle);
-		for (const [label, value, kind] of g.fields)
-			appendAnalysisMetric(s.metrics, label, value, kind);
+		for (const field of g.fields) appendAnalysisMetric(s.metrics, field, page);
 		if (s.metrics.length > 0) out.push(s);
 	}
 	return out;
 }
 
-function basicFinancialsSection(data: BasicFinancialsResponse): AnalysisSectionVM {
+function basicFinancialsSection(rows: StatementRowVM[]): AnalysisSectionVM {
 	const s = section(
 		'market-snapshot',
 		'Market snapshot',
 		'Live ratio snapshot from market data providers'
 	);
-	for (const row of mapBasicFinancialsRows(data)) {
-		s.metrics.push({ label: row.label, value: row.value, hint: '', tone: '' });
-	}
+	s.metrics = rows.map((row) => ({ label: row.label, value: row.value, hint: '', tone: '' }));
 	return s;
 }
 
@@ -400,30 +406,30 @@ function mapFinancialGrowthSparklines(rows: FinancialGrowthResponse[]): GrowthSp
 	return out;
 }
 
-function mapAnalystEstimateRows(rows: AnalystEstimatesResponse[]): AnalysisEstimateRowVM[] {
+function mapAnalystEstimateRows(
+	rows: AnalystEstimatesResponse[],
+	{ currencies, locale }: PageFigures
+): AnalysisEstimateRowVM[] {
+	const reported = (value: Num) => optionalCompactMoney(value, currencies.reports, locale);
 	const sorted = [...rows].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 	return sorted.map((row) => ({
 		period: dateYear(row.date),
-		revenue: formatOptionalCompactCurrency(row.revenueAvg),
+		revenue: reported(row.revenueAvg),
 		eps: formatOptionalNumber(row.epsAvg),
-		ebitda: formatOptionalCompactCurrency(row.ebitdaAvg),
-		netIncome: formatOptionalCompactCurrency(row.netIncomeAvg),
+		ebitda: reported(row.ebitdaAvg),
+		netIncome: reported(row.netIncomeAvg),
 		analystsEPS:
 			row.numAnalystsEps != null && row.numAnalystsEps > 0 ? String(row.numAnalystsEps) : '-'
 	}));
 }
 
-function mapAnalysisDCF(m: StockAnalysisMetricsResponse): DCFCardVM {
-	return {
-		hasData: m.dcfBearPrice != null || m.dcfBasePrice != null || m.dcfBullPrice != null,
-		bear: formatOptionalCurrency(m.dcfBearPrice),
-		base: formatOptionalCurrency(m.dcfBasePrice),
-		bull: formatOptionalCurrency(m.dcfBullPrice),
-		current: formatOptionalCurrency(m.currentPrice)
-	};
-}
-
-function mapDCFBand(m: StockAnalysisMetricsResponse): DCFBandVM {
+function mapDCFBand(
+	m: StockAnalysisMetricsResponse,
+	{ currencies, locale }: PageFigures
+): DCFBandVM {
+	// Two currencies, or one that is not known, cannot stand on one line.
+	const { price, mixed } = currencies;
+	if (price === null || price !== mixed) return emptyDCFBand();
 	const bear = m.dcfBearPrice;
 	const base = m.dcfBasePrice;
 	const bull = m.dcfBullPrice;
@@ -437,10 +443,10 @@ function mapDCFBand(m: StockAnalysisMetricsResponse): DCFBandVM {
 	const vm: DCFBandVM = {
 		...emptyDCFBand(),
 		hasData: true,
-		bearLabel: formatCurrency(bear),
-		baseLabel: formatCurrency(base),
-		bullLabel: formatCurrency(bull),
-		currentLabel: formatCurrency(current),
+		bearLabel: money(bear, price, locale),
+		baseLabel: money(base, price, locale),
+		bullLabel: money(bull, price, locale),
+		currentLabel: money(current, price, locale),
 		markerPct: marker
 	};
 	if (current < base) {
@@ -453,13 +459,8 @@ function mapDCFBand(m: StockAnalysisMetricsResponse): DCFBandVM {
 	return vm;
 }
 
-function appendAnalysisMetric(
-	rows: AnalysisMetricVM[],
-	label: string,
-	value: Num,
-	kind: MetricKind
-) {
-	const metric = formatAnalysisMetric(label, value, kind);
+function appendAnalysisMetric(rows: AnalysisMetricVM[], field: Field, page: PageFigures) {
+	const metric = formatAnalysisMetric(field, page);
 	if (metric) rows.push(metric);
 }
 
@@ -480,9 +481,8 @@ function normalizeGrowthPercent(value: number): number {
 }
 
 function formatAnalysisMetric(
-	label: string,
-	value: Num,
-	kind: MetricKind
+	[label, value, kind]: Field,
+	{ currencies: { price, reports, mixed }, locale }: PageFigures
 ): AnalysisMetricVM | null {
 	if (value == null) return null;
 	let formatted: string;
@@ -490,11 +490,26 @@ function formatAnalysisMetric(
 		case MetricKind.Percent:
 			formatted = formatOptionalRatioPercent(value);
 			break;
-		case MetricKind.Currency:
-			formatted = formatOptionalCurrency(value);
+		case MetricKind.Price:
+			formatted = money(value, price, locale);
 			break;
-		case MetricKind.CompactCurrency:
-			formatted = formatOptionalCompactCurrency(value);
+		case MetricKind.CompactPrice:
+			formatted = compactMoney(value, price, locale);
+			break;
+		case MetricKind.Reported:
+			formatted = money(value, reports, locale);
+			break;
+		case MetricKind.CompactReported:
+			formatted = compactMoney(value, reports, locale);
+			break;
+		case MetricKind.Mixed:
+			formatted = money(value, mixed, locale);
+			break;
+		case MetricKind.CompactMixed:
+			formatted = compactMoney(value, price === mixed ? mixed : null, locale);
+			break;
+		case MetricKind.Shares:
+			formatted = shareCountText(value / 1_000_000, locale);
 			break;
 		case MetricKind.Turnover:
 			formatted = formatFloat(value, 2) + 'x';
@@ -507,7 +522,6 @@ function formatAnalysisMetric(
 		default:
 			formatted = formatOptionalNumber(value);
 	}
-	if (formatted === '-') return null;
 	return { label, value: formatted, hint: '', tone: '' };
 }
 
@@ -515,109 +529,4 @@ function growthTone(value: number): string {
 	if (value > 0.05) return 'positive';
 	if (value < -0.05) return 'negative';
 	return 'neutral';
-}
-
-// ---- mapBasicFinancials (stock_detail_market_depth.go) -------------------
-
-type Metric = BasicFinancialsResponse['metric'];
-type Series = BasicFinancialsResponse['series'];
-
-/** mapBasicFinancials(data).Metrics. */
-export function mapBasicFinancialsRows(data: BasicFinancialsResponse): StatementRowVM[] {
-	const rows: StatementRowVM[] = [];
-	const { metric, series } = data;
-
-	const pe = resolvedPERatio(metric);
-	if (pe != null) rows.push({ label: 'P/E ratio', value: formatOptionalNumber(pe) });
-	const margin = resolvedNetMargin(metric, series);
-	if (margin != null) rows.push({ label: 'Net margin', value: formatOptionalRatioPercent(margin) });
-	const ratio = resolvedCurrentRatio(metric, series);
-	if (ratio != null) rows.push({ label: 'Current ratio', value: formatOptionalNumber(ratio) });
-	const beta = metricNumber(metric, 'beta');
-	if (beta != null) rows.push({ label: 'Beta', value: formatOptionalNumber(beta) });
-	const high = metricNumber(metric, '52WeekHigh');
-	if (high != null) rows.push({ label: '52W high', value: formatOptionalCurrency(high) });
-	const low = metricNumber(metric, '52WeekLow');
-	if (low != null) rows.push({ label: '52W low', value: formatOptionalCurrency(low) });
-
-	rows.push(...latestAnnualSeriesMetrics(series));
-	return rows;
-}
-
-function resolvedPERatio(metric: Metric): number | null {
-	for (const key of [
-		'peTTM',
-		'peBasicExclExtraTTM',
-		'peExclExtraTTM',
-		'peAnnual',
-		'peNormalizedAnnual',
-		'forwardPE'
-	]) {
-		const v = metricNumber(metric, key);
-		if (v != null) return v;
-	}
-	return null;
-}
-
-function resolvedNetMargin(metric: Metric, series: Series): number | null {
-	return (
-		metricPercentFraction(metric, 'netProfitMarginTTM') ??
-		metricPercentFraction(metric, 'netProfitMarginAnnual') ??
-		seriesLatestValue(series, 'netMargin', 'quarterly') ??
-		seriesLatestValue(series, 'netMargin', 'annual')
-	);
-}
-
-function resolvedCurrentRatio(metric: Metric, series: Series): number | null {
-	return (
-		metricNumber(metric, 'currentRatioQuarterly') ??
-		metricNumber(metric, 'currentRatioAnnual') ??
-		seriesLatestValue(series, 'currentRatio', 'quarterly') ??
-		seriesLatestValue(series, 'currentRatio', 'annual')
-	);
-}
-
-function latestAnnualSeriesMetrics(series: Series): StatementRowVM[] {
-	const specs: [key: string, label: string][] = [
-		['salesPerShare', 'Sales/share'],
-		['currentRatio', 'Current ratio (annual)'],
-		['netMargin', 'Net margin (annual)']
-	];
-	const out: StatementRowVM[] = [];
-	for (const [key, label] of specs) {
-		const value = seriesLatestValue(series, key, 'annual');
-		if (value == null) continue;
-		out.push({ label, value: formatOptionalNumber(value) });
-	}
-	return out;
-}
-
-function seriesLatestValue(
-	series: Series | null | undefined,
-	metricKey: string,
-	frequency: string
-): number | null {
-	if (!series) return null;
-	const byMetric = series[frequency];
-	if (!byMetric) return null;
-	const points = byMetric[metricKey];
-	if (!points || points.length === 0) return null;
-	// Highest period string first.
-	const sorted = [...points].sort((a, b) =>
-		a.period > b.period ? -1 : a.period < b.period ? 1 : 0
-	);
-	return sorted[0].v;
-}
-
-/** Go decodes JSON numbers in map[string]any as float64; anything else is nil. */
-function metricNumber(metric: Metric | null | undefined, key: string): number | null {
-	if (!metric) return null;
-	const raw = metric[key];
-	if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
-	return raw;
-}
-
-function metricPercentFraction(metric: Metric | null | undefined, key: string): number | null {
-	const v = metricNumber(metric, key);
-	return v == null ? null : v / 100;
 }

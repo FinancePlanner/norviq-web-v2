@@ -20,7 +20,7 @@
 				</thead>
 				<tbody>
 					{#each vm.holders as holder, i (i)}
-						<tr class="border-t">
+						<tr class="border-t border-border">
 							<td class="py-2">{holder.name}</td>
 							<td class="py-2 text-right tabular-nums">{holder.shares}</td>
 							<td class={['py-2 text-right tabular-nums', holder.changeTone]}>{holder.change}</td>

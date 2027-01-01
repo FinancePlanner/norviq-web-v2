@@ -16,11 +16,15 @@
 
 {#snippet actions()}
 	{#if vm.pilotsEnabled}
-		<a href="/pilots" class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		<a
+			href="/pilots"
+			class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 			>{t('Follow a politician')}</a
 		>
 	{/if}
-	<a href="/markets/earnings" class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+	<a
+		href="/markets/earnings"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		>{t('Earnings calendar')}</a
 	>
 {/snippet}
@@ -38,7 +42,7 @@
 	{:else if vm.trades.length === 0}
 		<p class="mt-4 text-sm text-muted-foreground">{t('No disclosures to show right now.')}</p>
 	{:else}
-		<vigil.Panel class="mt-6 p-5 md:p-6">
+		<vigil.Panel class="p-5 md:p-6">
 			<vigil.DataTable>
 				<thead>
 					<tr>

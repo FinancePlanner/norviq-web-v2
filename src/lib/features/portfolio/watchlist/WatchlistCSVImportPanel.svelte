@@ -8,6 +8,7 @@
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import WatchlistCSVImportFormatHint from '#lib/components/norviq/WatchlistCSVImportFormatHint.svelte';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -84,7 +85,7 @@
 					</p>
 				</div>
 			{:else if vm.rows.length > 0}
-				<div class="overflow-x-auto">
+				<div class="overflow-x-auto" {@attach scrollRegion(t('Import watchlist CSV'))}>
 					<table.Table class="csv-preview-table w-full text-sm">
 						<thead>
 							<tr>

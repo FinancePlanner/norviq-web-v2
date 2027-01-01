@@ -21,52 +21,52 @@
 		<div class="text-center">
 			<BrandLogo variant="full-large" />
 		</div>
-		<nav class="mt-8 space-y-2">
+		<nav class="space-y-(--card-pad)">
 			<a
 				href="https://www.norviq.org/privacy"
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener">{t('Privacy policy')}</a
 			>
 			<a
 				href="https://www.norviq.org/terms"
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener">{t('Terms of service')}</a
 			>
 			<a
 				href="https://www.norviq.org/legal"
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener">{t('Legal notice')}</a
 			>
 			<a
 				href="https://www.norviq.org/security"
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener">{t('Security')}</a
 			>
 			<a
 				href="https://instagram.com/norviqplan"
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener">{t('Follow on Instagram')}</a
 			>
 			<a
 				href="https://x.com/NorviqPlanner"
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener">{t('Follow on X')}</a
 			>
 			<a
 				href={DiscordURL}
-				class="settings-about-link glass-card block px-5 py-4"
+				class="settings-about-link glass-card block"
 				target="_blank"
 				rel="noopener noreferrer"
 				onclick={() => capture('discord_link_clicked', { surface: 'settings' })}
 				>{t('Join us on Discord')}</a
 			>
 		</nav>
-		<p class="mt-8 text-center text-xs opacity-40">{t('Version %@', version)}</p>
+		<p class="text-center text-xs opacity-40">{t('Version %@', version)}</p>
 	</vigil.SettingsShell>
 </div>

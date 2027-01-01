@@ -2,23 +2,32 @@
 	// onboarding.CSVPage + CSVPreviewPanel. The form posts to ?/preview and the
 	// panel's import button re-submits it to ?/commit (form + formaction), so the
 	// file selected above is sent again. The form is never reset.
+	import { tick } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import CSVImportFormatHint from '#lib/components/norviq/CSVImportFormatHint.svelte';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
+	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
+	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
+	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Not when opened from Settings by someone who finished onboarding before.
+	countScreens(() => (data.open ? 'holdings_csv' : null));
 
 	const options = $derived(
 		data.providers.map((p) => ({ value: p, label: p, selected: p === data.provider }))
 	);
 	const vm = $derived(form?.preview ?? null);
+	const next = $derived(form && 'next' in form ? form.next : undefined);
+	const Send = $derived(next ? SecondarySubmitButton : SubmitButton);
 	// Symbols the commit would replace although this import did not create them.
 	const conflicts = $derived(
 		vm ? vm.rows.filter((r) => r.foreignHolding).map((r) => r.symbol) : []
@@ -44,33 +53,34 @@
 		inserted === 0 && updated === 0
 			? t('No positions were changed.')
 			: t('Added or updated your portfolio.');
-	const submit = withSpinner(
-		() =>
-			async ({ update }) =>
-				update({ reset: false })
-	);
+	let panel = $state<HTMLElement>();
+	const submit = withSpinner(({ action }) => async ({ update }) => {
+		await update({ reset: false });
+		await tick();
+		// The import button goes once its answer is there, and the focus with it.
+		if (action.search === '?/commit' && document.activeElement === document.body) panel?.focus();
+	});
 </script>
 
 <svelte:head><title>{t('CSV import')} - Norviq</title></svelte:head>
 
-<div class="onboarding-page onboarding-modern-page">
-	<a href="/onboarding/import" class="onboarding-back">{t('← Back')}</a>
-	<h1 class="onboarding-title">{t('CSV import')}</h1>
-	<p class="onboarding-lead mt-2">
-		{t("Upload a broker export. We'll preview rows before importing.")}
-	</p>
-	<div class="mt-6">
-		<CSVImportFormatHint />
-	</div>
+<StepFrame
+	title={t('CSV import')}
+	lead={t("Upload a broker export. We'll preview rows before importing.")}
+	part={data.open || next ? 3 : undefined}
+	back={next ? undefined : data.open ? '/onboarding/import' : '/settings/integrations'}
+>
+	<CSVImportFormatHint />
 	<form
 		id="csv-form"
 		method="POST"
 		action="?/preview"
-		class="onboarding-step-card glass-card mt-8 p-6 md:p-8"
+		class="onboarding-step-card glass-card p-6 md:p-8"
 		enctype="multipart/form-data"
 		use:enhance={submit}
 	>
 		<input type="hidden" name="portfolio_list_id" value={data.portfolioListId} />
+		{#if next}<input type="hidden" name="ended" value="1" />{/if}
 		<SelectField
 			id="provider"
 			name="provider"
@@ -89,11 +99,11 @@
 			wrapperClass="mt-6"
 			accept=".csv,text/csv"
 		/>
-		<SubmitButton class="mt-6 w-auto px-6">{t('Preview import')}</SubmitButton>
+		<Send class="mt-6 min-h-11 w-auto px-6">{t('Preview import')}</Send>
 	</form>
-	<div id="csv-preview" class="mt-6">
+	<div id="csv-preview">
 		{#if vm}
-			<div class="csv-preview onboarding-step-card glass-card p-6">
+			<div class="csv-preview onboarding-step-card glass-card p-6" tabindex="-1" bind:this={panel}>
 				{#if vm.error}
 					<FormErrorBanner message={tLabel(vm.error)} />
 				{/if}
@@ -169,14 +179,23 @@
 						{/if}
 						<div class="mt-6 flex flex-wrap items-center gap-3">
 							<!-- form + formaction retarget this button at the commit action. -->
-							<SubmitButton class="w-auto px-6" form="csv-form" formaction="?/commit"
-								>{t('Import %@ positions', vm.rows.length)}</SubmitButton
+							<Send class="min-h-11 w-auto px-6" form="csv-form" formaction="?/commit"
+								>{t('Import %@ positions', vm.rows.length)}</Send
 							>
 							<span class="text-xs text-muted-foreground">{t('Uses the file selected above')}</span>
 						</div>
 					{/if}
 				{/if}
+				{#if next}
+					<PrimaryButton href={next} class="mt-6 min-h-12 px-6">{t('Continue')}</PrimaryButton>
+				{/if}
 			</div>
 		{/if}
 	</div>
-</div>
+</StepFrame>
+
+<style>
+	.csv-preview:focus {
+		outline: none;
+	}
+</style>

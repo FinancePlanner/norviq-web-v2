@@ -10,6 +10,11 @@ import type { PostHogCaptureOnce, RuntimeConfig } from './types.js';
 export type { RuntimeConfig, PostHogCaptureOnce } from './types.js';
 
 let posthogModule: Promise<typeof import('./posthog.js')> | null = null;
+// A page mounts before the root layout that calls initAnalytics, so its events wait for that.
+let started: () => void;
+const start = new Promise<void>((resolve) => {
+	started = resolve;
+});
 
 export function initAnalytics(runtime: RuntimeConfig | null | undefined): void {
 	if (runtime?.sentry?.dsn) {
@@ -20,12 +25,14 @@ export function initAnalytics(runtime: RuntimeConfig | null | undefined): void {
 	if (posthog?.token && posthog.host) {
 		posthogModule = import('./posthog.js');
 		posthogModule.then((m) => m.initPostHog(posthog), console.error);
+		started();
 		return;
 	}
 	// Go always defined window.norviqAnalytics; without PostHog its calls are
 	// no-ops, and queued landing clicks are dropped the same way.
 	window.norviqAnalytics = { capture() {}, identify() {}, reset() {} };
 	window.__norviqAnalyticsQueue = { push() {} };
+	started();
 }
 
 export function trackPageview(): void {
@@ -37,9 +44,9 @@ export function captureOnce(once: PostHogCaptureOnce | null | undefined): void {
 	void posthogModule?.then((m) => m.applyCaptureOnce(once));
 }
 
-/** norviqAnalytics.capture for components: no-op until PostHog is initialised. */
+/** norviqAnalytics.capture for components: a no-op without PostHog. */
 export function capture(event: string, properties?: Record<string, unknown>): void {
-	void posthogModule?.then((m) => m.norviqAnalytics.capture(event, properties));
+	void start.then(() => posthogModule?.then((m) => m.norviqAnalytics.capture(event, properties)));
 }
 
 let sentryWanted = false;

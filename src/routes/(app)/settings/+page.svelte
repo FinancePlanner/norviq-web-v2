@@ -144,7 +144,7 @@
 				</div>
 			</div>
 		{:else if vm.profileError !== ''}
-			<div class="glass-card mt-6 p-6" role="alert">
+			<div class="glass-card mt-6" role="alert">
 				<p class="text-sm text-muted-foreground">{tLabel(vm.profileError)}</p>
 			</div>
 		{/if}
@@ -152,7 +152,7 @@
 			{#each links as link (link.href)}
 				<a
 					href={link.href}
-					class="settings-link-card glass-card p-5 transition hover:brightness-[1.02]"
+					class="settings-link-card glass-card transition hover:brightness-[1.02]"
 				>
 					<span class="settings-link-icon" aria-hidden="true">
 						<Icon name={link.icon} class="h-5 w-5" />

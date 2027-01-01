@@ -20,31 +20,29 @@ beforeEach(() => {
 
 test('the body carries the form values as sent, trimmed and de-duplicated', () => {
 	expect(
-		onboardingAnswersBody(
-			' control_spending ',
-			['scattered_accounts', 'budget_blindspots', 'scattered_accounts'],
-			['import_csv'],
-			['monthly_budget', '']
-		)
+		onboardingAnswersBody(' control_spending ', [
+			'scattered_accounts',
+			'budget_blindspots',
+			'scattered_accounts',
+			''
+		])
 	).toEqual({
 		goal: 'control_spending',
-		painPoints: ['scattered_accounts', 'budget_blindspots'],
-		holdingsPreference: ['import_csv'],
-		spendingPreference: ['monthly_budget']
+		painPoints: ['scattered_accounts', 'budget_blindspots']
 	});
 });
 
 test('no goal means no goal key, and nothing at all is not an answer set', () => {
-	const none = onboardingAnswersBody('', [], [], []);
-	expect(none).toEqual({ painPoints: [], holdingsPreference: [], spendingPreference: [] });
+	const none = onboardingAnswersBody('', []);
+	expect(none).toEqual({ painPoints: [] });
 	expect(hasOnboardingAnswers(none)).toBe(false);
-	expect(hasOnboardingAnswers(onboardingAnswersBody('', ['manual_tracking'], [], []))).toBe(true);
-	expect(hasOnboardingAnswers(onboardingAnswersBody('build_wealth', [], [], []))).toBe(true);
+	expect(hasOnboardingAnswers(onboardingAnswersBody('', ['manual_tracking']))).toBe(true);
+	expect(hasOnboardingAnswers(onboardingAnswersBody('build_wealth', []))).toBe(true);
 });
 
 test('answers are PUT to the account once, without replace', async () => {
 	apiJSON.mockResolvedValue({ goal: 'build_wealth' });
-	const answers = onboardingAnswersBody('build_wealth', ['unclear_progress'], [], []);
+	const answers = onboardingAnswersBody('build_wealth', ['unclear_progress']);
 
 	expect(await saveOnboardingAnswers(event, answers)).toBe(true);
 
@@ -58,12 +56,12 @@ test('answers are PUT to the account once, without replace', async () => {
 });
 
 test('an empty questionnaire is not sent', async () => {
-	expect(await saveOnboardingAnswers(event, onboardingAnswersBody('', [], [], []))).toBe(false);
+	expect(await saveOnboardingAnswers(event, onboardingAnswersBody('', []))).toBe(false);
 	expect(apiJSON).not.toHaveBeenCalled();
 });
 
 test('a failed write does not fail the questionnaire', async () => {
 	apiJSON.mockRejectedValue(new Error('backend down'));
-	const answers = onboardingAnswersBody('track_portfolio', [], [], []);
+	const answers = onboardingAnswersBody('track_portfolio', []);
 	await expect(saveOnboardingAnswers(event, answers)).resolves.toBe(false);
 });

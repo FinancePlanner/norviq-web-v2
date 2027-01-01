@@ -30,22 +30,22 @@
 	/>
 	<Banners viewer={data.viewer} {notice} errorText={form?.error ?? ''} />
 	{#if data.daily}
-		<section class="glass-card dash-panel mb-6" aria-label={t('Daily post')} data-daily-post>
+		<section class="glass-card dash-panel" aria-label={t('Daily post')} data-daily-post>
 			<PostRowView post={data.daily} viewer={data.viewer} backURL="/boards" />
 		</section>
 	{/if}
-	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+	<div class="grid grid-cols-1 gap-(--card-pad) lg:grid-cols-[minmax(0,1fr)_20rem]">
 		<section
 			class="glass-card dash-panel divide-y divide-[var(--color-border)]"
 			aria-label={t('All boards')}
 		>
 			{#if data.boards.length === 0}
-				<p class="p-6 text-sm text-muted-foreground">{t('No boards yet. Start the first one.')}</p>
+				<p class="text-sm text-muted-foreground">{t('No boards yet. Start the first one.')}</p>
 			{/if}
 			{#each data.boards as board (board.slug)}
 				<a
 					href={'/boards/' + board.slug}
-					class="block p-4 hover:bg-black/5 dark:hover:bg-white/5"
+					class="card-line block wrap-anywhere hover:bg-black/5 dark:hover:bg-white/5"
 					data-board-card
 				>
 					<div class="flex items-baseline justify-between gap-3">
@@ -64,15 +64,15 @@
 				</a>
 			{/each}
 			{#if data.next}
-				<div class="p-4">
+				<div class="pt-3">
 					<a class="btn-secondary px-4" href={'/boards?cursor=' + data.next}>{t('More boards')}</a>
 				</div>
 			{/if}
 		</section>
-		<aside class="space-y-4">
+		<aside class="space-y-(--card-pad)">
 			{#if data.viewer.canWrite}
-				<section class="glass-card dash-panel p-5">
-					<h2 class="text-base font-semibold">{t('Start a board')}</h2>
+				<section class="glass-card dash-panel">
+					<h2 class="nq-panel-title">{t('Start a board')}</h2>
 					<p class="mt-1 text-xs text-muted-foreground">
 						{t('Up to 3 a day. Keep it about money, markets or Norviq.')}
 					</p>
@@ -118,7 +118,7 @@
 			>
 				{t('Activity')}
 				{#if data.unread > 0}
-					<span class="ml-1 rounded-full bg-[var(--color-accent)] px-2 py-0.5 text-xs text-white"
+					<span class="ml-1 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground"
 						>{data.unread}</span
 					>
 				{/if}
