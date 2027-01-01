@@ -186,9 +186,8 @@ const open = (over: object = {}, features: object = pro) =>
 		} as never
 	);
 
-const at = <T extends Element = HTMLElement>(selector: string) =>
-	document.querySelector<T>(selector)!;
-const named = (role: string, name: string) => page.getByRole(role as never, { name, exact: true });
+const at = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+const named = (role: string, name: string) => page.getByRole(role, { name, exact: true });
 const box = (el: Element) => el.getBoundingClientRect();
 const section = (title: string) =>
 	[...document.querySelectorAll('section')].find(
@@ -304,7 +303,7 @@ describe('the head', () => {
 		open();
 		expect(document.querySelectorAll('.app-page-content [data-nq-btn="primary"]')).toHaveLength(1);
 		await named('button', 'More actions').click();
-		const menu = at<HTMLDialogElement>('.budget-actions dialog');
+		const menu = document.querySelector<HTMLDialogElement>('.budget-actions dialog')!;
 		expect(menu.open).toBe(true);
 		expect(
 			[...menu.querySelectorAll<HTMLElement>('.holdings-menu-item')].map((el) => [
@@ -326,7 +325,7 @@ describe('the head', () => {
 		open();
 		await named('button', 'More actions').click();
 		await named('button', 'Household partner').click();
-		expect(at<HTMLDialogElement>('.budget-actions dialog').open).toBe(false);
+		expect(at('.budget-actions dialog').hasAttribute('open')).toBe(false);
 		expect(nav.preloadData).toHaveBeenCalledWith('/expenses/partner');
 	});
 
@@ -335,7 +334,7 @@ describe('the head', () => {
 		await named('button', 'More actions').click();
 		await page.getByRole('button', { name: 'Household partner Pro' }).click();
 		await expect
-			.poll(() => at<HTMLDialogElement>('#expense-action-dialog')?.textContent)
+			.poll(() => at('#expense-action-dialog')?.textContent)
 			.toContain('Household partner');
 		expect(nav.preloadData).not.toHaveBeenCalled();
 	});
@@ -379,7 +378,7 @@ describe('the actions of a row', () => {
 
 	it('says that the search looks at the latest ones only', () => {
 		open({ activityCut: true });
-		expect(at<HTMLInputElement>('input[type="search"]').placeholder).toBe('Search the latest 3');
+		expect(at('input[type="search"]').getAttribute('placeholder')).toBe('Search the latest 3');
 	});
 });
 
@@ -408,7 +407,7 @@ describe('the categories', () => {
 describe('the sections with a form', () => {
 	it('opens the field for another fund from the head', async () => {
 		open();
-		const form = at<HTMLFormElement>('#expenses-dca-form');
+		const form = at('#expenses-dca-form');
 		const change = named('button', 'Change fund');
 		expect(box(form).height).toBe(0);
 		await expect.element(change).toHaveAttribute('aria-expanded', 'false');
@@ -420,7 +419,7 @@ describe('the sections with a form', () => {
 
 	it('opens the alert limits further down from "Edit" beside Alerts', async () => {
 		open();
-		const limits = at<HTMLDetailsElement>('#budget-alerts');
+		const limits = document.querySelector<HTMLDetailsElement>('#budget-alerts')!;
 		expect(limits.open).toBe(false);
 		await named('button', 'Edit Alerts').click();
 		await expect.poll(() => limits.open).toBe(true);

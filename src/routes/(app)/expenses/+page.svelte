@@ -239,7 +239,7 @@
 		</div>
 	</section>
 
-	<PillarTable pillars={vm.pillars} onedit={openSalary} />
+	<PillarTable pillars={vm.pillars} goalsUnknown={vm.budgetFailed} onedit={openSalary} />
 
 	<div class="budget-section budget-pair">
 		<ActivityList

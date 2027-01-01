@@ -72,11 +72,11 @@ beforeEach(() => {
 		'/v1/reports/suggestions': { suggestions: [] }
 	};
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
-	vi.stubGlobal('fetch', async (input: Request | URL, init?: RequestInit) => {
+	vi.stubGlobal('fetch', (input: Request | URL, init?: RequestInit) => {
 		const { pathname, searchParams } = new URL(new Request(input, init).url);
 		const month = pathname === '/v1/budget/snapshots' && searchParams.has('month');
 		const answer = answers[pathname + (month ? '?month' : '')] ?? null;
-		return answer instanceof Response ? answer.clone() : Response.json(answer);
+		return Promise.resolve(answer instanceof Response ? answer.clone() : Response.json(answer));
 	});
 });
 
@@ -153,6 +153,10 @@ describe('a budget that could not be loaded', () => {
 		expect(page).toContain('Could not load the budget for November 2026.');
 		expect(page).not.toContain('Rent of July');
 		expect(page).not.toContain('No plan items yet.');
+	});
+
+	it('does not say that there are no goals', async () => {
+		expect(await shown()).not.toContain('No goal set');
 	});
 
 	it('prints amounts with a dash instead of a currency', async () => {

@@ -6,7 +6,16 @@
 	import HeadAction from './HeadAction.svelte';
 	import type { PillarCardVM } from './vm.js';
 
-	let { pillars, onedit }: { pillars: PillarCardVM[]; onedit: () => void } = $props();
+	let {
+		pillars,
+		goalsUnknown,
+		onedit
+	}: {
+		pillars: PillarCardVM[];
+		/** The budget could not be loaded, so a missing goal says nothing. */
+		goalsUnknown: boolean;
+		onedit: () => void;
+	} = $props();
 
 	const color = (pillar: PillarCardVM) => `background: var(${pillar.colorVar})`;
 </script>
@@ -103,7 +112,11 @@
 				>
 					{#if pillar.spent}<span>{t('%@ spent', pillar.spent)}</span>{/if}
 					{#if pillar.planned}<span>{t('%@ planned', pillar.planned)}</span>{/if}
-					<span>{pillar.target ? t('%@ goal', pillar.target) : t('No goal set')}</span>
+					{#if pillar.target}
+						<span>{t('%@ goal', pillar.target)}</span>
+					{:else if !goalsUnknown}
+						<span>{t('No goal set')}</span>
+					{/if}
 				</div>
 			</li>
 		{/each}
