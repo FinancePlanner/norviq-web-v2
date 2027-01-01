@@ -32,6 +32,8 @@
 	@media (max-width: 359px) {
 		.head-action {
 			max-width: 9.75rem;
+			/* Two lines fill the touch height: keep them off the row below. */
+			margin-bottom: -0.25rem;
 			flex-wrap: wrap;
 			justify-content: flex-end;
 			gap: 0 var(--space-2);
