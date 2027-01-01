@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('#lib/server/guards.js', () => ({ requireFeature: vi.fn() }));
+vi.mock('#lib/server/guards.js', () => ({ requireFeature: vi.fn<() => void>() }));
 vi.mock('#lib/features/portfolio/automation/rebalancing.server.js', async (original) => ({
 	...(await original()),
-	loadRebalancingViewModel: vi.fn(async () => ({}))
+	loadRebalancingViewModel: vi.fn<() => Promise<object>>().mockResolvedValue({})
 }));
 vi.mock('#lib/features/portfolio/automation/rules.server.js', async (original) => ({
 	...(await original()),
-	loadRulesVM: vi.fn(async () => ({}))
+	loadRulesVM: vi.fn<() => Promise<object>>().mockResolvedValue({})
 }));
 
 const event = (zone: string | undefined) =>

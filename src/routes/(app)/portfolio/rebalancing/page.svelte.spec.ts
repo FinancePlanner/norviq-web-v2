@@ -393,9 +393,7 @@ describe('Rebalancing', () => {
 			await page.viewport(width, 900);
 			show();
 			await page.getByRole('button', { name: 'Add group' }).click();
-			await expect
-				.poll(() => document.querySelectorAll('[data-rebalance-group]').length)
-				.toBe(2);
+			await expect.poll(() => document.querySelectorAll('[data-rebalance-group]').length).toBe(2);
 			const groups = document.querySelectorAll('[data-rebalance-group]');
 			const field = (group: number, name: string) =>
 				groups[group].querySelector(`[name="${name}"]`) as unknown as HTMLInputElement;
@@ -408,7 +406,7 @@ describe('Rebalancing', () => {
 				] as const
 			).filter(([name, words]) => {
 				const input = field(1, name);
-				const style = getComputedStyle(input as unknown as HTMLElement);
+				const style = getComputedStyle(input);
 				measure.font = style.font;
 				const room =
 					input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);

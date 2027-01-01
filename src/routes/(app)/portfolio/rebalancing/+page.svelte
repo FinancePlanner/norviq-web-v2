@@ -475,7 +475,9 @@
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<h3 class="font-semibold">{tLabel(defaultPlanName(plan.name))}</h3>
-								<p class="mt-1 text-xs text-muted-foreground">{moment(plan.createdAt, locale(), zone)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{moment(plan.createdAt, locale(), zone)}
+								</p>
 							</div>
 							<span class="rounded-lg bg-current/5 px-2 py-1 text-xs capitalize"
 								>{tLabel(plan.status)}</span

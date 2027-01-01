@@ -47,9 +47,7 @@ describe('Portfolios', () => {
 		show();
 		await expect.element(page.getByText('$12.50')).toBeVisible();
 		await expect.element(page.getByText('As of 29 Oct 2026')).toBeVisible();
-		await expect
-			.element(page.getByText('Expires 30 Nov 2026, 12:00 AM UTC'))
-			.toBeVisible();
+		await expect.element(page.getByText('Expires 30 Nov 2026, 12:00 AM UTC')).toBeVisible();
 	});
 
 	it.each([390, 1440])(
