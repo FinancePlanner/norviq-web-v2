@@ -372,9 +372,14 @@ async function soft<T>(label: string, p: Promise<T>, fallback: T): Promise<T> {
 	}
 }
 
-export function getSnapshot(event: RequestEvent, m: Month): Promise<BudgetSnapshot | null> {
+export function getSnapshot(
+	event: RequestEvent,
+	m: Month,
+	signal?: AbortSignal
+): Promise<BudgetSnapshot | null> {
 	return apiJSON<BudgetSnapshot[]>(event, 'GET', '/v1/budget/snapshots', undefined, {
-		query: { year: m.year, month: m.month }
+		query: { year: m.year, month: m.month },
+		signal
 	}).then((rows) => (rows && rows.length > 0 ? rows[0] : null));
 }
 

@@ -65,7 +65,10 @@ const authBody = (n: string) => ({
  * A browser holding a session whose access token expires in `expiresIn`
  * seconds. lastSeen is old enough that the idle clock is due as well.
  */
-async function browser(expiresIn: number) {
+async function browser(
+	expiresIn: number,
+	flags: SessionData['flags'] = { onboardingComplete: true }
+) {
 	const data: SessionData = {
 		auth: {
 			accessToken: 'access-old',
@@ -76,7 +79,7 @@ async function browser(expiresIn: number) {
 			username: 'ana',
 			email: 'ana@example.com'
 		},
-		flags: { onboardingComplete: true },
+		flags,
 		lastSeen: now() - 300
 	};
 	const store = new Map([[SESSION_COOKIE, await seal(data, SECRET)]]);
@@ -178,6 +181,52 @@ const failures: Array<[string, () => Response]> = [
 	['a 503', () => json(503)],
 	['a 429', () => json(429)]
 ];
+
+describe('confirming a purchase', () => {
+	// The group a route sits in decides what the hook asks for, so it comes from the file.
+	const [[file, route]] = Object.entries(
+		import.meta.glob<{ POST: (event: never) => Promise<Response> }>(
+			'./routes/**/billing/restore/+server.ts'
+		)
+	);
+	const routeId = file.slice('./routes'.length, -'/+server.ts'.length);
+	const restore = async (b: Browser) => {
+		const { POST } = await route();
+		return request(b, routeId, {
+			method: 'POST',
+			route: async (event) => (await POST(event as never)).json()
+		});
+	};
+	beforeEach(() => {
+		backend = (path) =>
+			path === '/v1/billing/restore'
+				? json(200, { isPremium: true, plan: 'pro_monthly' })
+				: json(200, { funnelStep: 'paywall' });
+	});
+
+	it.each([
+		['in the middle of onboarding', {}],
+		['once it is finished', { onboardingComplete: true }]
+	])('works %s', async (_name, flags) => {
+		const r = await restore(await browser(600, flags));
+		expect(r).toMatchObject({
+			reached: true,
+			status: 200,
+			data: { isPremium: true, plan: 'pro_monthly' }
+		});
+		expect(asked).toEqual(['/v1/billing/restore']);
+	});
+
+	it('needs someone who is signed in', async () => {
+		const b = await browser(600);
+		b.store.clear();
+		expect(await restore(b)).toMatchObject({
+			reached: false,
+			redirect: '/login?next=%2Fsomewhere'
+		});
+		expect(asked).toEqual([]);
+	});
+});
 
 describe('token refresh', () => {
 	it('stores the new tokens when the refresh succeeds', async () => {

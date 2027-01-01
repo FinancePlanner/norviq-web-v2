@@ -33,6 +33,8 @@ export interface CSVPreviewVM {
 	updated: number;
 	/** A commit refused (409) because it would replace holdings it does not own. */
 	needsMergeConfirm: boolean;
+	/** A file before this one ended the onboarding. */
+	ended: boolean;
 }
 
 const emptyPreview = (): CSVPreviewVM => ({
@@ -44,7 +46,8 @@ const emptyPreview = (): CSVPreviewVM => ({
 	committed: false,
 	inserted: 0,
 	updated: 0,
-	needsMergeConfirm: false
+	needsMergeConfirm: false,
+	ended: false
 });
 
 /** portfolio_data.go formatShares */
@@ -129,6 +132,7 @@ export async function processCSVUpload(
 		vm.error = 'Could not read the uploaded file.';
 		return vm;
 	}
+	vm.ended = formValue(form, 'ended') !== '';
 	const provider = formValue(form, 'provider').trim();
 	if (!provider) {
 		vm.error = 'Choose a broker format.';
@@ -299,8 +303,26 @@ type BulkResponse = {
 	results: Array<{ index: number; error?: string | null }>;
 };
 
-/** BulkCreateStocks; returns '' on success or the bulkCreateErrorMessage. */
-export async function bulkCreateStocks(event: RequestEvent, stocks: unknown[]): Promise<string> {
+/** "Abort.400: Invalid stock symbol." Anything that only a developer understands is left out. */
+function refusalReason(error: string): string {
+	const reason = /^Abort\.\d+: (.+)$/.exec(error.trim())?.[1] ?? '';
+	if (!reason.startsWith('Upgrade required')) return reason;
+	const limit = /\blimit=(\d+)/.exec(reason)?.[1];
+	return limit ? `Your plan includes ${limit} holdings.` : '';
+}
+
+/** One the API did not take: its place in what was sent, and why, '' when it does not say. */
+interface RefusedStock {
+	index: number;
+	why: string;
+}
+
+/** What became of each. `error` is for when nothing was saved and no stock is to blame. */
+export async function bulkCreateStocks(
+	event: RequestEvent,
+	stocks: unknown[]
+): Promise<{ created: number; refused: RefusedStock[]; error: string }> {
+	const failed = (error: string) => ({ created: 0, refused: [], error });
 	let res: Response;
 	try {
 		res = await apiFetch(event, 'POST', '/v1/stocks/bulk', JSON.stringify({ stocks }), {
@@ -308,7 +330,7 @@ export async function bulkCreateStocks(event: RequestEvent, stocks: unknown[]): 
 		});
 	} catch (err) {
 		if (!isAPIError(err)) console.error('bulk create stocks', err);
-		return 'Failed to import positions. Check your connection and try again.';
+		return failed('Failed to import positions. Check your connection and try again.');
 	}
 	const text = await res.text().catch(() => '');
 	let json: unknown = null;
@@ -321,18 +343,19 @@ export async function bulkCreateStocks(event: RequestEvent, stocks: unknown[]): 
 		res.status === 200 && json && typeof json === 'object' && 'created' in json
 			? (json as BulkResponse)
 			: null;
-	if (bulk && bulk.created > 0) return '';
-	if (bulk && bulk.failed > 0) {
-		for (const item of bulk.results ?? []) {
-			if (item.error && item.error.trim()) return `Row ${item.index + 1}: ${item.error.trim()}`;
-		}
-		return `${bulk.failed} position(s) could not be imported.`;
+	if (bulk) {
+		const refused = (bulk.results ?? []).flatMap(({ index, error }) =>
+			error != null && index in stocks ? [{ index, why: refusalReason(error) }] : []
+		);
+		if (bulk.created > 0 || refused.length > 0)
+			return { created: bulk.created, refused, error: '' };
+		if (bulk.failed > 0) return failed(`${bulk.failed} position(s) could not be imported.`);
 	}
 	if (text && json && typeof json === 'object') {
 		const p = json as { reason?: string; message?: string; error?: unknown };
-		if (p.reason) return p.reason;
-		if (p.message) return p.message;
-		if (typeof p.error === 'string' && p.error) return p.error;
+		if (p.reason) return failed(p.reason);
+		if (p.message) return failed(p.message);
+		if (typeof p.error === 'string' && p.error) return failed(p.error);
 	}
-	return `Failed to import positions (HTTP ${res.status}).`;
+	return failed(`Failed to import positions (HTTP ${res.status}).`);
 }

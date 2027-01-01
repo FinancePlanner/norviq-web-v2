@@ -29,10 +29,14 @@ export const load: PageServerLoad = async (event) => {
 	// serialises the signed-in user into the page, so a visitor with a session
 	// gets the same max-age as a private response (deviation, see
 	// docs/parity/public.md).
+	// A page with parts missing for the moment must not stay in a browser or a
+	// shared cache: the next request may already get the whole page.
 	event.setHeaders({
-		'Cache-Control': event.locals.session.isAuthenticated
-			? 'private, max-age=900'
-			: 'public, max-age=900'
+		'Cache-Control': vm.incomplete
+			? 'no-store'
+			: event.locals.session.isAuthenticated
+				? 'private, max-age=900'
+				: 'public, max-age=900'
 	});
 	return { vm };
 };

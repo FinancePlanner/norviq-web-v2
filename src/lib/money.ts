@@ -47,14 +47,15 @@ function currencyCode(currency: string | null | undefined): string | null {
 }
 
 type Sign = 'auto' | 'exceptZero';
-type Shape = 'cents' | 'mills' | 'whole' | 'compact';
+type Shape = 'cents' | 'mills' | 'whole' | 'compact' | 'exact';
 
 const SHAPES: Record<Shape, Intl.NumberFormatOptions> = {
 	// As many as the currency has.
 	cents: {},
 	mills: { minimumFractionDigits: 2, maximumFractionDigits: 3 },
 	whole: { minimumFractionDigits: 0, maximumFractionDigits: 0 },
-	compact: { notation: 'compact', maximumFractionDigits: 2 }
+	compact: { notation: 'compact', maximumFractionDigits: 2 },
+	exact: { trailingZeroDisplay: 'stripIfInteger' }
 };
 
 function format(
@@ -73,7 +74,9 @@ function format(
 	const f = formatter(locale, {
 		style: 'decimal',
 		signDisplay,
-		...(kind === 'cents' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : shape)
+		...(kind === 'cents' || kind === 'exact'
+			? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+			: shape)
 	});
 	return normalise(f.format(value)) + MISSING_CURRENCY;
 }
@@ -96,6 +99,15 @@ export function wholeMoney(
 	// Otherwise -0.4 prints as "−€0".
 	const shown = Math.abs(value) < 0.5 ? 0 : value;
 	return format(shown, currency, locale, 'auto', 'whole');
+}
+
+/** Cents only when there are any: "€1,300", "865,80 €". */
+export function exactMoney(
+	value: number,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string {
+	return format(value, currency, locale, 'auto', 'exact');
 }
 
 /** The price of one unit of something: cents, and below 0.10 a third decimal when it has one: "$0.079". */
@@ -147,4 +159,48 @@ export function percentPoints(value: number, locale: AppLocale): string {
 		maximumFractionDigits: 1
 	});
 	return normalise(f.format(value / 100));
+}
+
+/** A value in percent points, decimals only when it has them: "1%", "0,5%". */
+export function plainPercent(value: number, locale: AppLocale): string {
+	return normalise(
+		formatter(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100)
+	);
+}
+
+/** What stands beside a typed amount, and whether it comes first: "€", "US$". */
+export function currencyUnit(
+	currency: string,
+	locale: AppLocale
+): { symbol: string; first: boolean } {
+	const code = currencyCode(currency);
+	if (!code) return { symbol: currency, first: false };
+	const parts = formatter(locale, { style: 'currency', currency: code }).formatToParts(1);
+	return {
+		symbol: parts.find(({ type }) => type === 'currency')?.value ?? code,
+		first: parts[0].type === 'currency'
+	};
+}
+
+/** Every way a reader may write a currency: "USD", "US$", "$". */
+export function currencySigns(currency: string): string[] {
+	const code = currencyCode(currency);
+	if (!code) return [];
+	const signs = new Set([code]);
+	for (const locale of ['en', 'pt-PT'] as const)
+		for (const currencyDisplay of ['symbol', 'narrowSymbol'] as const) {
+			const f = formatter(locale, { style: 'currency', currency: code, currencyDisplay });
+			signs.add(f.formatToParts(1).find(({ type }) => type === 'currency')?.value ?? code);
+		}
+	return [...signs];
+}
+
+/** How many decimals amounts in a currency have: 2 for euros, 0 for yen. */
+export function currencyDigits(currency: string): number {
+	const code = currencyCode(currency);
+	if (!code) return 2;
+	return (
+		formatter('en', { style: 'currency', currency: code }).resolvedOptions()
+			.maximumFractionDigits ?? 2
+	);
 }
