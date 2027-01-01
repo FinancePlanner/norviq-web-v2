@@ -378,7 +378,9 @@ describe('lines', () => {
 });
 
 describe('titles', () => {
-	it.each(PAGES.map(([name]) => name))('%s leaves no level out', async (name) => {
+	// The crypto holding is left out: opened as a page of its own, it is a form alone.
+	const titled = PAGES.map(([name]) => name).filter((name) => name !== 'holding');
+	it.each(titled)('%s leaves no level out', async (name) => {
 		await open(name, 1440);
 		const levels = all('h1, h2, h3, h4').map((el) => Number(el.tagName[1]));
 		expect(levels[0]).toBe(1);
