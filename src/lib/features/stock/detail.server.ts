@@ -164,7 +164,7 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 const emptyStatements = (): StatementsTabVM => ({
 	hasData: false,
 	trouble: '',
-	error: '',
+	troubles: { balanceSheet: '', cashFlow: '', ratios: '' },
 	balanceSheet: [],
 	cashFlow: [],
 	ratioRows: [],
@@ -771,8 +771,9 @@ async function loadStatements(
 		ask<S['CashFlowStatementResponse'][]>(event, `/v1/market/cash-flow-statement/${s}`, query),
 		ask<S['RatiosResponse'][]>(event, `/v1/market/ratios/${s}`, query)
 	]);
-	const [{ body: balance, trouble }, { body: cash }, { body: ratios }] = answers;
-	if (trouble === 'failed') stmt.error = 'Could not load financial statements.';
+	const [{ body: balance }, { body: cash }, { body: ratios }] = answers;
+	const [balanceSheet, cashFlow, keyRatios] = answers.map((answer) => answer.trouble);
+	stmt.troubles = { balanceSheet, cashFlow, ratios: keyRatios };
 
 	const { locale } = event.locals;
 	const reported = (row: { reportedCurrency?: string }, value: number | null | undefined) =>
@@ -827,10 +828,7 @@ async function loadStatements(
 		];
 		stmt.hasData = true;
 	}
-	if (!stmt.hasData) {
-		stmt.trouble = troubleIn(...answers);
-		stmt.error = 'Financial statements unavailable for this symbol.';
-	}
+	if (!stmt.hasData) stmt.trouble = troubleIn(...answers);
 	return stmt;
 }
 

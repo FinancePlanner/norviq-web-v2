@@ -379,6 +379,88 @@ describe('a part that has nothing to show', () => {
 		}
 	});
 
+	const BALANCE = '/v1/market/balance-sheet-statement/ACME';
+	const CASH = '/v1/market/cash-flow-statement/ACME';
+	const RATIOS = '/v1/market/ratios/ACME';
+	const STATEMENTS: [name: string, path: string, row: object, empty: string, loaded: string][] = [
+		['Balance sheet', BALANCE, { totalAssets: 5 }, 'No balance sheet data', 'Total assets'],
+		['Cash flow', CASH, { freeCashFlow: 5 }, 'No cash flow data', 'Free cash flow'],
+		['Key ratios', RATIOS, { currentRatio: 5 }, 'No ratio data', 'Current ratio']
+	];
+	/** The card of each statement. */
+	const cards = async (plan: Plan = 'pro') =>
+		(await html(plan, 'financials'))
+			.split('id="statements"')[1]
+			.split('section-card-title')
+			.slice(1);
+	const onFile = () =>
+		STATEMENTS.forEach(([, path, row]) => (answers[path] = [{ date: '2026-01-25', ...row }]));
+
+	it.each(STATEMENTS.map(([name], i) => [name, i] as const))(
+		'says it on the card of the statement that did not load: %s',
+		async (_name, failed) => {
+			onFile();
+			for (const [answer, note] of [
+				[fails(503), FAILED],
+				[upgrade, REFUSED]
+			] as const) {
+				answers[STATEMENTS[failed][1]] = answer;
+				const shown = await cards('unknown');
+				expect(shown).toHaveLength(3);
+				shown.forEach((card, i) => {
+					const [name, , , empty, loaded] = STATEMENTS[i];
+					expect(card.includes(note), name).toBe(i === failed);
+					expect(card.includes('Try again'), name).toBe(i === failed);
+					expect(card.includes(loaded), name).toBe(i !== failed);
+					expect(card, name).not.toContain(empty);
+				});
+			}
+		}
+	);
+
+	it.each([
+		['a 404', fails(404)],
+		['a source without it', fails(402, 'payment_required')],
+		['an empty list', []]
+	])('says “no data” for the statement that is not on file (%s)', async (_name, nothing) => {
+		onFile();
+		for (const [, path, , empty] of STATEMENTS) {
+			answers[path] = nothing;
+			expect((await cards()).join('')).toContain(empty);
+		}
+		const all = (await cards()).join('');
+		for (const [, , , empty] of STATEMENTS) expect(all).toContain(empty);
+		expect(all).not.toContain(FAILED);
+		expect(all).not.toContain('Try again');
+	});
+
+	it('says under the figures that did load that some are missing', async () => {
+		const PART = 'Some of these figures did not load.';
+		const PLAN = 'More figures are part of Norviq Pro, and your plan could not be confirmed.';
+		const analysis = async (plan: Plan = 'pro') =>
+			(await html(plan, 'valuation')).split('id="forecast"')[0];
+		answers['/v1/market/grades-consensus/ACME'] = [
+			{ symbol: 'ACME', strongBuy: 1, buy: 2, hold: 3, sell: 0, strongSell: 0, consensus: 'Buy' }
+		];
+		answers['/v1/market/analysis/ACME'] = fails(503);
+		let body = await analysis();
+		expect(body).toContain('Analyst consensus');
+		expect(body.split('Analyst consensus')[1]).toContain(PART);
+		expect(body).toContain('Try again');
+
+		answers['/v1/market/analysis/ACME'] = upgrade;
+		body = await analysis('unknown');
+		expect(body).toContain('Analyst consensus');
+		expect(body).toContain(PLAN);
+
+		// Not on file is no failure.
+		delete answers['/v1/market/analysis/ACME'];
+		body = await analysis();
+		expect(body).toContain('Analyst consensus');
+		for (const text of [PART, PLAN, FAILED, 'Try again']) expect(body).not.toContain(text);
+		for (const text of [PART, PLAN]) expect(translate('pt-PT', text)).not.toBe(text);
+	});
+
 	// What the API never should send, for each request of a Pro account.
 	const ODD: [string, unknown][] = [
 		['{}', {}],

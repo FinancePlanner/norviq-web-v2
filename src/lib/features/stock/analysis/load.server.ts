@@ -57,5 +57,5 @@ export async function loadAnalysisTab(
 		dated(estimates.body),
 		page
 	);
-	return tab.hasData ? tab : { ...tab, trouble: troubleIn(analysis, ratios, growth, estimates) };
+	return { ...tab, trouble: troubleIn(analysis, ratios, growth, estimates) };
 }

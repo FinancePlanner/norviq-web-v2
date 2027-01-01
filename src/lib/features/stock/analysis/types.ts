@@ -8,6 +8,7 @@ import { emptyConsensus, type ConsensusVM } from '../types.js';
 /** AnalysisTabVM holds fundamental analysis metrics. */
 export interface AnalysisTabVM {
 	hasData: boolean;
+	/** Of what is missing, beside what did load too. */
 	trouble: Trouble;
 	kpis: AnalysisMetricVM[];
 	sections: AnalysisSectionVM[];

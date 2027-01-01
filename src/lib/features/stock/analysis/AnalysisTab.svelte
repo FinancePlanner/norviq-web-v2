@@ -249,6 +249,14 @@
 				</vigil.Panel>
 			{/if}
 		{/each}
+		{#if vm.trouble}
+			<TroubleNote
+				trouble={vm.trouble}
+				text={vm.trouble === 'refused'
+					? t('More figures are part of Norviq Pro, and your plan could not be confirmed.')
+					: t('Some of these figures did not load.')}
+			/>
+		{/if}
 		<p class="fin-analysis-footnote">
 			{t(
 				'Figures are trailing or consensus where labeled. Growth rates use fiscal-year comparisons.'

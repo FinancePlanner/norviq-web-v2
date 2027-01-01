@@ -39,8 +39,10 @@ export interface BasicFinancialsVM {
 
 export interface StatementsTabVM {
 	hasData: boolean;
+	/** Of all three, when none of them loaded. */
 	trouble: Trouble;
-	error: string;
+	/** Of each on its own, beside those that did. */
+	troubles: { balanceSheet: Trouble; cashFlow: Trouble; ratios: Trouble };
 	balanceSheet: StatementRowVM[];
 	cashFlow: StatementRowVM[];
 	ratioRows: StatementRowVM[];

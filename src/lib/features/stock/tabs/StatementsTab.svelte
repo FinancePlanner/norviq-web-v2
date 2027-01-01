@@ -14,13 +14,13 @@
 {:else}
 	<div class="mt-6 grid gap-4 lg:grid-cols-2">
 		<SectionCard title={t('Balance sheet')}>
-			{#if vm.error !== ''}
-				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.error)}</p>
-			{:else if vm.balanceSheet.length > 0}
+			{#if vm.balanceSheet.length > 0}
 				{#if vm.balancePeriod !== ''}<p class="stock-statement-period">
 						{tLabel(vm.balancePeriod)}
 					</p>{/if}
 				<StatementTable rows={vm.balanceSheet} />
+			{:else if vm.troubles.balanceSheet}
+				<TroubleNote trouble={vm.troubles.balanceSheet} />
 			{:else}
 				<EmptyState
 					title={t('No balance sheet data')}
@@ -34,6 +34,8 @@
 						{tLabel(vm.cashFlowPeriod)}
 					</p>{/if}
 				<StatementTable rows={vm.cashFlow} />
+			{:else if vm.troubles.cashFlow}
+				<TroubleNote trouble={vm.troubles.cashFlow} />
 			{:else}
 				<EmptyState
 					title={t('No cash flow data')}
@@ -48,6 +50,8 @@
 							{tLabel(vm.ratiosPeriod)}
 						</p>{/if}
 					<StatementTable rows={vm.ratioRows} />
+				{:else if vm.troubles.ratios}
+					<TroubleNote trouble={vm.troubles.ratios} />
 				{:else}
 					<EmptyState
 						title={t('No ratio data')}
