@@ -153,6 +153,24 @@ describe('long names and Portuguese', () => {
 	});
 });
 
+describe('under a title', () => {
+	it.each(Object.keys(pages))('%s leaves room before what follows', async (name) => {
+		await show(390, name);
+		for (const title of all('.glass-card .nq-panel-title, .nq-panel-title:first-child')) {
+			const next = title.nextElementSibling;
+			// A description line belongs to its title; a control beside it is not under it.
+			if (!next || next.matches('.nq-panel-desc, p.text-muted-foreground')) continue;
+			if (!rect(next).height || rect(next).left >= rect(title).right) continue;
+			const top = next.matches('.glass-card')
+				? rect(next).top
+				: textBox(next.querySelector('li p') ?? next).top;
+			const room = Math.round(top - rect(title).bottom);
+			expect(room, title.textContent!).toBeGreaterThanOrEqual(8);
+		}
+		expect(document.body.textContent).toBeTruthy();
+	});
+});
+
 describe('one padding per card', () => {
 	const rows = [
 		['boards', '[data-board-card] p'],

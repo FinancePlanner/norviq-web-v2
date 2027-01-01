@@ -349,3 +349,16 @@ export const editProfile = {
 		connectedAccountsError: ''
 	}
 };
+export const apiAccess = {
+	isPro: true,
+	newToken: 'example-value-not-a-real-token',
+	tokens: [],
+	mcpEndpoint: '',
+	availableScopes: [],
+	activeClient: '',
+	clients: [],
+	verifyTokenID: '',
+	verify: null,
+	successMessage: '',
+	errorMessage: ''
+};

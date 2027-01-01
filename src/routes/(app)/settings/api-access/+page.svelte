@@ -112,9 +112,11 @@
 		{:else}
 			{#if data.newToken !== ''}
 				<div class="glass-card space-y-2 border border-success/40">
-					<h2 class="nq-panel-title">
-						{t('Copy your new token now')}
-					</h2>
+					<div>
+						<h2 class="nq-panel-title">
+							{t('Copy your new token now')}
+						</h2>
+					</div>
 					<p class="text-xs text-muted-foreground">
 						{t('This is the only time it will be shown. Store it somewhere safe.')}
 					</p>
@@ -215,8 +217,8 @@
 					verify={data.verify}
 				/>
 			{/if}
-			<div class="mt-6 space-y-3">
-				<h2 class="nq-panel-title">{t('Active tokens')}</h2>
+			<div class="space-y-3">
+				<div><h2 class="nq-panel-title">{t('Active tokens')}</h2></div>
 				{#if data.tokens.length === 0}
 					<EmptyState
 						title={t('No access tokens yet')}

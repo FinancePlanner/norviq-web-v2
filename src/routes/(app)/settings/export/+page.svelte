@@ -38,7 +38,7 @@
 			<FormErrorBanner message={tLabel(errorMessage)} />
 		</div>
 		<form class="glass-card space-y-4" method="POST" use:enhance={withSpinner()}>
-			<h2 class="nq-panel-title">{t('New export')}</h2>
+			<div><h2 class="nq-panel-title">{t('New export')}</h2></div>
 			<div class="space-y-2">
 				<label class="field-label" for="export-type">{t('Data type')}</label>
 				<SelectField id="export-type" name="type" options={typeOptions} />
@@ -50,7 +50,7 @@
 			<SubmitButton class="w-auto px-6">{t('Request export')}</SubmitButton>
 		</form>
 		<div class="space-y-(--card-pad)">
-			<h2 class="nq-panel-title">{t('Recent exports')}</h2>
+			<div><h2 class="nq-panel-title">{t('Recent exports')}</h2></div>
 			{#if data.exports.length === 0}
 				<EmptyState
 					title={t('No exports yet')}

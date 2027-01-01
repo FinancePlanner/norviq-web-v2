@@ -23,6 +23,7 @@ import Submit from '../../../routes/(app)/boards/[slug]/submit/+page.svelte';
 import Appearance from '../../../routes/(app)/settings/appearance/+page.svelte';
 import Invite from '../../../routes/(app)/friends/invite/+page.svelte';
 import EditProfile from '../../../routes/(app)/settings/profile/+page.svelte';
+import ApiAccess from '../../../routes/(app)/settings/api-access/+page.svelte';
 import About from '../../../routes/(app)/settings/about/+page.svelte';
 
 export const pages = {
@@ -46,6 +47,8 @@ export const pages = {
 	badges: [Badges, { data: f.badges }],
 	achievements: [Achievements, { data: f.achievements }],
 	about: [About, {}],
+	exportEmpty: [Export, { data: { ...f.exports, exports: [] }, form: null }],
+	newToken: [ApiAccess, { data: f.apiAccess, form: null }],
 	editProfile: [EditProfile, { data: f.editProfile, form: null }],
 	invite: [Invite, { data: f.invite }],
 	submit: [Submit, { data: f.submit, form: null }],
