@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { APIError, apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
+import { APIError, apiFetch, apiJSON } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
 import { translator, type Locale } from '#lib/i18n/index.js';
 import { intlLocale, money as formatMoney } from '#lib/money.js';
@@ -26,6 +26,7 @@ import {
 } from './month.js';
 import { shortDate } from '../category-page/month.js';
 import { ownShare } from './own-share.js';
+import { reportsBack, reportsUsedUp } from './reports-limit.server.js';
 import type {
 	BudgetDisciplineSummary,
 	BudgetDriftDashboard,
@@ -128,23 +129,7 @@ async function attempt<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 	}
 }
 
-/**
- * The plan's reports of this month are used up. The same code without a limit, or
- * for another feature, is a part of a plan the person does not have.
- */
-function reportsUsedUp(res: Loaded<unknown>): boolean {
-	if (res.ok || !isAPIError(res.err) || res.err.status !== 403) return false;
-	const body = res.err.body as { code?: string; feature?: string; limit?: number } | null;
-	return (
-		body?.code === 'upgrade_required' && body.feature === 'report_generations' && body.limit != null
-	);
-}
-
-/** The month after the present one in UTC, which is how the backend counts reports. */
-function nextReportMonth(): Month {
-	const now = new Date();
-	return addMonths({ year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 }, 1);
-}
+const usedUp = (res: Loaded<unknown>) => !res.ok && reportsUsedUp(res.err);
 
 /** An amount in whole cents: comparing or adding the sums themselves would show their last bits. */
 const cents = (v: number) => goRound(v * 100);
@@ -519,7 +504,7 @@ async function monthSpending(
 	/** The first page of all expenses of the month. */
 	firstPage: () => Promise<Loaded<ExpensePage>>
 ): Promise<Spending> {
-	if (!report.ok) return { figures: null, state: reportsUsedUp(report) ? 'refused' : 'failed' };
+	if (!report.ok) return { figures: null, state: usedUp(report) ? 'refused' : 'failed' };
 	if (report.value) return { figures: reportFigures(report.value, hasPartner), state: 'known' };
 	const expenses = hasBudget ? null : await firstPage();
 	if (!expenses?.ok) return { figures: null, state: 'failed' };
@@ -619,7 +604,7 @@ export async function loadPillarMonth(
 			state === 'refused'
 				? t(
 						'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of %@.',
-						monthLabel(nextReportMonth())
+						reportsBack()
 					)
 				: '',
 		failures: [
@@ -746,7 +731,7 @@ export async function loadPlannerViewModel(
 			: null,
 		isPro ? getPartner(event) : Promise.resolve(null)
 	]);
-	if (reportsUsedUp(suggestionsRes)) vm.suggestionsRefused = true;
+	if (usedUp(suggestionsRes)) vm.suggestionsRefused = true;
 	else if (!suggestionsRes.ok) vm.suggestionsError = 'Could not load suggestions.';
 	else if (!suggestionsRes.value) vm.suggestionsError = 'No suggestions available.';
 	const snapshot = budgetRes.ok ? budgetRes.value : null;
@@ -815,8 +800,7 @@ export async function loadPlannerViewModel(
 			]);
 	}
 	const monthSummary = reportRes.ok ? reportRes.value : null;
-	if (vm.suggestionsRefused || reportsUsedUp(reportRes))
-		vm.reportsBack = monthLabel(nextReportMonth());
+	if (vm.suggestionsRefused || usedUp(reportRes)) vm.reportsBack = reportsBack();
 
 	const spendIn = await spendCurrency(event, budgetRes);
 	const moneyIn: MoneyIn = (value, currency) => formatMoney(value, currency, event.locals.locale);

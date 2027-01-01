@@ -571,6 +571,30 @@ describe('one fetch failing on its own', () => {
 	);
 });
 
+describe('the reports of the free plan', () => {
+	const refused = (over: object) => () =>
+		json(
+			{ code: 'upgrade_required', feature: 'report_generations', limit: 3, used: 3, ...over },
+			403
+		);
+
+	it('are used up, which is no failure', async () => {
+		stubBackend(eurAccount, { '/v1/reports/overview': refused({}) });
+		expect((await load()).spending).toMatchObject({
+			state: 'used-up',
+			usedUp: expect.stringContaining('December 2026') as string
+		});
+	});
+
+	it.each([{ feature: 'other' }, { limit: null }, { code: 'forbidden' }])(
+		'and another refusal still is one: %o',
+		async (over) => {
+			stubBackend(eurAccount, { '/v1/reports/overview': refused(over) });
+			expect((await load()).spending.state).toBe('error');
+		}
+	);
+});
+
 // The brief is cached per isolate, so each case loads a fresh module.
 async function loadFresh(overrides: Record<string, Override>) {
 	vi.resetModules();
