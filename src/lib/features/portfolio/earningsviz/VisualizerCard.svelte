@@ -50,6 +50,7 @@
 	<div class="earnings-flow-header">
 		<div>
 			<CardHeader
+				level={2}
 				title={t('Earnings visualizer')}
 				desc={t('Income statement flow from revenue to net income.')}
 			/>
