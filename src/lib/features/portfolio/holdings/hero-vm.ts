@@ -100,6 +100,11 @@ export interface HoldingsHeroInput {
 	t: T;
 }
 
+/** The portfolio the page shows when the address names none. */
+export const defaultPortfolioID = (
+	portfolios: { id: string; isDefault?: boolean }[] | null | undefined
+) => (portfolios?.find((p) => p.isDefault) ?? portfolios?.[0])?.id ?? '';
+
 const code = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
 
 /** Which holdings a live total leaves out for want of a price; null when none. */
@@ -187,7 +192,7 @@ export function buildHoldingsHeroVM(input: HoldingsHeroInput): HoldingsHeroVM {
 		vm.historyNote = t('Not enough history for a trend yet.');
 		return vm;
 	}
-	vm.chart = performancePointSeries(points);
+	vm.chart = performancePointSeries(points, locale);
 	if (live === null) {
 		// The chart still needs a name, one that says nothing about a change.
 		vm.chartSummary = t('Portfolio performance');
@@ -206,4 +211,53 @@ export function buildHoldingsHeroVM(input: HoldingsHeroInput): HoldingsHeroVM {
 		locale
 	);
 	return vm;
+}
+
+/** A gain or loss beside the total. `percent` is null when there is nothing to divide by. */
+export interface FigureVM {
+	amount: string;
+	percent: string | null;
+	direction: 'up' | 'down' | 'flat';
+}
+
+export interface HoldingsFiguresInput {
+	summary: PortfolioSummary | null;
+	/** The hero's currency, and whether the holdings are in more than one. */
+	currency: string | null;
+	mixed: boolean;
+	/** The symbols that have a price: the ones the total counts. */
+	priced: string[];
+	/** Per-holding P&L, read only to see whether every priced holding has a previous close. */
+	pnl: Map<string, { dayChange?: number | null }> | null;
+	locale: AppLocale;
+}
+
+/**
+ * Unrealized gain and today's change, both from the summary under the total's
+ * rules. A figure that cannot be known is null, never 0 and never a partial sum:
+ * the summary counts a holding with no previous close as unchanged.
+ */
+export function holdingsFigures({
+	summary,
+	currency,
+	mixed,
+	priced,
+	pnl,
+	locale
+}: HoldingsFiguresInput): { unrealized: FigureVM | null; today: FigureVM | null } {
+	if (!summary || mixed || priced.length === 0) return { unrealized: null, today: null };
+	const figure = (amount: number, base: number): FigureVM => ({
+		amount: signedMoney(amount, currency, locale),
+		percent: base > 0 ? signedPercent(amount / base, locale, 2) : null,
+		direction: amount > 0 ? 'up' : amount < 0 ? 'down' : 'flat'
+	});
+	const { dayChange } = summary;
+	const closes = priced.every((symbol) => pnl?.get(symbol)?.dayChange != null);
+	return {
+		unrealized: figure(summary.unrealizedPnl, summary.totalCost),
+		today:
+			typeof dayChange === 'number' && closes
+				? figure(dayChange, summary.totalValue - dayChange)
+				: null
+	};
 }

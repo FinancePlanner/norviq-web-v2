@@ -330,7 +330,13 @@ export function patchSeriesList(
 						color: lineColor,
 						borderColor: palette.emphasisBorder,
 						borderWidth: 2
-					}
+					},
+					// On hover ECharts lightens the line's colour itself, and cannot
+					// read ours, so the line vanishes. A builder that sets
+					// emphasis.lineStyle gets the line's own colour there.
+					...(emphasis.lineStyle
+						? { lineStyle: { ...obj(emphasis.lineStyle), color: lineColor } }
+						: {})
 				};
 				// A points-only series (pointsOnly) keeps its markers.
 				next.showSymbol = item.showSymbol === true;

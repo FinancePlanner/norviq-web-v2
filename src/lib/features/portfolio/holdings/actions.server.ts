@@ -15,7 +15,6 @@ import {
 	normalizePortfolioTimeRange,
 	parseAddPositionRequest,
 	pilotManagedReason,
-	portfolioRedirectURL,
 	portfolioRedirectURLForPortfolio,
 	rawCall,
 	sellStockErrorMessage,
@@ -40,6 +39,10 @@ import { formValue } from '#lib/form-value.js';
 // htmx did (noSwap 4xx/5xx).
 
 const panel = (r: PositionActionResult) => Response.json(r);
+/** The portfolio a form or request names: an id or nothing, never an address. */
+const portfolioOf = (raw: string | null | undefined) => parseUUID(raw) ?? '';
+const queryPortfolio = (event: RequestEvent) =>
+	portfolioOf(event.url.searchParams.get('portfolio'));
 const redirectTo = (url: string) => Response.json({ redirect: url } satisfies PositionActionResult);
 
 async function readForm(event: RequestEvent): Promise<FormData | null> {
@@ -107,6 +110,7 @@ export async function editForm(event: RequestEvent, id: string): Promise<Respons
 	const loaded = await loadPositionForm(event, id);
 	if (!loaded.ok) return new Response(loaded.message, { status: loaded.status });
 	loaded.form.range = normalizePortfolioTimeRange(event.url.searchParams.get('range'));
+	loaded.form.portfolioID = queryPortfolio(event);
 	return panel({ panel: 'edit', form: loaded.form });
 }
 
@@ -132,6 +136,7 @@ export async function updatePosition(event: RequestEvent, id: string): Promise<R
 		buyDate: formStr(f, 'buy_date'),
 		notes: formStr(f, 'notes'),
 		range: normalizePortfolioTimeRange(formValue(f, 'range')),
+		portfolioID: portfolioOf(formValue(f, 'return_portfolio')),
 		error: ''
 	};
 	const parsed = parseAddPositionRequest(f);
@@ -141,7 +146,7 @@ export async function updatePosition(event: RequestEvent, id: string): Promise<R
 	const res = await rawCall(event, 'PUT', `/v1/stocks/id/${stockID}`, req);
 	if (res.status !== 200 || !res.body)
 		return panel({ panel: 'edit', form: { ...form, error: updateStockErrorMessage(res) } });
-	return redirectTo(portfolioRedirectURL(form.range));
+	return redirectTo(portfolioRedirectURLForPortfolio(form.range, form.portfolioID));
 }
 
 function emptyEdit(id: string): EditPositionFormVM {
@@ -154,6 +159,7 @@ function emptyEdit(id: string): EditPositionFormVM {
 		buyDate: '',
 		notes: '',
 		range: '',
+		portfolioID: '',
 		error: ''
 	};
 }
@@ -172,6 +178,7 @@ export async function deletePosition(event: RequestEvent, id: string): Promise<R
 			const loaded = await loadPositionForm(event, id);
 			if (!loaded.ok) return new Response(loaded.message, { status: loaded.status });
 			loaded.form.range = normalizePortfolioTimeRange(event.url.searchParams.get('range'));
+			loaded.form.portfolioID = queryPortfolio(event);
 			loaded.form.error = reason;
 			return panel({ panel: 'edit', form: loaded.form });
 		}
@@ -180,9 +187,8 @@ export async function deletePosition(event: RequestEvent, id: string): Promise<R
 		console.warn('delete stock failed', { stockID, status: res.status });
 		return new Response('Could not delete this position.', { status: 502 });
 	}
-	return redirectTo(
-		portfolioRedirectURL(normalizePortfolioTimeRange(event.url.searchParams.get('range')))
-	);
+	const range = normalizePortfolioTimeRange(event.url.searchParams.get('range'));
+	return redirectTo(portfolioRedirectURLForPortfolio(range, queryPortfolio(event)));
 }
 
 // ---------------------------------------------------------------------------
@@ -199,6 +205,7 @@ export async function sellForm(event: RequestEvent, id: string): Promise<Respons
 		sellPrice: loaded.form.buyPrice,
 		sellDate: today(),
 		range: normalizePortfolioTimeRange(event.url.searchParams.get('range')),
+		portfolioID: queryPortfolio(event),
 		error: ''
 	};
 	return panel({ panel: 'sell', form });
@@ -218,6 +225,7 @@ export async function sellPosition(event: RequestEvent, id: string): Promise<Res
 		sellPrice: '',
 		sellDate: '',
 		range: '',
+		portfolioID: '',
 		error: ''
 	};
 	if (!f) return panel({ panel: 'sell', form: { ...blank, error: 'Invalid form submission.' } });
@@ -231,6 +239,7 @@ export async function sellPosition(event: RequestEvent, id: string): Promise<Res
 		sellPrice: formStr(f, 'sell_price'),
 		sellDate: formStr(f, 'sell_date'),
 		range: normalizePortfolioTimeRange(formValue(f, 'range')),
+		portfolioID: portfolioOf(formValue(f, 'return_portfolio')),
 		error: ''
 	};
 	const fail = (error: string) => panel({ panel: 'sell', form: { ...form, error } });
@@ -248,7 +257,7 @@ export async function sellPosition(event: RequestEvent, id: string): Promise<Res
 		sellDate: form.sellDate
 	});
 	if (res.status !== 200 || !res.body) return fail(sellStockErrorMessage(res));
-	return redirectTo(portfolioRedirectURL(form.range));
+	return redirectTo(portfolioRedirectURLForPortfolio(form.range, form.portfolioID));
 }
 
 // ---------------------------------------------------------------------------
@@ -267,6 +276,7 @@ export async function alertForm(event: RequestEvent, id: string): Promise<Respon
 		targetPrice: '',
 		direction: 'above',
 		range: normalizePortfolioTimeRange(event.url.searchParams.get('range')),
+		portfolioID: queryPortfolio(event),
 		error: '',
 		showProGate: !gate.pro
 	};
@@ -302,6 +312,7 @@ export async function saveAlert(event: RequestEvent, id: string): Promise<Respon
 				targetPrice: '',
 				direction: '',
 				range: '',
+				portfolioID: '',
 				error: 'Invalid form submission.',
 				showProGate: false
 			}
@@ -316,6 +327,7 @@ export async function saveAlert(event: RequestEvent, id: string): Promise<Respon
 		targetPrice: formStr(f, 'target_price'),
 		direction: formStr(f, 'direction') === 'below' ? 'below' : 'above',
 		range: normalizePortfolioTimeRange(formValue(f, 'range')),
+		portfolioID: portfolioOf(formValue(f, 'return_portfolio')),
 		error: '',
 		showProGate: false
 	};
@@ -336,7 +348,7 @@ export async function saveAlert(event: RequestEvent, id: string): Promise<Respon
 	});
 	if (res.status !== 201 || !res.body)
 		return panel({ panel: 'alert', form: { ...form, error: createTargetErrorMessage(res) } });
-	return redirectTo(portfolioRedirectURL(form.range));
+	return redirectTo(portfolioRedirectURLForPortfolio(form.range, form.portfolioID));
 }
 
 // ---------------------------------------------------------------------------
@@ -355,5 +367,6 @@ export async function deleteTargetAlert(event: RequestEvent, id: string): Promis
 	if (res.networkError || (res.status !== 204 && res.status !== 200))
 		return new Response('Failed to remove alert', { status: 502 });
 	// redirectPortfolio with the raw (un-normalized) range, as Go did.
-	return redirectTo(portfolioRedirectURL(event.url.searchParams.get('range') ?? ''));
+	const range = event.url.searchParams.get('range') ?? '';
+	return redirectTo(portfolioRedirectURLForPortfolio(range, queryPortfolio(event)));
 }

@@ -136,6 +136,17 @@ describe('themedOptionPatch', () => {
 		expect(next.visualMap).toBeUndefined();
 	});
 
+	it('colours the hovered line too, for a series that asks', () => {
+		const asks = {
+			...wealth,
+			series: [{ type: 'line', lineStyle: { color: '#C97A2B' }, emphasis: { lineStyle: {} } }]
+		};
+		const next = themedOptionPatch(asks, 'portfolio_chart', env(true));
+		expect(field(next, 'series', 0, 'emphasis', 'lineStyle')).toEqual({ color: '#e9e9e5' });
+		const plain = themedOptionPatch(wealth, 'portfolio_chart', env(true));
+		expect(field(plain, 'series', 0, 'emphasis', 'lineStyle')).toBeUndefined();
+	});
+
 	it('keeps red lines red and spending lines ink, honours coarse pointers and reduced motion', () => {
 		const down = { ...wealth, series: [{ type: 'line', lineStyle: { color: '#f23645' } }] };
 		const next = themedOptionPatch(

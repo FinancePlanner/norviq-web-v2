@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { isPro } from '#lib/billing.js';
+import { defaultPortfolioID } from '#lib/features/portfolio/holdings/hero-vm.js';
 import { loadBillingContext } from '#lib/server/app-context.js';
 import { pilotFollowingFor } from '#lib/components/norviq/pilot-following.js';
 import {
@@ -11,16 +12,20 @@ import { pilotFollowingByPortfolio } from '#lib/features/portfolio/workspace/pil
 // GET /portfolio — appHandler.PortfolioHoldings
 export const load: PageServerLoad = async (event) => {
 	const q = event.url.searchParams;
-	let portfolioID = (q.get('portfolio') ?? '').trim();
-	const [vm, options, follows, billing] = await Promise.all([
-		loadHoldingsViewModel(event, q.get('range'), portfolioID),
-		loadPortfolioOptions(event),
+	const named = (q.get('portfolio') ?? '').trim();
+	const listed = loadPortfolioOptions(event);
+	// One portfolio for the whole page: the one in the address, else the default.
+	// With no list to choose from, the requests stay unscoped.
+	const chosen = named ? Promise.resolve(named) : listed.then(defaultPortfolioID);
+	const [vm, portfolioID, options, follows, billing] = await Promise.all([
+		chosen.then((id) => loadHoldingsViewModel(event, q.get('range'), id)),
+		chosen,
+		listed,
 		pilotFollowingByPortfolio(event),
 		loadBillingContext(event)
 	]);
 	if (options) {
 		vm.portfolios = options;
-		if (portfolioID === '' && options.length > 0) portfolioID = options[0].id;
 		vm.selectedPortfolio = portfolioID;
 	}
 	vm.followingPilot = pilotFollowingFor(follows, vm.selectedPortfolio) ?? null;
