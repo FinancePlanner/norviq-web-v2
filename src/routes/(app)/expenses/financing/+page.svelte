@@ -1,13 +1,14 @@
 <script lang="ts">
 	// financing.Page (internal/pages/financing/page.templ).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { Field, SelectField, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import FinancingResult from '#lib/features/money/financing/FinancingResult.svelte';
-	import { money, type ResultViewModel } from '#lib/features/money/financing/financing.js';
+	import type { ResultViewModel } from '#lib/features/money/financing/financing.js';
+	import { money } from '#lib/money.js';
 
 	let { data, form } = $props();
 
@@ -172,7 +173,7 @@
 							/>
 						</div>
 						<p class="ml-auto font-medium tabular-nums">
-							{t('%@ / month', money(plan.monthlyPayment, plan.currency))}
+							{t('%@ / month', money(plan.monthlyPayment, plan.currency, locale()))}
 						</p>
 					</li>
 				{/each}

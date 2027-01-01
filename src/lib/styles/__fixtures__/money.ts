@@ -129,7 +129,7 @@ const review: ImportReviewVM = {
 	attentionRows: 5,
 	excludedRows: 2,
 	totalAmount: 0,
-	dateRange: '2026-11-02 → 2026-12-29',
+	dateRange: '2 Nov 2026 → 29 Dec 2026',
 	warnings: ['Two sheets were empty.'],
 	columns: [
 		{
@@ -148,7 +148,7 @@ const review: ImportReviewVM = {
 			row: 2,
 			title: LONG,
 			amount: '€1,234,567.89',
-			occurredOn: '2026-11-02',
+			occurredOn: '2 Nov 2026',
 			category: 'Restaurants',
 			status: 'ready',
 			statusLabel: 'Ready',
@@ -169,6 +169,7 @@ const receipts: ReceiptImportState = {
 				index: 0,
 				merchant: LONG,
 				date: '2026-11-07',
+				day: '7 Nov 2026',
 				currency: 'EUR',
 				total: '1234567.89',
 				lines: [

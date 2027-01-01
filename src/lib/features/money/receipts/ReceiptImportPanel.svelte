@@ -149,7 +149,7 @@
 								<div class="flex flex-wrap items-baseline justify-between gap-2">
 									<span class="font-semibold wrap-anywhere">{entry.merchant}</span>
 									<span class="text-sm text-muted-foreground">
-										{tLabel(entry.date)}, {tLabel(lineCountLabel(entry))}
+										{entry.day}, {tLabel(lineCountLabel(entry))}
 									</span>
 								</div>
 								{#if entry.warning}

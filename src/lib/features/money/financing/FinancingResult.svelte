@@ -1,11 +1,12 @@
 <script lang="ts">
 	// financing.Result(vm, isPro) — the projection panel swapped into #financing-result.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { PrimaryButton, SubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import { formatFloat } from '#lib/format.js';
-	import { benchmarkTitle, money, showGuidanceBand, type ResultViewModel } from './financing.js';
+	import { money } from '#lib/money.js';
+	import { benchmarkTitle, showGuidanceBand, type ResultViewModel } from './financing.js';
 
 	let { vm, isPro, onsave }: { vm: ResultViewModel; isPro: boolean; onsave: SubmitFunction } =
 		$props();
@@ -21,8 +22,11 @@
 		<vigil.PanelHeader title={vm.title} desc={t('Projection')} />
 		<div class="figure-strip">
 			<vigil.MetricStrip>
-				<vigil.Metric label={t('Monthly')} value={money(vm.monthlyPayment, vm.currency)} />
-				<vigil.Metric label={t('Total paid')} value={money(vm.totalPaid, vm.currency)} />
+				<vigil.Metric
+					label={t('Monthly')}
+					value={money(vm.monthlyPayment, vm.currency, locale())}
+				/>
+				<vigil.Metric label={t('Total paid')} value={money(vm.totalPaid, vm.currency, locale())} />
 			</vigil.MetricStrip>
 		</div>
 	</div>

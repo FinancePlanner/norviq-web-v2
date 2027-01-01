@@ -3,6 +3,7 @@
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { PrimaryButton } from '#lib/components/norviq/index.js';
+	import { monthLabel, parseExpensesMonth } from '../expenses/month.js';
 	import type { ImportSummaryVM } from './vm.js';
 
 	let { vm }: { vm: ImportSummaryVM } = $props();
@@ -21,7 +22,9 @@
 	{/if}
 	<div class="flex flex-wrap gap-2">
 		{#each vm.months as month (month)}
-			<a class="btn-secondary" href={'/expenses?month=' + month}>{tLabel(month)}</a>
+			<a class="btn-secondary" href={'/expenses?month=' + month}
+				>{tLabel(monthLabel(parseExpensesMonth(month)))}</a
+			>
 		{/each}
 	</div>
 	<PrimaryButton href="/expenses" fullWidth>{t('Back to expenses')}</PrimaryButton>

@@ -1,5 +1,4 @@
 import type { components } from '#lib/api/schema.js';
-import { formatFloat } from '#lib/format.js';
 
 // Port of norviq-web internal/pages/financing/viewmodel.go and the request
 // parsing in internal/handlers/expenses_financing.go.
@@ -33,11 +32,6 @@ export interface ResultViewModel {
 	/** Every submitted form field, replayed as hidden inputs by the save form. */
 	planPayloadFields: [string, string][];
 	saved: boolean;
-}
-
-/** financing.Money: fmt.Sprintf("%s %.2f", currency, value). */
-export function money(value: number, currency: string): string {
-	return `${currency} ${formatFloat(value, 2)}`;
 }
 
 export function benchmarkTitle(vm: ResultViewModel): string {
