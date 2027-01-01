@@ -228,6 +228,6 @@
 	color: var(--color-tint);
 }
 
-.nq-panel-trailing :where([data-nq-btn]) {
+.nq-panel-trailing :where([data-nq-btn='ghost']) {
 	color: var(--foreground);
 }
