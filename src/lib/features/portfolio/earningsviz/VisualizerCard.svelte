@@ -8,7 +8,14 @@
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import type { FlowMetricVM, VisualizerVM } from './types.js';
 
-	let { vm }: { vm: VisualizerVM } = $props();
+	let {
+		vm,
+		portfolio = ''
+	}: {
+		vm: VisualizerVM;
+		/** Kept in the address the form opens; '' for none. */
+		portfolio?: string;
+	} = $props();
 
 	const filingOptions = $derived(
 		vm.filings.map((f) => ({ value: f.value, label: f.label, selected: f.selected }))
@@ -43,6 +50,7 @@
 	<div class="earnings-flow-header">
 		<div>
 			<CardHeader
+				level={2}
 				title={t('Earnings visualizer')}
 				desc={t('Income statement flow from revenue to net income.')}
 			/>
@@ -57,6 +65,7 @@
 				class="earnings-flow-input"
 				autocomplete="off"
 			/>
+			{#if portfolio}<input type="hidden" name="portfolio" value={portfolio} />{/if}
 			{#if vm.filings.length > 0}
 				<label class="sr-only" for="earnings-flow-filing">{t('Filing')}</label>
 				<SelectField

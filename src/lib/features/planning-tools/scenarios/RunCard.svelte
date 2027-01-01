@@ -62,7 +62,7 @@
 	</div>
 {/snippet}
 
-<article id={'scenario-run-' + id} class="glass-card p-5">
+<article id={'scenario-run-' + id} class="glass-card">
 	<div class="flex items-start justify-between gap-4">
 		<div>
 			<p class="font-semibold capitalize">{tLabel(run.state)}</p>
@@ -84,7 +84,7 @@
 	{/if}
 	{#if run.result != null}
 		{@const result = run.result}
-		<div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+		<div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
 			{@render metric(
 				t('Portfolio Δ'),
 				formatOptionalPercent(optionalNumber(result, 'portfolio_change_percent'))

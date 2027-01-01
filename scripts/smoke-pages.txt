@@ -39,6 +39,8 @@
 /friends/leaderboard
 /friends/x/callback
 /goals
+/goals/new
+/goals/setup
 /groups
 /groups/discover
 /groups/new
@@ -53,7 +55,6 @@
 /mfa/verify
 /notifications
 /oauth/consent
-/onboarding
 /onboarding/budget
 /onboarding/done
 /onboarding/import
@@ -117,5 +118,6 @@
 /terminal
 /terms
 /xp
-/portfolio/AAPL/chart
-/portfolio/brk.b/chart
+/portfolio/AAPL
+/portfolio/AAPL/news
+/portfolio/brk.b

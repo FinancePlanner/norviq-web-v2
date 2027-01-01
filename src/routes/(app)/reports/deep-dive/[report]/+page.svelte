@@ -1,6 +1,7 @@
 <script lang="ts">
 	// reports.DeepDiveReportPage
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { readableDates } from '#lib/as-of.js';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';
@@ -39,7 +40,7 @@
 				<div class="space-y-4">
 					{#each vm.calendar as day, i (i)}
 						<div class="flex items-center justify-between border-b border-border pb-2">
-							<span>{tLabel(day.date)}</span>
+							<span>{readableDates(tLabel(day.date), locale())}</span>
 							<span class={statPillValueClassLocal(day.positive)}>{day.pnlPercent}</span>
 						</div>
 					{/each}

@@ -1,8 +1,9 @@
 <script lang="ts">
 	// pages/portfolio/position_modals.templ: EditPositionPanel, SellPositionPanel
 	// and PriceAlertPanel — whichever the last position action answered. The
-	// form posts go through `onsubmit(form, method, url)`, the hx-delete
-	// buttons through `onrequest(method, url)` after the same confirm prompt.
+	// form posts go through `onsubmit(change, form, method, url)`, the hx-delete
+	// buttons through `onrequest(change, method, url)` after the same confirm prompt.
+	import { untrack } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
@@ -15,11 +16,14 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
-	import { alertRangeQuery } from './client.js';
+	import { categoryOptions } from './category.js';
+	import { oneAtATime, positionActionURL, type Change } from './client.js';
 	import type { PositionActionResult } from './types.js';
 
 	type Panel = Exclude<PositionActionResult, { redirect: string } | { panel: 'add' }>;
 	type Method = 'POST' | 'PUT' | 'DELETE';
+	/** Settles with the sentence to show when the request failed. */
+	type Outcome = Promise<string | void> | void;
 
 	let {
 		result,
@@ -27,21 +31,33 @@
 		onrequest
 	}: {
 		result: Panel;
-		onsubmit: (form: HTMLFormElement, method: Method, url: string) => void;
-		onrequest: (method: Method, url: string) => void;
+		/** Both settle once the answer is applied: until then neither runs again. */
+		onsubmit: (change: Change, form: HTMLFormElement, method: Method, url: string) => Outcome;
+		onrequest: (change: Change, method: Method, url: string) => Outcome;
 	} = $props();
+
+	// The category the form opened with stays on offer, whatever was sent since.
+	const category = untrack(() => (result.panel === 'edit' ? result.form.category : ''));
+
+	/** What failed, said in the form that is still on screen with what was typed. */
+	let failed = $state('');
+	const send = oneAtATime(async (action: () => Outcome) => {
+		failed = '';
+		failed = (await action()) ?? '';
+	});
 
 	const close = () => closeDialog('position-action-dialog');
 
-	function submitWith(method: Method, url: string) {
+	function submitWith(change: Change, method: Method, url: string) {
 		return (e: SubmitEvent) => {
 			e.preventDefault();
-			onsubmit(e.currentTarget as HTMLFormElement, method, url);
+			const form = e.currentTarget as HTMLFormElement;
+			void send(() => onsubmit(change, form, method, url));
 		};
 	}
 
-	function confirmed(message: string, method: Method, url: string) {
-		if (window.confirm(message)) onrequest(method, url);
+	function confirmed(message: string, change: Change, method: Method, url: string) {
+		if (window.confirm(message)) void send(() => onrequest(change, method, url));
 	}
 </script>
 
@@ -60,12 +76,11 @@
 		{@render header(t('Edit %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
-			onsubmit={submitWith('PUT', '/portfolio/positions/' + form.id)}
+			onsubmit={submitWith('edit', 'PUT', '/portfolio/positions/' + form.id)}
 		>
-			{#if form.error !== ''}
-				<FormErrorBanner message={tLabel(form.error)} />
-			{/if}
+			<FormErrorBanner message={failed || form.error} />
 			<input type="hidden" name="range" value={form.range} />
+			<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 			<input type="hidden" name="symbol" value={form.symbol} />
 			<section class="portfolio-form-section glass-card p-4">
 				<h3 class="portfolio-form-section-title vigil-modal-section-title">{t('Stock')}</h3>
@@ -78,11 +93,7 @@
 					name="category"
 					label={t('Category')}
 					required
-					options={[
-						{ value: 'stock', label: t('Stock'), selected: form.category === 'stock' },
-						{ value: 'etf', label: 'ETF', selected: form.category === 'etf' },
-						{ value: 'crypto', label: t('Crypto'), selected: form.category === 'crypto' }
-					]}
+					options={categoryOptions(form.category, category)}
 					wrapperClass="space-y-2"
 				/>
 				<VaultTextField
@@ -126,8 +137,9 @@
 					onclick={() =>
 						confirmed(
 							t('Delete this position from your portfolio?'),
+							'delete',
 							'DELETE',
-							'/portfolio/positions/' + form.id + '?range=' + form.range
+							positionActionURL('/portfolio/positions/' + form.id, form.range, form.portfolioID)
 						)}>{t('Delete position')}</button
 				>
 				<NativeButton class="portfolio-form-cancel" onclick={close}>{t('Cancel')}</NativeButton>
@@ -139,12 +151,11 @@
 		{@render header(t('Sell %@', form.symbol))}
 		<form
 			class="portfolio-form mt-6 space-y-6"
-			onsubmit={submitWith('POST', '/portfolio/positions/' + form.id + '/sell')}
+			onsubmit={submitWith('sell', 'POST', '/portfolio/positions/' + form.id + '/sell')}
 		>
-			{#if form.error !== ''}
-				<FormErrorBanner message={tLabel(form.error)} />
-			{/if}
+			<FormErrorBanner message={failed || form.error} />
 			<input type="hidden" name="range" value={form.range} />
+			<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 			<input type="hidden" name="symbol" value={form.symbol} />
 			<input type="hidden" name="max_shares" value={form.maxShares} />
 			<p class="text-sm text-muted-foreground">
@@ -195,12 +206,11 @@
 			)}
 			<form
 				class="portfolio-form mt-6 space-y-6"
-				onsubmit={submitWith('POST', '/portfolio/positions/' + form.stockID + '/alert')}
+				onsubmit={submitWith('alert', 'POST', '/portfolio/positions/' + form.stockID + '/alert')}
 			>
-				{#if form.error !== ''}
-					<FormErrorBanner message={tLabel(form.error)} />
-				{/if}
+				<FormErrorBanner message={failed || form.error} />
 				<input type="hidden" name="range" value={form.range} />
+				<input type="hidden" name="return_portfolio" value={form.portfolioID} />
 				<input type="hidden" name="target_id" value={form.targetID} />
 				<section class="portfolio-form-section glass-card space-y-4 p-4">
 					<VaultTextField
@@ -229,8 +239,13 @@
 							onclick={() =>
 								confirmed(
 									t('Remove price alert for %@?', form.symbol),
+									'remove-alert',
 									'DELETE',
-									'/portfolio/targets/' + form.targetID + alertRangeQuery(form.range)
+									positionActionURL(
+										'/portfolio/targets/' + form.targetID,
+										form.range,
+										form.portfolioID
+									)
 								)}
 						>
 							{t('Remove alert')}

@@ -4,3 +4,4 @@
  * Tailwind v4 and scans src/ for utilities. New Svelte components should use
  * Tailwind utilities + shadcn-svelte primitives over adding legacy classes. */
 @import '../lib/styles/legacy/styles.css';
+@import '../lib/styles/money.css';

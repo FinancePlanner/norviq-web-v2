@@ -4,7 +4,8 @@
 
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { formatFloat, formatMoney } from '#lib/format.js';
+import { formatFloat } from '#lib/format.js';
+import { money, unitPrice } from '#lib/money.js';
 import { getJSON } from '#lib/features/dashboard/fetch.server.js';
 import type { ComponentVM, EconomyPageVM, EconomySection, GaugeVM, IndicatorVM } from './types.js';
 
@@ -163,7 +164,8 @@ async function loadInflationEnrichments(event: RequestEvent, vm: EconomyPageVM):
 	if (!itemsRes.data) return;
 	for (const item of itemsRes.data.items ?? []) {
 		const entry = { name: item.name, emoji: item.emoji ?? '', value: '', change: '' };
-		if (item.latestPrice != null) entry.value = formatMoney(item.latestPrice, item.currency);
+		if (item.latestPrice != null)
+			entry.value = unitPrice(item.latestPrice, item.currency, event.locals.locale);
 		if (item.changeYoY != null) {
 			entry.change = `${signedFixed(item.changeYoY, 1)}% YoY`;
 			if (entry.value === '') {
@@ -189,17 +191,18 @@ async function loadPersonalInflation(event: RequestEvent, vm: EconomyPageVM): Pr
 	vm.asOf = data.asOf;
 	vm.source = data.source;
 	vm.currency = data.currency;
+	const amount = (value: number) => money(value, data.currency, event.locals.locale);
 	vm.personal = {
 		hasRate: false,
 		rate: '',
 		officialRate: formatFloat(data.officialRate, 2) + '%',
 		comparison: '',
 		annualImpact: '',
-		monthlySpend: formatMoney(data.averageMonthlySpend, data.currency),
+		monthlySpend: amount(data.averageMonthlySpend),
 		coverage: formatFloat(data.coveragePercent, 0) + '%',
 		coverageValue: data.coveragePercent,
-		mappedSpend: formatMoney(data.mappedSpend, data.currency),
-		totalSpend: formatMoney(data.totalSpend, data.currency),
+		mappedSpend: amount(data.mappedSpend),
+		totalSpend: amount(data.totalSpend),
 		expenseCount: data.expenseCount,
 		periodMonths: data.periodMonths,
 		components: []
@@ -213,7 +216,7 @@ async function loadPersonalInflation(event: RequestEvent, vm: EconomyPageVM): Pr
 		vm.personal.comparison = `${formatFloat(Math.abs(data.difference), 2)} percentage points ${direction} official inflation`;
 	}
 	if (data.estimatedAnnualImpact != null) {
-		vm.personal.annualImpact = formatMoney(data.estimatedAnnualImpact, data.currency);
+		vm.personal.annualImpact = amount(data.estimatedAnnualImpact);
 	}
 	for (const component of data.components ?? []) {
 		vm.personal.components.push({
@@ -221,7 +224,7 @@ async function loadPersonalInflation(event: RequestEvent, vm: EconomyPageVM): Pr
 			macroCategory: component.macroCategory,
 			rate: signedFixed(component.inflationRate, 1) + '%',
 			weight: `${formatFloat(component.weight, 1)}% of mapped spend`,
-			spend: formatMoney(component.spend, data.currency)
+			spend: amount(component.spend)
 		} satisfies ComponentVM);
 	}
 }

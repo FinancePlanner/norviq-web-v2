@@ -160,7 +160,7 @@ describe('AppShell sidebar (DS 2.0 P3)', () => {
 		expect(linkTo(foot, '/settings')).toContain('aria-current="page"');
 		// The collapsed rail hides the text; both keep an accessible name.
 		expect(linkTo(foot, '/settings')).toContain('aria-label="Settings"');
-		expect(foot).toMatch(/<button[^>]*aria-label="Search and commands"/);
+		expect(foot).toMatch(/<button[^>]*aria-keyshortcuts="Meta\+K Control\+K"/);
 	});
 
 	it('does not mark Settings on Achievements', () => {
@@ -522,6 +522,16 @@ describe('one name per destination (§4.4)', () => {
 		const vm: PlannerViewModel = {
 			hasLoadError: false,
 			errorMessage: '',
+			budgetFailed: false,
+			spending: 'known',
+			reportsBack: '',
+			categoriesFailed: false,
+			recurringFailed: false,
+			driftFailed: false,
+			suggestionsRefused: false,
+			revision: 0,
+			activityFailed: false,
+			planItemsFailed: false,
 			monthLabel: 'November 2026',
 			monthQuery: '2026-11',
 			prevMonthURL: '/expenses?month=2026-10',
@@ -531,10 +541,16 @@ describe('one name per destination (§4.4)', () => {
 			salary: '',
 			plannedTotal: '',
 			spentTotal: '',
+			hasPlan: false,
+			ownShare: false,
 			spentPct: 0,
-			donut: null,
+			overPlan: '',
+			goalsTotal: '',
+			leftOfGoals: '',
+			overGoals: false,
 			pillars: [],
 			activity: [],
+			activityCut: false,
 			suggestions: [],
 			suggestionsError: '',
 			planItems: [],

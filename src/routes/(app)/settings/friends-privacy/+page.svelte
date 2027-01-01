@@ -46,8 +46,8 @@
 				class="space-y-6"
 				use:enhance={withSpinner()}
 			>
-				<section class="glass-card p-6">
-					<h2 class="text-lg leading-none font-semibold tracking-tight">{t('Discovery')}</h2>
+				<section class="glass-card">
+					<h2 class="nq-panel-title">{t('Discovery')}</h2>
 					<div class="mt-4">
 						<SelectField
 							id="search-visibility"
@@ -57,8 +57,8 @@
 						/>
 					</div>
 				</section>
-				<section class="glass-card p-6">
-					<h2 class="text-lg leading-none font-semibold tracking-tight">{t('What friends see')}</h2>
+				<section class="glass-card">
+					<h2 class="nq-panel-title">{t('What friends see')}</h2>
 					<div class="mt-4 space-y-4">
 						{#each data.toggles as toggle (toggle.key)}
 							<input type="hidden" name="shown" value={toggle.key} />
@@ -77,11 +77,8 @@
 			</form>
 			{#if data.facebookImport}
 				<!-- Its own form, after the privacy one: disconnecting is immediate and must not ride along with a Save. -->
-				<section class="glass-card mt-6 p-6" aria-labelledby="facebook-connection-title">
-					<h2
-						id="facebook-connection-title"
-						class="text-lg leading-none font-semibold tracking-tight"
-					>
+				<section class="glass-card" aria-labelledby="facebook-connection-title">
+					<h2 id="facebook-connection-title" class="nq-panel-title">
 						{t('Facebook')}
 					</h2>
 					<p class="mt-3 text-sm text-muted-foreground">

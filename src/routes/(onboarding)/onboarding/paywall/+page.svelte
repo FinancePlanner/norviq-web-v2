@@ -3,6 +3,7 @@
 	// #subscription-root, with the same data-* contract as the Go page.
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { billingPage } from '#lib/billing-client.js';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import BrandLogo from '#lib/components/norviq/BrandLogo.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
 	import SubscriptionPlanCards from '#lib/features/auth-onboarding/onboarding/SubscriptionPlanCards.svelte';
@@ -10,7 +11,19 @@
 
 	let { data }: PageProps = $props();
 	const vm = $derived(data.vm);
+	countScreens(() => 'plans');
+
+	// A second press would reach the server after onboarding is over, and lose the first step.
+	let goingOn = $state(false);
 </script>
+
+<!-- The browser's Back can show the page as it was left. -->
+<svelte:window
+	onpageshow={(event) => {
+		// Not the first showing, which can come after a press.
+		if (event.persisted) goingOn = false;
+	}}
+/>
 
 <svelte:head><title>{t('Norviq Pro')} - Norviq</title></svelte:head>
 
@@ -69,9 +82,15 @@
 				>
 			{/if}
 		{/if}
-		<form method="POST" action="/onboarding/paywall/continue" class="mt-6 text-center">
+		<form
+			method="POST"
+			action="/onboarding/paywall/continue"
+			class="mt-6 text-center"
+			onsubmit={() => (goingOn = true)}
+		>
 			<NativeButton
 				type="submit"
+				disabled={goingOn}
 				class="onboarding-skip-link text-sm text-muted-foreground hover:opacity-100"
 				>{t('Continue with limited Norviq')}</NativeButton
 			>

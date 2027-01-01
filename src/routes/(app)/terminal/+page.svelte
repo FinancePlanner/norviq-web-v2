@@ -40,14 +40,16 @@
 	/>
 	{#if data.vm.loadError}
 		<section id="terminal-workspace" aria-label={t('Terminal scenarios')}>
-			<vigil.Panel class="p-5">
+			<vigil.Panel>
 				<p role="alert" class="text-subhead">
 					{t('Terminal sizing is unavailable right now. Try again shortly.')}
 				</p>
 			</vigil.Panel>
 		</section>
 	{:else}
-		<div class="terminal-layout grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+		<div
+			class="terminal-layout grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
+		>
 			<div class="min-w-0 space-y-3">
 				<SwitchField
 					id="terminal-round-down"
@@ -66,5 +68,5 @@
 			</aside>
 		</div>
 	{/if}
-	<p class="mt-4 text-footnote text-muted-foreground">{tLabel(data.vm.copy.disclaimer)}</p>
+	<p class="mt-6 text-footnote text-muted-foreground">{tLabel(data.vm.copy.disclaimer)}</p>
 </div>

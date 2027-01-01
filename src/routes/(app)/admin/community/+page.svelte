@@ -44,21 +44,21 @@
 		subtitle="Mutes, bans and reports. Only admins see this."
 	/>
 	{#if notice}
-		<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
+		<p class="rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
 			{notice}
 		</p>
 	{/if}
 	{#if errorText}
 		<p
-			class="mb-4 rounded-lg border border-[var(--color-danger)] px-4 py-3 text-sm text-[var(--color-danger)]"
+			class="rounded-lg border border-[var(--color-danger)] px-4 py-3 text-sm text-[var(--color-danger)]"
 			role="alert"
 		>
 			{errorText}
 		</p>
 	{/if}
-	<div class="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-		<section class="glass-card dash-panel p-5">
-			<h2 class="text-base font-semibold">Mute or ban</h2>
+	<div class="grid grid-cols-1 gap-(--card-pad) lg:grid-cols-[22rem_minmax(0,1fr)]">
+		<section class="glass-card dash-panel">
+			<h2 class="nq-panel-title">Mute or ban</h2>
 			<p class="mt-1 text-xs text-muted-foreground">
 				Mute: can read, can't post, comment or vote. Ban: no access to boards.
 			</p>
@@ -70,15 +70,15 @@
 				<SubmitButton fullWidth>Apply</SubmitButton>
 			</form>
 		</section>
-		<div class="space-y-6">
+		<div class="space-y-(--card-pad)">
 			<section class="glass-card dash-panel" aria-label="Open reports">
-				<h2 class="p-4 pb-0 text-base font-semibold">Open reports</h2>
+				<h2 class="nq-panel-title">Open reports</h2>
 				{#if data.reports.length === 0}
-					<p class="p-4 text-sm text-muted-foreground">Nothing to review.</p>
+					<p class="mt-3 text-sm text-muted-foreground">Nothing to review.</p>
 				{/if}
 				<ul class="divide-y divide-[var(--color-border)]">
 					{#each data.reports as report (report.id)}
-						<li class="space-y-2 p-4 text-sm" data-report>
+						<li class="space-y-2 py-3 text-sm wrap-anywhere last:pb-0" data-report>
 							<p>
 								<span class="font-medium">{report.reason}</span>, by {report.reporter}, {report.created}
 							</p>
@@ -123,13 +123,16 @@
 				</ul>
 			</section>
 			<section class="glass-card dash-panel" aria-label="Sanctions">
-				<h2 class="p-4 pb-0 text-base font-semibold">Mutes and bans</h2>
+				<h2 class="nq-panel-title">Mutes and bans</h2>
 				{#if data.sanctions.length === 0}
-					<p class="p-4 text-sm text-muted-foreground">None yet.</p>
+					<p class="mt-3 text-sm text-muted-foreground">None yet.</p>
 				{/if}
 				<ul class="divide-y divide-[var(--color-border)]">
 					{#each data.sanctions as s (s.id)}
-						<li class="flex items-center justify-between gap-3 p-4 text-sm" data-sanction>
+						<li
+							class="flex items-center justify-between gap-3 py-3 text-sm wrap-anywhere last:pb-0"
+							data-sanction
+						>
 							<div class="min-w-0">
 								<p><span class="font-medium">{s.username}</span>: {s.kind}, {s.expires}</p>
 								<MetaLine items={[s.reason, s.created]} />

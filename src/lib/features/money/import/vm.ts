@@ -1,3 +1,5 @@
+import { civilDateLabel } from '#lib/as-of.js';
+import type { AppLocale } from '#lib/money.js';
 import type { components } from '#lib/api/schema.js';
 
 // Port of norviq-web pages/expenses/import_viewmodel.go,
@@ -33,6 +35,7 @@ export interface ImportRowVM {
 	row: number;
 	title: string;
 	amount: string;
+	/** Its day, written out. */
 	occurredOn: string;
 	category: string;
 	status: string;
@@ -107,7 +110,8 @@ export function buildImportReviewVM(
 	preview: SpreadsheetImportPreview,
 	warnings: string[] | null | undefined,
 	amountSign: string,
-	dateOrder: string
+	dateOrder: string,
+	locale: AppLocale
 ): ImportReviewVM {
 	const vm: ImportReviewVM = {
 		sessionID,
@@ -132,7 +136,8 @@ export function buildImportReviewVM(
 	};
 
 	if (preview.dateRangeStart != null && preview.dateRangeEnd != null) {
-		vm.dateRange = `${preview.dateRangeStart} → ${preview.dateRangeEnd}`;
+		const [from, to] = [preview.dateRangeStart, preview.dateRangeEnd];
+		vm.dateRange = `${civilDateLabel(from, locale)} → ${civilDateLabel(to, locale)}`;
 	}
 
 	const sheet = (sheets ?? []).find((s) => s.include);
@@ -171,7 +176,7 @@ export function buildImportReviewVM(
 			importable: row.status === 'ok',
 			title: row.title ?? '',
 			amount: row.amount != null ? row.amount.toFixed(2) : '',
-			occurredOn: row.occurredOn ?? '',
+			occurredOn: civilDateLabel(row.occurredOn ?? '', locale),
 			category: row.categoryName ?? row.sourceCategoryValue ?? '',
 			message: row.message ?? ''
 		});

@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Suggestion: an AI answer in a row's details. It never writes: Accept
 	// sends the row PATCH with the suggested values, the same as typing them.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { civilDateLabel } from '#lib/as-of.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
 	import { SuggestionState, type SuggestionVM } from '../types.js';
@@ -12,6 +13,12 @@
 		ondismiss
 	}: { vm: SuggestionVM; onaccept: (vals: Record<string, string>) => void; ondismiss: () => void } =
 		$props();
+
+	/** An ISO day reads as a date; a time and zone that came with it are kept. */
+	const asOfLabel = (raw: string) =>
+		/^\d{4}-\d\d-\d\d/.test(raw)
+			? civilDateLabel(raw, locale()) + raw.slice(10).replace('T', ', ').replace('Z', ' UTC')
+			: raw;
 </script>
 
 {#snippet dismissSuggestion()}
@@ -34,7 +41,9 @@
 			<p class="text-footnote">{vm.rationale}</p>
 		{/if}
 		{#if vm.asOf}
-			<p class="text-footnote text-muted-foreground">{t('As of %@', vm.asOf)}</p>
+			<p class="text-footnote text-muted-foreground">
+				{t('As of %@', asOfLabel(vm.asOf))}
+			</p>
 		{/if}
 		{#if vm.sources.length > 0}
 			<ul class="space-y-1 text-footnote">

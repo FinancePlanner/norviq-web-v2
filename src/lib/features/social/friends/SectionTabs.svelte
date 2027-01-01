@@ -18,7 +18,7 @@
 </script>
 
 {#if leaderboardsOn(cfg) || activityFeedOn(cfg)}
-	<div class="mb-6">
+	<div class="mb-6 [&_.segmented-control]:flex-wrap">
 		<SegmentedControl {items} {activePath} />
 	</div>
 {/if}

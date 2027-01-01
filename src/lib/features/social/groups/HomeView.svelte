@@ -44,14 +44,14 @@
 	<Notices {notice} error={tLabel(error)} />
 	{#if invitations.length > 0}
 		<section
-			class="glass-card dash-panel mb-6 divide-y divide-[var(--color-border)]"
+			class="glass-card dash-panel divide-y divide-[var(--color-border)]"
 			aria-label={t('Invitations')}
 			data-groups-invitations
 		>
 			{#each invitations as invitation (invitation.id)}
-				<div class="flex flex-wrap items-center gap-3 p-4">
+				<div class="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
 					<GroupTile group={invitation.group} size="size-10 text-lg" />
-					<div class="min-w-0 flex-1">
+					<div class="min-w-0 flex-1 basis-40 wrap-anywhere">
 						<p class="font-semibold">{invitation.group.name}</p>
 						<p class="text-sm text-muted-foreground">
 							{invitation.inviter
@@ -92,8 +92,8 @@
 			{/each}
 		</section>
 	{/if}
-	<section class="glass-card dash-panel mt-6 p-5" aria-label={t('Join with a link')}>
-		<h2 class="text-base font-semibold">{t('Got an invite link?')}</h2>
+	<section class="glass-card dash-panel" aria-label={t('Join with a link')}>
+		<h2 class="nq-panel-title">{t('Got an invite link?')}</h2>
 		<form
 			method="get"
 			action="/groups/join"
@@ -105,7 +105,7 @@
 				placeholder={t('norviq.org/g/…')}
 				wrapperClass="flex-1"
 			/>
-			<SubmitButton class="px-5">{t('Open')}</SubmitButton>
+			<SubmitButton class="h-[42px] px-5">{t('Open')}</SubmitButton>
 		</form>
 	</section>
 </div>

@@ -6,7 +6,7 @@
 </script>
 
 <section class="glass-card mt-6 p-5 md:p-6" aria-hidden="true">
-	<h2 class="text-lg font-semibold">{t('Economy headlines')}</h2>
+	<h2 class="nq-panel-title">{t('Economy headlines')}</h2>
 	<div class="mt-4 space-y-3">
 		<SkeletonBlock heightClass="h-10 rounded-xl" />
 		<SkeletonBlock heightClass="h-10 rounded-xl" />

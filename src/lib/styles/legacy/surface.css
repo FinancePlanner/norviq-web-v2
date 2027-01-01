@@ -49,39 +49,6 @@
 	font-weight: 700;
 }
 
-.stock-thesis-grid {
-	display: grid;
-	gap: 1rem;
-}
-
-/* Two scoped rules declare this at min-width:1024px (the later one wins under
- * Vigil); the base repeats the winner. */
-@media (min-width: 1024px) {
-	.stock-thesis-grid {
-		grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 22rem);
-		align-items: start;
-	}
-}
-
-.stock-sub-nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem;
-	padding: 0.35rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-}
-
-.stock-sub-nav a {
-	font-size: 0.68rem;
-	padding: 0.4rem 0.65rem;
-	border-radius: 0.45rem;
-}
-
-.stock-sub-nav a[aria-current='page'] {
-	color: var(--color-tint);
-}
-
 .auth-container,
 .onboarding-page {
 	position: relative;
@@ -91,48 +58,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.85rem;
-}
-
-.expenses-command-deck {
-	margin-bottom: 1.25rem;
-}
-
-.vigil-command-deck.expenses-command-deck {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	.vigil-command-deck.expenses-command-deck.is-3col {
-		grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1fr);
-		align-items: stretch;
-	}
-}
-
-.expenses-deck-panel {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	padding: 1rem 1.1rem;
-	min-height: 100%;
-}
-
-.expenses-dca-gauge {
-	position: relative;
-	height: 5.5rem;
-	margin: 0.5rem auto;
-	max-width: 14rem;
-	border-radius: 999px 999px 0 0;
-	border: 1px solid var(--border);
-	overflow: hidden;
-}
-
-.expenses-dca-gauge-fill {
-	position: absolute;
-	inset: auto 0 0;
-	height: var(--dca-pct, 50%);
-	background: var(--color-tint);
-	opacity: 0.55;
 }
 
 .vigil-command-deck {
@@ -266,13 +191,6 @@
 	opacity: 0.65;
 }
 
-.stock-thesis-title {
-	margin: 0.25rem 0 0;
-	font-size: clamp(1.25rem, 2vw, 1.65rem);
-	font-weight: 700;
-	letter-spacing: -0.03em;
-}
-
 /* Owns its own size, so call sites must not also pass text-3xl/md:text-4xl —
  * the scoped Vigil rule outranks a utility but the base does not, which would
  * make the two brands disagree on the heading size. */
@@ -282,20 +200,6 @@
 	font-weight: 700;
 	letter-spacing: -0.02em;
 	line-height: 1.2;
-}
-
-.expenses-dca-hero {
-	font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-	font-weight: 700;
-	color: var(--foreground);
-	font-variant-numeric: tabular-nums;
-	text-align: center;
-}
-
-.expenses-deck-amount {
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
-	color: var(--color-danger);
 }
 
 .vigil-modal-section-title,
@@ -562,31 +466,18 @@
 	opacity: 0.75;
 }
 
-.expenses-deck-amount.is-credit {
-	color: var(--color-success);
-}
-
-.expenses-ai-tag {
-	font-size: 0.62rem;
-	font-weight: 700;
-	padding: 0.15rem 0.45rem;
-	border-radius: 0.35rem;
-	border: 1px solid var(--border);
-}
-
-/* Colour comes from --pillar-color, set inline from the pillar's token, so the
- * chip, the planner card and the spend chart cannot disagree. */
-.expenses-ai-tag {
-	color: var(--pillar-color, var(--color-tint));
-}
-
 /* ---------- Command center rails (NOW / PULSE / LEDGER) ---------- */
 
 .command-center-page .cc-rail {
 	display: flex;
 	flex-direction: column;
-	gap: var(--gap);
+	gap: var(--space-6);
 	margin-bottom: var(--gap);
+}
+
+html .command-center-page .cc-rail > *,
+html .command-center-page .cc-rail .why-moved-strip {
+	margin-block: 0;
 }
 
 /* Range control — links, not buttons, so the window stays in the URL. */
@@ -855,12 +746,6 @@
 	margin-bottom: 1rem;
 }
 
-.cc-pulse-title {
-	font-size: 0.9375rem;
-	font-weight: 600;
-	line-height: 1.3;
-}
-
 /* Ledger */
 .cc-ledger-days {
 	display: flex;
@@ -1097,6 +982,119 @@ html .overview-modern-page .overview-title {
 	margin-bottom: var(--stack-gap);
 }
 
+/* A Metric's change and the note under its value. */
+.command-metric > .vigil-delta,
+.command-metric-caption {
+	font-size: 0.75rem;
+}
+
+.command-metric-caption {
+	color: var(--muted-foreground);
+}
+
+/* The strip inside an Intelligence module: no fill or space of its own, a
+ * hairline between values. The frame is what the column queries measure, so the
+ * count follows the strip's own width, not that of a grid or page around it.
+ * The limits are 240px and 560px at the default text size; in rem, so larger text
+ * gets fewer columns. */
+.vigil-metric-strip-frame {
+	container: metric-strip / inline-size;
+	width: 100%;
+}
+
+.vigil-metric-strip.is-module {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.75rem 0;
+	margin-bottom: 0;
+}
+
+.vigil-metric-strip.is-module .command-metric {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.vigil-metric-strip.is-module .command-metric-value {
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.vigil-metric-strip.is-module .command-metric-label {
+	font-size: 0.75rem;
+	font-weight: 400;
+}
+
+.vigil-metric-strip.is-module .vigil-delta {
+	font-weight: 600;
+}
+
+@container metric-strip (width < 15rem) {
+	.vigil-metric-strip.is-module .command-metric:nth-child(n + 2) {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--hairline);
+	}
+}
+
+/* No row gap here: the space is inside the figures, so their lines meet. */
+@container metric-strip (15rem <= width < 35rem) {
+	.vigil-metric-strip.is-module {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		row-gap: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(even) {
+		padding-left: 0.75rem;
+		border-left: 1px solid var(--hairline);
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(odd) {
+		padding-right: 0.75rem;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(n + 3) {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--hairline);
+	}
+
+	/* Every figure above the last row. */
+	.vigil-metric-strip.is-module .command-metric:nth-last-child(n + 3),
+	.vigil-metric-strip.is-module .command-metric:nth-child(even):not(:last-child) {
+		padding-bottom: 0.75rem;
+	}
+
+	/* An odd one out takes the whole row, and so does the line above it. */
+	.vigil-metric-strip.is-module .command-metric:nth-child(odd):last-child {
+		grid-column: 1 / -1;
+		padding-right: 0;
+	}
+}
+
+@container metric-strip (width >= 35rem) {
+	.vigil-metric-strip.is-module {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.vigil-metric-strip.is-module .command-metric {
+		padding-inline: 0.75rem;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(4n + 1) {
+		padding-left: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(4n) {
+		padding-right: 0;
+	}
+
+	.vigil-metric-strip.is-module .command-metric:not(:nth-child(4n + 1)) {
+		border-left: 1px solid var(--hairline);
+	}
+
+	.vigil-metric-strip.is-module .command-metric:nth-child(n + 5) {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--hairline);
+	}
+}
+
 .vigil-list-region {
 	display: grid;
 	gap: 0;
@@ -1213,30 +1211,6 @@ html .mcp-state.is-live {
 html .mcp-state.is-ready {
 	color: var(--color-tint);
 }
-.mcp-status-cta {
-	margin-top: auto;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 2.35rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-	font-size: 0.72rem;
-	font-weight: 700;
-	text-decoration: none;
-	transition:
-		background var(--motion-fast) var(--ease-standard),
-		box-shadow var(--motion-fast) var(--ease-standard);
-}
-
-html .mcp-status-cta {
-	border: 1px solid color-mix(in srgb, var(--color-tint) 40%, transparent);
-	color: var(--color-tint);
-}
-
-html .mcp-status-cta:hover {
-	background: color-mix(in srgb, var(--color-tint) 12%, transparent);
-}
 
 /* ---------- Why your portfolio moved ---------- */
 
@@ -1270,10 +1244,6 @@ html .why-moved-sentiment-bearish {
 html .settings-integrations .mcp-engine-room {
 	position: relative;
 	overflow: hidden;
-}
-
-.stock-thesis-drift-panel .mcp-status-cta {
-	display: inline-flex;
 }
 
 /* ---------- Primary buttons / pills ---------- */
@@ -1426,52 +1396,13 @@ html.dark:root .activity-panel .overview-activity-list {
 	padding-left: 0.35rem;
 }
 
-html .stock-detail-grid dd {
-	font-variant-numeric: tabular-nums;
-}
-
-html .expenses-modern-page .expenses-budget-value,
 html .expenses-modern-page .tabular-nums,
 html .expenses-plan-table td {
 	font-variant-numeric: tabular-nums;
 }
 
-html .expenses-modern-page .expenses-budget-ring-card {
-	position: relative;
-	overflow: hidden;
-}
-
-html .stock-thesis-title {
-	margin: 0.25rem 0 0;
-	font-size: clamp(1.25rem, 2vw, 1.65rem);
-	font-weight: 700;
-	letter-spacing: -0.03em;
-}
-
-html .stock-thesis-grid {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	html .stock-thesis-grid {
-		grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 0.9fr);
-		align-items: start;
-	}
-}
-
-html .stock-detail-page .pressure-reading {
-	color: var(--color-tint);
-}
-
 html .stock-detail-page .pressure-track {
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-tint) 25%, transparent);
-}
-
-html .stock-detail-page .stock-notes-label,
-html .stock-detail-page .stock-section-title {
-	font-size: 0.72rem;
-	color: var(--color-tint);
 }
 
 html .sr-only {
@@ -1580,91 +1511,6 @@ html .assistant-tools-rail {
 	display: flex;
 	flex-direction: column;
 	gap: 0.85rem;
-}
-
-/* ---------- Expenses command deck (Watch II) ---------- */
-
-html .expenses-command-deck {
-	margin-bottom: 1.25rem;
-}
-
-html .vigil-command-deck.expenses-command-deck {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	html .vigil-command-deck.expenses-command-deck.is-3col {
-		grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1fr);
-		align-items: stretch;
-	}
-}
-
-html .expenses-deck-panel {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	padding: 1rem 1.1rem;
-	min-height: 100%;
-}
-
-html .expenses-deck-amount {
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
-	color: var(--color-danger);
-}
-
-html .expenses-deck-amount.is-credit {
-	color: var(--color-success);
-}
-
-html .expenses-ai-tag {
-	font-size: 0.62rem;
-	font-weight: 700;
-	padding: 0.15rem 0.45rem;
-	border-radius: 0.35rem;
-	border: 1px solid color-mix(in srgb, var(--pillar-color, var(--color-tint)) 30%, transparent);
-}
-
-html .expenses-ai-tag {
-	color: var(--pillar-color, var(--color-tint));
-	background: color-mix(in srgb, var(--pillar-color, var(--color-tint)) 12%, transparent);
-}
-
-html .expenses-dca-hero {
-	font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-	font-weight: 700;
-	color: var(--foreground);
-	font-variant-numeric: tabular-nums;
-	text-align: center;
-}
-
-html .expenses-dca-gauge {
-	position: relative;
-	height: 5.5rem;
-	margin: 0.5rem auto;
-	max-width: 14rem;
-	border-radius: 999px 999px 0 0;
-	border: 1px solid color-mix(in srgb, var(--color-tint) 35%, transparent);
-	overflow: hidden;
-	background: color-mix(in srgb, var(--color-tint) 4%, transparent);
-}
-
-html .expenses-dca-gauge-fill {
-	position: absolute;
-	inset: auto 0 0;
-	height: var(--dca-pct, 50%);
-	/* Progress, not profit: brand gold, flat. */
-	background: var(--color-tint);
-	opacity: 0.55;
-}
-
-html .expenses-tax-teaser-chart {
-	min-height: 7rem;
-	border: 1px solid var(--border);
-	border-radius: 0.65rem;
-	padding: 0.65rem;
-	font-size: 0.72rem;
 }
 
 /* ---------- Automation / tax / reports ---------- */
@@ -1807,23 +1653,6 @@ html .vigil-form-deck {
 	gap: 1rem;
 }
 
-/* Header rhythm inside the settings shell.
- *
- * The 1rem stack gap is right for panel-to-panel, wrong for the two elements
- * around the title: the back link is the breadcrumb FOR the heading under it,
- * so it should read as attached, and the gap below the header was stacking on
- * top of the header's own margin for 2.5rem where every other page has 1.5rem.
- *
- * These are unlayered, so they win over the header's mb-6 utility by design —
- * see internal/pages/components/instrument.templ for why that ordering holds. */
-.vigil-settings-shell > .vigil-settings-back {
-	margin-bottom: -0.5rem;
-}
-
-.vigil-settings-shell > header {
-	margin-bottom: 0.5rem;
-}
-
 /* STRUCTURE, NOT SURFACE — deliberately unscoped.
  *
  * These rules used to be scoped to html[data-brand='vigil'], which meant the
@@ -1884,39 +1713,6 @@ html .vigil-dense-list {
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
-}
-
-html .stock-thesis-grid {
-	display: grid;
-	gap: 1rem;
-}
-
-@media (min-width: 1024px) {
-	html .stock-thesis-grid {
-		grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 22rem);
-		align-items: start;
-	}
-}
-
-html .stock-sub-nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem;
-	padding: 0.35rem;
-	border-radius: 0.65rem;
-	border: 1px solid var(--border);
-	background: color-mix(in srgb, var(--color-tint) 4%, var(--color-card-bg));
-}
-
-html .stock-sub-nav a {
-	font-size: 0.68rem;
-	padding: 0.4rem 0.65rem;
-	border-radius: 0.45rem;
-}
-
-html .stock-sub-nav a[aria-current='page'] {
-	color: var(--color-tint);
-	background: color-mix(in srgb, var(--color-tint) 12%, transparent);
 }
 
 /* Wealth routes: aside-first split (watchlist sidebar, chart builder metrics) */
@@ -2027,9 +1823,4 @@ html .cc-ledger-filter[data-active='true'] {
 .expenses-month-step:focus-visible {
 	outline: 2px solid var(--color-tint);
 	outline-offset: 2px;
-}
-
-/* A hairline divides sub-groups inside one panel instead of a nested box. */
-.expenses-ruled {
-	border-top: 1px solid var(--border);
 }

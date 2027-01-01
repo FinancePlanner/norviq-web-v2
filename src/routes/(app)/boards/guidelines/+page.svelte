@@ -19,7 +19,7 @@
 		title={t('Community guidelines')}
 		subtitle={t('Read these once before you post.')}
 	/>
-	<article class="glass-card dash-panel max-w-2xl space-y-3 p-6 text-sm leading-relaxed">
+	<article class="glass-card dash-panel max-w-2xl space-y-3 text-sm leading-relaxed">
 		<p>
 			{t('Boards are for sharing ideas about money, markets and Norviq. By posting you agree to:')}
 		</p>

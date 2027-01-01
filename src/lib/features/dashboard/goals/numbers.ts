@@ -1,0 +1,58 @@
+// The numbers of the set-up: the form asks for the total of some months, the plan has amounts a
+// month.
+import { isEntered, knowsTheYear, loggedMonths } from './plan-state.js';
+import type { MoneyPlan, MoneyPlanSettingsInput } from './plan-types.js';
+
+export type NumberKey = 'guess' | 'income' | 'spending';
+
+/** What was typed. Undefined is not touched, null is emptied. */
+export interface TypedNumbers {
+	guess?: number | null;
+	income?: number | null;
+	spending?: number | null;
+	/** The chosen one. */
+	currency?: string;
+	/** The one each amount was typed under. */
+	amountsIn?: Partial<Record<NumberKey, string>>;
+	/** What the typed totals are for: the plan can count other months later. */
+	months?: number;
+}
+
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+/** A monthly amount in cents, times the months, can miss the whole total it was made of. */
+function wholeTotal(monthly: number, months: number): number {
+	const exact = monthly * months;
+	const whole = Math.round(exact);
+	return Math.abs(exact - whole) <= months * 0.005 + 1e-6 ? whole : cents(exact);
+}
+
+/** What the plan has, as the fields show it. */
+export function storedNumbers({ realNumber }: MoneyPlan, months: number) {
+	const times = (value: number | null, by: number) =>
+		value === null ? null : wholeTotal(value, by);
+	return {
+		guess: times(realNumber.guess, 1),
+		income: times(realNumber.monthlyIncome, months),
+		spending: times(realNumber.monthlySpending, months)
+	};
+}
+
+/** What was typed, as amounts a month. */
+export function typedSettings(typed: TypedNumbers, months: number): MoneyPlanSettingsInput {
+	const aMonth = (total: number | null, by: number) => (total === null ? null : cents(total / by));
+	const { guess, income, spending } = typed;
+	return {
+		...(guess !== undefined && { guess: aMonth(guess, 1) }),
+		...(income !== undefined && { monthlyIncome: aMonth(income, months) }),
+		...(spending !== undefined && { monthlySpending: aMonth(spending, months) })
+	};
+}
+
+/**
+ * Whether there is something to say about where the money goes. Entered spending has the yearly
+ * costs in it. Without a typical month a yearly cost only counts when the log misses months.
+ */
+export const hasRest = (plan: MoneyPlan): boolean =>
+	!isEntered(plan) &&
+	(plan.typicalMonth !== null || (loggedMonths(plan) > 0 && !knowsTheYear(plan)));

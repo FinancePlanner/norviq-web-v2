@@ -190,6 +190,11 @@ export class Session {
 		return this.#stale && !!auth && Date.now() / 1000 >= auth.tokenExpiresAt;
 	}
 
+	/** False when save() leaves the cookie as it is, so the next request knows nothing of this one. */
+	get canSave(): boolean {
+		return !this.#stale;
+	}
+
 	get auth(): AuthState | undefined {
 		return this.data.auth;
 	}

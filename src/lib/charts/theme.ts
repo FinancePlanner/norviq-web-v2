@@ -330,7 +330,13 @@ export function patchSeriesList(
 						color: lineColor,
 						borderColor: palette.emphasisBorder,
 						borderWidth: 2
-					}
+					},
+					// On hover ECharts lightens the line's colour itself, and cannot
+					// read ours, so the line vanishes. A builder that sets
+					// emphasis.lineStyle gets the line's own colour there.
+					...(emphasis.lineStyle
+						? { lineStyle: { ...obj(emphasis.lineStyle), color: lineColor } }
+						: {})
 				};
 				// A points-only series (pointsOnly) keeps its markers.
 				next.showSymbol = item.showSymbol === true;
@@ -463,7 +469,8 @@ export function wealthTooltipFormatter(params: unknown, env: ValueEnv = {}): str
 
 /**
  * The value axis in the series' unit: percent points, or compact money
- * ("$48.43K") when the currency is known. Otherwise the axis is left alone.
+ * ("$48.43K") when the currency is known. Otherwise the axis is left alone. A chart
+ * whose grid lines need more digits prints them itself, with `axisLabel.print`.
  */
 function withMoneyAxis(axes: unknown, env: ThemeEnv): unknown {
 	const currency = env.currency;
@@ -475,7 +482,8 @@ function withMoneyAxis(axes: unknown, env: ThemeEnv): unknown {
 		: (v: number) => compactMoney(v, currency, locale);
 	return list(axes).map((raw) => {
 		const axis = obj(raw);
-		return { ...axis, axisLabel: { ...obj(axis.axisLabel), formatter } };
+		const label = obj(axis.axisLabel);
+		return { ...axis, axisLabel: { ...label, formatter: label.print ?? formatter } };
 	});
 }
 

@@ -1,7 +1,7 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { Feature } from '#lib/billing.js';
-import { apiJSON } from '#lib/server/api.js';
+import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { isProRequest } from '#lib/features/money/expenses/gates.server.js';
 import { isUUID } from '#lib/features/money/expenses/forms.server.js';
@@ -40,15 +40,18 @@ async function smartSuggestions(event: RequestEvent) {
 export const actions: Actions = {
 	// POST /expenses/dca-ticker (hx-post, swapped #expenses-dca-panel). Go
 	// re-rendered the panel from a fresh planner VM; the load rerun does that.
+	// A refusal is shown beside the field, so it is no `message` for the page.
 	dcaTicker: async (event) => {
 		const fd = await event.request.formData();
 		const symbol = field(fd, 'symbol');
-		if (symbol) {
-			try {
-				await apiJSON(event, 'PUT', '/v1/budget/dca-capacity', { symbol });
-			} catch (err) {
-				console.warn('update dca ticker', err);
-			}
+		const notATicker = { fundError: 'Choose a ticker like VWCE or IWDA.' };
+		if (!symbol) return fail(400, notATicker);
+		try {
+			await apiJSON(event, 'PUT', '/v1/budget/dca-capacity', { symbol });
+		} catch (err) {
+			console.warn('update dca ticker', err);
+			if (isAPIError(err) && err.status === 400) return fail(400, notATicker);
+			return fail(502, { fundError: 'Could not change the fund. Try again.' });
 		}
 		return { ok: true };
 	},

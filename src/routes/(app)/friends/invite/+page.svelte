@@ -50,7 +50,7 @@
 					data-invite-url={data.link.url}
 					onfocus={(e: FocusEvent) => (e.currentTarget as HTMLInputElement).select()}
 				/>
-				<PrimaryButton class="w-auto px-4" data-copy={data.link.url} onclick={copy}>
+				<PrimaryButton class="h-[42px] w-auto px-4" data-copy={data.link.url} onclick={copy}>
 					<Copy class="h-4 w-4" />
 					<span>{copied ? t('Copied') : t('Copy link')}</span>
 				</PrimaryButton>

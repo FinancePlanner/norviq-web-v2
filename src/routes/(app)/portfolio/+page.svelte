@@ -1,148 +1,123 @@
 <script lang="ts">
 	// pages/portfolio/holdings.templ HoldingsPage (+ scripts.js holdingsPage()).
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
-		columnFilteringFeature,
-		createFilteredRowModel,
-		createSortedRowModel,
-		createTable,
-		rowSortingFeature,
-		tableFeatures
-	} from '@tanstack/svelte-table';
-	import { onMount } from 'svelte';
-	import {
-		NativeButton,
 		PilotFollowingBanner,
 		PrimaryButton,
-		SecondaryButton,
 		SelectField
 	} from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
-	import * as vigil from '#lib/components/norviq/vigil/index.js';
-	import { staggerOnMount } from '#lib/motion.js';
-	import QuoteRefreshStatus from '#lib/features/portfolio/QuoteRefreshStatus.svelte';
+	import ActionMenu from '#lib/features/portfolio/holdings/ActionMenu.svelte';
 	import AddPositionPanel from '#lib/features/portfolio/holdings/AddPositionPanel.svelte';
+	import { defaultPortfolioID } from '#lib/features/portfolio/holdings/hero-vm.js';
 	import HeroCard from '#lib/features/portfolio/holdings/HeroCard.svelte';
-	import PositionActionPanel from '#lib/features/portfolio/holdings/PositionActionPanel.svelte';
-	import PositionRow from '#lib/features/portfolio/holdings/PositionRow.svelte';
-	import { positionAction } from '#lib/features/portfolio/holdings/client.js';
+	import HoldingsTable from '#lib/features/portfolio/holdings/HoldingsTable.svelte';
+	import PositionDialog from '#lib/features/portfolio/holdings/PositionDialog.svelte';
 	import {
-		HOLDINGS_SORT_KEY,
-		categoryFilter,
-		holdingsComparators,
-		parseHoldingsSort,
-		type HoldingsSort
-	} from '#lib/features/portfolio/holdings/sort.js';
+		holdingsChanged,
+		withPoll,
+		type HoldingsPollAnswer
+	} from '#lib/features/portfolio/holdings/client.js';
+	import { navContextFrom } from '#lib/nav/context.js';
+	import { visibleDestinations } from '#lib/nav/visible.js';
 	import type {
 		AddPositionFormVM,
-		PositionActionResult,
-		PositionQuoteVM,
-		PositionRowVM
+		PositionActionResult
 	} from '#lib/features/portfolio/holdings/types.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const vm = $derived(data.vm);
 
-	// holdingsPage(): filter + sort (persisted), applied after mount.
-	let filter = $state('all');
-	let sort = $state<HoldingsSort>('name');
-	onMount(() => {
-		try {
-			sort = parseHoldingsSort(localStorage.getItem(HOLDINGS_SORT_KEY));
-		} catch {
-			/* storage blocked */
-		}
-	});
-	function applySort() {
-		try {
-			localStorage.setItem(HOLDINGS_SORT_KEY, sort);
-		} catch {
-			/* storage blocked */
-		}
-	}
+	// The same test the sidebar's Cadence entry passes.
+	const showCadence = $derived(
+		visibleDestinations(navContextFrom(page.data)).some((d) => d.id === 'cadence')
+	);
 
-	const features = tableFeatures({
-		rowSortingFeature,
-		columnFilteringFeature,
-		sortedRowModel: createSortedRowModel(),
-		filteredRowModel: createFilteredRowModel()
-	});
-	type Row = { original: PositionRowVM };
-	const table = createTable({
-		features,
-		columns: [
-			...(['name', 'gains', 'weight'] as const).map((id) => ({
-				id,
-				accessorFn: (row: PositionRowVM) => row.symbol,
-				sortFn: (a: Row, b: Row) => holdingsComparators[id](a.original, b.original)
-			})),
-			{
-				id: 'category',
-				accessorFn: (row: PositionRowVM) => row.category,
-				filterFn: (row: Row, _id: string, value: string) =>
-					categoryFilter(row.original.category, value)
-			}
-		],
-		get data() {
-			return vm.positions;
-		},
-		getRowId: (row) => row.id,
-		get state() {
-			return {
-				sorting: [{ id: sort, desc: false }],
-				columnFilters: [{ id: 'category', value: filter }]
-			};
-		}
-	});
-	const visibleRows = $derived(table.getRowModel().rows.map((r) => r.original));
-
-	// Quote poll: hx-trigger "load, every 20s [visible], visibilitychange [visible]".
-	const quotesQuery = createQuery(() => ({
-		queryKey: ['portfolio-holdings-quotes'],
-		queryFn: async (): Promise<{ quotes: PositionQuoteVM[]; updatedAt: string } | null> => {
-			const res = await fetch('/portfolio/quotes', { headers: { accept: 'application/json' } });
-			if (!res.ok) return null;
+	// Poll: hx-trigger "load, every 20s [visible], visibilitychange [visible]", for
+	// the portfolio and range on screen. A failed poll throws, so the query keeps
+	// its last good answer, whole.
+	const scope = $derived(page.url.searchParams.get('portfolio') || vm.selectedPortfolio);
+	// The stock page needs no name for the default portfolio. Ids differ in case.
+	const stockPortfolio = $derived(
+		scope.toLowerCase() === defaultPortfolioID(vm.portfolios).toLowerCase() ? '' : scope
+	);
+	const pollQuery = createQuery(() => ({
+		queryKey: ['portfolio-holdings-poll', scope, vm.selectedTimeRange],
+		queryFn: async (): Promise<HoldingsPollAnswer> => {
+			const query = new URLSearchParams({ portfolio: scope, range: vm.selectedTimeRange });
+			const res = await fetch('/portfolio/quotes?' + query, {
+				headers: { accept: 'application/json' }
+			});
+			if (!res.ok) throw new Error('portfolio poll ' + res.status);
 			return await res.json();
 		},
 		refetchInterval: 20_000,
 		refetchOnWindowFocus: true,
-		staleTime: 0
+		staleTime: 0,
+		retry: false
 	}));
-	const quotes = $derived(new Map((quotesQuery.data?.quotes ?? []).map((q) => [q.id, q])));
-	const updatedAt = $derived(quotesQuery.data?.updatedAt ?? '');
+	const poll = $derived(pollQuery.data ?? null);
+	const view = $derived(withPoll(vm, poll));
+	const updatedAt = $derived(view === vm ? vm.updatedAt : (poll?.updatedAt ?? vm.updatedAt));
+	// Whether the last finished poll failed. Not isError: without data a retry
+	// goes back to pending, while the times of the last results stay. Offline,
+	// the query pauses instead of failing.
+	const stale = $derived(
+		pollQuery.errorUpdatedAt > pollQuery.dataUpdatedAt || pollQuery.fetchStatus === 'paused'
+	);
 
-	// Dialogs. The add panel starts from the server form; a failed submit
-	// replaces it (hx-swap outerHTML). The action panel holds whatever the
-	// last row action answered (hx-target #position-action-panel).
-	let addOverride = $state<AddPositionFormVM | null>(null);
-	const addForm = $derived(addOverride ?? vm.addPosition);
+	// Dialogs. The add panel starts from the server form, which a failed submit
+	// replaces. The other one holds what the last row action answered.
+	let position = $state<PositionDialog>();
+	let actionOpen = $state(false);
+	// A load starts it afresh, also when what it was refused with is saved by then.
+	let addForm = $derived<AddPositionFormVM>(vm.addPosition);
 	// svelte-ignore state_referenced_locally
 	let addOpen = $state(data.vm.showAddPosition);
-	let actionPanel = $state<Exclude<
-		PositionActionResult,
-		{ redirect: string } | { panel: 'add' }
-	> | null>(null);
+	// One that was sent is not opened again: the next one starts empty.
+	let addDraft = $state.raw({});
+	let addSent = false;
+	function openAdd() {
+		if (addSent) {
+			addSent = false;
+			addDraft = {};
+			addForm = vm.addPosition;
+		}
+		dialog.openDialog('add-position-dialog');
+	}
+	// Closing the add form leaves it: an answer to it is then for `position` to tell.
+	let addVisit = 0;
+	$effect(() => {
+		if (!addOpen) addVisit++;
+	});
 
-	async function apply(result: PositionActionResult | null) {
-		if (!result) return;
+	// Holdings added or sold elsewhere need a reload, which would reset what is
+	// typed in an open dialog: it waits until the dialog is closed.
+	$effect(() => {
+		if (holdingsChanged(vm, poll) && !addOpen && !actionOpen) void invalidateAll();
+	});
+
+	async function applyAdd(result: PositionActionResult) {
 		if ('redirect' in result) {
 			// HX-Redirect was a full navigation; close what it would have discarded.
 			dialog.closeDialog('add-position-dialog');
-			dialog.closeDialog('position-action-dialog');
-			addOverride = null;
 			await goto(result.redirect, { invalidateAll: true });
-			return;
-		}
-		if (result.panel === 'add') addOverride = result.form;
-		else actionPanel = result;
+		} else if (result.panel === 'add') addForm = result.form;
 	}
 
-	async function openAction(url: string) {
-		dialog.openDialog('position-action-dialog');
-		await apply(await positionAction(url));
+	function add(form: HTMLFormElement) {
+		const sent = addVisit;
+		addSent = true;
+		return position?.send(
+			'add',
+			['/portfolio/positions', 'POST', form],
+			() => sent !== addVisit,
+			applyAdd
+		);
 	}
 
 	const scopeOptions = $derived(
@@ -157,6 +132,11 @@
 		'/portfolio/import' +
 			(vm.selectedPortfolio ? '?portfolio_list_id=' + encodeURIComponent(vm.selectedPortfolio) : '')
 	);
+	const menuLinks = $derived([
+		{ label: 'One page', href: '/portfolio/one-page?portfolio=' + vm.selectedPortfolio },
+		{ label: 'Manage', href: '/portfolios' },
+		{ label: 'Import from broker', href: importHref }
+	]);
 </script>
 
 <svelte:head>
@@ -165,136 +145,115 @@
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
-{#snippet toolbarActions()}
-	{#if vm.portfolios.length > 0}
-		<SelectField
-			id="portfolio-scope"
-			name="portfolio"
-			class="min-w-48"
-			options={scopeOptions}
-			aria-label={t('Portfolio')}
-			onchange={(e) =>
-				(window.location.href =
-					'/portfolio?portfolio=' + encodeURIComponent(e.currentTarget.value))}
-		/>
-	{/if}
-	<SecondaryButton href={'/portfolio/one-page?portfolio=' + vm.selectedPortfolio}
-		>{t('One page')}</SecondaryButton
-	>
-	<SecondaryButton href="/portfolios">{t('Manage')}</SecondaryButton>
-	<SecondaryButton href={importHref}>{t('Import from broker')}</SecondaryButton>
-	<PrimaryButton
-		class="portfolio-add-btn"
-		data-guide="holding-add"
-		onclick={() => dialog.openDialog('add-position-dialog')}
-	>
-		{t('Add position')}
-	</PrimaryButton>
-{/snippet}
-
 <div class="app-page-content vigil-deck-page portfolio-page portfolio-modern-page">
 	{#if vm.hasLoadError}
 		<div class="portfolio-error glass-card" role="alert">
 			<p class="font-semibold">{t('Could not load portfolio')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
-			<a href="/portfolio" class="portfolio-retry-btn mt-4 inline-block">{t('Try again')}</a>
+			<!-- A full load: the same address again would not run the server's. -->
+			<a
+				href={'/portfolio' + page.url.search}
+				data-sveltekit-reload
+				class="portfolio-retry-btn mt-4 inline-block">{t('Try again')}</a
+			>
+			<!-- An id that cannot open would fail the same way every time. -->
+			{#if page.url.searchParams.get('portfolio')}
+				<a href="/portfolio" class="ml-4 inline-block text-sm underline">{t('View portfolio')}</a>
+			{/if}
 		</div>
 	{:else}
-		<vigil.ModernPageHeader title={t('Holdings')} actions={toolbarActions} />
+		<header class="holdings-header">
+			<h1 class="vigil-page-title text-title1 font-bold tracking-tight">{t('Holdings')}</h1>
+			<div class="holdings-tools">
+				{#if vm.portfolios.length > 0}
+					<SelectField
+						id="portfolio-scope"
+						name="portfolio"
+						class="min-w-48"
+						options={scopeOptions}
+						aria-label={t('Portfolio')}
+						onchange={(e) =>
+							(window.location.href =
+								'/portfolio?portfolio=' + encodeURIComponent(e.currentTarget.value))}
+					/>
+				{/if}
+				<ActionMenu label={t('More actions')} class="btn-secondary size-11 !p-0">
+					{#snippet children(close)}
+						{#each menuLinks as link (link.label)}
+							<a class="holdings-menu-item" href={link.href} onclick={close}>{t(link.label)}</a>
+						{/each}
+					{/snippet}
+				</ActionMenu>
+			</div>
+			<PrimaryButton
+				class="portfolio-add-btn holdings-add"
+				data-guide="holding-add"
+				onclick={openAdd}
+			>
+				{t('Add position')}
+			</PrimaryButton>
+		</header>
 		{#if vm.followingPilot}
 			<PilotFollowingBanner vm={vm.followingPilot} />
 		{/if}
-		<!-- The figure first, then its supporting KPIs as type — the iOS order. -->
-		<HeroCard {vm} />
-		<vigil.MetricStrip>
-			<vigil.Metric label={t('Holdings')} value={vm.holdingsValue} />
-			<vigil.Metric label={t('Cash')} value={vm.cashBalance} />
-			<vigil.Metric label={t('Cost basis')} value={vm.costBasis} />
-		</vigil.MetricStrip>
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div class="portfolio-filter-row">
-				{#each vm.assetFilters as f (f.id)}
-					<button
-						type="button"
-						class={['portfolio-filter-btn', filter === f.id && 'portfolio-filter-btn-active']}
-						aria-pressed={filter === f.id}
-						onclick={() => (filter = f.id)}>{tLabel(f.label)}</button
-					>
-				{/each}
-			</div>
-			<div class="portfolio-sort flex items-center gap-2 text-subhead text-muted-foreground">
-				<span class="whitespace-nowrap">{t('Sort')}</span>
-				<SelectField
-					id="portfolio-sort"
-					name="sort"
-					options={[
-						{ value: 'name', label: t('Name') },
-						{ value: 'gains', label: t('Gains') },
-						{ value: 'weight', label: t('% of portfolio') }
-					]}
-					aria-label={t('Sort holdings')}
-					bind:value={() => sort, (v) => (sort = parseHoldingsSort(typeof v === 'string' ? v : ''))}
-					onchange={applySort}
-				/>
-			</div>
-		</div>
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<QuoteRefreshStatus id="portfolio-quotes-updated" {updatedAt} />
-		</div>
-		<!-- One card, flat rows with hairlines between them (the iOS holdings list). -->
-		<vigil.Panel class="portfolio-positions-panel">
-			<div class="portfolio-positions" {@attach staggerOnMount(':scope > div', 28)}>
-				{#if vm.positions.length === 0}
-					<div class="portfolio-empty empty-state-inline">
-						<p class="empty-state-inline-title">{t('No positions')}</p>
-						<p class="empty-state-inline-desc">
-							{t('Add your first holding or change your filter.')}
-						</p>
-						<div class="mt-4 flex flex-wrap gap-2">
-							<NativeButton
-								class="btn-primary"
-								onclick={() => dialog.openDialog('add-position-dialog')}
-								>{t('Add position')}</NativeButton
-							>
-							<a class="btn-secondary" href={importHref}>{t('Import from broker')}</a>
-						</div>
-					</div>
-				{:else}
-					{#each visibleRows as row (row.id)}
-						<div>
-							<PositionRow
-								{row}
-								quote={quotes.get(row.id)}
-								isPro={vm.isPro}
-								rangeKey={vm.selectedTimeRange}
-								onaction={openAction}
-							/>
-						</div>
-					{/each}
-				{/if}
-			</div>
-		</vigil.Panel>
+		<HeroCard vm={view} {showCadence} />
+		<HoldingsTable
+			positions={view.positions}
+			assetFilters={vm.assetFilters}
+			{updatedAt}
+			{stale}
+			isPro={vm.isPro}
+			rangeKey={vm.selectedTimeRange}
+			portfolioKey={page.url.searchParams.get('portfolio') ?? ''}
+			{stockPortfolio}
+			{importHref}
+			onadd={openAdd}
+			onaction={(url) => position?.load(url)}
+			ondelete={(url) => position?.remove(url)}
+		/>
 		<dialog.Dialog id="add-position-dialog" bind:open={addOpen}>
 			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				<AddPositionPanel
-					form={addForm}
-					onsubmit={async (form) =>
-						apply(await positionAction('/portfolio/positions', 'POST', form))}
-				/>
+				{#key addDraft}
+					<AddPositionPanel form={addForm} onsubmit={add} />
+				{/key}
 			</dialog.Content>
 		</dialog.Dialog>
-		<dialog.Dialog id="position-action-dialog">
-			<dialog.Content class="glass-card vigil-modal-panel border-0 sm:max-w-2xl">
-				{#if actionPanel}
-					<PositionActionPanel
-						result={actionPanel}
-						onsubmit={async (form, method, url) => apply(await positionAction(url, method, form))}
-						onrequest={async (method, url) => apply(await positionAction(url, method))}
-					/>
-				{:else}
-					<div id="position-action-panel"></div>
-				{/if}
-			</dialog.Content>
-		</dialog.Dialog>
+		<PositionDialog bind:this={position} bind:open={actionOpen} blocked={addOpen} />
 	{/if}
 </div>
+
+<style>
+	/* Phone: title and Add position, then the portfolio and the menu under them. */
+	.holdings-header {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3) var(--space-2);
+	}
+	.holdings-tools {
+		display: flex;
+		grid-column: 1 / -1;
+		grid-row: 2;
+		gap: var(--space-2);
+	}
+	.holdings-tools > :global(:first-child:not(button)) {
+		flex: 1;
+		min-width: 0;
+	}
+	.holdings-header :global(.holdings-add) {
+		grid-column: 2;
+		grid-row: 1;
+		width: auto;
+	}
+	@media (min-width: 640px) {
+		.holdings-header {
+			display: flex;
+		}
+		.holdings-header h1 {
+			margin-right: auto;
+		}
+		.holdings-tools > :global(:first-child:not(button)) {
+			flex: none;
+		}
+	}
+</style>

@@ -110,7 +110,7 @@ describe('⌘K palette (client)', () => {
 	});
 
 	it.each([
-		['the sidebar foot', '.app-sidebar-foot button[aria-label="Search and commands"]'],
+		['the sidebar foot', '.app-sidebar-foot button[aria-keyshortcuts="Meta+K Control+K"]'],
 		['the desktop top bar', '.app-desktop-topbar button[aria-keyshortcuts="Meta+K Control+K"]'],
 		['the phone top bar', PHONE_SEARCH]
 	])('opens from the search button in %s, and Escape returns focus to it', async (_, selector) => {

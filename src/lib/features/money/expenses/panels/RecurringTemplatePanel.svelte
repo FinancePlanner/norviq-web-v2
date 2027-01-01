@@ -20,7 +20,8 @@
 	import PanelHeader from './PanelHeader.svelte';
 	import CancelButton from './CancelButton.svelte';
 
-	let { vm: initial }: { vm: RecurringTemplateFormVM } = $props();
+	/** `backURL`: where Cancel goes when the form is a page of its own, not in the dialog. */
+	let { vm: initial, backURL }: { vm: RecurringTemplateFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 	let failure = $state('');
 
@@ -33,7 +34,10 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={vm.isEdit ? t('Edit recurring expense') : t('Add recurring expense')} />
+	<PanelHeader
+		title={vm.isEdit ? t('Edit recurring expense') : t('Add recurring expense')}
+		{backURL}
+	/>
 	{#if vm.error || failure}
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(failure)}</p>
 	{/if}
@@ -125,7 +129,7 @@
 						}}>{t('Delete')}</NativeButton
 					>
 				{/if}
-				<CancelButton />
+				<CancelButton {backURL} />
 				<SubmitButton class="portfolio-form-save">{t('Save template')}</SubmitButton>
 			</div>
 		</form>

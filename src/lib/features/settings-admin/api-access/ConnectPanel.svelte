@@ -48,9 +48,9 @@
 	</div>
 {/snippet}
 
-<section class="glass-card mcp-connect-panel mt-6 p-6" aria-labelledby="mcp-connect-title">
+<section class="glass-card mcp-connect-panel" aria-labelledby="mcp-connect-title">
 	<div>
-		<h2 id="mcp-connect-title" class="text-lg leading-none font-semibold tracking-tight">
+		<h2 id="mcp-connect-title" class="nq-panel-title">
 			{t('Connect your agent')}
 		</h2>
 		<p class="mt-2 text-sm leading-relaxed text-muted-foreground">

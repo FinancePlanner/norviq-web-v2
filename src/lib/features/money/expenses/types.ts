@@ -2,6 +2,7 @@
 // dca_capacity.go), kept local because the Go web calls these by hand or via
 // its own generated client rather than the v2 OpenAPI types.
 
+import type { components } from '#lib/api/schema.js';
 import type { ReceiptLineItem } from '../receipts/types.js';
 
 export type SplitMode = 'personal' | 'shared';
@@ -27,6 +28,11 @@ export interface BudgetMonthSummary {
 	salary: number;
 	pillarPlans: Record<string, number>;
 	pillarActuals: Record<string, number>;
+	/** The person's own share of the four above. */
+	myPlanned?: number;
+	myActual?: number;
+	myPillarPlans?: Record<string, number>;
+	myPillarActuals?: Record<string, number>;
 }
 
 export interface ExpenseRow {
@@ -66,8 +72,10 @@ export interface BudgetPlanItem {
 	incomePercentage?: number | null;
 	thresholdOverride?: number | null;
 	reallocationEligible: boolean;
-	allocationKind: string;
+	allocationKind: components['schemas']['BudgetAllocationKind'];
 	categoryId?: string | null;
+	destinationFinancialGoalId?: string | null;
+	destinationPortfolioListId?: string | null;
 }
 
 export interface ExpenseCategory {

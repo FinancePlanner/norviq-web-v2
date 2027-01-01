@@ -35,7 +35,7 @@
 </script>
 
 <span id={'memo-save-' + id}>
-	<NativeButton class="btn-secondary px-3 py-1 text-xs" data-memo-save="" onclick={toggle}>
+	<NativeButton class="btn-secondary min-h-11 px-3 py-1 text-xs" data-memo-save="" onclick={toggle}>
 		{#if saved}{t('Saved')}{:else}{t('Save')}{/if}
 	</NativeButton>
 </span>

@@ -29,7 +29,7 @@
 	const current = $derived(query.data ?? report);
 </script>
 
-<article class="glass-card flex items-center justify-between p-5">
+<article class="glass-card flex items-center justify-between gap-4">
 	<div>
 		<p class="font-medium">{t('Transaction workpaper %@', current.taxYear)}</p>
 		<p class="text-sm text-muted-foreground uppercase">{current.format}</p>

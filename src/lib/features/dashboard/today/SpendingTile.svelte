@@ -25,6 +25,14 @@
 				{t('Set your %s budget', monthName(vm.month, locale()))}
 			</a>
 		</p>
+	{:else if vm.state === 'used-up'}
+		<p class="spending-pace">
+			{vm.usedUp}
+			<a class="spending-link" href="/settings/subscription">{t('See plans')}</a>
+		</p>
+	{:else if vm.planned <= 0}
+		<p class="spending-figures">{m(vm.spent)}</p>
+		<p class="spending-pace">{t('Nothing planned yet')}</p>
 	{:else}
 		<p class="spending-figures">{t('%s of %s', m(vm.spent), m(vm.planned))}</p>
 		<div

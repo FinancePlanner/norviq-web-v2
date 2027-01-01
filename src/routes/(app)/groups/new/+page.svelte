@@ -23,7 +23,7 @@
 		subtitle={t('It starts with #general. You can add channels and invite friends next.')}
 	/>
 	<Notices error={tLabel(vm.error)} />
-	<form method="post" action="/groups/new" class="glass-card dash-panel space-y-5 p-5">
+	<form method="post" action="/groups/new" class="glass-card dash-panel space-y-5">
 		<fieldset>
 			<legend class="field-label">{t("What's it about?")}</legend>
 			<div class="mt-2 flex flex-wrap gap-2">

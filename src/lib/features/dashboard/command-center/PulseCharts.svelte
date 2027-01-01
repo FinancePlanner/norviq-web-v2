@@ -36,11 +36,7 @@
 
 {#snippet tile(title: string, spec: ChartSpec | null, emptyNote: string)}
 	<vigil.Panel class="cc-pulse-tile">
-		<div class="cc-panel-head">
-			<div class="cc-panel-head-copy">
-				<h3 class="cc-pulse-title">{tLabel(title)}</h3>
-			</div>
-		</div>
+		<vigil.PanelHeader title={tLabel(title)} />
 		{#if spec}
 			<EChart {...spec} />
 		{:else}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// tax.opportunityTableRow. The dismiss/restore buttons submit the enclosing
 	// scenario form to /tax?/dismiss|restore&id=… (Go: formaction /tax/opportunities/{id}/dismiss|restore).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { CheckboxField, NativeButton, SelectField } from '#lib/components/norviq/index.js';
 	import { money, replacementOptions } from '../helpers.js';
 	import type { TaxOpportunityResponse } from '../types.js';
@@ -26,8 +26,8 @@
 			>{tLabel(item.status)}</span
 		></td
 	>
-	<td class="py-3 tabular-nums">{money(item.unrealizedLoss)}</td>
-	<td class="py-3 tabular-nums">{money(item.estimatedTaxBenefit)}</td>
+	<td class="py-3 tabular-nums">{money(item.unrealizedLoss, locale())}</td>
+	<td class="py-3 tabular-nums">{money(item.estimatedTaxBenefit, locale())}</td>
 	<td class="py-3">
 		{#if item.replacementCandidates && item.replacementCandidates.length > 0}
 			<SelectField

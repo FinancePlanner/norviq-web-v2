@@ -93,6 +93,8 @@ export interface ReceiptImportEntryVM {
 	index: number;
 	merchant: string;
 	date: string;
+	/** `date`, written out. */
+	day: string;
 	currency: string;
 	total: string;
 	lines: ReceiptImportLineVM[];

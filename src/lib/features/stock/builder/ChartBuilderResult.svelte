@@ -8,6 +8,7 @@
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { multiSeriesBar, multiSeriesLine } from '#lib/charts/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import { chartBuilderPeriodLabel, type ChartBuilderResultVM } from './types.js';
 
@@ -80,7 +81,10 @@
 					{t('Growth needs at least two comparable periods.')}
 				</p>
 			{:else}
-				<div class="stock-forecast-table-wrap mt-4 overflow-x-auto">
+				<div
+					class="stock-forecast-table-wrap mt-4 overflow-x-auto"
+					{@attach scrollRegion(t('Growth'))}
+				>
 					<table.Table class="stock-forecast-table min-w-max">
 						<thead>
 							<tr>

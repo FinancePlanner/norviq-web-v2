@@ -1,5 +1,6 @@
 // internal/components/vigil: `import * as vigil from '#lib/components/norviq/vigil/index.js'`
 // then <vigil.Panel>, <vigil.ModernPageHeader>, … (same names as the Go package).
+// The Intelligence module is not here but in ./intelligence.js, which says why.
 export { default as Panel } from './Panel.svelte';
 export { default as PanelHeader } from './PanelHeader.svelte';
 export { default as MetricStrip } from './MetricStrip.svelte';

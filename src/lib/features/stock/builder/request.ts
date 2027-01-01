@@ -6,6 +6,7 @@
 import type { components } from '#lib/api/schema.js';
 import type { MultiSeriesData } from '#lib/charts/index.js';
 import { formatFloat } from '#lib/format.js';
+import { isUpgrade, PLAN_UNCONFIRMED } from '../upgrade.js';
 import {
 	chartBuilderPeriodLabel,
 	emptyChartBuilderResult,
@@ -343,7 +344,8 @@ export function chartBuilderBackendError(body: string, fallback: string): string
 	}
 	if (payload === null) return fallback;
 	if (typeof payload !== 'object' || Array.isArray(payload)) return fallback;
-	const { reason, message } = payload as { reason?: unknown; message?: unknown };
+	const { reason, message, code } = payload as Record<'reason' | 'message' | 'code', unknown>;
+	if (isUpgrade(code)) return PLAN_UNCONFIRMED;
 	if (
 		(reason != null && typeof reason !== 'string') ||
 		(message != null && typeof message !== 'string')

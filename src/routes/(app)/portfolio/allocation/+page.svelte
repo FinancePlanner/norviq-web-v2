@@ -135,7 +135,7 @@
 	{/if}
 {/snippet}
 
-<div class="app-page-content vigil-deck-page flex flex-col gap-6">
+<div class="app-page-content vigil-deck-page">
 	<vigil.ModernPageHeader title={t('Allocation')} actions={headerActions} />
 	{#if vm.loadError}
 		<p class="text-sm text-danger" role="alert">{t('Some allocation data could not be loaded.')}</p>

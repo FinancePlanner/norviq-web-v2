@@ -142,7 +142,7 @@ mapped (HTMX fragment → component / JSON endpoint). Tick `[x]` when done; appe
 - [x] `POST /onboarding/questionnaire` → onboardingHandler.QuestionnaireSubmit → v2: see docs/parity/auth-onboarding.md
 - [x] `GET /onboarding/paywall` → onboardingHandler.Paywall → v2: see docs/parity/auth-onboarding.md
 - [x] `POST /onboarding/paywall/continue` → onboardingHandler.PaywallContinue → v2: see docs/parity/auth-onboarding.md
-- [x] `GET /onboarding` → onboardingHandler.Welcome → v2: see docs/parity/auth-onboarding.md
+- [x] `GET /onboarding` → onboardingHandler.Welcome → v2: redirect only, see docs/parity/auth-onboarding.md
 - [x] `GET /onboarding/import` → onboardingHandler.ImportMenu → v2: see docs/parity/auth-onboarding.md
 - [x] `GET /onboarding/import/csv` → onboardingHandler.ImportCSV → v2: see docs/parity/auth-onboarding.md
 - [x] `POST /onboarding/import/csv/preview` → onboardingHandler.ImportCSVPreview → v2: see docs/parity/auth-onboarding.md
@@ -246,13 +246,13 @@ mapped (HTMX fragment → component / JSON endpoint). Tick `[x]` when done; appe
 
 ### /goals (7)
 
-- [x] `GET /goals` → appHandler.FinancialGoals → v2: see dashboard.md
-- [x] `POST /goals` → appHandler.FinancialGoalCreate → v2: see dashboard.md
-- [x] `POST /goals/bulk` → appHandler.FinancialGoalBulkUpdate → v2: see dashboard.md
-- [x] `POST /goals/{id}/what-if` → appHandler.FinancialGoalWhatIf → v2: see dashboard.md
-- [x] `POST /goals/{id}/contributions` → appHandler.FinancialGoalContributionCreate → v2: see dashboard.md
-- [x] `POST /goals/{id}/suggestions/{suggestionID}/accept` → appHandler.FinancialGoalSuggestionAccept → v2: see dashboard.md
-- [x] `GET /goals/{id}/report.pdf` → appHandler.FinancialGoalPDF → v2: see dashboard.md
+- [x] `GET /goals` → appHandler.FinancialGoals → v2: `/goals`, a new page: see dashboard.md
+- [x] `POST /goals` → appHandler.FinancialGoalCreate → v2: `/goals/new?/create`
+- [x] `POST /goals/bulk` → appHandler.FinancialGoalBulkUpdate → v2: `?/status`, one goal at a time
+- [x] `POST /goals/{id}/what-if` → appHandler.FinancialGoalWhatIf → v2: `/goals/{id}?/whatIf`
+- [x] `POST /goals/{id}/contributions` → appHandler.FinancialGoalContributionCreate → v2: `/goals/{id}?/log`
+- [x] `POST /goals/{id}/suggestions/{suggestionID}/accept` → appHandler.FinancialGoalSuggestionAccept → v2: `/goals/{id}?/accept`
+- [x] `GET /goals/{id}/report.pdf` → appHandler.FinancialGoalPDF → v2: same path, for invested goals only
 
 ### /chart-builder (1)
 

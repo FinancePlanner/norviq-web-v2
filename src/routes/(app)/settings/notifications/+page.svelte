@@ -26,7 +26,7 @@
 		<div id="notification-settings-panel">
 			{#key vm}
 				<form
-					class="glass-card space-y-5 p-6"
+					class="glass-card space-y-5"
 					method="POST"
 					action="?/earnings"
 					use:enhance={withSpinner(
@@ -39,7 +39,7 @@
 					<FormErrorBanner message={tLabel(vm.errorMessage)} />
 					<div class="flex flex-wrap items-start justify-between gap-4">
 						<div class="max-w-xl">
-							<p class="font-semibold">{t('Earnings reminders')}</p>
+							<p class="nq-panel-title">{t('Earnings reminders')}</p>
 							<p class="mt-2 text-sm text-muted-foreground">
 								{t('Get a reminder before the companies you track report earnings.')}
 							</p>

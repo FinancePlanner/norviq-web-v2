@@ -4,23 +4,31 @@
 
 import type { components } from '#lib/api/schema.js';
 import {
-	formatFloat,
 	number as formatNumber,
 	currency as formatMoneyIn,
 	percent as formatPercentRatio
 } from '#lib/format.js';
+import { intlLocale, normalise, type AppLocale } from '#lib/money.js';
 import type { PressureVM, TerminalCardVM } from './detail.js';
 
 type S = components['schemas'];
 
-/** compactVolume (stock_pressure.go). */
-export function compactVolume(value: number): string {
-	const abs = Math.abs(value);
-	if (abs >= 1e9) return formatFloat(value / 1e9, 1) + 'B';
-	if (abs >= 1e6) return formatFloat(value / 1e6, 1) + 'M';
-	if (abs >= 1e3) return formatFloat(value / 1e3, 1) + 'K';
-	return formatFloat(value, 0);
+function numberText(
+	value: number,
+	locale: AppLocale,
+	digits: number,
+	notation?: 'compact'
+): string {
+	const shape = { notation, minimumFractionDigits: digits, maximumFractionDigits: digits };
+	return normalise(new Intl.NumberFormat(intlLocale(locale), shape).format(value));
 }
+
+/** A count of shares: "190.0M", in Portuguese "190,0 M". */
+export const compactVolume = (value: number, locale: AppLocale): string =>
+	numberText(value, locale, Math.abs(value) >= 1e3 ? 1 : 0, 'compact');
+
+/** How many times the usual volume: "2.40", in Portuguese "2,40". */
+export const timesText = (value: number, locale: AppLocale): string => numberText(value, locale, 2);
 
 /** mapPressure (stock_pressure.go). */
 export function mapPressure(data: S['MarketPressureResponse']): PressureVM {
@@ -30,9 +38,8 @@ export function mapPressure(data: S['MarketPressureResponse']): PressureVM {
 		temperature: data.temperature,
 		label: data.label,
 		relative: volume.relative,
-		todayVolume: compactVolume(volume.today),
-		avgVolume: compactVolume(volume.average30d),
-		changePct: volume.changePct,
+		todayVolume: volume.today,
+		avgVolume: volume.average30d,
 		asOf: data.asOf,
 		history: [],
 		insider: null
@@ -63,13 +70,13 @@ export function mapPressure(data: S['MarketPressureResponse']): PressureVM {
 			windowDays: insider.windowDays,
 			buys: insider.buyCount,
 			sells: insider.sellCount,
-			netShares: compactVolume(Math.abs(insider.netShares)),
+			netShares: Math.abs(insider.netShares),
 			netSelling: insider.netShares < 0,
 			notable: (insider.notable ?? []).map((t) => ({
 				name: t.name,
 				role: t.role ?? '',
 				side: String(t.side),
-				shares: compactVolume(t.shares),
+				shares: t.shares,
 				date: t.date
 			}))
 		};
@@ -87,12 +94,6 @@ export function pressureBarClass(relative: number): string {
 	if (relative >= 1.5) return 'pressure-bar-hot';
 	if (relative <= 0.7) return 'pressure-bar-low';
 	return 'pressure-bar-mid';
-}
-
-/** fmt "%+.2f%%". */
-export function signedPct2(v: number): string {
-	const s = formatFloat(v, 2);
-	return (s.startsWith('-') ? s : '+' + s) + '%';
 }
 
 // --- terminal (stock_terminal.go + terminal_map.go terminalRowVM) ---------

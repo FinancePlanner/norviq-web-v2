@@ -173,9 +173,19 @@ right away.
 
 ## CI/CD (GitHub Actions)
 
-- `ci.yml`: every PR and push to `main` runs `check`, `lint` (Prettier +
-  ESLint), the server vitest project, `build` and `types:check`. A green push to `main` then deploys the
-  **staging** Worker through `deploy.yml`.
+- `ci.yml`: every PR and push to `main` runs five jobs:
+  - lint: oxlint, ESLint, Prettier, and the drift checks of the design tokens,
+    the 3D motion and the three.js imports;
+  - typecheck: `check`;
+  - test: the server vitest project. A PR runs only the tests that its changes
+    reach; a push to `main` runs all of them;
+  - test-client: the client vitest project, in headless Chromium, always whole;
+  - build: `build`, the size budget (`scripts/size-budget.mjs`), then
+    `types:check`.
+
+  The storybook project does not run in CI. A green push to `main` then deploys
+  the **staging** Worker through `deploy.yml`.
+
 - `deploy.yml`: production is manual, like the rest of Norviq:
   `gh workflow run deploy.yml -f environment=production`. To gate it further,
   add required reviewers to the `production` environment in the repo settings.

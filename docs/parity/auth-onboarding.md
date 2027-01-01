@@ -40,22 +40,37 @@ registered outside every group in Go, so it is ungrouped here.
 
 ## Onboarding funnel (onboarding group)
 
-- [x] `GET /onboarding/questionnaire` → `(onboarding)/onboarding/questionnaire`
-- [x] `POST /onboarding/questionnaire` → default action
+Order: the questions (`welcome`, `goal`, `about`), Free or Pro, one first step
+chosen by the goal, then the result. Every screen is a link or a form post. A
+page set aside at sign-in follows, in place of `/goals/setup` or Today.
+
+| Goal                                                      | First step                                       |
+| --------------------------------------------------------- | ------------------------------------------------ |
+| `save_for_something`                                      | `/goals/setup` (onboarding ends before it opens) |
+| `control_spending`                                        | `/onboarding/budget`                             |
+| `track_portfolio`, `build_wealth`, `replace_spreadsheets` | `/onboarding/import`                             |
+
+- [x] `GET /onboarding/questionnaire` → `(onboarding)/onboarding/questionnaire` (`?step=welcome|goal|about`)
+- [x] `POST /onboarding/questionnaire` → default action; the answers are stored once, after `about`, with the display currency
 - [x] `GET /onboarding/paywall` → `(onboarding)/onboarding/paywall` (`billingPage()` attachment, `data-continue-url="/onboarding/paywall/continue"`)
-- [x] `POST /onboarding/paywall/continue` → `(onboarding)/onboarding/paywall/continue/+server.ts`
-- [x] `GET /onboarding` → `(onboarding)/onboarding/+page.server.ts` (Welcome)
+- [x] `POST /onboarding/paywall/continue` → `(onboarding)/onboarding/paywall/continue/+server.ts` → the first step; whoever skipped the questions is finished and goes to Today
+- [x] `GET /onboarding` → `(onboarding)/onboarding/+page.server.ts` (no page: it only redirects, to the questions or Free or Pro while open, else to the first step, and to Today once finished)
 - [x] `GET /onboarding/import` → `(onboarding)/onboarding/import`
-- [x] `GET /onboarding/import/csv` → `(onboarding)/onboarding/import/csv`
+- `POST /onboarding/import` → default action (new: the chosen way, `csv` / `manual` / `later`)
+- [x] `GET /onboarding/import/csv` → `(onboarding)/onboarding/import/csv` (also opened from Settings after onboarding)
 - [x] `POST /onboarding/import/csv/preview` → `?/preview` action on the CSV page (was an htmx fragment into `#csv-preview`)
 - [x] `POST /onboarding/import/csv/commit` → `?/commit` action on the CSV page (the commit button keeps `form="csv-form"` + `formaction`)
-- [x] `GET /onboarding/import/manual` → `(onboarding)/onboarding/import/manual`
+- [x] `GET /onboarding/import/manual` → `(onboarding)/onboarding/import/manual` (also opened from Settings after onboarding)
 - [x] `POST /onboarding/import/manual` → default action (`action=add_row` / `continue`)
-- [x] `GET /onboarding/budget` → `(onboarding)/onboarding/budget`
-- [x] `POST /onboarding/budget` → default action
-- [x] `GET /onboarding/done` → `(onboarding)/onboarding/done`
-- [x] `POST /onboarding/skip` → `(onboarding)/onboarding/skip/+server.ts` (posted from several pages)
-- [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts`
+- [x] `GET /onboarding/budget` → `(onboarding)/onboarding/budget` (take-home pay, then the split)
+- [x] `POST /onboarding/budget` → default action (`?step=pay|split` is the screen it leads to)
+- [x] `GET /onboarding/done` → `(onboarding)/onboarding/done` (`?from=holdings|budget` shows that result)
+- [x] `POST /onboarding/skip` → `(onboarding)/onboarding/skip/+server.ts` (`step=questions` from the questions, `step=budget` from the pay)
+- [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts` (`to` is one of the links of the last page, unless a page is set aside)
+
+Analytics: each screen sends `onboarding_step_viewed` with `step` alone
+(`SeenScreen` in `onboarding/flow.ts`). The CSV and manual pages send nothing
+once onboarding is over.
 
 ## Guided start (app group)
 

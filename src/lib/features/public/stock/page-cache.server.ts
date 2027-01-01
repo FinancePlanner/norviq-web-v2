@@ -6,7 +6,7 @@
 //
 //   - single-flight: concurrent misses for one key share one fan-out, so a
 //     crawler opening parallel connections on a cold key costs one render;
-//   - a successful result is served for `ttl`;
+//   - a successful result is served for `ttl`, which may depend on the result;
 //   - failures are never cached (a backend blip must not blackhole a key for
 //     the whole TTL), and only the failing entry itself is dropped.
 //
@@ -23,9 +23,9 @@ export class PublicPageCache<T> {
 	#entries = new Map<string, Entry<T>>();
 
 	constructor(
-		private readonly ttlMs: number,
+		private readonly ttlMs: number | ((value: T) => number),
 		private readonly max = 0,
-		private readonly now: () => number = Date.now
+		private readonly now: () => number = () => Date.now()
 	) {}
 
 	do(key: string, render: () => Promise<T>): Promise<T> {
@@ -47,7 +47,8 @@ export class PublicPageCache<T> {
 			try {
 				const value = await render();
 				entry.ok = true;
-				entry.expiresAt = this.now() + this.ttlMs;
+				entry.expiresAt =
+					this.now() + (typeof this.ttlMs === 'function' ? this.ttlMs(value) : this.ttlMs);
 				return value;
 			} catch (err) {
 				// Only drop our own entry; a later miss may already have replaced it.

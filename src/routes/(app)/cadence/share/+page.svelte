@@ -37,5 +37,5 @@
 			<ShareSet {vm} lang={locale()} />
 		{/key}
 	{/await}
-	<p class="mt-6 text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
+	<p class="text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
 </div>

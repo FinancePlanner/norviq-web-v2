@@ -78,6 +78,15 @@ html[data-sidebar='collapsed'] .app-sidebar-group-panel {
 	-webkit-overflow-scrolling: touch;
 }
 
+/* The phone Q button (QuickAssistant.svelte, 64px) floats over the end of this
+ * column: the last control of a page comes to rest above it. */
+@media (max-width: 1023.98px) {
+	body:has(.quick-q-button) .app-main {
+		padding-bottom: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
+		scroll-padding-bottom: calc(64px + 2 * var(--float-offset) + env(safe-area-inset-bottom, 0px));
+	}
+}
+
 @media (min-width: 1024px) {
 	.app-main {
 		padding-bottom: 1.5rem;
@@ -178,6 +187,122 @@ html[data-sidebar='collapsed'] .app-sidebar-group-panel {
 
 .app-page-content {
 	@apply mx-auto max-w-5xl min-w-0;
+	/* One rhythm for every page: blocks and sections are --page-gap apart, cards
+	 * that belong together --card-gap, the same as the padding inside a card. */
+	--page-gap: var(--space-6);
+	--card-gap: var(--card-pad);
+}
+
+/* The stock page is a stack of cards. */
+.app-page-content.stock-modern-page {
+	--page-gap: var(--card-gap);
+}
+
+/* The space between a page's blocks is set here and nowhere else. These rules are
+ * unlayered, so they win over mt-*, mb-* and space-y-* on the blocks themselves.
+ * Full-height pages keep their own layout. What takes no room (hidden, closed,
+ * out of flow, or an empty wrapper waiting for content) gets no gap and does not
+ * count as the block before. The :where() lists add no specificity.
+ * CSS cannot name a selector list, so it is written three times below: change
+ * the three together (the last two also skip empty wrappers). */
+.app-page-content:not(.assistant-page, .terminal-page, .groups-page)
+	> :not(
+		:where(
+			[hidden],
+			.hidden:not([class*=':']),
+			[style*='display: none'],
+			input[type='hidden'],
+			dialog,
+			.contents,
+			.sr-only,
+			.fixed,
+			.absolute,
+			.pines-modal,
+			.portfolio-modal
+		)
+	) {
+	margin-block: 0;
+}
+
+.app-page-content:not(.assistant-page, .terminal-page, .groups-page)
+	> :not(
+		:where(
+			[hidden],
+			.hidden:not([class*=':']),
+			[style*='display: none'],
+			input[type='hidden'],
+			dialog,
+			.contents,
+			.sr-only,
+			.fixed,
+			.absolute,
+			.pines-modal,
+			.portfolio-modal,
+			div:empty:not([class]),
+			.vigil-command-deck:empty
+		)
+	)
+	~ :not(
+		:where(
+			[hidden],
+			.hidden:not([class*=':']),
+			[style*='display: none'],
+			input[type='hidden'],
+			dialog,
+			.contents,
+			.sr-only,
+			.fixed,
+			.absolute,
+			.pines-modal,
+			.portfolio-modal,
+			div:empty:not([class]),
+			.vigil-command-deck:empty
+		)
+	) {
+	margin-top: var(--page-gap);
+}
+
+/* A link that opens a page leads back: it stays with what it is above. When what
+ * follows the link is hidden, the next visible block gets the page gap instead. */
+.app-page-content:not(.assistant-page, .terminal-page, .groups-page) > a:first-child + * {
+	margin-top: var(--space-2);
+}
+
+/* Settings-style pages keep their blocks one level down, in a flex column. An
+ * empty wrapper is taken out of it, or it would double the gap; it stays in the
+ * accessibility tree for the messages that arrive in it. */
+.app-page-content > .vigil-settings-shell {
+	gap: var(--page-gap);
+}
+
+.app-page-content > .vigil-settings-shell > :not(:where(.fixed, .absolute, dialog)) {
+	margin-block: 0;
+}
+
+.app-page-content > .vigil-settings-shell > :is(div:empty:not([class]), .vigil-command-deck:empty) {
+	position: absolute;
+}
+
+.app-page-content > .vigil-settings-shell > a.vigil-settings-back {
+	margin-bottom: calc(var(--space-2) - var(--page-gap));
+}
+
+/* Two cards side by side, with the same top and height; one column below 1024px. */
+.card-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--card-gap, var(--card-pad));
+}
+
+.card-row > * {
+	min-width: 0;
+	margin-block: 0;
+}
+
+@media (min-width: 1024px) {
+	.card-row {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 
 /* Inside the app shell every page starts at the same left edge, under the

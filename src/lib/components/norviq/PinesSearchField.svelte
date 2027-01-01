@@ -12,11 +12,13 @@
 	let {
 		resultsId,
 		query = $bindable(''),
+		placeholder = t('Search symbol or company…'),
 		onsearch,
 		results
 	}: {
 		resultsId: string;
 		query?: string;
+		placeholder?: string;
 		onsearch?: (q: string) => void;
 		results?: Snippet<[string]>;
 	} = $props();
@@ -51,7 +53,7 @@
 			name="q"
 			type="search"
 			class="pines-search-input field-input"
-			placeholder={t('Search symbol or company…')}
+			{placeholder}
 			autocomplete="off"
 			bind:value={query}
 			onfocus={() => (open = true)}

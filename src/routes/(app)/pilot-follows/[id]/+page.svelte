@@ -2,6 +2,7 @@
 	// pages/pilots/follow_detail.templ FollowDetailPage.
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
@@ -39,11 +40,15 @@
 
 {#snippet followDetailActions()}
 	{#if vm.targetHref}
-		<a href={vm.targetHref} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		<a
+			href={vm.targetHref}
+			class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 			>{tLabel(vm.targetLinkLabel)}</a
 		>
 	{/if}
-	<a href={vm.pilot.href} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+	<a
+		href={vm.pilot.href}
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		>{t('About %@', vm.pilot.name)}</a
 	>
 {/snippet}
@@ -55,46 +60,40 @@
 	actions={followDetailActions}
 >
 	{#if vm.notice}
-		<div
-			class="mt-2 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
-			role="status"
-		>
+		<div class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm" role="status">
 			{tLabel(vm.notice)}
 		</div>
 	{/if}
 	{#if vm.error}
-		<div
-			class="mt-2 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
-			role="alert"
-		>
+		<div class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm" role="alert">
 			{tLabel(vm.error)}
 		</div>
 	{/if}
-	<div class="mt-4 rounded-lg bg-current/5 px-4 py-3 text-sm" role="note">
+	<div class="rounded-lg bg-current/5 px-4 py-3 text-sm" role="note">
 		<p class="font-medium">{t('Simulated trades')}</p>
 		<p class="mt-1 text-muted-foreground">{tLabel(DISCLAIMER)}</p>
 	</div>
 	{#if vm.paused}
-		<p class="mt-4 text-sm" role="status">
+		<p class="text-sm" role="status">
 			{t('Paused. Norviq is not copying new trades until you resume.')}
 		</p>
 	{/if}
 	{#if vm.waiting}
-		<p class="mt-4 text-sm text-muted-foreground">
+		<p class="text-sm text-muted-foreground">
 			{t(
 				'Waiting for the first copied trades. Norviq applies the latest disclosures within a few hours.'
 			)}
 		</p>
 	{/if}
 	{#if vm.isPortfolio}
-		<div class="mt-6">
+		<div>
 			<vigil.MetricStrip>
 				<vigil.Metric label={t('Started with')} value={vm.startingCapital} />
 				<vigil.Metric label={t('Value now')} value={vm.latestValue} sentiment={vm.changeTone} />
 				<vigil.Metric label={t('Change')} value={vm.change} sentiment={vm.changeTone} />
 			</vigil.MetricStrip>
 		</div>
-		<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-follow-value-title">
+		<vigil.Panel titleID="pilot-follow-value-title">
 			<vigil.PanelHeader
 				id="pilot-follow-value-title"
 				title={t('Simulated value')}
@@ -103,24 +102,24 @@
 			{#if chart}
 				<EChart {...chart} />
 			{:else}
-				<p class="mt-4 text-sm text-muted-foreground">{tLabel(chartNote)}</p>
+				<p class="text-sm text-muted-foreground">{tLabel(chartNote)}</p>
 			{/if}
 		</vigil.Panel>
 	{/if}
-	<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-follow-events-title">
+	<vigil.Panel titleID="pilot-follow-events-title">
 		<vigil.PanelHeader
 			id="pilot-follow-events-title"
 			title={t('Copied trades')}
 			desc={t('Newest first. Priced when Norviq saw the disclosure.')}
 		/>
 		{#if vm.eventsError}
-			<p class="mt-4 text-sm text-muted-foreground">
+			<p class="text-sm text-muted-foreground">
 				{t('The trade log is unavailable right now. Try again shortly.')}
 			</p>
 		{:else if vm.events.length === 0}
-			<p class="mt-4 text-sm text-muted-foreground">{t('No trades copied yet.')}</p>
+			<p class="text-sm text-muted-foreground">{t('No trades copied yet.')}</p>
 		{:else}
-			<vigil.DataTable>
+			<vigil.DataTable box={scrollRegion(t('Table: %@', t('Copied trades')))}>
 				<thead>
 					<tr>
 						<th>{t('Date')}</th>
@@ -155,9 +154,9 @@
 			</vigil.DataTable>
 		{/if}
 	</vigil.Panel>
-	<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-follow-manage-title">
+	<vigil.Panel titleID="pilot-follow-manage-title">
 		<vigil.PanelHeader id="pilot-follow-manage-title" title={t('Manage')} />
-		<div class="mt-4 flex flex-wrap gap-3">
+		<div class="flex flex-wrap gap-3">
 			<form method="post" action="?/status" use:enhance={withSpinner()}>
 				{#if vm.paused}
 					<input type="hidden" name="status" value="active" />

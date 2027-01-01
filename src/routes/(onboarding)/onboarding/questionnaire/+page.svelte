@@ -1,96 +1,172 @@
 <script lang="ts">
-	// onboarding.QuestionnairePage (native form post, as in Go)
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import NativeInput from '#lib/components/norviq/NativeInput.svelte';
+	// The questions of a new user, one a screen. Every screen is a link or a form post, so it works
+	// without JavaScript too.
+	import { enhance } from '$app/forms';
+	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
+	import VigFull from '#lib/components/norviq/VigFull.svelte';
+	import ChoiceList from '#lib/features/auth-onboarding/onboarding/ChoiceList.svelte';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
+	import SkipForm from '#lib/features/auth-onboarding/onboarding/SkipForm.svelte';
+	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
+	import { sendOnce } from '#lib/features/auth-onboarding/onboarding/send.js';
+	import {
+		FRICTIONS,
+		GOALS,
+		type Friction,
+		type Goal
+	} from '#lib/features/auth-onboarding/onboarding/flow.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import type { PageProps } from './$types';
 
-	const goals = [
-		['build_wealth', t('Build long-term wealth')],
-		['track_portfolio', t('Track portfolio performance')],
-		['control_spending', t('Control monthly spending')],
-		['replace_spreadsheets', t('Replace spreadsheets')]
-	];
-	const painPoints = [
-		['scattered_accounts', t('Accounts are scattered')],
-		['unclear_progress', t('Progress is hard to read')],
-		['manual_tracking', t('Manual tracking is slow')],
-		['budget_blindspots', t('Budget blind spots')]
-	];
-	const holdings = [
-		['import_csv', t('Import broker CSV')],
-		['manual_entry', t('Add manually')],
-		['later', t('Set up later')]
-	];
-	const spending = [
-		['monthly_budget', t('Monthly budget')],
-		['recurring_expenses', t('Recurring expenses')],
-		['partner_expenses', t('Partner expenses')]
-	];
+	let { data, form }: PageProps = $props();
+
+	const goalText: Record<Goal, { label: string; hint: string }> = {
+		save_for_something: {
+			label: t('Save for something'),
+			hint: t('A trip, a home, a safety net, a debt to clear')
+		},
+		control_spending: {
+			label: t('See where my money goes'),
+			hint: t('Set a budget and follow your spending')
+		},
+		track_portfolio: {
+			label: t('Track my investments'),
+			hint: t('Add what you own and see it in one place')
+		},
+		build_wealth: {
+			label: t('Build long-term wealth'),
+			hint: t('Start with what you own, then plan ahead')
+		},
+		replace_spreadsheets: {
+			label: t('Replace my spreadsheets'),
+			hint: t('Bring your holdings in from a file')
+		}
+	};
+	const frictionText: Record<Friction, string> = {
+		scattered_accounts: t('My accounts are scattered'),
+		unclear_progress: t("I can't tell if I'm on track"),
+		manual_tracking: t('Tracking by hand takes too long'),
+		budget_blindspots: t("I don't know where my money goes")
+	};
+
+	const send = sendOnce();
+	countScreens(() => data.screen);
+
+	const title = $derived(
+		{
+			welcome: t('Welcome to Norviq'),
+			goal: t('What do you want to do first?'),
+			about: t('What gets in the way today?')
+		}[data.screen]
+	);
 </script>
 
-{#snippet radioOption(name: string, value: string, label: string)}
-	<label class="onboarding-option">
-		<NativeInput type="radio" {name} {value} class="mr-2" required={value === 'build_wealth'} />
-		{tLabel(label)}
-	</label>
-{/snippet}
+<svelte:head>
+	<title>{data.screen === 'welcome' ? t('Welcome') : title} - Norviq</title>
+</svelte:head>
 
-{#snippet checkboxOption(name: string, value: string, label: string)}
-	<label class="onboarding-option block">
-		<NativeInput type="checkbox" {name} {value} class="mr-2" />
-		{tLabel(label)}
-	</label>
-{/snippet}
-
-<svelte:head><title>{t('Personalize Norviq')} - Norviq</title></svelte:head>
-
-<div class="onboarding-page onboarding-modern-page">
-	<div class="onboarding-hero onboarding-step-card glass-card p-8 md:p-10">
-		<h1 class="onboarding-title">{t('Shape your Norviq setup')}</h1>
-		<p class="onboarding-lead mt-3 max-w-2xl">
-			{t('Your answers decide what Norviq suggests first.')}
-		</p>
-		<form method="POST" action="/onboarding/questionnaire" class="mt-8 space-y-7 text-left">
-			<fieldset>
-				<legend class="field-label">{t('Main goal')}</legend>
-				<div class="mt-3 grid gap-3 md:grid-cols-2">
-					{#each goals as [value, label] (value)}
-						{@render radioOption('goal', value, label)}
-					{/each}
-				</div>
-			</fieldset>
-			<fieldset>
-				<legend class="field-label">{t('Current friction')}</legend>
-				<div class="mt-3 grid gap-3 md:grid-cols-2">
-					{#each painPoints as [value, label] (value)}
-						{@render checkboxOption('pain_points', value, label)}
-					{/each}
-				</div>
-			</fieldset>
-			<div class="grid gap-6 md:grid-cols-2">
-				<fieldset>
-					<legend class="field-label">{t('Holdings setup')}</legend>
-					<div class="mt-3 space-y-3">
-						{#each holdings as [value, label] (value)}
-							{@render checkboxOption('holdings_preference', value, label)}
-						{/each}
-					</div>
-				</fieldset>
-				<fieldset>
-					<legend class="field-label">{t('Spending focus')}</legend>
-					<div class="mt-3 space-y-3">
-						{#each spending as [value, label] (value)}
-							{@render checkboxOption('spending_preference', value, label)}
-						{/each}
-					</div>
-				</fieldset>
+{#if data.screen === 'welcome'}
+	<StepFrame
+		{title}
+		lead={t(
+			'Two questions, then your first numbers. It takes about three minutes, and you can change everything later.'
+		)}
+	>
+		{#snippet picture()}<VigFull class="mx-auto h-75 w-auto" />{/snippet}
+		<div class="actions">
+			<PrimaryButton href="?step=goal" class="min-h-12">{t('Get started')}</PrimaryButton>
+			<SkipForm step="questions" />
+		</div>
+	</StepFrame>
+{:else if data.screen === 'goal'}
+	<StepFrame
+		{title}
+		lead={t('This decides where we start. The rest stays available.')}
+		part={1}
+		back="?step=welcome"
+	>
+		{#snippet children(heading)}
+			<div class="actions">
+				<form class="answers" method="POST" action="?step=goal" use:enhance={send}>
+					<ChoiceList
+						name="goal"
+						labelledby={heading}
+						options={GOALS.map((value) => ({ value, ...goalText[value] }))}
+						chosen={data.goal}
+						problem={tLabel(form?.problem)}
+					/>
+					<SubmitButton class="min-h-12">{t('Continue')}</SubmitButton>
+				</form>
+				<SkipForm step="questions" />
 			</div>
-			<div class="flex flex-wrap items-center gap-3 pt-2">
-				<SubmitButton class="w-auto px-8">{t('Continue setup')}</SubmitButton>
-				<span class="text-sm text-muted-foreground"
-					>{t('You can change every setup choice later.')}</span
-				>
-			</div>
-		</form>
-	</div>
-</div>
+		{/snippet}
+	</StepFrame>
+{:else}
+	<StepFrame
+		{title}
+		lead={t('Pick any that fit, or none. It helps us decide what to improve.')}
+		part={2}
+		back="?step=goal"
+	>
+		{#snippet children(heading)}
+			<form class="answers" method="POST" action="?step=about" use:enhance={send}>
+				<ChoiceList
+					multiple
+					name="pain_points"
+					labelledby={heading}
+					options={FRICTIONS.map((value) => ({ value, label: frictionText[value] }))}
+				/>
+				<input type="hidden" name="stored_currency" value={data.storedCurrency} />
+				<label>
+					{t('Show my money in')}
+					<select name="currency">
+						{#each data.currencies as { value, label } (value)}<option
+								{value}
+								selected={value === data.currency}>{label}</option
+							>{/each}
+					</select>
+				</label>
+				<SubmitButton class="min-h-12">{t('Continue')}</SubmitButton>
+			</form>
+		{/snippet}
+	</StepFrame>
+{/if}
+
+<style>
+	.actions {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.answers {
+		display: grid;
+		gap: 1.25rem;
+	}
+	.answers > :global(*) {
+		min-width: 0;
+	}
+	label {
+		display: grid;
+		gap: var(--space-2);
+		font-size: var(--text-subhead);
+		font-weight: 600;
+	}
+	select {
+		width: 100%;
+		height: 3rem;
+		padding-inline: var(--space-3) 2.5rem;
+		border: 1.5px solid var(--color-border-control);
+		border-radius: var(--radius-control);
+		background-color: var(--color-card-bg);
+		color: var(--foreground);
+		font-size: var(--text-body);
+		font-weight: 400;
+		text-overflow: ellipsis;
+	}
+	select:focus-visible {
+		border-color: var(--color-tint);
+		outline: 2px solid var(--color-tint);
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+</style>

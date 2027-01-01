@@ -24,7 +24,8 @@
 	import PanelHeader from './PanelHeader.svelte';
 	import CancelButton from './CancelButton.svelte';
 
-	let { vm: initial }: { vm: RecordExpenseFormVM } = $props();
+	/** `backURL`: where Cancel goes when the form is a page of its own, not in the dialog. */
+	let { vm: initial, backURL }: { vm: RecordExpenseFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 	let gateError = $state('');
 
@@ -39,7 +40,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={t('Record spend')} />
+	<PanelHeader title={t('Record spend')} {backURL} />
 	{#if vm.error || gateError}
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(gateError)}</p>
 	{/if}
@@ -147,7 +148,7 @@
 				/>
 			{/if}
 			<div class="portfolio-form-actions">
-				<CancelButton />
+				<CancelButton {backURL} />
 				<SubmitButton
 					class="portfolio-form-save"
 					loading={fields.comparing}

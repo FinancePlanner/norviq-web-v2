@@ -6,6 +6,7 @@ import {
 	mapNetWorth,
 	mapPerformance,
 	mapQuickStats,
+	mapSavingsRate,
 	mapSpending,
 	type ReportsFmt
 } from './load.server.js';
@@ -19,9 +20,9 @@ function month(monthStart: string, actual: number): S['BudgetMonthSummaryRespons
 		planned: 2000,
 		actual,
 		salary: 3000,
-		myPlanned: 0,
+		myPlanned: 2000,
 		partnerPlanned: 0,
-		myActual: 0,
+		myActual: actual,
 		partnerActual: 0,
 		pillarActuals: {},
 		pillarPlans: {},
@@ -79,6 +80,57 @@ describe('Reports cards (DS 2.0: one screen, one format)', () => {
 		const stats = mapQuickStats(overview, null, fmt).stats;
 		expect(stats.find((s) => s.label === 'Market value')?.value).toBe(`48${NBSP}432,05${NBSP}US$`);
 		expect(stats.find((s) => s.label === 'Realized P/L')?.value).toBe(`−120,00${NBSP}US$`);
+	});
+});
+
+describe('a month that is partly the partner’s', () => {
+	const en: ReportsFmt = { ...fmt, locale: 'en', t: translator('en') };
+	const shared = (monthStart: string, actual: number, myActual: number) => ({
+		...month(monthStart, actual),
+		myActual,
+		partnerActual: actual - myActual
+	});
+	const of = (...monthlySummaries: S['BudgetMonthSummaryResponse'][]) => ({
+		...overview,
+		monthlySummaries,
+		latestMonthSummary: monthlySummaries.at(-1)!
+	});
+	const ours = of(shared('2026-10-01', 1500, 900), shared('2026-11-01', 1234.5, 600));
+
+	it('counts the person’s share in the cash flow, like the spending beside it', () => {
+		const card = mapCashFlow(ours, en);
+		expect(card.latestExpenses).toBe(mapSpending(ours, en).latestMonth);
+		expect(card).toMatchObject({
+			latestIncome: '€3,000.00',
+			latestExpenses: '€600.00',
+			latestNet: '+€2,400.00',
+			changeLabel: '+14.3% vs last month'
+		});
+		expect(card.chart?.values).toEqual([2100, 2400]);
+	});
+
+	it('and in the savings rate', () => {
+		const card = mapSavingsRate(ours, en);
+		expect(card.latestRate).toBe('80.0%');
+		expect(card.chart?.values).toEqual([70, 80]);
+	});
+
+	it('leaves a month without its row as it came', () => {
+		const one = of(shared('2026-11-01', 1234.5, 600));
+		expect(mapCashFlow(one, en).chart?.values).toEqual([1500, 2400]);
+		expect(mapSavingsRate(one, en).chart?.values).toEqual([50, 80]);
+	});
+
+	it('leaves all in full when one of them does not know the share', () => {
+		const old = { ...month('2026-10-01', 1500), myActual: undefined as unknown as number };
+		const mixed = of(old, shared('2026-11-01', 1234.5, 600));
+		expect(mapCashFlow(mixed, en).chart?.values).toEqual([1500, 1765.5]);
+	});
+
+	it('has a rate of nothing without a salary', () => {
+		const none = of({ ...shared('2026-11-01', 1234.5, 600), salary: 0 });
+		expect(mapSavingsRate(none, en).chart?.values).toEqual([50, 0]);
+		expect(mapCashFlow(none, en).latestNet).toBe('−€600.00');
 	});
 });
 

@@ -22,9 +22,9 @@
 	});
 </script>
 
-<article class="flex gap-3 p-4" id={'post-' + post.id} data-post-row>
+<article class="card-line flex gap-3" id={'post-' + post.id} data-post-row>
 	<VoteButton postID={post.id} score={post.score} voted={post.voted} canVote={viewer.canWrite} />
-	<div class="min-w-0 flex-1">
+	<div class="min-w-0 flex-1 wrap-anywhere">
 		<h2 class="text-base leading-snug font-semibold">
 			{#if post.url}
 				<a href={post.url} target="_blank" rel="nofollow ugc noopener noreferrer">{post.title}</a>
@@ -53,13 +53,13 @@
 					data-ai-badge>AI</span
 				>
 			{/if}
-			<span class="font-medium text-[var(--color-accent)]">{post.author}</span>
+			<span class="font-medium text-foreground">{post.author}</span>
 			<span>{tLabel(post.age)}</span>
 			<a href={postURL(post)} class="hover:underline">
 				{tLabel(commentLabel(post.comments))}
 			</a>
 			{#if post.newComments > 0}
-				<a href={postURL(post)} class="font-medium text-[var(--color-accent)]"
+				<a href={postURL(post)} class="font-medium text-foreground"
 					>{t('%@ new', post.newComments)}</a
 				>
 			{/if}

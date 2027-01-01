@@ -9,6 +9,7 @@ import type { T } from '#lib/i18n/index.js';
 import { signedPercent, type AppLocale } from '#lib/money.js';
 import type { RangeKey } from '#lib/ranges.js';
 import { accountCurrency } from '#lib/features/portfolio/account-currency.js';
+import { ownShare } from '#lib/features/money/expenses/own-share.js';
 import { unpricedNote } from '#lib/features/portfolio/holdings/hero-vm.js';
 import {
 	basisIsDated,
@@ -213,10 +214,22 @@ function buildSpending(raw: TodayRaw, o: TodayOptions): SpendingVM {
 		dailyAllowance: null,
 		month
 	};
+	if (raw.reportsBack)
+		return {
+			...vm,
+			state: 'used-up',
+			// Budget's own words.
+			usedUp: o.t(
+				'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of %@.',
+				raw.reportsBack
+			)
+		};
 	if (!raw.reports) return { ...vm, state: 'error' };
 	// Only today's month: on the 1st, last month's figures are never shown.
-	const summary = raw.reports.monthlySummaries?.find((m) => m.monthStart.slice(0, 7) === month);
-	if (!summary || !(summary.planned > 0)) return vm;
+	const inFull = raw.reports.monthlySummaries?.find((m) => m.monthStart.slice(0, 7) === month);
+	// A budget can be there without a share of this person in it.
+	if (!inFull || (inFull.planned === 0 && inFull.actual === 0)) return vm;
+	const [[summary]] = ownShare([inFull]);
 	vm.state = 'ok';
 	vm.planned = summary.planned;
 	vm.spent = summary.actual;
