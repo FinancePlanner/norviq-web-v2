@@ -122,7 +122,7 @@
 	</div>
 {/snippet}
 
-<div class="app-page-content vigil-deck-page automation-modern-page space-y-6">
+<div class="app-page-content vigil-deck-page automation-modern-page">
 	<vigil.ModernPageHeader
 		title={t('Smart screens')}
 		subtitle={t('Alerts fire only when a stock newly qualifies.')}
@@ -132,19 +132,18 @@
 	{/if}
 	<!-- ScreenEditor; keyed so a new ?edit= reseeds the uncontrolled fields -->
 	{#key editing}
-		<section class="rounded-lg border p-5">
-			<div class="flex items-center justify-between gap-4">
-				<div>
-					<h2 class="font-semibold">{tLabel(screenEditorTitle(editing))}</h2>
-					<p class="mt-1 text-sm text-muted-foreground">
-						{t('Conditions inside a group use its operator; groups use the screen operator.')}
-					</p>
-				</div>
-				{#if editing}
-					<GhostButton href="/portfolio/screens">{t('Cancel editing')}</GhostButton>
-				{/if}
-			</div>
-			<form class="mt-4 space-y-5" method="POST" action={editorAction} use:enhance={withSpinner()}>
+		<section class="rounded-lg border border-border p-4 md:p-5">
+			<vigil.PanelHeader
+				title={tLabel(screenEditorTitle(editing))}
+				desc={t('Conditions inside a group use its operator; groups use the screen operator.')}
+			>
+				{#snippet trailing()}
+					{#if editing}
+						<GhostButton href="/portfolio/screens">{t('Cancel editing')}</GhostButton>
+					{/if}
+				{/snippet}
+			</vigil.PanelHeader>
+			<form class="space-y-5" method="POST" action={editorAction} use:enhance={withSpinner()}>
 				<div class="grid gap-4 md:grid-cols-3">
 					<Field
 						name="name"
@@ -216,7 +215,7 @@
 	{/key}
 	<section class="grid gap-4 md:grid-cols-2">
 		{#each vm.screens as screen (screen.id)}
-			<article class="glass-card p-5 md:p-6">
+			<article class="glass-card">
 				<div class="flex items-start justify-between gap-3">
 					<div>
 						<h2 class="font-semibold">{screen.name}</h2>
@@ -252,30 +251,32 @@
 		{/each}
 	</section>
 	{#if vm.evaluation}
-		<section class="glass-card p-5 md:p-6">
-			<h2 class="font-semibold">
-				{t(
+		<section class="glass-card">
+			<vigil.PanelHeader
+				title={t(
 					'%@ of %@ symbols match',
 					(vm.evaluation.matches ?? []).length,
 					vm.evaluation.symbolCount
 				)}
-			</h2>
-			<div class="mt-3 flex flex-wrap gap-2">
+			/>
+			<div class="flex flex-wrap gap-2">
 				{#each vm.evaluation.matches ?? [] as match, mi (mi)}
-					<a class="rounded-full border px-3 py-1 text-sm" href={'/portfolio/' + match.symbol}
-						>{match.symbol}</a
+					<a
+						class="rounded-full border border-border px-3 py-1 text-sm text-primary underline-offset-4 hover:underline focus-visible:underline"
+						href={'/portfolio/' + match.symbol}>{match.symbol}</a
 					>
 				{/each}
 			</div>
 		</section>
 	{/if}
 	{#if vm.historyScreenID}
-		<section class="glass-card p-5 md:p-6">
-			<div class="flex items-center justify-between gap-3">
-				<h2 class="font-semibold">{t('Evaluation history')}</h2>
-				<GhostButton href="/portfolio/screens">{t('Close')}</GhostButton>
-			</div>
-			<div class="mt-3 space-y-2">
+		<section class="glass-card">
+			<vigil.PanelHeader title={t('Evaluation history')}>
+				{#snippet trailing()}
+					<GhostButton href="/portfolio/screens">{t('Close')}</GhostButton>
+				{/snippet}
+			</vigil.PanelHeader>
+			<div class="space-y-2">
 				{#each vm.history as evaluation, ei (ei)}
 					<div class="glass-card rounded-xl border border-black/5 p-3 dark:border-white/10">
 						<p class="font-medium">
@@ -284,7 +285,9 @@
 						<p class="text-xs text-muted-foreground">{tLabel(evaluation.evaluatedAt)}</p>
 						<div class="mt-2 flex flex-wrap gap-2">
 							{#each evaluation.matches ?? [] as match, mi (mi)}
-								<span class="rounded-full border px-2 py-1 text-xs">{match.symbol}</span>
+								<span class="rounded-full border border-border px-2 py-1 text-xs"
+									>{match.symbol}</span
+								>
 							{/each}
 						</div>
 					</div>

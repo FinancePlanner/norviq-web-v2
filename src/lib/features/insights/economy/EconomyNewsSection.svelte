@@ -14,7 +14,7 @@
 
 <vigil.Panel class="mt-6 rounded-lg p-5 md:p-6" titleID="economy-news-title">
 	<div class="flex items-end justify-between gap-3">
-		<h2 id="economy-news-title" class="text-lg font-semibold">{t('Economy headlines')}</h2>
+		<h2 id="economy-news-title" class="nq-panel-title">{t('Economy headlines')}</h2>
 		<span class="text-xs text-muted-foreground">{t('Market wire')}</span>
 	</div>
 	{#if !items || items.length === 0}

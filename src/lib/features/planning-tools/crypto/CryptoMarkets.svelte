@@ -106,7 +106,7 @@
 
 {#snippet performersTable(title: string, periodLabel: string, rows: CoinRowVM[])}
 	<vigil.Panel class="p-5 md:p-6">
-		<h2 class="text-lg font-semibold">{title}</h2>
+		<h2 class="nq-panel-title">{title}</h2>
 		{#if rows.length === 0}
 			<p class="mt-4 text-sm text-muted-foreground">
 				{t('No coins moved this way over %@.', periodLabel)}
@@ -123,7 +123,7 @@
 				<tbody>
 					{#each rows as row, i (i)}
 						<tr>
-							<td class="max-w-[12rem]">
+							<td class="w-full max-w-0">
 								{@render coinLabel(row.symbol, row.name, row.href)}
 							</td>
 							<td class="hidden w-24 sm:table-cell">
@@ -169,7 +169,7 @@
 	</div>
 {/snippet}
 
-<div id="crypto-markets" class="mt-6">
+<div id="crypto-markets">
 	{#if !vm}
 		<SkeletonBlock heightClass="h-10 w-72 rounded-lg" />
 		<div class="mt-4">
@@ -224,8 +224,8 @@
 			{:else}
 				{#if heatmap}
 					<vigil.Panel class="mt-4 p-4 md:p-5" titleID="crypto-heatmap-title">
-						<div class="flex items-end justify-between gap-3 px-1">
-							<h2 id="crypto-heatmap-title" class="text-lg font-semibold">{t('Heat-map')}</h2>
+						<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 px-1">
+							<h2 id="crypto-heatmap-title" class="nq-panel-title">{t('Heat-map')}</h2>
 							<span class="text-footnote text-muted-foreground"
 								>{t('Size shows market cap, color shows the %@ change.', vm.timeframeLabel)}</span
 							>
@@ -235,12 +235,12 @@
 						</div>
 					</vigil.Panel>
 				{/if}
-				<vigil.CommandDeck class="is-2col mt-6">
+				<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
 					{@render performersTable(vm.gainersTitle, vm.timeframeLabel, vm.gainers)}
 					{@render performersTable(vm.losersTitle, vm.timeframeLabel, vm.losers)}
 				</vigil.CommandDeck>
 				<vigil.Panel class="mt-6 p-5 md:p-6">
-					<h2 class="text-lg font-semibold">{t('All-time highs')}</h2>
+					<h2 class="nq-panel-title">{t('All-time highs')}</h2>
 					<p class="mt-1 text-sm text-muted-foreground">{t('Coins with real liquidity only.')}</p>
 					<div class="mt-4 grid gap-6 md:grid-cols-3">
 						{@render athList(t('New highs (30 days)'), vm.recentAths)}

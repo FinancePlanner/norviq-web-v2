@@ -1,14 +1,13 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
-import { formatFloat } from '#lib/format.js';
+import { formatFloat, formatShares, inputNumber } from '#lib/format.js';
 import {
 	ENRICHMENT_TIMEOUT_MS,
 	fetchQuoteBatch,
 	type QuoteBatchResponse,
 	quoteRefreshStatusTime,
 	fetchSentimentBySymbol,
-	formatShares,
 	loadPortfolioSentimentRollup,
 	parseUUID,
 	quoteBySymbol,
@@ -20,7 +19,8 @@ import {
 	type PnlResponse,
 	type QuoteResponse,
 	type StockListItem,
-	type SymbolSentiment
+	type SymbolSentiment,
+	stockPages
 } from '../market.server.js';
 import { buildSentimentRollup } from '../sentiment.js';
 import type { PerfRange } from './change.js';
@@ -48,6 +48,8 @@ import type {
 	ShareLinkVM
 } from './types.js';
 import { formValue } from '#lib/form-value.js';
+import { NEW_CATEGORIES } from './category.js';
+import { failureSentence } from './client.js';
 import { parseRange } from '#lib/ranges.js';
 
 // Ports handlers/portfolio_data.go, quote_refresh.go (holdings half),
@@ -130,26 +132,14 @@ async function fetchHoldingQuotes(
 	return { quotes: answers.flatMap((a) => a?.quotes ?? []) };
 }
 
-/** The largest page GET /v1/stocks gives. */
-const STOCKS_PAGE = 200;
-
-/** Every holding of one portfolio (without one the API answers the default), part by part. */
+/** Every holding of one portfolio (without one the API answers the default). */
 export async function fetchStocks(
 	event: RequestEvent,
 	portfolioListId?: string,
 	signal?: AbortSignal
 ) {
 	const out: HeldStock[] = [];
-	let cursor: string | undefined;
-	do {
-		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
-			query: { portfolioListId, limit: STOCKS_PAGE, cursor },
-			signal
-		});
-		if (!res.ok) throw new Error(`stocks ${res.status}`);
-		out.push(...((await res.json<HeldStock[] | null>()) ?? []));
-		cursor = res.headers.get('x-next-cursor') ?? undefined;
-	} while (cursor);
+	for await (const stocks of stockPages(event, portfolioListId, signal)) out.push(...stocks);
 	return out;
 }
 
@@ -854,8 +844,11 @@ export interface StockRequest {
 	portfolioListId?: string;
 }
 
-/** parseAddPositionRequest */
-export function parseAddPositionRequest(f: FormData): {
+/** parseAddPositionRequest. An edit can keep the category its holding is `stored` under. */
+export function parseAddPositionRequest(
+	f: FormData,
+	stored?: string
+): {
 	req: StockRequest | null;
 	form: AddPositionFormVM;
 	error: string;
@@ -884,7 +877,7 @@ export function parseAddPositionRequest(f: FormData): {
 	if (buyPrice === null || !(buyPrice > 0))
 		return { req: null, form, error: 'Enter a valid buy price.' };
 	if (!validDate(form.buyDate)) return { req: null, form, error: 'Enter a valid buy date.' };
-	if (!['stock', 'etf', 'crypto'].includes(form.category))
+	if (![...NEW_CATEGORIES, stored].includes(form.category))
 		return { req: null, form, error: 'Choose a valid category.' };
 
 	const req: StockRequest = {
@@ -905,8 +898,11 @@ export function addPositionFormDefaults(form: AddPositionFormVM): AddPositionFor
 	return { ...form, buyDate: form.buyDate || today(), category: form.category || 'stock' };
 }
 
+/** No answer, or one without the confirmation: the change may have been saved. */
+const unanswered = (res: RawResult) => res.networkError || res.ok;
+
 export function createStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to create position. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('add', 'unanswered');
 	const pilot = pilotManagedReason(res.status, res.body);
 	if (pilot) return pilot;
 	if (res.body) {
@@ -930,19 +926,19 @@ export function createStockErrorMessage(res: RawResult): string {
 }
 
 export function updateStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to update position. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('edit', 'unanswered');
 	return (
 		pilotManagedReason(res.status, res.body) || `Failed to update position (HTTP ${res.status}).`
 	);
 }
 
 export function sellStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to sell shares. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('sell', 'unanswered');
 	return pilotManagedReason(res.status, res.body) || `Failed to sell shares (HTTP ${res.status}).`;
 }
 
 export function createTargetErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to save price alert. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('alert', 'unanswered');
 	if (res.status === 403) return 'Price alerts require a Pro subscription.';
 	return `Failed to save price alert (HTTP ${res.status}).`;
 }
@@ -973,8 +969,9 @@ export async function loadPositionForm(
 			id: uuidString(stock.id),
 			symbol: stock.symbol.toUpperCase(),
 			category: stock.category,
-			shares: formatShares(stock.shares),
-			buyPrice: formatFloat(stock.buyPrice, 2),
+			// In full: a form saved as it opened changes nothing.
+			shares: inputNumber(stock.shares),
+			buyPrice: inputNumber(stock.buyPrice),
 			buyDate: dateOnly(stock.buyDate),
 			notes: (stock.notes ?? '').trim(),
 			range: '',
@@ -982,6 +979,20 @@ export async function loadPositionForm(
 			error: ''
 		}
 	};
+}
+
+/** The portfolio and the category a holding has now; null when they cannot be read. */
+export async function storedHolding(
+	event: RequestEvent,
+	stockID: string
+): Promise<{ portfolioListId: string; category: string } | null> {
+	try {
+		const stock = await apiJSON<StockListItem | null>(event, 'GET', `/v1/stocks/id/${stockID}`);
+		const portfolioListId = parseUUID(stock?.portfolioListId);
+		return stock && portfolioListId ? { portfolioListId, category: stock.category } : null;
+	} catch {
+		return null;
+	}
 }
 
 export async function lookupTargetForSymbol(

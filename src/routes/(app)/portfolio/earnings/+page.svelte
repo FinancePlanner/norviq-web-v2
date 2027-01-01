@@ -27,7 +27,7 @@
 {#snippet marketEarningsCalendarLink()}
 	<a
 		href="/markets/earnings"
-		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		data-markets-earnings-link>{t('Market earnings calendar')}</a
 	>
 {/snippet}

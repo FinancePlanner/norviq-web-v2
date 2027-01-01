@@ -47,7 +47,16 @@ function currencyCode(currency: string | null | undefined): string | null {
 }
 
 type Sign = 'auto' | 'exceptZero';
-type Shape = 'cents' | 'whole' | 'compact' | 'exact';
+type Shape = 'cents' | 'mills' | 'whole' | 'compact' | 'exact';
+
+const SHAPES: Record<Shape, Intl.NumberFormatOptions> = {
+	// As many as the currency has.
+	cents: {},
+	mills: { minimumFractionDigits: 2, maximumFractionDigits: 3 },
+	whole: { minimumFractionDigits: 0, maximumFractionDigits: 0 },
+	compact: { notation: 'compact', maximumFractionDigits: 2 },
+	exact: { trailingZeroDisplay: 'stripIfInteger' }
+};
 
 function format(
 	value: number,
@@ -57,15 +66,7 @@ function format(
 	kind: Shape
 ): string {
 	const code = currencyCode(currency);
-	const whole = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
-	const shape: Intl.NumberFormatOptions =
-		kind === 'compact'
-			? { notation: 'compact', maximumFractionDigits: 2 }
-			: kind === 'whole'
-				? whole
-				: kind === 'exact'
-					? { trailingZeroDisplay: 'stripIfInteger' }
-					: {};
+	const shape = SHAPES[kind];
 	if (code) {
 		const f = formatter(locale, { style: 'currency', currency: code, signDisplay, ...shape });
 		return normalise(f.format(value));
@@ -107,6 +108,15 @@ export function exactMoney(
 	locale: AppLocale
 ): string {
 	return format(value, currency, locale, 'auto', 'exact');
+}
+
+/** The price of one unit of something: cents, and below 0.10 a third decimal when it has one: "$0.079". */
+export function unitPrice(
+	value: number,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string {
+	return format(value, currency, locale, 'auto', Math.abs(value) < 0.1 ? 'mills' : 'cents');
 }
 
 /** A delta: "+€13,480.10", "−$168.78", and zero unsigned. */

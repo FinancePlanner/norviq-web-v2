@@ -32,7 +32,7 @@
 		{name}
 		type="text"
 		bind:value
-		class="w-32 text-transparent tabular-nums focus:text-foreground"
+		class="w-32 text-transparent! tabular-nums focus:text-foreground!"
 		aria-label={tLabel(label)}
 		autocomplete="off"
 		inputmode="decimal"

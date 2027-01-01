@@ -24,7 +24,7 @@
 >
 	{#if vm.error}
 		<div
-			class="mb-4 rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
+			class="rounded-[var(--radius-control)] border border-destructive/40 bg-destructive/10 px-4 py-3 text-footnote text-destructive"
 			role="alert"
 		>
 			{tLabel(vm.error)}
@@ -32,7 +32,7 @@
 	{/if}
 	{#if vm.noBudget}
 		<div
-			class="mb-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
+			class="rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="status"
 		>
 			{t(
@@ -40,7 +40,7 @@
 			)}
 		</div>
 	{/if}
-	<div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+	<div class="grid gap-[var(--card-pad)] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 		<vigil.Panel titleID="retire-form-title">
 			<vigil.PanelHeader
 				id="retire-form-title"

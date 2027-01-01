@@ -12,7 +12,8 @@
 	// (and inside the compare <form>), so it rendered once per run, with nested
 	// forms the browser dropped. v2 renders it once, after the runs list, and
 	// only when there are runs, as Go did.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { civilDateLabel } from '#lib/as-of.js';
 	import { goto } from '$app/navigation';
 	import {
 		CheckboxField,
@@ -76,7 +77,7 @@
 	const historicalPresetOptions = $derived<Option[]>(
 		workspace.catalog.historicalScenarios.map((item) => ({
 			value: item.id,
-			label: item.name + ' (' + item.startDate + ' – ' + item.endDate + ')'
+			label: `${item.name} (${civilDateLabel(item.startDate, locale())} – ${civilDateLabel(item.endDate, locale())})`
 		}))
 	);
 
@@ -120,17 +121,15 @@
 <div class="app-page-content vigil-canvas-page scenarios-modern-page">
 	<vigil.ModernPageHeader title={t('Scenario planning')} />
 	{#if data.errorMessage !== ''}
-		<div class="mt-6">
+		<div>
 			<FormErrorBanner message={tLabel(data.errorMessage)} />
 		</div>
 	{/if}
 	{#if data.errorMessage === ''}
-		<div class="vigil-command-split mt-8">
+		<div class="vigil-command-split flex flex-col gap-[var(--card-pad)]">
 			<div class="vigil-command-split-main">
-				<vigil.Panel class="p-6">
-					<div class="mb-6">
-						<h2 class="text-title3 font-semibold">{t('Build a stress test')}</h2>
-					</div>
+				<vigil.Panel>
+					<vigil.PanelHeader title={t('Build a stress test')} />
 					<form onsubmit={reviewSnapshot} class="space-y-5">
 						<div id="scenario-form-error">
 							{#if formError}<FormErrorBanner message={tLabel(formError)} />{/if}
@@ -187,7 +186,7 @@
 						/>
 						<fieldset>
 							<legend class="text-sm font-medium">{t('Scenario type')}</legend>
-							<div class="mt-2 grid grid-cols-3 gap-2">
+							<div class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
 								<label class="cursor-pointer rounded-lg border p-3 text-center text-sm">
 									<NativeInput type="radio" name="kind" value="historical" class="mr-1" checked />
 									{t('Historical')}
@@ -525,7 +524,7 @@
 					>
 				</div>
 				<form onsubmit={compare}>
-					<div class="vigil-dense-list mt-4">
+					<div class="vigil-dense-list mt-4 gap-[var(--card-pad)]!">
 						{#if workspace.runs.length === 0}
 							<EmptyState
 								title={t('No scenarios yet')}

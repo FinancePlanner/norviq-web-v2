@@ -1,16 +1,18 @@
 <script lang="ts">
 	// pages/automation/page.templ RebalancingPage (rebalancing rules).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import CheckboxField from '#lib/components/norviq/CheckboxField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import {
+		amount,
 		fixed,
-		money,
+		moment,
 		policyCadence,
 		policyCurrency,
 		policyDrift,
@@ -33,7 +35,7 @@
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
-<div class="app-page-content vigil-deck-page automation-modern-page space-y-6">
+<div class="app-page-content vigil-deck-page automation-modern-page">
 	<vigil.ModernPageHeader
 		title={t('Rebalancing rules')}
 		subtitle={t('Draft trades are review-only and never execute automatically.')}
@@ -41,7 +43,7 @@
 	{#if vm.error}
 		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
-	<section class="glass-card p-5 md:p-6">
+	<section class="glass-card">
 		<form class="flex flex-wrap items-end gap-4" method="get" action="/portfolio/rebalancing-rules">
 			<SelectField
 				name="portfolio"
@@ -55,10 +57,10 @@
 	</section>
 	{#if vm.selectedID}
 		{#key vm}
-			<section class="glass-card p-5 md:p-6">
-				<h2 class="font-semibold">{t('Policy')}</h2>
+			<section class="glass-card">
+				<vigil.PanelHeader title={t('Policy')} />
 				<form
-					class="mt-4 grid gap-4 md:grid-cols-3"
+					class="grid gap-4 md:grid-cols-3"
 					method="POST"
 					action={`/portfolio/rebalancing-rules?id=${encodeURIComponent(vm.selectedID)}&/save`}
 					use:enhance={withSpinner()}
@@ -112,12 +114,12 @@
 		{/key}
 	{/if}
 	{#if vm.preview}
-		<section class="glass-card p-5 md:p-6">
-			<h2 class="font-semibold">{t('Review draft')}</h2>
+		<section class="glass-card">
+			<vigil.PanelHeader title={t('Review draft')} />
 			<p class="text-sm text-muted-foreground">
 				{t(
 					'%@, maximum drift %@%%',
-					money(vm.preview.portfolioValue, vm.preview.currency),
+					amount(vm.preview.portfolioValue, vm.preview.currency, locale()),
 					fixed(vm.preview.maximumDrift * 100, 1)
 				)}
 			</p>
@@ -126,7 +128,7 @@
 					{tLabel(warning)}
 				</p>
 			{/each}
-			<div class="mt-4 overflow-x-auto">
+			<div class="mt-4 overflow-x-auto" {@attach scrollRegion(t('Review draft'))}>
 				<table class="w-full text-sm">
 					<thead
 						><tr class="text-left"
@@ -137,7 +139,7 @@
 					>
 					<tbody>
 						{#each vm.preview.trades ?? [] as trade, i (i)}
-							<tr class="border-t"
+							<tr class="border-t border-border"
 								><td class="py-2">
 									{#if trade.symbol !== null && trade.symbol !== undefined}
 										{trade.symbol}
@@ -146,7 +148,7 @@
 									{/if}
 								</td><td>{tLabel(trade.action)}</td><td>{fixed(trade.currentWeight * 100, 1)}%</td
 								><td>{fixed(trade.targetWeight * 100, 1)}%</td><td
-									>{money(trade.amount, vm.preview.currency)}</td
+									>{amount(trade.amount, vm.preview.currency, locale())}</td
 								></tr
 							>
 						{/each}
@@ -156,9 +158,9 @@
 		</section>
 	{/if}
 	{#if vm.events.length > 0}
-		<section class="glass-card p-5 md:p-6">
-			<h2 class="font-semibold">{t('Rebalance events')}</h2>
-			<div class="mt-3 space-y-3">
+		<section class="glass-card">
+			<vigil.PanelHeader title={t('Rebalance events')} />
+			<div class="space-y-3">
 				{#each vm.events as event, i (i)}
 					<article class="glass-card rounded-xl border border-black/5 p-4 dark:border-white/10">
 						<div class="flex flex-wrap items-start justify-between gap-3">
@@ -167,8 +169,8 @@
 								<p class="text-sm text-muted-foreground">
 									{t(
 										'%@, %@, maximum drift %@%%',
-										event.createdAt,
-										money(event.preview.portfolioValue, event.preview.currency),
+										moment(event.createdAt, locale(), data.timezone ?? 'UTC'),
+										amount(event.preview.portfolioValue, event.preview.currency, locale()),
 										fixed(event.preview.maximumDrift * 100, 1)
 									)}
 								</p>

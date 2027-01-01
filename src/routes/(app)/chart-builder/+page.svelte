@@ -27,12 +27,12 @@
 {/snippet}
 
 <div class="app-page-content vigil-canvas-page stock-modern-page">
-	<section class="glass-card p-6 md:p-10">
+	<section class="glass-card">
 		<h1 class="text-3xl font-semibold tracking-tight md:text-4xl">{t('Chart builder')}</h1>
 		<p class="mt-3 max-w-2xl text-sm text-[var(--muted-foreground)]">
 			{t('Chart up to 20 financial metrics for a stock and up to three peers.')}
 		</p>
-		<form method="get" action="/chart-builder" class="mt-7 flex flex-col gap-3 sm:flex-row">
+		<form method="get" action="/chart-builder" class="mt-6 flex flex-col gap-3 sm:flex-row">
 			<!-- svelte-ignore a11y_autofocus -->
 			<Field
 				name="q"
@@ -48,7 +48,7 @@
 		</form>
 	</section>
 
-	<section class="glass-card mt-4 p-5 md:p-6" aria-live="polite">
+	<section class="glass-card" aria-live="polite">
 		{#if data.query === ''}
 			<div class="py-8 text-center">
 				<p class="font-semibold">{t('Choose a company to begin')}</p>
@@ -77,7 +77,7 @@
 			</div>
 		{:else}
 			<div class="mb-4 flex items-center justify-between gap-3">
-				<h2 class="font-semibold">{t('Search results')}</h2>
+				<h2 class="nq-panel-title">{t('Search results')}</h2>
 				<span class="text-xs text-[var(--muted-foreground)]"
 					>{t('%@ found', data.results.length)}</span
 				>
