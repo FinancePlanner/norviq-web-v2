@@ -873,3 +873,156 @@ describe('adding a plan item to a month without a known budget', () => {
 		expect(apiJSON.mock.calls.filter(([, method]) => method !== 'GET')).toEqual([]);
 	});
 });
+
+describe('editing a plan item', () => {
+	const ITEM = '11111111-1111-4111-8111-111111111111';
+	const MONTH = '22222222-2222-4222-8222-222222222222';
+	// What the form never shows, and the backend clears when it is not sent.
+	const hidden = {
+		categoryId: '33333333-3333-4333-8333-333333333333',
+		thresholdOverride: 12.5,
+		allocationKind: 'investmentContribution',
+		reallocationEligible: true,
+		destinationFinancialGoalId: '44444444-4444-4444-8444-444444444444',
+		destinationPortfolioListId: '55555555-5555-4555-8555-555555555555'
+	};
+	const fixed = {
+		id: ITEM,
+		snapshotId: MONTH,
+		title: 'Index fund',
+		plannedAmount: 200,
+		pillar: 'futureYou',
+		splitMode: 'shared',
+		userSharePercent: 60,
+		targetType: 'fixed',
+		...hidden
+	};
+	// A third of 1,000: the form shows 333.33.
+	const percentage = {
+		...fixed,
+		plannedAmount: 1000 / 3,
+		targetType: 'percentageIncome',
+		incomePercentage: 100 / 3
+	};
+	const shown = {
+		month: '2026-12',
+		title: 'Index fund',
+		planned_amount: '200.00',
+		pillar: 'futureYou',
+		split_mode: 'shared',
+		user_share_percent: '60'
+	};
+
+	const backend = (item: object | null, netSalary: number | null = 1000) =>
+		apiJSON.mockImplementation((_, method, path) => {
+			if (method !== 'GET') return Promise.resolve({});
+			if (path === '/v1/budget/items')
+				return item ? Promise.resolve([item]) : Promise.reject(new Error('down'));
+			if (path === '/v1/budget/snapshots')
+				return netSalary === null
+					? Promise.reject(new Error('down'))
+					: Promise.resolve([
+							// Another month with another salary, first in the list.
+							{ id: '66666666-6666-4666-8666-666666666666', netSalary: 5000 },
+							{ id: MONTH, netSalary }
+						]);
+			return Promise.resolve([]);
+		});
+	const edit = (fields: Record<string, string> = {}, isWholeForm = false) =>
+		submitPlanItem(
+			{
+				request: new Request('http://x', {
+					method: 'POST',
+					body: form(isWholeForm ? fields : { ...shown, ...fields })
+				})
+			} as Parameters<typeof submitPlanItem>[0],
+			ITEM
+		);
+	const saved = async (fields?: Record<string, string>, isWholeForm?: boolean) => {
+		await expect(edit(fields, isWholeForm)).rejects.toMatchObject({ status: 303 });
+		const writes = apiJSON.mock.calls.filter(([, method]) => method !== 'GET');
+		expect(writes.map(([, method, path]) => [method, path])).toEqual([
+			['PATCH', `/v1/budget/items/${ITEM}`]
+		]);
+		// As it travels: a field without a value is left out.
+		return JSON.parse(JSON.stringify(writes[0][3]));
+	};
+
+	it('sends back every field the form does not show', async () => {
+		backend(fixed);
+		const { id: _, ...stored } = fixed;
+		expect(await saved({ title: 'World fund', planned_amount: '250' })).toEqual({
+			...stored,
+			title: 'World fund',
+			plannedAmount: 250
+		});
+	});
+
+	it('leaves out what the item does not have', async () => {
+		backend({ ...fixed, categoryId: null, destinationPortfolioListId: undefined });
+		const body = await saved();
+		expect(body).not.toHaveProperty('categoryId');
+		expect(body).not.toHaveProperty('destinationPortfolioListId');
+		expect(body.destinationFinancialGoalId).toBe(hidden.destinationFinancialGoalId);
+	});
+
+	it('keeps the share when the form has none that can be read', async () => {
+		backend(fixed);
+		expect(await saved({ user_share_percent: '' })).toMatchObject({ userSharePercent: 60 });
+	});
+
+	// The form has no split fields while no partner is saved, or could be loaded.
+	it('keeps a shared item shared when the form has no split', async () => {
+		backend(fixed);
+		const { split_mode: _, user_share_percent: __, ...unsplit } = shown;
+		expect(await saved(unsplit, true)).toMatchObject({
+			splitMode: 'shared',
+			userSharePercent: 60
+		});
+	});
+
+	it('makes it personal when the form says so', async () => {
+		backend(fixed);
+		expect(await saved({ split_mode: 'personal' })).toMatchObject({ splitMode: 'personal' });
+	});
+
+	it('keeps a percentage of income when only the name changes', async () => {
+		backend(percentage);
+		expect(await saved({ title: 'World fund', planned_amount: '333.33' })).toMatchObject({
+			title: 'World fund',
+			plannedAmount: 1000 / 3,
+			targetType: 'percentageIncome',
+			incomePercentage: 100 / 3
+		});
+	});
+
+	// The backend works the amount out again from the percentage, and would
+	// ignore the one the person typed.
+	it('makes it a fixed amount when another amount is typed', async () => {
+		backend(percentage);
+		const body = await saved({ planned_amount: '400' });
+		expect(body).toMatchObject({ plannedAmount: 400, targetType: 'fixed', ...hidden });
+		expect(body).not.toHaveProperty('incomePercentage');
+	});
+
+	it('makes it a fixed amount when the salary changed since', async () => {
+		backend(percentage, 2000);
+		expect(await saved({ planned_amount: '333.33' })).toMatchObject({
+			plannedAmount: 1000 / 3,
+			targetType: 'fixed'
+		});
+	});
+
+	it.each([
+		['the item cannot be read', null, 1000, 'Could not update plan item.'],
+		['the salary cannot be read', percentage, null, 'Could not update plan item.'],
+		['the item is gone', { ...fixed, id: MONTH }, 1000, 'Plan item not found.']
+	])('writes nothing when %s', async (_, item, netSalary, error) => {
+		backend(item, netSalary);
+		expect(await edit({ title: 'World fund' })).toMatchObject({
+			status: 400,
+			data: { vm: { error, title: 'World fund' } }
+		});
+		expect(apiJSON.mock.calls.filter(([, method]) => method !== 'GET')).toEqual([]);
+	});
+});
