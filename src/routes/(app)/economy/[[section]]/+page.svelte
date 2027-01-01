@@ -414,7 +414,9 @@
 						<p class="mt-1 text-sm text-muted-foreground">{tLabel(ind.detail)}</p>
 					{/if}
 					{#if ind.asOf}
-						<p class="mt-2 text-xs opacity-45">{readableDates(tLabel(ind.asOf), locale())}</p>
+						<p class="mt-2 text-xs text-muted-foreground">
+							{readableDates(tLabel(ind.asOf), locale())}
+						</p>
 					{/if}
 				{:else}
 					<p class="mt-2 text-sm font-semibold text-muted-foreground">{t('Not covered')}</p>

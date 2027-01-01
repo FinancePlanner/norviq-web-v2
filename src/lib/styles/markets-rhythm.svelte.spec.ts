@@ -519,6 +519,14 @@ describe('readable in both themes', () => {
 		}
 	});
 
+	it.each(['light', 'dark'])('%s: the date of an indicator', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		await open('policy watch', 390);
+		const dates = all('p').filter((p) => p.textContent?.trim() === '1 May 2026');
+		expect(dates.length).toBeGreaterThan(0);
+		for (const date of dates) expect(contrast(date), date.textContent).toBeGreaterThanOrEqual(4.5);
+	});
+
 	// Nothing but the edge tells that the one not chosen can be pressed.
 	it.each(['light', 'dark'])('shows the edge of the filters of earnings, %s', async (theme) => {
 		document.documentElement.classList.toggle('dark', theme === 'dark');
