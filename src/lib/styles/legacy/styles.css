@@ -982,7 +982,7 @@ html .muse-composer textarea:focus-visible {
   padding: 1rem;
 }
 
-.assistant-card h3 {
+.assistant-card h2 {
   font-family: var(--font-sans);
   font-size: 1rem;
 }

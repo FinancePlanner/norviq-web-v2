@@ -235,12 +235,16 @@
 	const isComposer = (target: EventTarget | null) => target instanceof HTMLTextAreaElement;
 </script>
 
-<main id="assistant-workspace" class="assistant-main muse-main">
+<section
+	id="assistant-workspace"
+	class="assistant-main muse-main"
+	aria-labelledby="assistant-conversation-title"
+>
 	<MuseHeader {muse} />
 	<div class="muse-stage">
 		<div class="muse-scrim" aria-hidden="true"></div>
 		<div id="assistant-transcript" class="muse-transcript">
-			<h2 class="sr-only">{vm.title}</h2>
+			<h2 id="assistant-conversation-title" class="sr-only">{vm.title}</h2>
 			{#each messages as message (message.id)}
 				<Message {message} onreply={(reply) => messages.push(reply)} />
 			{/each}
@@ -336,4 +340,4 @@
 			{t('AI-generated, not verified financial data. Encrypted and kept for 30 days.')}
 		</p>
 	</div>
-</main>
+</section>
