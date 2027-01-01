@@ -62,64 +62,66 @@
 
 <div class="fin-analysis mt-6">
 	{#if vm.hasData}
-		<vigil.CommandDeck class={vm.kpis.length > 0 && vm.dcfBand.hasData ? 'is-2col' : ''}>
-			{#if vm.kpis.length > 0}
-				<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5">
-					<p class="fin-analysis-eyebrow">{t('At a glance')}</p>
-					<div class="fin-analysis-kpi-grid mt-3">
-						{#each vm.kpis as kpi, i (i)}
-							<div class="fin-analysis-kpi">
-								<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
-								<p
-									class={cls('fin-analysis-kpi-value spring-pop', metricToneClass(kpi.tone))}
-									data-motion="spring"
-								>
-									{kpi.value}
+		{#if vm.kpis.length > 0 || vm.dcfBand.hasData}
+			<vigil.CommandDeck class={vm.kpis.length > 0 && vm.dcfBand.hasData ? 'is-2col' : ''}>
+				{#if vm.kpis.length > 0}
+					<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5">
+						<p class="fin-analysis-eyebrow">{t('At a glance')}</p>
+						<div class="fin-analysis-kpi-grid mt-3">
+							{#each vm.kpis as kpi, i (i)}
+								<div class="fin-analysis-kpi">
+									<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
+									<p
+										class={cls('fin-analysis-kpi-value spring-pop', metricToneClass(kpi.tone))}
+										data-motion="spring"
+									>
+										{kpi.value}
+									</p>
+								</div>
+							{/each}
+						</div>
+					</vigil.Panel>
+				{/if}
+				{#if vm.dcfBand.hasData}
+					{@const band = vm.dcfBand}
+					<vigil.Panel class="fin-analysis-dcf p-5 md:p-6">
+						<div class="flex flex-wrap items-end justify-between gap-3">
+							<div>
+								<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
+								<p class="fin-analysis-dcf-current spring-pop mt-1" data-motion="spring">
+									{tLabel(band.currentLabel)}
+								</p>
+								<p class="fin-analysis-dcf-sub mt-1">
+									{#if band.upsideLabel !== ''}{tLabel(
+											band.upsideLabel
+										)}{:else if band.downsideLabel !== ''}{tLabel(band.downsideLabel)}{/if}
 								</p>
 							</div>
-						{/each}
-					</div>
-				</vigil.Panel>
-			{/if}
-			{#if vm.dcfBand.hasData}
-				{@const band = vm.dcfBand}
-				<vigil.Panel class="fin-analysis-dcf p-5 md:p-6">
-					<div class="flex flex-wrap items-end justify-between gap-3">
-						<div>
-							<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
-							<p class="fin-analysis-dcf-current spring-pop mt-1" data-motion="spring">
-								{tLabel(band.currentLabel)}
-							</p>
-							<p class="fin-analysis-dcf-sub mt-1">
-								{#if band.upsideLabel !== ''}{tLabel(
-										band.upsideLabel
-									)}{:else if band.downsideLabel !== ''}{tLabel(band.downsideLabel)}{/if}
-							</p>
+							<div class="fin-analysis-dcf-legend text-right text-xs text-muted-foreground">
+								<p>{t('Bear %@', band.bearLabel)}</p>
+								<p>{t('Base %@', band.baseLabel)}</p>
+								<p>{t('Bull %@', band.bullLabel)}</p>
+							</div>
 						</div>
-						<div class="fin-analysis-dcf-legend text-right text-xs text-muted-foreground">
-							<p>{t('Bear %@', band.bearLabel)}</p>
-							<p>{t('Base %@', band.baseLabel)}</p>
-							<p>{t('Bull %@', band.bullLabel)}</p>
+						<div class="fin-dcf-track mt-5">
+							<div class="fin-dcf-gradient"></div>
+							<div
+								class="fin-dcf-marker"
+								style="left: {formatFloat(band.markerPct, 2)}%"
+								aria-hidden="true"
+							></div>
 						</div>
-					</div>
-					<div class="fin-dcf-track mt-5">
-						<div class="fin-dcf-gradient"></div>
 						<div
-							class="fin-dcf-marker"
-							style="left: {formatFloat(band.markerPct, 2)}%"
-							aria-hidden="true"
-						></div>
-					</div>
-					<div
-						class="fin-dcf-labels mt-2 flex justify-between text-[11px] font-semibold text-muted-foreground"
-					>
-						<span>{t('Bear')}</span>
-						<span>{t('Base')}</span>
-						<span>{t('Bull')}</span>
-					</div>
-				</vigil.Panel>
-			{/if}
-		</vigil.CommandDeck>
+							class="fin-dcf-labels mt-2 flex justify-between text-[11px] font-semibold text-muted-foreground"
+						>
+							<span>{t('Bear')}</span>
+							<span>{t('Base')}</span>
+							<span>{t('Bull')}</span>
+						</div>
+					</vigil.Panel>
+				{/if}
+			</vigil.CommandDeck>
+		{/if}
 		{#if vm.consensus.hasData}
 			{@const c = vm.consensus}
 			<vigil.Panel class="fin-analysis-consensus p-5 md:p-6">
