@@ -4596,7 +4596,8 @@ html.dark .theme-toggle-btn-active {
 }
 
 .pro-gate-eyebrow {
-  @apply mt-4 text-xs font-bold opacity-50;
+  @apply mt-4 text-xs font-bold;
+  color: var(--muted-foreground);
 }
 
 .pro-gate-title {

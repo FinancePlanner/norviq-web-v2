@@ -1,8 +1,8 @@
 <script lang="ts">
 	// dashboard.AIInsightsSection(isPro) + AIInsightsGridShell + AIInsightsGrid
 	// + AIInsightCard. `ai` is the page load's streamed /dashboard/insights/ai
-	// result; null (no Pro / feature unavailable) leaves the shell's loading
-	// line in place, which is what Go's refused hx-get left behind.
+	// result; null leaves the loading line for Pro, and an empty preview under
+	// the lock for everyone else, for whom nothing is loading.
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import AIConsentCard from '#lib/components/norviq/AIConsentCard.svelte';
 	import ProGateWrap from '#lib/components/norviq/ProGateWrap.svelte';
@@ -66,7 +66,7 @@
 			{:catch}
 				{@render loading()}
 			{/await}
-		{:else}
+		{:else if isPro}
 			{@render loading()}
 		{/if}
 	</div>

@@ -30,6 +30,7 @@ describe('the gauge of the health score', () => {
 			// The hole is concentric: as wide as the ring is thick on each side.
 			const hole = getComputedStyle(arc, '::after');
 			expect(Number.parseFloat(hole.width)).toBe(Number.parseFloat(hole.height) * 2);
+			expect(hole.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 			// Nothing lies over the ring but the number.
 			expect(getComputedStyle(inner).backgroundColor).toBe('rgba(0, 0, 0, 0)');
 			expect(inner.getBoundingClientRect().bottom).toBeCloseTo(box.bottom, 0);
