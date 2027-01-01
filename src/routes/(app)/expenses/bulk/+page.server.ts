@@ -1,7 +1,8 @@
 import { error, redirect } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { components } from '#lib/api/schema.js';
-import { api } from '#lib/server/api.js';
+import { api, apiJSON } from '#lib/server/api.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { Feature } from '#lib/billing.js';
 import { formatFloat } from '#lib/format.js';
@@ -10,6 +11,13 @@ import {
 	budgetCurrency,
 	formatBudgetCurrency
 } from '#lib/features/money/expenses/planner.server.js';
+import { snapshotNetSalary } from '#lib/features/money/expenses/forms.server.js';
+import {
+	isPercentageOfIncome,
+	isTypedAmount,
+	updatedPlanItem
+} from '#lib/features/money/expenses/plan-item-update.js';
+import type { BudgetPlanItem } from '#lib/features/money/expenses/types.js';
 import {
 	expensesPlannerURL,
 	monthLabel,
@@ -99,6 +107,42 @@ export const load: PageServerLoad = async (event) => {
 	};
 };
 
+/**
+ * The form shows every amount, typed or not, so the stored items say which ones
+ * the person changed. Each change follows the rule of the single item's form.
+ */
+async function asEdited(event: RequestEvent, updates: BulkUpdate[]): Promise<BulkUpdate[]> {
+	const stored = await apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items');
+	let netSalary: number | undefined;
+	const edited: BulkUpdate[] = [];
+	for (const update of updates) {
+		const item = stored.find((i) => i.id.toLowerCase() === update.id);
+		if (!item) throw new Error('a plan item of the form was not found');
+		if (!isTypedAmount(item, update.plannedAmount)) {
+			edited.push({ ...update, plannedAmount: item.plannedAmount });
+			continue;
+		}
+		// Another type or percentage than the stored one is the person's own choice.
+		if (
+			!isPercentageOfIncome(item) ||
+			update.targetType !== 'percentageIncome' ||
+			update.incomePercentage !== item.incomePercentage
+		) {
+			edited.push(update);
+			continue;
+		}
+		netSalary ??= await snapshotNetSalary(event, item.snapshotId);
+		const { title, pillar, splitMode, userSharePercent } = item;
+		const { targetType, incomePercentage } = updatedPlanItem(
+			item,
+			{ title, plannedAmount: update.plannedAmount, pillar, splitMode, userSharePercent },
+			netSalary
+		);
+		edited.push({ ...update, targetType: targetType ?? 'fixed', incomePercentage });
+	}
+	return edited;
+}
+
 export const actions: Actions = {
 	default: async (event) => {
 		await requireFeature(event, Feature.SmartSuggestions, 'Smart suggestions');
@@ -149,9 +193,10 @@ export const actions: Actions = {
 
 		let ok = false;
 		try {
+			const items = await asEdited(event, updates);
 			const res = await api(event).PATCH('/v1/budget/snapshots/{snapshotId}/items', {
 				params: { path: { snapshotId: snapshotID } },
-				body: { expectedRevision: revision, items: updates }
+				body: { expectedRevision: revision, items }
 			});
 			ok = res.response.ok && !!res.data;
 		} catch (err) {
