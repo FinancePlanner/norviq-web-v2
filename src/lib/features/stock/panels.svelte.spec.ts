@@ -8,7 +8,7 @@ it('shows the transcript that was asked for last', async () => {
 	vi.spyOn(window, 'fetch').mockImplementation(
 		(url) =>
 			new Promise((resolve) => {
-				answers[String(url).split('date=')[1]] = resolve;
+				answers[(url as string).split('date=')[1]] = resolve;
 			})
 	);
 	const transcript = (date: string) =>

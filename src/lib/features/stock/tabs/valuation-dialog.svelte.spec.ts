@@ -84,7 +84,7 @@ beforeEach(async () => {
 		if (save) sent.push(symbol);
 		// As the browser does it: a request that is given up rejects.
 		return new Promise((resolve, reject) => {
-			init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+			init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error));
 			Promise.resolve((save ? saves : loads)[symbol]()).then(resolve, reject);
 		});
 	});
@@ -214,26 +214,26 @@ describe('the valuation dialog', () => {
 	});
 });
 
-describe('a valuation left while it is saved', () => {
-	/** NVDA's form is sent and closed, and the page is that of AMD. */
-	async function left() {
-		const late = held<Response>();
-		saves.NVDA = () => late.promise;
-		const at = stock('NVDA');
-		await at.open('NVDA');
-		submit();
-		await close();
-		await at.show('AMD');
-		return { at, late };
-	}
-	/** AMD's form, with something typed. */
-	async function typing(at: ReturnType<typeof stock>) {
-		await at.open('AMD');
-		const input = field();
-		input.value = '7';
-		return () => dialog().open && input.isConnected && input.value === '7';
-	}
+/** NVDA's form is sent and closed, and the page is that of AMD. */
+async function left() {
+	const late = held<Response>();
+	saves.NVDA = () => late.promise;
+	const at = stock('NVDA');
+	await at.open('NVDA');
+	submit();
+	await close();
+	await at.show('AMD');
+	return { at, late };
+}
+/** AMD's form, with something typed. */
+async function typing(at: ReturnType<typeof stock>) {
+	await at.open('AMD');
+	const input = field();
+	input.value = '7';
+	return () => dialog().open && input.isConnected && input.value === '7';
+}
 
+describe('a valuation left while it is saved', () => {
 	it.each([
 		['refused', () => json({ panel: 'error', message: SAVE }), notSaved('NVDA'), 0],
 		['down', down, notSaved('NVDA'), 0],
@@ -305,9 +305,12 @@ describe('a valuation left while it is saved', () => {
 		expect(dialog().open).toBe(false);
 	});
 
-	it.each(['fails', 'is saved'])(
+	it.each([
+		['fails', down, [notSaved('NVDA')], 1],
+		['is saved', () => saved('NVDA'), [], 2]
+	])(
 		'does not hold back the save of another stock (it %s after)',
-		async (end) => {
+		async (_name, answer, told, loaded) => {
 			const { at, late } = await left();
 			await at.open('AMD');
 			const second = held<Response>();
@@ -317,11 +320,11 @@ describe('a valuation left while it is saved', () => {
 			second.settle(saved('AMD'));
 			await vi.waitFor(() => expect(dialog().open).toBe(false));
 			expect(nav.invalidateAll).toHaveBeenCalledOnce();
-			late.settle(end === 'fails' ? down() : saved('NVDA'));
-			if (end === 'fails') await vi.waitFor(() => expect(alerts()).toEqual([notSaved('NVDA')]));
-			else await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(2));
+			late.settle(answer());
 			await settled();
-			expect(dialog().open).toBe(end === 'fails');
+			expect(alerts()).toEqual(told);
+			expect(dialog().open).toBe(told.length > 0);
+			expect(nav.invalidateAll).toHaveBeenCalledTimes(loaded);
 		}
 	);
 

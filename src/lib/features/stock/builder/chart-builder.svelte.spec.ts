@@ -27,7 +27,7 @@ it.each(
 	app.locale = locale;
 	const real = window.fetch;
 	vi.spyOn(window, 'fetch').mockImplementation((input, init) =>
-		String(input).startsWith('/portfolio/')
+		typeof input === 'string' && input.startsWith('/portfolio/')
 			? Promise.resolve(new Response(null, { status: 404 }))
 			: real(input, init)
 	);

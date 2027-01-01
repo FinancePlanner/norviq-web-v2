@@ -107,7 +107,10 @@ describe('a forecast that comes later', () => {
 		);
 		return Math.round(part().getBoundingClientRect().bottom - Math.max(...last));
 	};
-	const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 20)));
+	const frame = () =>
+		new Promise((done) => {
+			requestAnimationFrame(() => setTimeout(done, 20));
+		});
 
 	describe('holds its place', () => {
 		const answers = [
