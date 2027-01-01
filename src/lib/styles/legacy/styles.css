@@ -6736,11 +6736,6 @@ html.dark .pines-search-results {
   scroll-margin-bottom: calc(var(--app-tabbar-height) + 1rem);
 }
 
-.portfolio-targets-page .portfolio-container {
-  max-width: 64rem;
-  padding: 0;
-}
-
 .portfolio-targets-page .portfolio-container > .glass-card,
 .portfolio-sector-gains-page .section-card,
 .portfolio-dividends-page .section-card,

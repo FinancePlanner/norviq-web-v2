@@ -106,6 +106,7 @@
 				name="groupingMode"
 				label={t('Grouping')}
 				wrapperClass="text-sm"
+				class="w-full px-2!"
 				options={groupingOptionList(editorGrouping(vm))}
 			/>
 			<Field
@@ -153,7 +154,7 @@
 								name="bucketTarget[]"
 								type="number"
 								value={fixed(group.bucket.targetBasisPoints / 100, 2)}
-								class="w-full min-w-0 text-right"
+								class="w-full min-w-0 px-2 text-right text-sm"
 								step="0.01"
 								required
 								aria-label={t('Group target percent')}
@@ -184,7 +185,7 @@
 							/><NativeInput
 								name="bucketTarget[]"
 								type="number"
-								class="w-full min-w-0 text-right"
+								class="w-full min-w-0 px-2 text-right text-sm"
 								step="0.01"
 								placeholder={t('Target %')}
 								required
@@ -226,13 +227,13 @@
 
 {#snippet leafRow(group: number, row: LeafRow)}
 	{#if row.variant === 'existing' && row.leaf}
-		<div class="grid grid-cols-[1fr_5rem_5rem_auto] gap-2">
+		<div class="grid grid-cols-[1fr_5rem_auto] gap-2">
 			<input type="hidden" name="leafGroup[]" value={String(group)} /><input
 				type="hidden"
 				name="leafId[]"
 				value={row.leaf.id}
 			/><NativeSelect
-				class="w-full min-w-0"
+				class="col-span-full w-full min-w-0"
 				name="leafKind[]"
 				aria-label={t('Holding kind')}
 				options={kindOptions(row.leaf.kind)}
@@ -246,14 +247,14 @@
 				name="leafTarget[]"
 				type="number"
 				value={fixed(row.leaf.targetBasisPoints / 100, 2)}
-				class="w-full min-w-0 text-right"
+				class="w-full min-w-0 px-2 text-right text-sm"
 				step="0.01"
 				required
 				aria-label={t('Target percent')}
 			/><NativeInput
 				name="leafName[]"
 				value={row.leaf.name}
-				class="col-span-3 w-full min-w-0"
+				class="col-span-2 w-full min-w-0"
 				placeholder={t('Target name')}
 				required
 				aria-label={t('Holding name')}
@@ -265,12 +266,12 @@
 		</div>
 	{:else if row.variant === 'added'}
 		<!-- #rebalance-leaf-template -->
-		<div class="grid grid-cols-[1fr_5rem_5rem_auto] gap-2">
+		<div class="grid grid-cols-[1fr_5rem_auto] gap-2">
 			<input type="hidden" name="leafGroup[]" value={String(group)} /><input
 				type="hidden"
 				name="leafId[]"
 			/><SelectField
-				wrapperClass="min-w-0"
+				wrapperClass="col-span-full min-w-0"
 				class="w-full"
 				name="leafKind[]"
 				aria-label={t('Holding kind')}
@@ -286,14 +287,14 @@
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
-				class="w-full min-w-0 text-right"
+				class="w-full min-w-0 px-2 text-right text-sm"
 				step="0.01"
 				placeholder="%"
 				required
 				aria-label={t('Target percent')}
 			/><NativeInput
 				name="leafName[]"
-				class="col-span-3 w-full min-w-0"
+				class="col-span-2 w-full min-w-0"
 				placeholder={t('Target name')}
 				required
 				aria-label={t('Holding name')}
@@ -324,7 +325,7 @@
 			/><NativeInput
 				name="leafTarget[]"
 				type="number"
-				class="w-full min-w-0 text-right"
+				class="w-full min-w-0 px-2 text-right text-sm"
 				step="0.01"
 				placeholder="%"
 				required

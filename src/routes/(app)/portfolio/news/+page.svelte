@@ -192,7 +192,7 @@
 			<p class="mt-2 text-sm text-muted-foreground">{t('Try refreshing the page.')}</p>
 		</div>
 	{:else if articles.length > 0}
-		<div class="vigil-dense-list">
+		<div class="grid gap-4 md:gap-5">
 			{#each articles as article (article.id)}
 				<div id={'news-article-' + article.id} class="news-card-wrapper">
 					<div class="news-card glass-card">

@@ -44,7 +44,7 @@
 
 <div class="app-page-content vigil-deck-page portfolio-targets-page portfolio-modern-page">
 	<vigil.ModernPageHeader title={tr('Price Targets')} actions={headerActions} />
-	<div class="portfolio-container mx-auto max-w-5xl px-4 py-8">
+	<div class="portfolio-container">
 		<vigil.Panel>
 			{#if data.targets.length === 0}
 				<div class="py-12 text-center text-muted-foreground">

@@ -134,6 +134,42 @@ describe('Rebalancing', () => {
 		expect(contrast(chip.element())).toBeGreaterThanOrEqual(4.5);
 	});
 
+	it.each([390, 1440])('shows each target percent whole at %ipx', async (width) => {
+		await page.viewport(width, 900);
+		show();
+		await expect.element(page.getByRole('textbox', { name: 'Group name' })).toBeVisible();
+		const measure = document.createElement('canvas').getContext('2d')!;
+		const cut = [...document.querySelectorAll<HTMLInputElement>('input[name$="Target[]"]')]
+			.filter((field) => {
+				const style = getComputedStyle(field);
+				measure.font = style.font;
+				// A single holding can be the whole group, and a number field keeps room for its arrows.
+				const room =
+					field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 15;
+				return measure.measureText('100,00').width > room;
+			})
+			.map((field) => field.getAttribute('aria-label'));
+		expect(cut).toEqual([]);
+	});
+
+	it.each([390, 1440])('shows each choice whole at %ipx', async (width) => {
+		await page.viewport(width, 900);
+		show();
+		await expect.element(page.getByRole('textbox', { name: 'Group name' })).toBeVisible();
+		const measure = document.createElement('canvas').getContext('2d')!;
+		const cut = [...document.querySelectorAll('[aria-labelledby="policy-title"] select')]
+			.filter((select): select is HTMLSelectElement => {
+				const field = select as HTMLSelectElement;
+				const style = getComputedStyle(field);
+				measure.font = style.font;
+				const room =
+					field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+				return measure.measureText(field.selectedOptions[0].text).width > room;
+			})
+			.map((select) => (select as HTMLSelectElement).selectedOptions[0].text);
+		expect(cut).toEqual([]);
+	});
+
 	it('writes the portfolio value with separators, in its own currency', async () => {
 		show();
 		await expect.element(page.getByText('$17,865.43')).toBeVisible();
