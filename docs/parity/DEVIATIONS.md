@@ -5,6 +5,9 @@ intentionally behaves differently. Each was a Go bug, and the owner approved
 keeping the fix on 2026-10-29. Everything else that looks different is a
 regression; report it.
 
+`/goals` is no longer a port: its pages are new, around one money plan. See
+dashboard.md.
+
 | Area                            | Go behaviour                                                                                                                                         | v2 behaviour                                         | Details           |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------- |
 | Landing `/` JSON-LD             | Serves the literal text `@templ.Raw(StructuredData(vm))` as JSON-LD (templ treats `<script>` content as raw text)                                    | Serves the intended `@graph` from `structuredData()` | public.md         |
@@ -16,7 +19,6 @@ regression; report it.
 
 ## Kept as in Go (looks wrong, is parity)
 
-- `/goals` bulk Pause/Activate buttons never submit (`type="button"`).
 - `DELETE /v1/goals/{id}` returns 200 where Go expects 204, so both show "unavailable" after a successful delete (backend gap).
 - Dashboard tax panel filters `status == "open"`, which no schema status has, so it is always empty.
 - Stock overview price-history and thesis-confidence cards always show their empty state; the compare chart plots only the main symbol; valuation save treats a backend 4xx/5xx as success.

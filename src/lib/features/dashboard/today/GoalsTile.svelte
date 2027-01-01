@@ -23,7 +23,7 @@
 			{#each vm.rows as row (row.id)}
 				{@const behind = row.driftState === 'behind'}
 				<li class={['goals-row', behind && 'goal-behind']}>
-					<a class="goals-link" href="/goals">{row.title}</a>
+					<a class="goals-link" href="/goals/{row.id}">{row.title}</a>
 					<span class="goals-percent">
 						{#if behind}<span class="goals-flag">{t('Behind')}</span>{/if}
 						{percent(row.fraction)}

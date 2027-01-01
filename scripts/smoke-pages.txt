@@ -39,6 +39,8 @@
 /friends/leaderboard
 /friends/x/callback
 /goals
+/goals/new
+/goals/setup
 /groups
 /groups/discover
 /groups/new
