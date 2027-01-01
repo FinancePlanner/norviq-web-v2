@@ -71,7 +71,7 @@
 			</Panel>
 		</CommandSplitMain>
 		<CommandSplitAside>
-			<div class="activity-side-stack space-y-5">
+			<div class="activity-side-stack">
 				<FinancialHealthCard health={vm.financialHealth} />
 				<RecentSpendCard items={vm.recentSpend} />
 			</div>

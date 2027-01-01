@@ -7,6 +7,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
+	import PanelHeader from '#lib/components/norviq/vigil/PanelHeader.svelte';
 	import type { ActivityItemVM } from '../types.js';
 	import ActivityFeedBody from './ActivityFeedBody.svelte';
 	import { activityFeedQueryKey, fetchActivityFeed } from './feed.js';
@@ -43,17 +44,16 @@
 </script>
 
 <section class="dash-panel activity-panel">
-	<div class="activity-panel-header">
-		<div>
-			<p class="dash-panel-label">{t('Activity')}</p>
-		</div>
-		<div class="flex items-center gap-3">
-			<NativeButton class="dash-panel-link" onclick={() => void feed.refetch()}
-				>{t('Refresh')}</NativeButton
-			>
-			<a href="/dashboard/activity" class="dash-panel-link">{t('View all')}</a>
-		</div>
-	</div>
+	<PanelHeader title={t('Activity')}>
+		{#snippet trailing()}
+			<div class="flex items-center gap-3">
+				<NativeButton class="dash-panel-link" onclick={() => void feed.refetch()}
+					>{t('Refresh')}</NativeButton
+				>
+				<a href="/dashboard/activity" class="dash-panel-link">{t('View all')}</a>
+			</div>
+		{/snippet}
+	</PanelHeader>
 	<div class="activity-panel-body">
 		{#if error}
 			<p class="overview-empty">{t('Activity is unavailable right now.')}</p>

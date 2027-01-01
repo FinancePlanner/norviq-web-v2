@@ -5,6 +5,7 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { applyAction, enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import {
 		Field,
 		FormErrorBanner,
@@ -325,7 +326,7 @@
 						{t('No supported opportunities meet your threshold.')}
 					</p>
 				{:else}
-					<vigil.DataTable class="mt-4">
+					<vigil.DataTable class="mt-4" box={scrollRegion(t('Opportunities'))}>
 						<thead>
 							<tr>
 								<th scope="col">{t('Select')}</th>
@@ -364,7 +365,10 @@
 			<!-- actionPlanHistory -->
 			<section class="mt-10">
 				<h2 class="text-2xl font-semibold">{t('Plan history')}</h2>
-				<div class="mt-4 overflow-x-auto rounded-lg border border-current/10">
+				<div
+					class="mt-4 overflow-x-auto rounded-lg border border-current/10"
+					{@attach scrollRegion(t('Plan history'))}
+				>
 					<table class="w-full text-left text-sm">
 						<thead
 							><tr

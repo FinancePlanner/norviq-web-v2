@@ -79,12 +79,12 @@
 			{t('%@. There is nothing to follow until Norviq sees a disclosed trade.', NO_TRADES_YET)}
 		</p>
 	{:else}
-		<vigil.Panel class="p-5 md:p-6" titleID="pilot-follow-form-title">
+		<vigil.Panel titleID="pilot-follow-form-title">
 			<vigil.PanelHeader id="pilot-follow-form-title" title={t('Where should the trades go?')} />
 			<form
 				method="post"
 				action={vm.pilot.followHref}
-				class="mt-4 space-y-4"
+				class="space-y-4"
 				use:enhance={withSpinner(({ cancel }) => {
 					if (submitting) {
 						cancel();

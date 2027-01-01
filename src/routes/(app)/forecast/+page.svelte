@@ -15,6 +15,7 @@
 	import type { Option } from '#lib/components/norviq/types.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import { formatFloat } from '#lib/format.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
@@ -59,7 +60,7 @@
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
-<div class="app-page-content vigil-deck-page automation-modern-page space-y-6">
+<div class="app-page-content vigil-deck-page automation-modern-page">
 	<vigil.ModernPageHeader
 		title={t('Net worth forecast')}
 		subtitle={t('Projected from your portfolio, income, spending, cash, and crypto.')}
@@ -67,28 +68,26 @@
 	{#if vm.error !== ''}
 		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
-	<section class="glass-card p-5 md:p-6">
-		<div class="flex items-start justify-between gap-4">
-			<div>
-				<h2 class="text-lg font-semibold">{t('Forecast assumptions')}</h2>
-				{#if vm.defaults}
-					{@const d = vm.defaults}
-					<p class="mt-1 text-sm text-muted-foreground">
-						{t(
-							'Suggested from %@: income %@, spending %@, net flow %@.',
-							cashFlowSourceLabel(d.cashFlowSource, t),
-							fmt(d.monthlyIncome, d.baseCurrency),
-							fmt(d.monthlySpending, d.baseCurrency),
-							fmt(d.monthlyNetFlow, d.baseCurrency)
-						)}
-					</p>
+	<section class="glass-card">
+		<vigil.PanelHeader
+			title={t('Forecast assumptions')}
+			desc={vm.defaults
+				? t(
+						'Suggested from %@: income %@, spending %@, net flow %@.',
+						cashFlowSourceLabel(vm.defaults.cashFlowSource, t),
+						fmt(vm.defaults.monthlyIncome, vm.defaults.baseCurrency),
+						fmt(vm.defaults.monthlySpending, vm.defaults.baseCurrency),
+						fmt(vm.defaults.monthlyNetFlow, vm.defaults.baseCurrency)
+					)
+				: ''}
+		>
+			{#snippet trailing()}
+				{#if vm.editing}
+					<GhostButton href="/forecast">{t('Cancel editing')}</GhostButton>
 				{/if}
-			</div>
-			{#if vm.editing}
-				<GhostButton href="/forecast">{t('Cancel editing')}</GhostButton>
-			{/if}
-		</div>
-		<form class="mt-4 grid gap-4 md:grid-cols-4" method="post" action={forecastAction(vm)}>
+			{/snippet}
+		</vigil.PanelHeader>
+		<form class="grid gap-4 md:grid-cols-4" method="post" action={forecastAction(vm)}>
 			<SelectField
 				name="portfolio_id"
 				label={t('Portfolio')}
@@ -206,7 +205,7 @@
 	</section>
 	<section class="grid gap-4 md:grid-cols-2">
 		{#each vm.forecasts as forecast (forecast.id)}
-			<article class="glass-card p-5 md:p-6">
+			<article class="glass-card">
 				<h2 class="font-semibold">{forecast.name}</h2>
 				<MetaLine
 					class="text-sm text-muted-foreground"
@@ -240,21 +239,21 @@
 		{/each}
 	</section>
 	{#if run}
-		<section class="rounded-lg border p-5">
-			<h2 class="text-lg font-semibold">{t('Latest projection')}</h2>
-			<p class="text-sm text-muted-foreground">
-				{t(
+		<section class="rounded-lg border border-border p-4 md:p-5">
+			<vigil.PanelHeader
+				title={t('Latest projection')}
+				desc={t(
 					'Starting value %@. Income and spending remain separate throughout the simulation.',
 					fmt(run.startingValue, currency)
 				)}
-			</p>
+			/>
 			{#if run.targetProbability != null}
 				<p class="mt-2 font-semibold">
 					{t('Target probability: %@%%', formatFloat(run.targetProbability * 100, 1))}
 				</p>
 			{/if}
-			<div class="mt-4 overflow-x-auto">
-				<table.Table class="w-full text-sm">
+			<div class="mt-4 overflow-x-auto" {@attach scrollRegion(t('Latest projection'))}>
+				<table.Table class="w-full text-sm [&_td+td]:pl-3 [&_th+th]:pl-3">
 					<thead
 						><tr class="text-left"
 							><th>{t('Month')}</th><th class="text-right">{t('Income')}</th><th class="text-right"
@@ -267,7 +266,7 @@
 					<tbody>
 						{#each run.timeline as point, index (index)}
 							{#if index === 0 || index === run.timeline.length - 1 || point.month % 12 === 0}
-								<tr class="border-t">
+								<tr class="border-t border-border">
 									<td class="py-2 tabular-nums">{point.month}</td>
 									<td class="text-right tabular-nums">{fmt(point.monthlyIncome, currency)}</td>
 									<td class="text-right tabular-nums">{fmt(point.monthlySpending, currency)}</td>

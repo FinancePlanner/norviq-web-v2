@@ -71,7 +71,7 @@
 					<FinancialHealthCard health={overview.financialHealth} />
 				{/if}
 				{#if overview.insightCards.length > 0}
-					<div class="overview-kpi-strip mt-1">
+					<div class="overview-kpi-strip">
 						<InsightKPIStrip cards={overview.insightCards} />
 					</div>
 				{/if}
