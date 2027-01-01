@@ -13,10 +13,13 @@
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Not when opened from Settings by someone who finished onboarding before.
+	countScreens(() => (data.open ? 'holdings_csv' : null));
 
 	const options = $derived(
 		data.providers.map((p) => ({ value: p, label: p, selected: p === data.provider }))

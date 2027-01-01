@@ -3,12 +3,14 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import { NEXT_PATHS, type NextThing } from '#lib/features/auth-onboarding/onboarding/flow.js';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { exactMoney } from '#lib/money.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	countScreens(() => 'result');
 
 	const title = $derived(
 		data.kind === 'budget'

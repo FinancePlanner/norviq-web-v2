@@ -5,6 +5,7 @@
 	import { enhance } from '$app/forms';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import { PILLARS, readPay } from '#lib/features/auth-onboarding/onboarding/budget.js';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import SkipForm from '#lib/features/auth-onboarding/onboarding/SkipForm.svelte';
 	import SplitFields from '#lib/features/auth-onboarding/onboarding/SplitFields.svelte';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
@@ -28,6 +29,7 @@
 		const asked = (form ?? data).screen;
 		return asked === 'split' && untrack(() => amount) !== null ? 'split' : 'pay';
 	});
+	countScreens(() => screen);
 
 	/** The answer whose problem is no longer about what is in the fields. */
 	let settled = $state.raw<typeof form>();

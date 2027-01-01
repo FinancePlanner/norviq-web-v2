@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -34,6 +35,11 @@ test('going on free is sent once', async () => {
 	await expect.element(button).toBeDisabled();
 	element.click();
 	expect(sent).toEqual(['post /onboarding/paywall/continue']);
+
+	// The first showing of the page can come after the press.
+	window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+	await tick();
+	await expect.element(button).toBeDisabled();
 
 	// The browser's Back can show the page as it was left.
 	window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));

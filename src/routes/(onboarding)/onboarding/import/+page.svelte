@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import ChoiceList from '#lib/features/auth-onboarding/onboarding/ChoiceList.svelte';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import {
 		HOLDINGS_WAYS,
@@ -24,6 +25,7 @@
 	};
 	const title = t('How do you want to add what you own?');
 	const send = sendOnce();
+	countScreens(() => 'holdings');
 </script>
 
 <svelte:head><title>{title} - Norviq</title></svelte:head>

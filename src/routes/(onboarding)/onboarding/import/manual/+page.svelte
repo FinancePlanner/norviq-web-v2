@@ -10,11 +10,14 @@
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import ToastBanner from '#lib/components/norviq/ToastBanner.svelte';
 	import VaultTextField from '#lib/components/norviq/VaultTextField.svelte';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const vm = $derived(form?.vm ?? data.vm);
+	// Not when opened from Settings by someone who finished onboarding before.
+	countScreens(() => (data.open ? 'holdings_manual' : null));
 	const refused = $derived(form && 'refused' in form ? form.refused : undefined);
 	/** Onboarding ended here, when some of them were saved. */
 	const next = $derived(form && 'next' in form ? form.next : undefined);

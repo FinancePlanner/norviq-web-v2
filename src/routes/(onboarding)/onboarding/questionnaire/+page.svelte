@@ -6,6 +6,7 @@
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import VigFull from '#lib/components/norviq/VigFull.svelte';
 	import ChoiceList from '#lib/features/auth-onboarding/onboarding/ChoiceList.svelte';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
 	import SkipForm from '#lib/features/auth-onboarding/onboarding/SkipForm.svelte';
 	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
 	import { sendOnce } from '#lib/features/auth-onboarding/onboarding/send.js';
@@ -50,6 +51,7 @@
 	};
 
 	const send = sendOnce();
+	countScreens(() => data.screen);
 
 	const title = $derived(
 		{

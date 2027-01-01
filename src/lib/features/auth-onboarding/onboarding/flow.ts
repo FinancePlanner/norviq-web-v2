@@ -10,6 +10,10 @@ export function stepOf(url: URL): Step {
 	return STEPS.find((step) => step === asked) ?? 'welcome';
 }
 
+/** The screens that analytics counts, by these names and with nothing else. */
+export type SeenScreen =
+	Step | 'plans' | 'holdings' | 'holdings_csv' | 'holdings_manual' | 'pay' | 'split' | 'result';
+
 /** As the API stores them. */
 export const GOALS = [
 	'save_for_something',
