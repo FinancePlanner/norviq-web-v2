@@ -96,14 +96,14 @@
 		<SegmentedControl items={cryptoTabs} activePath={vm.activePath} />
 	</div>
 	{#if vm.hasLoadError && vm.tab !== 'news' && vm.tab !== 'portfolio'}
-		<div class="glass-card mt-6 p-6" role="alert">
+		<div class="glass-card p-6" role="alert">
 			<p class="font-semibold">{t('Could not load crypto data')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
 	{:else if (vm.tab === 'market' || vm.tab === 'bubbles') && vm.markets}
 		<CryptoMarkets view={vm.markets.view} tf={vm.markets.tf} size={vm.markets.size} />
 	{:else if vm.tab === 'news'}
-		<vigil.Panel class="mt-6 p-6">
+		<vigil.Panel class="p-6">
 			<h2 class="nq-panel-title">{t('Crypto news')}</h2>
 			{#if vm.news.length === 0}
 				<EmptyState
@@ -119,7 +119,7 @@
 			{/if}
 		</vigil.Panel>
 	{:else if vm.tab === 'portfolio'}
-		<div class="mt-6">
+		<div>
 			<vigil.Panel class="p-6">
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div>

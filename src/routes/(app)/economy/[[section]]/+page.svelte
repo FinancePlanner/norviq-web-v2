@@ -54,7 +54,7 @@
 		{/each}
 	</div>
 	{#if vm.errorMessage}
-		<div class="glass-card mt-6 p-6" role="alert">
+		<div class="glass-card p-6" role="alert">
 			<p class="font-semibold">{t('Could not load economy data')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.errorMessage)}</p>
 		</div>
@@ -106,7 +106,7 @@
 </div>
 
 {#snippet inflationBody()}
-	<vigil.CommandDeck class="is-3col mt-6 gap-(--card-pad)!">
+	<vigil.CommandDeck class="is-3col gap-(--card-pad)!">
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-headline">
 			<h3 id="inflation-headline" class="nq-panel-title">{t('Headline inflation')}</h3>
 			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
@@ -170,7 +170,7 @@
 		{/if}
 	</vigil.CommandDeck>
 	{#if vm.trend.points}
-		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-trend">
+		<vigil.Panel class="rounded-lg p-6" titleID="inflation-trend">
 			<CardHeader title={t('Official inflation trend')} />
 			<div class="mt-5 overflow-hidden rounded-lg border border-current/10 p-3">
 				<div class="mb-2 flex justify-between text-xs text-muted-foreground">
@@ -201,7 +201,7 @@
 		</vigil.Panel>
 	{/if}
 	{#if vm.components.length > 0}
-		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-components">
+		<vigil.Panel class="rounded-lg p-6" titleID="inflation-components">
 			<CardHeader title={t('Inflation components')} />
 			<div class="mt-4 grid gap-3 sm:grid-cols-2">
 				{#each vm.components as component, i (i)}
@@ -220,7 +220,7 @@
 		</vigil.Panel>
 	{/if}
 	{#if vm.items.length > 0}
-		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="inflation-items">
+		<vigil.Panel class="rounded-lg p-6" titleID="inflation-items">
 			<CardHeader title={t('Everyday prices')} />
 			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each vm.items as item, i (i)}
@@ -246,7 +246,7 @@
 {/snippet}
 
 {#snippet personalInflationBody()}
-	<section class="glass-card mt-6 p-6">
+	<section class="glass-card p-6">
 		<h2 class="nq-panel-title">
 			{t('Your spending-weighted rate')}
 		</h2>
@@ -282,7 +282,7 @@
 			{/if}
 		</div>
 	</section>
-	<section class="glass-card mt-6 p-6">
+	<section class="glass-card p-6">
 		<div class="flex items-center justify-between">
 			<h2 class="nq-panel-title">{t('Expense coverage')}</h2>
 			<span class="font-semibold tabular-nums">{tLabel(vm.personal.coverage)}</span>
@@ -304,7 +304,7 @@
 		</p>
 	</section>
 	{#if vm.personal.components.length > 0}
-		<section class="glass-card mt-6 p-6">
+		<section class="glass-card p-6">
 			<CardHeader
 				title={t('What drives your rate')}
 				desc={t('Official components weighted by your expenses')}
@@ -337,7 +337,7 @@
 
 {#snippet growthBody()}
 	{#if vm.riskLabel || vm.officialRecession !== null || vm.yieldCurveSpread}
-		<section class="glass-card mt-6 p-6">
+		<section class="glass-card p-6">
 			<CardHeader title={t('Risk snapshot')} />
 			<div class="mt-4 grid gap-3 sm:grid-cols-3">
 				{#if vm.riskLabel}
@@ -365,7 +365,7 @@
 {/snippet}
 
 {#snippet fedBody()}
-	<section class="glass-card mt-6 p-6">
+	<section class="glass-card p-6">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
 				<h2 class="nq-panel-title">{vm.institution}</h2>
@@ -407,7 +407,7 @@
 {/snippet}
 
 {#snippet indicatorGrid()}
-	<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
+	<vigil.CommandDeck class="is-2col gap-(--card-pad)!">
 		{#each vm.indicators as ind, i (i)}
 			<!-- Go passes the label as the panel's titleID (aria-labelledby); kept as-is. -->
 			<vigil.Panel class="rounded-lg p-5" titleID={ind.label}>

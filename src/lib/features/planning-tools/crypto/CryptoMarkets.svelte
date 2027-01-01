@@ -169,7 +169,7 @@
 	</div>
 {/snippet}
 
-<div id="crypto-markets" class="mt-6">
+<div id="crypto-markets">
 	{#if !vm}
 		<SkeletonBlock heightClass="h-10 w-72 rounded-lg" />
 		<div class="mt-4">

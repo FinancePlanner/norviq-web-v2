@@ -148,11 +148,11 @@
 	<vigil.ModernPageHeader title={t('Markets')} {actions} />
 	<!-- No skeleton: with the feature off there is nothing to wait for. -->
 	{#await data.mood then mood}
-		{#if mood}<div class="mt-6"><MarketMoodPanel {mood} /></div>{/if}
+		{#if mood}<div><MarketMoodPanel {mood} /></div>{/if}
 	{/await}
 	<a
 		href="/markets/compare"
-		class="mt-6 flex min-h-11 items-center justify-between gap-3 rounded-md border px-4 py-3 hover:bg-muted"
+		class="flex min-h-11 items-center justify-between gap-3 rounded-md border px-4 py-3 hover:bg-muted"
 		data-markets-compare-link
 	>
 		<span>
@@ -182,7 +182,7 @@
 			{@render overview(vm)}
 		{/await}
 	</div>
-	<div id="markets-headlines" class="mt-6">
+	<div id="markets-headlines">
 		{#await data.headlines}
 			<section class="glass-card p-5 md:p-6" aria-hidden="true">
 				<h2 class="nq-panel-title">{t('Headlines')}</h2>

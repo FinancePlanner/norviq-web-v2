@@ -38,7 +38,7 @@
 	{:else if vm.trades.length === 0}
 		<p class="mt-4 text-sm text-muted-foreground">{t('No disclosures to show right now.')}</p>
 	{:else}
-		<vigil.Panel class="mt-6 p-5 md:p-6">
+		<vigil.Panel class="p-5 md:p-6">
 			<vigil.DataTable>
 				<thead>
 					<tr>

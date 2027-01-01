@@ -63,7 +63,7 @@
 	{:else if vm.rowCount === 0}
 		<p class="mt-4 text-sm text-muted-foreground">{tLabel(earningsEmptyMessage(vm))}</p>
 	{/if}
-	<div class="markets-earnings-week mt-6 grid gap-(--card-pad) md:grid-cols-5">
+	<div class="markets-earnings-week grid gap-(--card-pad) md:grid-cols-5">
 		{#each vm.days as day (day.isoDate)}
 			<section
 				class={['markets-earnings-day glass-card p-4', day.isToday && 'markets-earnings-day-today']}
