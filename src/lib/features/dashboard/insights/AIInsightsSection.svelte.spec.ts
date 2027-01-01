@@ -35,7 +35,9 @@ describe('the AI insights', () => {
 		render(AIInsightsSection, { isPro: false, ai: null });
 		await expect.element(page.getByText('Pro feature')).toBeVisible();
 		expect(document.body.textContent).not.toContain('Loading insights');
-		expect(getComputedStyle(document.querySelector('.pro-gate-eyebrow')!).opacity).toBe('1');
+		const label = getComputedStyle(document.querySelector('.pro-gate-eyebrow')!);
+		expect(label.opacity).toBe('1');
+		expect(label.color).toBe(getComputedStyle(document.querySelector('.pro-gate-terms')!).color);
 	});
 
 	it('give their cards the whole width of the section', async () => {
