@@ -859,12 +859,6 @@ html .command-center-page .cc-rail > * {
 	margin-bottom: 1rem;
 }
 
-.cc-pulse-title {
-	font-size: 0.9375rem;
-	font-weight: 600;
-	line-height: 1.3;
-}
-
 /* Ledger */
 .cc-ledger-days {
 	display: flex;

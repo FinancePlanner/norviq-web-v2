@@ -3320,22 +3320,6 @@ html.dark .health-gauge-arc {
   padding: 1.15rem;
 }
 
-.activity-panel-header,
-.focus-teaser-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--overview-border, var(--border));
-}
-
-.activity-panel-lead {
-  margin-top: 0.2rem;
-  color: var(--overview-muted);
-  font-size: 0.85rem;
-}
-
 .activity-panel-body {
   margin-top: 0.75rem;
 }
@@ -4513,15 +4497,8 @@ html.dark .pro-badge {
   @apply p-4 md:p-5;
 }
 
-.financial-health-panel-header,
-.activity-panel-header,
-.focus-teaser-header {
+.financial-health-panel-header {
   @apply mb-4 flex items-start justify-between gap-3;
-}
-
-.activity-panel-lead {
-  @apply mt-1 text-xs;
-  color: var(--muted-foreground);
 }
 
 /* Financial health ring */
@@ -5751,10 +5728,6 @@ html.dark .pines-search-results {
   .unified-activity-grid {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   }
-}
-
-.focus-teaser-header {
-  @apply flex items-center justify-between gap-3;
 }
 
 .focus-teaser-title {
