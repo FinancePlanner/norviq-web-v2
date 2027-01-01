@@ -3985,13 +3985,6 @@ form.htmx-request button[type='submit'] {
   @apply h-11 w-auto shrink-0;
 }
 
-/* Onboarding greets with the whole character, then names the product. This is
-   the full body's home: a centered card with vertical room and no CTA competing
-   for the fold, unlike the landing hero. */
-.onboarding-vig {
-  @apply h-50 w-auto;
-}
-
 /* Landing: the intelligence station is the only one that is literally about Q. */
 .landing-station-vig {
   @apply mb-3 h-14 w-auto;
@@ -5095,65 +5088,12 @@ html.dark .theme-toggle-btn-active {
   @apply flex items-center justify-between px-4 py-4 md:px-8;
 }
 
-.onboarding-progress-list {
-  @apply flex flex-wrap items-center justify-center gap-2 md:gap-4;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.onboarding-progress-item {
-  @apply flex items-center gap-2 text-xs font-medium opacity-45 md:text-sm;
-}
-
-.onboarding-progress-item-done {
-  opacity: 0.65;
-}
-
-.onboarding-progress-item-active {
-  opacity: 1;
-  color: var(--color-tint);
-}
-
-.onboarding-progress-dot {
-  @apply flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-
-.onboarding-progress-item-active .onboarding-progress-dot {
-  background: var(--color-tint);
-  color: white;
-}
-
-.onboarding-progress-item-done .onboarding-progress-dot {
-  background: color-mix(in srgb, var(--color-success) 20%, transparent);
-  color: var(--color-success);
-}
-
 .onboarding-title {
   @apply text-2xl font-bold md:text-3xl;
 }
 
 .onboarding-lead {
   @apply text-base opacity-70;
-}
-
-.onboarding-back {
-  @apply text-sm font-medium opacity-60 transition hover:opacity-100;
-}
-
-.onboarding-choice-grid {
-  @apply grid gap-4;
-}
-
-.onboarding-choice {
-  @apply block no-underline text-inherit;
-}
-
-.onboarding-choice-icon {
-  @apply flex h-10 w-10 items-center justify-center rounded-xl text-lg font-semibold;
-  background: color-mix(in srgb, var(--color-tint) 12%, transparent);
-  color: var(--color-tint);
 }
 
 /* Onboarding card surfaces.
@@ -5164,39 +5104,18 @@ html.dark .theme-toggle-btn-active {
  * rendered as a translucent-white card under Vigil instead of picking up the
  * dark glass treatment — on the app's highest conversion-risk flow.
  * docs/ui-conventions.md: never hardcode colors. */
-.onboarding-option {
-  @apply rounded-2xl border p-4 text-sm font-semibold transition;
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--color-card-bg) 70%, transparent);
-}
-
-.onboarding-option:hover {
-  border-color: var(--border);
-}
-
 .onboarding-field-card {
   @apply rounded-2xl border p-4;
   border-color: var(--border);
 }
 
-html .onboarding-option,
 html .onboarding-field-card {
   border-color: var(--border);
   background: color-mix(in srgb, var(--color-card-bg) 88%, transparent);
 }
 
-html .onboarding-option:hover {
-  border-color: var(--border);
-}
-
 .onboarding-skip-link {
   @apply bg-transparent border-0 cursor-pointer underline-offset-2 hover:underline;
-}
-
-.onboarding-done-badge {
-  @apply mx-auto flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold;
-  background: color-mix(in srgb, var(--color-success) 18%, transparent);
-  color: var(--color-success);
 }
 
 .csv-preview-table th,

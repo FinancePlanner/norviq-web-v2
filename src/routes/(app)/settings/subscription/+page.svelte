@@ -32,7 +32,8 @@
 		restoreError = '';
 		try {
 			const res = await fetch('/billing/restore', { method: 'POST', credentials: 'same-origin' });
-			if (!res.ok) {
+			// A guard that sends the request to a page answers 200 as well.
+			if (!res.ok || res.redirected) {
 				const body = (await res.json().catch(() => ({}))) as { error?: string };
 				restoreError = body.error || t('Could not restore purchases.');
 				return;

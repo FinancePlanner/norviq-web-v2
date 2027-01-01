@@ -273,13 +273,15 @@ const STOCKS_PAGE = 200;
  */
 export async function* stockPages(
 	event: RequestEvent,
-	portfolioListId: string | undefined
+	portfolioListId: string | undefined,
+	signal?: AbortSignal
 ): AsyncGenerator<HeldStock[]> {
 	const read = new Set<string>();
 	let cursor: string | undefined;
 	do {
 		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
-			query: { portfolioListId, limit: STOCKS_PAGE, cursor }
+			query: { portfolioListId, limit: STOCKS_PAGE, cursor },
+			signal
 		});
 		if (!res.ok) throw new APIError(res.status, '');
 		yield (await res.json<StockListItem[] | null>()) ?? [];

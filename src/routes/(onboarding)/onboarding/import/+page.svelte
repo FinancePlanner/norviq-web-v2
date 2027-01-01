@@ -1,55 +1,55 @@
 <script lang="ts">
-	// onboarding.ImportMenuPage
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import Icon from '#lib/components/norviq/tui/Icon.svelte';
+	// How the first holdings come in.
+	import { enhance } from '$app/forms';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
+	import ChoiceList from '#lib/features/auth-onboarding/onboarding/ChoiceList.svelte';
+	import { countScreens } from '#lib/features/auth-onboarding/onboarding/count-screens.svelte.js';
+	import StepFrame from '#lib/features/auth-onboarding/onboarding/StepFrame.svelte';
+	import {
+		HOLDINGS_WAYS,
+		type HoldingsWay
+	} from '#lib/features/auth-onboarding/onboarding/flow.js';
+	import { sendOnce } from '#lib/features/auth-onboarding/onboarding/send.js';
+	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import type { PageProps } from './$types';
 
-	const choices = [
-		{
-			title: t('CSV import'),
-			description: t('CSV with symbol, shares, buy_price, buy_date (+ optional notes)'),
-			href: '/onboarding/import/csv',
-			icon: 'file-up'
+	let { form }: PageProps = $props();
+
+	const wayText: Record<HoldingsWay, { label: string; hint: string }> = {
+		csv: { label: t('From a file'), hint: t('A CSV export from your broker') },
+		manual: {
+			label: t('By hand'),
+			hint: t('Type a symbol, the number of shares and what you paid')
 		},
-		{
-			title: t('Manual entry'),
-			description: t('Type symbol, shares, and cost basis'),
-			href: '/onboarding/import/manual',
-			icon: 'pencil'
-		}
-	];
+		later: { label: t('Later'), hint: t('You can add holdings from Portfolio any time') }
+	};
+	const title = t('How do you want to add what you own?');
+	const send = sendOnce();
+	countScreens(() => 'holdings');
 </script>
 
-<svelte:head><title>{t('Import holdings')} - Norviq</title></svelte:head>
+<svelte:head><title>{title} - Norviq</title></svelte:head>
 
-<div class="onboarding-page onboarding-modern-page">
-	<h1 class="onboarding-title">{t('Add your holdings')}</h1>
-	<p class="onboarding-lead mt-2">{t('Choose how you want to populate your portfolio.')}</p>
-	<div class="onboarding-choice-grid mt-8 grid gap-4 md:grid-cols-3">
-		{#each choices as c (c.href)}
-			<a
-				href={c.href}
-				class="onboarding-choice onboarding-step-card glass-card p-6 transition hover:brightness-[1.02]"
-			>
-				<span class="onboarding-choice-icon" aria-hidden="true">
-					<Icon name={c.icon} class="h-5 w-5" />
-				</span>
-				<h2 class="mt-4 text-lg font-semibold">{tLabel(c.title)}</h2>
-				<p class="mt-2 text-sm text-muted-foreground">{tLabel(c.description)}</p>
-			</a>
-		{/each}
-		<form
-			method="POST"
-			action="/onboarding/skip"
-			class="onboarding-choice onboarding-step-card glass-card p-6"
-		>
-			<input type="hidden" name="step" value="import" />
-			<span class="onboarding-choice-icon opacity-40" aria-hidden="true">
-				<Icon name="arrow-right" class="h-5 w-5" />
-			</span>
-			<h2 class="mt-4 text-lg font-semibold">{t('Skip for now')}</h2>
-			<p class="mt-2 text-sm text-muted-foreground">{t('Set up holdings later from Portfolio')}</p>
-			<SubmitButton class="mt-6 py-2.5 text-sm" fullWidth>{t('Continue')}</SubmitButton>
+<StepFrame {title} lead={t('One holding is enough to start.')} part={3}>
+	{#snippet children(heading)}
+		<form method="POST" use:enhance={send}>
+			<ChoiceList
+				name="way"
+				labelledby={heading}
+				options={HOLDINGS_WAYS.map((value) => ({ value, ...wayText[value] }))}
+				problem={tLabel(form?.problem)}
+			/>
+			<SubmitButton class="min-h-12">{t('Continue')}</SubmitButton>
 		</form>
-	</div>
-</div>
+	{/snippet}
+</StepFrame>
+
+<style>
+	form {
+		display: grid;
+		gap: 1.25rem;
+	}
+	form > :global(*) {
+		min-width: 0;
+	}
+</style>

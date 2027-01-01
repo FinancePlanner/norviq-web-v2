@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import fixtures from './__fixtures__/money.json';
 import {
 	compactMoney,
+	exactMoney,
 	money,
 	normalise,
 	percentPoints,
+	plainPercent,
 	signedMoney,
 	signedPercent,
 	wholeMoney,
@@ -110,5 +112,28 @@ describe('wholeMoney', () => {
 	it('marks a missing currency', () => {
 		expect(wholeMoney(1234.6, null, 'en')).toBe(`1,235${NBSP}${EM_DASH}`);
 		expect(wholeMoney(120, '', 'pt-PT')).toBe(`120${NBSP}${EM_DASH}`);
+	});
+});
+
+describe('exactMoney', () => {
+	it.each<[number, string, AppLocale, string]>([
+		[1300, 'EUR', 'en', '€1,300'],
+		[865.8, 'EUR', 'en', '€865.80'],
+		[2600 * 0.2, 'EUR', 'en', '€520'],
+		[865.8, 'EUR', 'pt-PT', '865,80 €'],
+		[1300.5, 'JPY', 'en', '¥1,301'],
+		[1.2345, 'KWD', 'en', `KWD${NBSP}1.235`]
+	])('%d %s in %s', (value, currency, locale, expected) => {
+		expect(exactMoney(value, currency, locale)).toBe(expected.replace(' €', `${NBSP}€`));
+	});
+});
+
+describe('plainPercent', () => {
+	it.each<[number, AppLocale, string]>([
+		[1, 'en', '1%'],
+		[0.5, 'en', '0.5%'],
+		[0.25, 'pt-PT', '0,25%']
+	])('%d in %s', (value, locale, expected) => {
+		expect(plainPercent(value, locale)).toBe(expected);
 	});
 });
