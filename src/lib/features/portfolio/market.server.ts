@@ -156,7 +156,7 @@ function chunkStrings(values: string[], size: number): string[][] {
 	return chunks;
 }
 
-/** fetchSentimentBySymbol: never fails; a failed lookup reads as "no chatter". */
+/** fetchSentimentBySymbol: never fails; a failed lookup reads as "no headlines". */
 export async function fetchSentimentBySymbol(
 	event: RequestEvent,
 	symbols: string[]

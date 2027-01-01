@@ -15,3 +15,9 @@ test('the IBKR section describes screenshot import, not the retired token flow',
 test('the Pro plan does not sell the retired broker sync', () => {
 	expect(src).not.toContain('Broker sync');
 });
+
+// The readings come from news headlines, once a day.
+test('sentiment is not sold as live or social', () => {
+	expect(src).not.toMatch(/live (social|ticker) sentiment/i);
+	expect(src).toContain('News sentiment on the tickers you track');
+});

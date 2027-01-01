@@ -457,7 +457,7 @@ describe('HeroCard', () => {
 			.element(page.getByRole('link', { name: /Cadence/ }))
 			.toHaveAttribute('href', '/cadence');
 		await expect
-			.element(page.getByRole('link', { name: /Retail sentiment: Neutral, \+15/ }))
+			.element(page.getByRole('link', { name: /News sentiment: Neutral, \+15/ }))
 			.toHaveAttribute('href', '/markets/sentiment');
 		await first.unmount();
 

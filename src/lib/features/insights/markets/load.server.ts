@@ -7,7 +7,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { formatCompactCurrency, formatFloat } from '#lib/format.js';
-import { buildSentimentBadge, sentimentPostCountLabel } from '#lib/components/norviq/sentiment.js';
+import { buildSentimentBadge, headlineCountLabel } from '#lib/components/norviq/sentiment.js';
 import type { CongressTradeVM } from '#lib/components/norviq/market-signals.js';
 import { getJSON } from '#lib/features/dashboard/fetch.server.js';
 import { goFormat } from '#lib/features/dashboard/shared.js';
@@ -335,7 +335,7 @@ function mapTrendingRows(
 			symbol: entry.symbol,
 			detailURL: '/portfolio/' + entry.symbol.toLowerCase(),
 			badge: buildSentimentBadge(entry.label, entry.score, null, entry.postCount),
-			postCount: sentimentPostCountLabel(entry.postCount),
+			postCount: headlineCountLabel(entry.postCount),
 			volumeLabel: formatVolumeZ(entry.volumeZ),
 			deltaLabel: delta.label,
 			hasDelta: delta.ok,

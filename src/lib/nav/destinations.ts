@@ -333,7 +333,7 @@ export const DESTINATIONS: readonly Destination[] = [
 		aliases: ['/markets/*'],
 		children: [
 			{ label: 'Overview', path: '/markets' },
-			{ label: 'Retail sentiment', path: '/markets/sentiment' },
+			{ label: 'News sentiment', path: '/markets/sentiment' },
 			{ label: 'Congress', path: '/markets/congress' },
 			{ label: 'Earnings', path: '/markets/earnings' }
 		]
