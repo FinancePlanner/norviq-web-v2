@@ -12,6 +12,7 @@ import SectorGains from '../../routes/(app)/portfolio/sector-gains/+page.svelte'
 import Pilot from '../../routes/(app)/pilots/[slug]/+page.svelte';
 import Follow from '../../routes/(app)/pilot-follows/[id]/+page.svelte';
 import Tax from '../../routes/(app)/tax/+page.svelte';
+import ChartResult from '#lib/features/stock/builder/ChartBuilderResult.svelte';
 import { emptyVisualizer } from '#lib/features/portfolio/earningsviz/types.js';
 import WatchlistImport from '#lib/features/portfolio/watchlist/WatchlistCSVImportPanel.svelte';
 import WatchlistRows from '#lib/features/portfolio/watchlist/WatchlistRowsPanel.svelte';
@@ -338,6 +339,38 @@ const TABLES: [string, unknown, object, string[]][] = [
 			submit: () => {}
 		},
 		['Allocation before and after']
+	],
+	[
+		'chart builder',
+		ChartResult,
+		{
+			result: {
+				error: '',
+				hasData: true,
+				title: 'Revenue',
+				period: 'annual',
+				seriesCount: 1,
+				csvURL: '/x.csv',
+				mixedUnits: false,
+				chartType: 'line',
+				chartID: 'c1',
+				labels: ['2024', '2025'],
+				series: [{ name: 'AAPL', values: [1, 2] }],
+				showGrowth: true,
+				growth: {
+					periods: ['2024', '2025', '2026'],
+					rows: [
+						{
+							label: long,
+							yoy: ['+10.0%', '+10.0%', '+10.0%'],
+							totalChange: '+33.1%',
+							cagr: '+10.0%'
+						}
+					]
+				}
+			}
+		},
+		['Growth']
 	]
 ];
 
