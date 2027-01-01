@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 let sentiment: unknown = null;
 /** Path prefix -> the error the API answers with. */
-let refused: Record<string, unknown> = {};
+let refused: Record<string, Error> = {};
 let calls = 0;
 vi.mock('#lib/server/api.js', async (original) => ({
 	...(await original<typeof import('#lib/server/api.js')>()),
