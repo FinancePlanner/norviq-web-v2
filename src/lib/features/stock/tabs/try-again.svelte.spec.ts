@@ -187,6 +187,43 @@ describe('“Try again” on a part that is loaded with the page', () => {
 	});
 });
 
+describe('“Try again”, and then another stock before the answer', () => {
+	const analysis = emptyAnalysisTab();
+
+	it.each([
+		['loads', '' as const, []],
+		['fails', 'failed' as const, [FAILED]]
+	])(
+		'says of a part that comes later only that it failed (it %s)',
+		async (_name, trouble, said) => {
+			const { told, show } = open({ activeTab: 'valuation', analysis }, forecast('failed'));
+			loading(() => show({}, new Promise(() => {})))();
+			await again.click();
+			await expect.element(page.getByText('Loading…')).toBeInTheDocument();
+			await settled();
+			let settle!: (value: ForecastTabVM) => void;
+			const late = new Promise<ForecastTabVM>((resolve) => {
+				settle = resolve;
+			});
+			await show({ symbol: 'AMD' }, late);
+			settle(forecast(trouble));
+			await expect.element(page.getByText('Loading…')).not.toBeInTheDocument();
+			await settled();
+			expect(told).toEqual(said);
+		}
+	);
+
+	it('says nothing of a part that is loaded with the page', async () => {
+		const { told, show } = open({ ...financials, statements: statements('failed') });
+		const end = loading(() => Promise.resolve());
+		await again.click();
+		await show({ symbol: 'AMD', statements: statements('') });
+		end();
+		await settled();
+		expect(told).toEqual([]);
+	});
+});
+
 describe('“Try again” on a part that comes later', () => {
 	const PART = 'section[aria-labelledby="forecast"]';
 	const analysis = emptyAnalysisTab();

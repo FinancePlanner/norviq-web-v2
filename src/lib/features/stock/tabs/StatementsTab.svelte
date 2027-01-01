@@ -20,7 +20,7 @@
 					</p>{/if}
 				<StatementTable rows={vm.balanceSheet} />
 			{:else if vm.troubles.balanceSheet}
-				<TroubleNote trouble={vm.troubles.balanceSheet} />
+				<TroubleNote trouble={vm.troubles.balanceSheet} inCard />
 			{:else}
 				<EmptyState
 					title={t('No balance sheet data')}
@@ -35,7 +35,7 @@
 					</p>{/if}
 				<StatementTable rows={vm.cashFlow} />
 			{:else if vm.troubles.cashFlow}
-				<TroubleNote trouble={vm.troubles.cashFlow} />
+				<TroubleNote trouble={vm.troubles.cashFlow} inCard />
 			{:else}
 				<EmptyState
 					title={t('No cash flow data')}
@@ -51,7 +51,7 @@
 						</p>{/if}
 					<StatementTable rows={vm.ratioRows} />
 				{:else if vm.troubles.ratios}
-					<TroubleNote trouble={vm.troubles.ratios} />
+					<TroubleNote trouble={vm.troubles.ratios} inCard />
 				{:else}
 					<EmptyState
 						title={t('No ratio data')}

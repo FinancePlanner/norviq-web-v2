@@ -11,19 +11,23 @@
 		trouble,
 		text = trouble === 'refused'
 			? t('This is part of Norviq Pro, and your plan could not be confirmed.')
-			: t('This part did not load.')
-	}: { trouble: Exclude<Trouble, ''>; text?: string } = $props();
+			: t('This part did not load.'),
+		inCard = false
+	}: {
+		trouble: Exclude<Trouble, ''>;
+		text?: string;
+		/** It stands in a card, and is none itself. */
+		inCard?: boolean;
+	} = $props();
 
 	/** The part this is in, when it comes later than the page. */
 	const later = getLater();
 	let note: HTMLElement;
 	let gone = false;
-	onMount(() => {
-		const place = around(note);
-		return () => {
-			gone = true;
-			if (asking) void stay(place);
-		};
+	let place: ReturnType<typeof around>;
+	onMount(() => () => {
+		gone = true;
+		if (asking) void stay(place);
 	});
 
 	let asking = $state(false);
@@ -31,7 +35,7 @@
 		if (asking) return;
 		asking = true;
 		said.text = '';
-		const place = around(note);
+		place = around(note);
 		if (later) later.place = place;
 		try {
 			await invalidateAll();
@@ -47,7 +51,7 @@
 	}
 </script>
 
-<div class="glass-card p-5 md:p-6" bind:this={note}>
+<div class={!inCard && 'glass-card p-5 md:p-6'} bind:this={note}>
 	<p class="text-sm" data-trouble>{text}</p>
 	<SecondaryButton
 		class="mt-4 w-auto px-5 aria-disabled:opacity-50"

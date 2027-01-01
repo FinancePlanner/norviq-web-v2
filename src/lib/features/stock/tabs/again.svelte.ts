@@ -7,16 +7,24 @@ import { t } from '#lib/i18n/context.svelte.js';
 /** What the stock page's live region says. */
 export const said = $state({ text: '' });
 
+let page = 0;
+/** The page is that of another stock or tab: nothing asked for on the last one is told. */
+export function leave() {
+	page++;
+	said.text = '';
+}
+
 type Place = () => HTMLElement | undefined;
 
-/** The part of the page a note is in: of what is around it, the nearest still there. */
+/** The part of this page a note is in: of what is around it, the nearest still there. */
 export function around(note: Element): Place {
+	const asked = page;
 	const places = [
 		note.closest<HTMLElement>('section'),
 		note.closest<HTMLElement>('section[aria-labelledby]'),
 		note.parentElement
 	];
-	return () => places.find((place) => place?.isConnected) ?? undefined;
+	return () => (asked === page && places.find((place) => place?.isConnected)) || undefined;
 }
 
 /** Keeps the focus in a part whose button is gone, unless it is elsewhere by now. */

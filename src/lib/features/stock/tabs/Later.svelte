@@ -35,7 +35,7 @@
 		if (document.readyState === 'complete') void tick().then(release);
 		else window.addEventListener('load', () => setTimeout(release), { once: true });
 		// That it is here is only told to who asked again; that it failed, to everyone.
-		const place = asked.place ?? (answer.value?.trouble === '' ? undefined : around(box));
+		const place = asked.place?.() ? asked.place : answer.value?.trouble !== '' && around(box);
 		if (place) void tell(place);
 		asked.place = undefined;
 	}

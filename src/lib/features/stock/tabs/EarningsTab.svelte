@@ -77,7 +77,7 @@
 					{/each}
 				</div>
 			{:else if earnings.trouble}
-				<TroubleNote trouble={earnings.trouble} />
+				<TroubleNote trouble={earnings.trouble} inCard />
 			{:else}
 				<EmptyState
 					title={t('No earnings on file')}

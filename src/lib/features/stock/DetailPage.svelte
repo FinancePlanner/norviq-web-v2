@@ -14,7 +14,7 @@
 	import { panels } from './panels.svelte.js';
 	import { PRICE_CURRENCY } from './figures.js';
 	import { labelTitle } from './format.js';
-	import { said } from './tabs/again.svelte.js';
+	import { leave, said } from './tabs/again.svelte.js';
 	import CompareTab from './tabs/CompareTab.svelte';
 	import EarningsTab from './tabs/EarningsTab.svelte';
 	import FinancialsTab from './tabs/FinancialsTab.svelte';
@@ -49,11 +49,11 @@
 		shareURL: string;
 	} = $props();
 
-	// What was said of one tab is not of the next.
+	// What was asked for and said on one tab is not of the next.
+	const tab = $derived(vm.symbol + '/' + vm.activeTab);
 	$effect(() => {
-		void vm.symbol;
-		void vm.activeTab;
-		return () => (said.text = '');
+		void tab;
+		return leave;
 	});
 
 	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
