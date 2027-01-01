@@ -1,5 +1,6 @@
 <script lang="ts">
 	// onboarding.ManualPage + ManualForm
+	import { tick } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
@@ -23,16 +24,25 @@
 	const next = $derived(form && 'next' in form ? form.next : undefined);
 	const Import = $derived(next ? SecondarySubmitButton : SubmitButton);
 
+	let message = $state<HTMLElement>();
 	// Keyed on each submit result so the inputs take the server's values.
 	let generation = $state(0);
 	const submit = withSpinner(() => async ({ update }) => {
 		await update({ reset: false });
 		generation++;
+		await tick();
+		// The button that had the focus is gone.
+		message?.focus();
 	});
 
-	const ready = $derived(
-		vm.rows.filter((r) => r.symbol.trim() && r.shares.trim() && r.buyPrice.trim()).length
-	);
+	/** Rows with something in every field. Not known without JavaScript. */
+	let ready = $state<number>();
+	function countReady(fields: HTMLFormElement) {
+		const rows = [...fields.querySelectorAll('.manual-row')];
+		ready = rows.filter((row) =>
+			[...row.querySelectorAll('input')].every(({ value }) => value.trim())
+		).length;
+	}
 	const categoryOptions = $derived([
 		{ value: 'stock', label: t('Stock'), selected: vm.category === 'stock' },
 		{ value: 'etf', label: 'ETF', selected: vm.category === 'etf' },
@@ -46,10 +56,10 @@
 	title={t('Manual entry')}
 	lead={t('Add one or more positions, then import them together.')}
 	part={data.open || next ? 3 : undefined}
-	back={next ? undefined : '/onboarding/import'}
+	back={next ? undefined : data.open ? '/onboarding/import' : '/settings/integrations'}
 >
 	{#if refused}
-		<div class="refused glass-card" role="alert">
+		<div class="refused glass-card" role="alert" tabindex="-1" bind:this={message}>
 			<p>
 				{vm.added
 					? t('Some of your holdings were not saved. The others are in your portfolio.')
@@ -69,7 +79,14 @@
 	{/if}
 	<div class="onboarding-step-card glass-card p-6 md:p-8">
 		{#key generation}
-			<form method="POST" action="/onboarding/import/manual" id="manual-form" use:enhance={submit}>
+			<form
+				method="POST"
+				action="/onboarding/import/manual"
+				id="manual-form"
+				use:enhance={submit}
+				oninput={(event) => countReady(event.currentTarget)}
+				{@attach countReady}
+			>
 				<input type="hidden" name="row_count" value={String(vm.rows.length)} />
 				{#if next}<input type="hidden" name="ended" value="1" />{/if}
 				<FormErrorBanner message={tLabel(vm.error)} />
@@ -120,7 +137,9 @@
 						</fieldset>
 					{/each}
 				</div>
-				<p class="mt-4 text-sm text-muted-foreground">{t('%@ position(s) ready', ready)}</p>
+				<p class="mt-4 min-h-5 text-sm text-muted-foreground">
+					{ready === undefined ? '' : t('%@ position(s) ready', ready)}
+				</p>
 				<div class="mt-6 flex flex-wrap gap-3">
 					<Import class="min-h-11 w-auto px-6" name="action" value="continue"
 						>{t('Import and continue')}</Import
@@ -140,6 +159,9 @@
 	.refused {
 		padding: var(--space-4);
 		font-size: var(--text-subhead);
+	}
+	.refused:focus {
+		outline: none;
 	}
 	.refused p {
 		margin: 0;

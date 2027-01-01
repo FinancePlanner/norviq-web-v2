@@ -3,7 +3,6 @@ import {
 	afterOnboardingPath,
 	finishSkipped,
 	leaveStepOut,
-	markPaywallComplete,
 	skipQuestionnaire
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 import { requiresPaywall, requiresQuestionnaire } from '#lib/server/onboarding.js';
@@ -24,10 +23,6 @@ export const POST: RequestHandler = async (event) => {
 			}
 		}
 		redirect(303, '/onboarding/paywall');
-	}
-	if (step === 'paywall') {
-		await markPaywallComplete(event);
-		redirect(303, '/onboarding');
 	}
 	if (step === 'budget') await leaveStepOut(event, step);
 	redirect(303, '/onboarding');

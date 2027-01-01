@@ -347,14 +347,13 @@ describe('/onboarding is only a way through', () => {
 		['does not know yet', QUESTIONS],
 		['is done with the questions', PLANS],
 		['is past Free or Pro', BUDGET]
-	])(
-		'the skip of the old welcome page finishes nothing: a session that %s',
-		async (marks, page) => {
+	])('a skip of another step finishes nothing: a session that %s', async (marks, page) => {
+		for (const step of ['all', 'paywall']) {
 			await signedIn({ ...SESSIONS[marks], onboardingQuestionnaireGoal: 'control_spending' });
-			expect(await send('/onboarding/skip', { step: 'all' })).toBe(page);
+			expect(await send('/onboarding/skip', { step })).toBe(page);
 			expect(account.finished).toBe(false);
 		}
-	);
+	});
 
 	test.each<[Step, string]>([
 		['import', IMPORT],

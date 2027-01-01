@@ -2,6 +2,7 @@
 	// onboarding.CSVPage + CSVPreviewPanel. The form posts to ?/preview and the
 	// panel's import button re-submits it to ?/commit (form + formaction), so the
 	// file selected above is sent again. The form is never reset.
+	import { tick } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
@@ -52,11 +53,13 @@
 		inserted === 0 && updated === 0
 			? t('No positions were changed.')
 			: t('Added or updated your portfolio.');
-	const submit = withSpinner(
-		() =>
-			async ({ update }) =>
-				update({ reset: false })
-	);
+	let panel = $state<HTMLElement>();
+	const submit = withSpinner(({ action }) => async ({ update }) => {
+		await update({ reset: false });
+		await tick();
+		// The import button goes once its answer is there, and the focus with it.
+		if (action.search === '?/commit' && document.activeElement === document.body) panel?.focus();
+	});
 </script>
 
 <svelte:head><title>{t('CSV import')} - Norviq</title></svelte:head>
@@ -65,7 +68,7 @@
 	title={t('CSV import')}
 	lead={t("Upload a broker export. We'll preview rows before importing.")}
 	part={data.open || next ? 3 : undefined}
-	back={next ? undefined : '/onboarding/import'}
+	back={next ? undefined : data.open ? '/onboarding/import' : '/settings/integrations'}
 >
 	<CSVImportFormatHint />
 	<form
@@ -100,7 +103,7 @@
 	</form>
 	<div id="csv-preview">
 		{#if vm}
-			<div class="csv-preview onboarding-step-card glass-card p-6">
+			<div class="csv-preview onboarding-step-card glass-card p-6" tabindex="-1" bind:this={panel}>
 				{#if vm.error}
 					<FormErrorBanner message={tLabel(vm.error)} />
 				{/if}
@@ -190,3 +193,9 @@
 		{/if}
 	</div>
 </StepFrame>
+
+<style>
+	.csv-preview:focus {
+		outline: none;
+	}
+</style>
