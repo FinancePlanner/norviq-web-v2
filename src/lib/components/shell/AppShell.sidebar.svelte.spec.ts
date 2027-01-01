@@ -60,3 +60,9 @@ describe('the sidebar’s search button', () => {
 		expect(sign.checkVisibility()).toBe(!folded);
 	});
 });
+
+// Some pages have a side column of their own, which is a second such landmark.
+it('names the sidebar’s landmark', async () => {
+	await mount();
+	await expect.element(page.getByRole('complementary', { name: 'Sidebar' })).toBeVisible();
+});

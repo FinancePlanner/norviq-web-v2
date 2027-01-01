@@ -186,6 +186,7 @@
 
 		<div class="app-body">
 			<aside
+				aria-label={t('Sidebar')}
 				class="app-sidebar vigil-sidebar hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-linear lg:flex sidebar-collapsed:w-12"
 			>
 				<div class="app-sidebar-shell flex min-h-0 w-full flex-1 flex-col">
