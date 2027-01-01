@@ -132,7 +132,7 @@
 	{/if}
 	<!-- ScreenEditor; keyed so a new ?edit= reseeds the uncontrolled fields -->
 	{#key editing}
-		<section class="rounded-lg border p-4 md:p-5">
+		<section class="rounded-lg border border-border p-4 md:p-5">
 			<vigil.PanelHeader
 				title={tLabel(screenEditorTitle(editing))}
 				desc={t('Conditions inside a group use its operator; groups use the screen operator.')}
@@ -261,8 +261,9 @@
 			/>
 			<div class="flex flex-wrap gap-2">
 				{#each vm.evaluation.matches ?? [] as match, mi (mi)}
-					<a class="rounded-full border px-3 py-1 text-sm" href={'/portfolio/' + match.symbol}
-						>{match.symbol}</a
+					<a
+						class="rounded-full border border-border px-3 py-1 text-sm"
+						href={'/portfolio/' + match.symbol}>{match.symbol}</a
 					>
 				{/each}
 			</div>
@@ -284,7 +285,9 @@
 						<p class="text-xs text-muted-foreground">{tLabel(evaluation.evaluatedAt)}</p>
 						<div class="mt-2 flex flex-wrap gap-2">
 							{#each evaluation.matches ?? [] as match, mi (mi)}
-								<span class="rounded-full border px-2 py-1 text-xs">{match.symbol}</span>
+								<span class="rounded-full border border-border px-2 py-1 text-xs"
+									>{match.symbol}</span
+								>
 							{/each}
 						</div>
 					</div>

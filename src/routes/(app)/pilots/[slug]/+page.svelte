@@ -16,13 +16,15 @@
 </svelte:head>
 
 {#snippet detailActions()}
-	<a href="/pilots" class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+	<a
+		href="/pilots"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		>{t('All pilots')}</a
 	>
 	{#if vm.following}
 		<a
 			href={vm.following.href}
-			class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+			class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 			>{t('View your follow')}</a
 		>
 	{/if}

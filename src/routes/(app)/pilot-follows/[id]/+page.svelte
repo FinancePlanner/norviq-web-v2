@@ -40,11 +40,15 @@
 
 {#snippet followDetailActions()}
 	{#if vm.targetHref}
-		<a href={vm.targetHref} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		<a
+			href={vm.targetHref}
+			class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 			>{tLabel(vm.targetLinkLabel)}</a
 		>
 	{/if}
-	<a href={vm.pilot.href} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+	<a
+		href={vm.pilot.href}
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		>{t('About %@', vm.pilot.name)}</a
 	>
 {/snippet}

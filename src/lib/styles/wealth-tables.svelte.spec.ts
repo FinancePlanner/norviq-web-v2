@@ -5,14 +5,19 @@ import '../../routes/layout.css';
 import Forecast from '../../routes/(app)/forecast/+page.svelte';
 import Rebalancing from '../../routes/(app)/portfolio/rebalancing/+page.svelte';
 import Rules from '../../routes/(app)/portfolio/rebalancing-rules/+page.svelte';
+import Screens from '../../routes/(app)/portfolio/screens/+page.svelte';
+import OnePage from '../../routes/(app)/portfolio/one-page/+page.svelte';
+import Earnings from '../../routes/(app)/portfolio/earnings/+page.svelte';
 import SectorGains from '../../routes/(app)/portfolio/sector-gains/+page.svelte';
 import Pilot from '../../routes/(app)/pilots/[slug]/+page.svelte';
 import Follow from '../../routes/(app)/pilot-follows/[id]/+page.svelte';
 import Tax from '../../routes/(app)/tax/+page.svelte';
+import { emptyVisualizer } from '#lib/features/portfolio/earningsviz/types.js';
 import WatchlistImport from '#lib/features/portfolio/watchlist/WatchlistCSVImportPanel.svelte';
 import WatchlistRows from '#lib/features/portfolio/watchlist/WatchlistRowsPanel.svelte';
 import TaxScenario from '#lib/features/money/tax/components/ScenarioPanel.svelte';
 import ScreenshotPreview from '#lib/features/portfolio/workspace/ScreenshotImportPreviewPanel.svelte';
+import { inkLines } from './ink-lines';
 
 vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
 
@@ -355,5 +360,63 @@ describe('a table wider than its box', () => {
 		await page.viewport(2400, 900);
 		// Nothing to scroll: no stop for the Tab key, and no name.
 		await expect.poll(named).toEqual([]);
+	});
+});
+
+const evaluation = {
+	symbolCount: 3,
+	evaluatedAt: '2026-12-01T10:00:00Z',
+	matches: [{ symbol: 'AAPL' }, { symbol: 'MSFT' }]
+};
+const OTHERS: [string, unknown, object][] = [
+	[
+		'one page',
+		OnePage,
+		data({
+			portfolioID: 'p1',
+			totalValue: '$0.00',
+			heroSubtitle: '',
+			trendLabel: '',
+			hasLoadError: false,
+			other: '10.0%',
+			rows: [{ symbol: 'AAPL', weight: '90.0%', marketValue: '', totalGLPct: '', chgPct: '' }],
+			share: {
+				scope: 'p1',
+				url: 'http://localhost/p/x',
+				error: '',
+				others: [{ scope: 'p2', label: 'Other', url: 'http://localhost/p/y' }]
+			}
+		})
+	],
+	[
+		'earnings',
+		Earnings,
+		data({ monthLabel: '', visualizer: emptyVisualizer(), calendarDays: [], upcoming: [] })
+	],
+	[
+		'screens',
+		Screens,
+		data({
+			error: '',
+			lists: [],
+			screens: [],
+			catalog: [],
+			editing: null,
+			evaluation,
+			history: [evaluation],
+			historyScreenID: 's1'
+		})
+	]
+];
+
+describe('a line', () => {
+	it.each([
+		...TABLES.map(([name, component, props]) => [name, component, props] as const),
+		...OTHERS
+	])('is not drawn in the colour of the text: %s', async (_, component, props) => {
+		await page.viewport(1440, 900);
+		render(component as never, props as never);
+		expect(document.body.textContent?.trim()).not.toBe('');
+		expect(inkLines()).toEqual([]);
 	});
 });

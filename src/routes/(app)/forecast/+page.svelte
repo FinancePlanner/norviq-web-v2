@@ -239,7 +239,7 @@
 		{/each}
 	</section>
 	{#if run}
-		<section class="rounded-lg border p-4 md:p-5">
+		<section class="rounded-lg border border-border p-4 md:p-5">
 			<vigil.PanelHeader
 				title={t('Latest projection')}
 				desc={t(
@@ -266,7 +266,7 @@
 					<tbody>
 						{#each run.timeline as point, index (index)}
 							{#if index === 0 || index === run.timeline.length - 1 || point.month % 12 === 0}
-								<tr class="border-t">
+								<tr class="border-t border-border">
 									<td class="py-2 tabular-nums">{point.month}</td>
 									<td class="text-right tabular-nums">{fmt(point.monthlyIncome, currency)}</td>
 									<td class="text-right tabular-nums">{fmt(point.monthlySpending, currency)}</td>

@@ -139,7 +139,7 @@
 					>
 					<tbody>
 						{#each vm.preview.trades ?? [] as trade, i (i)}
-							<tr class="border-t"
+							<tr class="border-t border-border"
 								><td class="py-2">
 									{#if trade.symbol !== null && trade.symbol !== undefined}
 										{trade.symbol}
