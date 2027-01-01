@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-svelte';
 import '../../routes/layout.css';
@@ -16,13 +16,24 @@ const app = vi.hoisted(() => ({
 }));
 vi.mock('$app/state', () => app);
 
+import { SegmentedControl } from '#lib/components/norviq/index.js';
 import { PanelHeader } from '#lib/components/norviq/vigil/index.js';
 import { LONG } from './__fixtures__/community';
 import { pages } from './__fixtures__/community-pages';
 
 const { innerWidth, innerHeight } = window;
+const realFetch = window.fetch.bind(window);
+/** The European bank picker asks for its banks when it mounts. */
+beforeEach(() => {
+	vi.spyOn(window, 'fetch').mockImplementation((input, init) =>
+		String(input instanceof Request ? input.url : input).includes('/settings/banks/institutions')
+			? Promise.resolve(Response.json({ institutions: [] }))
+			: realFetch(input, init)
+	);
+});
 afterEach(async () => {
 	cleanup();
+	vi.restoreAllMocks();
 	app.page.data.locale = 'en';
 	document.documentElement.classList.remove('dark');
 	document.documentElement.removeAttribute('data-theme');
@@ -134,6 +145,15 @@ const contrast = (el: Element) => {
 };
 
 const WIDTHS = [390, 1440];
+/** The pages that have a title with something under it. */
+const TITLED = new Set([
+	'admin',
+	'groups',
+	'shortInvitation',
+	'groupSettings',
+	'achievements',
+	'editProfile'
+]);
 
 describe('long names and Portuguese', () => {
 	it.each(Object.keys(pages))('%s keeps everything inside its card', async (name) => {
@@ -158,6 +178,7 @@ describe('long names and Portuguese', () => {
 describe('under a title', () => {
 	it.each(Object.keys(pages))('%s leaves room before what follows', async (name) => {
 		await show(390, name);
+		let measured = 0;
 		for (const title of all('.glass-card .nq-panel-title, .nq-panel-title:first-child')) {
 			const next = title.nextElementSibling;
 			// A description line belongs to its title; a control beside it is not under it.
@@ -166,10 +187,12 @@ describe('under a title', () => {
 			const top = next.matches('.glass-card')
 				? rect(next).top
 				: textBox(next.querySelector('li p') ?? next).top;
+			measured++;
 			const room = Math.round(top - rect(title).bottom);
 			expect(room, title.textContent).toBeGreaterThanOrEqual(8);
 		}
-		expect(document.body.textContent).toBeTruthy();
+		// A page that loses its titles must not pass by measuring nothing.
+		expect(measured > 0, `${measured} titles measured`).toBe(TITLED.has(name));
 	});
 });
 
@@ -386,7 +409,8 @@ describe('titles', () => {
 		['groupSettings', ['Notifications', 'Details', 'Leave']],
 		['export', ['New export', 'Recent exports']],
 		['notifications', ['Upcoming earnings']],
-		['banks', ['Connected banks']]
+		['banks', ['Connected banks']],
+		['connectable', ['Connect your agent', 'Active tokens']]
 	])('%s writes its card titles as the shared panel header does', async (name, titles) => {
 		const shared = await panelTitle();
 		await show(1440, name);
@@ -492,5 +516,104 @@ describe('names and counts in a row', () => {
 		ink.className = 'text-foreground';
 		expect(getComputedStyle(el()).color).toBe(getComputedStyle(ink).color);
 		ink.remove();
+	});
+});
+
+describe('a folded settings section', () => {
+	const pagesWithSections = ['integrations', 'banksReview', 'connectable'];
+
+	it.each(pagesWithSections)('%s: the whole header opens and closes it', async (name) => {
+		for (const width of [320, 1440]) {
+			await show(width, name);
+			const headers = all('.collapsible-section > summary');
+			expect(headers.length).toBeGreaterThan(0);
+			for (const header of headers) {
+				const box = rect(header),
+					card = rect(header.parentElement!);
+				expect(
+					[box.left - card.left, card.right - box.right, box.top - card.top].map(Math.round),
+					`${width} ${header.textContent}`
+				).toEqual([1, 1, 1]);
+				expect(box.height, `${width}`).toBeGreaterThanOrEqual(44);
+			}
+			cleanup();
+		}
+	});
+
+	it.each(pagesWithSections)('%s: a focus ring inside is not cut off', async (name) => {
+		for (const width of [320, 1440]) {
+			await show(width, name);
+			for (const section of all<HTMLDetailsElement>('.collapsible-section')) section.open = true;
+			for (const body of all('.collapsible-section-body')) {
+				const clip = rect(body);
+				for (const control of all('a[href], button, input:not([type="hidden"]), select', body)) {
+					const box = rect(control);
+					if (!box.width) continue;
+					const room = Math.min(
+						box.left - clip.left,
+						clip.right - box.right,
+						box.top - clip.top,
+						clip.bottom - box.bottom
+					);
+					expect(room, `${width} ${control.textContent}`).toBeGreaterThanOrEqual(4);
+				}
+				const top = Math.min(...[...body.children].map((el) => rect(el).top));
+				expect(top - clip.top, `${width}`).toBeGreaterThanOrEqual(4);
+			}
+			cleanup();
+		}
+	});
+});
+
+describe('a row of a card list', () => {
+	it.each(['board', 'boards', 'activity', 'groups', 'post'])(
+		'%s: has the same room above and below its text',
+		async (name) => {
+			for (const width of WIDTHS) {
+				await show(width, name);
+				const rows = all('.card-line');
+				expect(rows.length).toBeGreaterThan(0);
+				for (const row of rows) {
+					const box = rect(row);
+					// A divider belongs to the edge of the row, not to its padding.
+					const line = getComputedStyle(row);
+					const inside = [...row.children].map(rect).filter((r) => r.height > 1);
+					const above =
+						Math.min(...inside.map((r) => r.top)) - box.top - parseFloat(line.borderTopWidth);
+					const below =
+						box.bottom -
+						Math.max(...inside.map((r) => r.bottom)) -
+						parseFloat(line.borderBottomWidth);
+					expect(Math.round(above), `${width} ${row.textContent?.trim().slice(0, 20)}`).toBe(12);
+					expect(Math.round(below), `${width}`).toBe(12);
+				}
+				// The card adds nothing of its own at its edges.
+				const first = rows.filter((row) => row === row.parentElement!.firstElementChild);
+				expect(first.length).toBeGreaterThan(0);
+				expect(
+					first.map((row) => Math.round(rect(row).top - rect(row.parentElement!).top))
+				).toEqual(first.map(() => 1));
+				// A card stretched by its column ends lower than its last row.
+				const last = rows.filter((row) => row === row.parentElement!.lastElementChild);
+				expect(last.map((row) => getComputedStyle(row.parentElement!).paddingBottom)).toEqual(
+					last.map(() => '0px')
+				);
+				cleanup();
+			}
+		}
+	);
+});
+
+describe('segmented tabs elsewhere', () => {
+	it('stay on one line, shrinking their labels', async () => {
+		await page.viewport(320, 900);
+		render(SegmentedControl, {
+			items: ['Money goals', 'Net worth', 'All holdings', 'Cash flow'].map((label, i) => ({
+				label,
+				path: `/s${i}`
+			})),
+			activePath: '/s0'
+		});
+		expect(new Set(all('.segmented-link').map((el) => Math.round(rect(el).top))).size).toBe(1);
 	});
 });

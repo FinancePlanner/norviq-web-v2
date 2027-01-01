@@ -53,3 +53,22 @@
 		transition: none;
 	}
 }
+
+/* One padding in total: the card has none, so the whole header is the toggle and
+ * what is inside the body keeps room for its focus ring. The open header gives
+ * the body a little of its own padding, which keeps the gap between them. */
+.collapsible-section.glass-card {
+	padding: 0;
+}
+
+.collapsible-section > summary {
+	padding: var(--card-pad);
+}
+
+.collapsible-section[open] > summary {
+	padding-bottom: calc(var(--card-pad) - var(--space-1));
+}
+
+.collapsible-section-body {
+	padding: var(--space-1) var(--card-pad) var(--card-pad);
+}

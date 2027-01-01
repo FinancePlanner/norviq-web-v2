@@ -4769,7 +4769,6 @@ html.dark .theme-toggle-btn-active {
    segment lifts as a card-coloured pill with the panel shadow. */
 .segmented-control {
   display: inline-flex;
-  flex-wrap: wrap;
   align-self: flex-start;
   max-width: 100%;
   gap: 2px;

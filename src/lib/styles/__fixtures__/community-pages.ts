@@ -32,6 +32,7 @@ import FacebookCallback from '../../../routes/(app)/friends/facebook/callback/+p
 import GroupChat from '#lib/features/social/groups/GroupChat.svelte';
 
 export const pages = {
+	connectable: [ApiAccess, { data: f.connectable, form: null }],
 	banksReview: [Banks, { data: f.banksReview }],
 	tokenList: [ApiAccess, { data: f.tokenList, form: null }],
 	linked: [Integrations, { data: f.linked, form: null }],

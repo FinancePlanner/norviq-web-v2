@@ -54,7 +54,7 @@
 		{#snippet actions()}<InviteButton />{/snippet}
 	</vigil.ModernPageHeader>
 	<SectionTabs activePath="/friends/leaderboard" />
-	<div class="flex flex-col gap-3">
+	<div class="flex flex-col gap-3 [&_.segmented-control]:flex-wrap">
 		<SegmentedControl items={metricSegments} activePath={active} />
 		<SegmentedControl items={periodSegments} activePath={active} />
 	</div>

@@ -28,7 +28,7 @@
 			data-lucide="icon"
 		/>
 	</summary>
-	<div class="collapsible-section-body pt-4">
+	<div class="collapsible-section-body">
 		{@render children?.()}
 	</div>
 </details>

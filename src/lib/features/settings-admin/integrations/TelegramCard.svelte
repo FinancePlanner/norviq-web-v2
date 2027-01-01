@@ -29,7 +29,7 @@
 {/snippet}
 
 {#if vm.available}
-	<section class="glass-card settings-telegram mt-6">
+	<section class="glass-card settings-telegram">
 		<div class="settings-telegram-identity">
 			<VigIcon class="settings-telegram-vig" />
 			<div>

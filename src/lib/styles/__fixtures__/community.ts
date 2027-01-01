@@ -37,7 +37,7 @@ const post = (id: string, title: string) => ({
 	canDelete: true,
 	aiGenerated: false
 });
-const posts = [post('p1', 'What do you hold for income?'), post('p2', LONG)];
+const posts = [post('p1', 'What do you hold for income?'), post('p2', LONG), post('p3', 'Third')];
 
 export const boards = {
 	viewer,
@@ -61,6 +61,24 @@ export const boardDetail = {
 export const activity = {
 	notice: '',
 	rows: [
+		{
+			kind: 'reply',
+			actor: LONG,
+			title: 'What do you hold for income?',
+			excerpt: 'Mostly a dividend ETF.',
+			link: '/boards/daily/p/p1',
+			age: '2h',
+			unread: true
+		},
+		{
+			kind: 'reply',
+			actor: LONG,
+			title: 'What do you hold for income?',
+			excerpt: 'Mostly a dividend ETF.',
+			link: '/boards/daily/p/p1',
+			age: '2h',
+			unread: false
+		},
 		{
 			kind: 'reply',
 			actor: LONG,
@@ -499,4 +517,22 @@ export const chat = {
 		notice: '',
 		error: ''
 	}
+};
+export const connectable = {
+	...apiAccess,
+	newToken: '',
+	mcpEndpoint: 'https://example.com/mcp',
+	activeClient: 'claude',
+	clients: [
+		{
+			id: 'claude',
+			label: 'Claude',
+			note: '',
+			promptSnippet: 'Add the example server.',
+			cliSnippet: '',
+			configSnippet: '',
+			installerSnippet: '',
+			hint: ''
+		}
+	]
 };
