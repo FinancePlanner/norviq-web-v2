@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas } from '#lib/format.js';
+import { money as formatMoney, type AppLocale } from '#lib/money.js';
 import {
 	mergePillarKeys,
 	normalizeShares,
@@ -109,8 +110,33 @@ const optionalScore = (v: number | null | undefined) =>
 export const budgetCurrency = (b: { currencyCode?: string } | null | undefined) =>
 	b?.currencyCode?.trim() || 'USD';
 
-/** Prints an amount of the month in its budget's currency. */
+/** Prints an amount of the month in its budget's currency, or with a dash when that is unknown. */
 type Money = (value: number) => string;
+/** The same for an amount that brings its own currency. */
+type MoneyIn = (value: number, currency: string | null | undefined) => string;
+
+/** A read that failed is not an empty one: the page says which of the two it was. */
+type Loaded<T> = { ok: true; value: T } | { ok: false };
+
+async function attempt<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
+	try {
+		return { ok: true, value: await p };
+	} catch (err) {
+		console.warn(label, err);
+		return { ok: false };
+	}
+}
+
+/** The spending of a month that has no report row: the backend reports on budgets only. */
+function spendingOf(rows: ExpenseRow[], part: (row: ExpenseRow) => number) {
+	const pillars: Record<string, number> = {};
+	let total = 0;
+	for (const row of rows) {
+		total += part(row);
+		pillars[row.pillar] = (pillars[row.pillar] ?? 0) + part(row);
+	}
+	return { total, pillars };
+}
 
 function pillarProgressState(pct: number): string {
 	if (pct > 100) return 'over';
@@ -139,9 +165,9 @@ export function defaultPillarCards(
 			icon: p.icon,
 			colorVar: p.colorVar,
 			isCustom: p.isCustom,
-			target: money(target),
-			planned: money(planned),
-			spent: money(spent),
+			target: target > 0 ? money(target) : '',
+			planned: plans ? money(planned) : '',
+			spent: actuals ? money(spent) : '',
 			left: '',
 			overspent: false,
 			progressPct: 0,
@@ -152,6 +178,7 @@ export function defaultPillarCards(
 		};
 		if (target > 0) {
 			card.hasTarget = true;
+			if (!actuals) return card;
 			const left = target - spent;
 			card.left = money(left);
 			card.overspent = left < 0;
@@ -178,7 +205,7 @@ export function mapExpenseActivity(rows: ExpenseRow[], money: Money): VM.Activit
 		id: row.id,
 		day: row.occurredOn,
 		title: row.title,
-		amount: '-' + money(row.amount),
+		amount: money(0 - row.amount),
 		date: formatDateShort(row.occurredOn, 'Jan 2'),
 		pillar: pillarLabel(row.pillar),
 		icon: pillarIcon(row.pillar)
@@ -220,8 +247,10 @@ export function mapRecurringRows(
 	}));
 }
 
-function mapBudgetDrift(value: BudgetDriftDashboard): VM.BudgetDriftVM {
+function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.BudgetDriftVM {
 	const ccy = value.currencyCode;
+	// The size of a drift: its percentage has the sign.
+	const size = (amount: number) => moneyIn(Math.abs(amount), ccy);
 	const surplus = Math.max(0, value.totalTarget - value.totalActual);
 	const vm: VM.BudgetDriftVM = {
 		snapshotID: value.snapshotId,
@@ -229,13 +258,13 @@ function mapBudgetDrift(value: BudgetDriftDashboard): VM.BudgetDriftVM {
 		currencyCode: ccy,
 		level: value.totalLevel,
 		levelLabel: driftLevelLabel(value.totalLevel),
-		totalTarget: formatBudgetCurrency(value.totalTarget, ccy),
-		totalActual: formatBudgetCurrency(value.totalActual, ccy),
-		driftAmount: formatBudgetCurrency(value.totalDriftAmount, ccy),
+		totalTarget: size(value.totalTarget),
+		totalActual: size(value.totalActual),
+		driftAmount: size(value.totalDriftAmount),
 		driftPercent: optionalPercent(value.totalDriftPercent),
-		lostCapital: formatBudgetCurrency(value.lostInvestmentCapital, ccy),
-		investmentTarget: formatBudgetCurrency(value.investmentContributionTarget, ccy),
-		surplusReady: formatBudgetCurrency(surplus, ccy),
+		lostCapital: size(value.lostInvestmentCapital),
+		investmentTarget: size(value.investmentContributionTarget),
+		surplusReady: size(surplus),
 		hasTargets: value.totalTarget > 0,
 		deployPct:
 			value.investmentContributionTarget > 0
@@ -250,15 +279,15 @@ function mapBudgetDrift(value: BudgetDriftDashboard): VM.BudgetDriftVM {
 		const row: VM.CategoryDriftVM = {
 			id: c.id,
 			title: c.title,
-			target: formatBudgetCurrency(c.targetAmount, ccy),
-			actual: formatBudgetCurrency(c.actualAmount, ccy),
-			drift: formatBudgetCurrency(c.driftAmount, ccy),
+			target: size(c.targetAmount),
+			actual: size(c.actualAmount),
+			drift: size(c.driftAmount),
 			driftPercent: optionalPercent(c.driftPercent),
 			level: c.level,
 			levelLabel: driftLevelLabel(c.level),
 			eligible: c.reallocationEligible && c.level === 'red' && suggested > 0,
 			suggestedCut: suggested,
-			suggestedCutLabel: formatBudgetCurrency(suggested, ccy)
+			suggestedCutLabel: size(suggested)
 		};
 		vm.hasSuggestions = vm.hasSuggestions || row.eligible;
 		vm.categories.push(row);
@@ -266,17 +295,20 @@ function mapBudgetDrift(value: BudgetDriftDashboard): VM.BudgetDriftVM {
 	return vm;
 }
 
-export function mapSpendToUnits(value: SpendToUnitsCapacity | null): VM.SpendToUnitsVM | null {
+export function mapSpendToUnits(
+	value: SpendToUnitsCapacity | null,
+	moneyIn: MoneyIn
+): VM.SpendToUnitsVM | null {
 	if (!value || !value.symbol) return null;
 	const ccy = value.currencyCode;
-	let hero = formatBudgetCurrency(value.surplusAmount, ccy) + ' leftover';
+	let hero = moneyIn(value.surplusAmount, ccy) + ' leftover';
 	if (value.surplusUnits != null) {
-		hero = `${formatBudgetCurrency(value.surplusAmount, ccy)} → ${formatFloat(value.surplusUnits, 2)} ${value.symbol}`;
+		hero = `${moneyIn(value.surplusAmount, ccy)} → ${formatFloat(value.surplusUnits, 2)} ${value.symbol}`;
 	}
 	let priceLine = 'This month in ' + value.symbol;
 	if (value.price != null) {
 		const pc = value.priceCurrency ? value.priceCurrency : ccy;
-		priceLine = `at last ${pc} ${formatBudgetCurrency(value.price, pc)}`;
+		priceLine = `at last ${pc} ${moneyIn(value.price, pc)}`;
 		if (value.quoteStale) priceLine += ', quote may be stale';
 	}
 	return {
@@ -289,8 +321,8 @@ export function mapSpendToUnits(value: SpendToUnitsCapacity | null): VM.SpendToU
 			title: row.title,
 			line:
 				row.units != null
-					? `${formatBudgetCurrency(row.overspendAmount, ccy)} → ${formatFloat(row.units, 2)} ${value.symbol} not bought`
-					: formatBudgetCurrency(row.overspendAmount, ccy) + ' over plan'
+					? `${moneyIn(row.overspendAmount, ccy)} → ${formatFloat(row.units, 2)} ${value.symbol} not bought`
+					: moneyIn(row.overspendAmount, ccy) + ' over plan'
 		}))
 	};
 }
@@ -374,6 +406,10 @@ export async function loadPlannerViewModel(
 	const vm: VM.PlannerViewModel = {
 		hasLoadError: false,
 		errorMessage: '',
+		budgetFailed: false,
+		spendingFailed: false,
+		activityFailed: false,
+		planItemsFailed: false,
 		monthLabel: monthLabel(month),
 		monthQuery: monthQueryString(month),
 		prevMonthURL: expensesPlannerURL(addMonths(month, -1)),
@@ -407,29 +443,27 @@ export async function loadPlannerViewModel(
 
 	const [from, to] = monthDateRange(month);
 	const [
-		snapshot,
-		monthSummary,
-		expenseRows,
+		budgetRes,
+		reportRes,
+		expensesRes,
 		suggestionsRes,
-		planItems,
+		planItemsRes,
 		categories,
 		recurring,
 		partner
 	] = await Promise.all([
-		soft('expenses snapshots fetch failed', getSnapshot(event, month), null),
-		soft(
+		attempt('expenses snapshots fetch failed', getSnapshot(event, month)),
+		attempt(
 			'expenses month report fetch failed',
 			apiJSON(event, 'GET', '/v1/reports/expenses', undefined, {
 				query: { from, to, granularity: 'month' }
 			}).then((body) =>
 				Array.isArray(body) && body.length > 0 ? (body[0] as BudgetMonthSummary) : null
-			),
-			null
+			)
 		),
-		soft(
+		attempt(
 			'expenses list fetch failed',
-			apiJSON<ExpenseRow[]>(event, 'GET', '/v1/expenses', undefined, { query: { from, to } }),
-			[]
+			apiJSON<ExpenseRow[]>(event, 'GET', '/v1/expenses', undefined, { query: { from, to } })
 		),
 		apiJSON<{ suggestions?: ReportSuggestion[] } | null>(
 			event,
@@ -447,16 +481,18 @@ export async function loadPlannerViewModel(
 				return { ok: false as const, msg: 'Could not load suggestions.' };
 			}
 		),
-		soft(
-			'plan items fetch failed',
-			apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items'),
-			[]
-		),
+		attempt('plan items fetch failed', apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items')),
 		listCategories(event),
 		isPro ? listRecurring(event) : Promise.resolve([] as RecurringTemplate[]),
 		isPro ? getPartner(event) : Promise.resolve(null)
 	]);
 	if (!suggestionsRes.ok) vm.suggestionsError = suggestionsRes.msg;
+	const snapshot = budgetRes.ok ? budgetRes.value : null;
+	const monthSummary = reportRes.ok ? reportRes.value : null;
+	const expenseRows = expensesRes.ok ? (expensesRes.value ?? []) : [];
+	vm.budgetFailed = !budgetRes.ok;
+	vm.activityFailed = !expensesRes.ok;
+	vm.planItemsFailed = !budgetRes.ok || (!!snapshot && !planItemsRes.ok);
 
 	let drift: BudgetDriftDashboard | null = null;
 	let discipline: BudgetDisciplineSummary | null = null;
@@ -509,8 +545,16 @@ export async function loadPlannerViewModel(
 		]);
 	}
 
-	const currency = budgetCurrency(snapshot);
-	const money: Money = (value) => formatBudgetCurrency(value, currency, { signed: true });
+	// A month without a budget spends in the currency of the latest one. Without
+	// any, or when the month's budget could not be read, the currency is unknown.
+	const currencyOf =
+		snapshot ??
+		(budgetRes.ok
+			? await soft('latest budget fetch failed', getLatestSnapshot(event), null)
+			: null);
+	const moneyIn: MoneyIn = (value, currency) =>
+		formatMoney(value, currency, event.locals.locale as AppLocale);
+	const money: Money = (value) => moneyIn(value, currencyOf?.currencyCode);
 
 	if (snapshot) {
 		vm.hasSnapshot = true;
@@ -523,13 +567,14 @@ export async function loadPlannerViewModel(
 			alertOnUnbudgeted: snapshot.alertOnUnbudgeted
 		};
 	}
-	if (drift) vm.drift = mapBudgetDrift(drift);
+	if (drift) vm.drift = mapBudgetDrift(drift, moneyIn);
 	vm.capacity = mapSpendToUnits(
 		await soft(
 			'dca capacity fetch failed',
 			apiJSON<SpendToUnitsCapacity>(event, 'GET', '/v1/budget/dca-capacity'),
 			null
-		)
+		),
+		moneyIn
 	);
 	if (discipline) {
 		vm.discipline = {
@@ -540,7 +585,7 @@ export async function loadPlannerViewModel(
 	}
 	vm.reallocations = (reallocations ?? []).map((e) => ({
 		effectiveMonth: formatDateShort(e.effectiveMonth, 'Jan 2006'),
-		freedCapital: formatBudgetCurrency(e.freedCapital, budgetCurrency(drift))
+		freedCapital: money(e.freedCapital)
 	}));
 	vm.templates = (templates ?? []).map((t) => ({ id: t.id, name: t.name }));
 	vm.financialGoals = (goals ?? []).map((g) => ({
@@ -560,9 +605,14 @@ export async function loadPlannerViewModel(
 		pillarPlans = monthSummary.pillarPlans;
 		pillarActuals = monthSummary.pillarActuals;
 		if (monthSummary.salary > 0 && !vm.hasSnapshot) vm.salary = money(monthSummary.salary);
+	} else if (reportRes.ok && expensesRes.ok) {
+		({ total: spent, pillars: pillarActuals } = spendingOf(expenseRows, (row) => row.amount));
 	}
-	vm.plannedTotal = money(planned);
-	vm.spentTotal = money(spent);
+	// Known from the report, or from the month's expenses when there is no budget to report on.
+	const spendingKnown = !!monthSummary || (reportRes.ok && expensesRes.ok);
+	vm.spendingFailed = !spendingKnown;
+	if (spendingKnown) vm.spentTotal = money(spent);
+	if (monthSummary) vm.plannedTotal = money(planned);
 	if (planned > 0) {
 		vm.spentPct = clampPercent((spent / planned) * 100);
 		vm.donut = { spent, remaining: Math.max(0, planned - spent) };
@@ -572,14 +622,15 @@ export async function loadPlannerViewModel(
 		month,
 		snapshot?.netSalary ?? 0,
 		snapshot?.targetShares,
-		pillarPlans,
-		pillarActuals,
+		monthSummary ? pillarPlans : null,
+		spendingKnown ? pillarActuals : null,
 		money
 	);
-	vm.activity = mapExpenseActivity(expenseRows ?? [], money);
+	vm.activity = mapExpenseActivity(expenseRows, money);
 
-	for (const item of planItems ?? []) {
-		if (snapshot && item.snapshotId !== snapshot.id) continue;
+	// The answer has the items of every month.
+	for (const item of planItemsRes.ok ? (planItemsRes.value ?? []) : []) {
+		if (item.snapshotId !== snapshot?.id) continue;
 		vm.planItems.push({
 			id: item.id,
 			title: item.title,

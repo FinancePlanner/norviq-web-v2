@@ -6,6 +6,11 @@ import type { MonthBudget } from './types.js';
 export interface PlannerViewModel {
 	hasLoadError: boolean;
 	errorMessage: string;
+	/** Parts that could not be loaded. An empty one, and a month without a budget, are not failures. */
+	budgetFailed: boolean;
+	spendingFailed: boolean;
+	activityFailed: boolean;
+	planItemsFailed: boolean;
 	monthLabel: string;
 	monthQuery: string;
 	prevMonthURL: string;
@@ -13,7 +18,9 @@ export interface PlannerViewModel {
 	hasSnapshot: boolean;
 	snapshotID: string;
 	salary: string;
+	/** Empty without a budget for the month, and when the report could not be loaded. */
 	plannedTotal: string;
+	/** Empty when the month's spending could not be loaded. */
 	spentTotal: string;
 	spentPct: number;
 	/** Go DonutHTML: AllocationPie(["Spent","Remaining"]); null when nothing is planned. */
@@ -101,6 +108,7 @@ export interface PillarCardVM {
 	icon: string;
 	colorVar: string;
 	isCustom: boolean;
+	/** An amount that does not exist, or could not be loaded, is empty. */
 	target: string;
 	planned: string;
 	spent: string;

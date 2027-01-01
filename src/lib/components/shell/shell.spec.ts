@@ -522,6 +522,10 @@ describe('one name per destination (§4.4)', () => {
 		const vm: PlannerViewModel = {
 			hasLoadError: false,
 			errorMessage: '',
+			budgetFailed: false,
+			spendingFailed: false,
+			activityFailed: false,
+			planItemsFailed: false,
 			monthLabel: 'November 2026',
 			monthQuery: '2026-11',
 			prevMonthURL: '/expenses?month=2026-10',

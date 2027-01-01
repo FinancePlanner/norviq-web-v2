@@ -1,0 +1,192 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'svelte/server';
+
+const state = vi.hoisted(() => ({
+	page: { url: new URL('https://norviq.test/expenses'), data: { locale: 'en' } }
+}));
+vi.mock('$app/state', () => state);
+vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
+vi.mock('#lib/server/env.js', () => ({ config: () => ({ backendURL: 'http://api.test' }) }));
+
+import { loadPlannerViewModel } from '#lib/features/money/expenses/planner.server.js';
+import type { PlannerViewModel } from '#lib/features/money/expenses/vm.js';
+import BudgetPage from './+page.svelte';
+
+// What the Budget page says for months the backend answers differently about:
+// planned or not, shared or not, without a budget, or with a part that fails.
+
+const id = '3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const otherID = '9f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const FAILS = new Response(null, { status: 503 });
+
+const snapshot = {
+	id,
+	monthStart: '2026-11-01',
+	currencyCode: 'EUR',
+	revision: 1,
+	netSalary: 4000,
+	targetShares: { fundamentals: 0.5, futureYou: 0.3, fun: 0.2 },
+	alertsEnabled: true,
+	alertOnUnbudgeted: false
+};
+const planItem = (over: object) => ({
+	id: 'i1',
+	snapshotId: id,
+	title: 'Rent',
+	pillar: 'fundamentals',
+	plannedAmount: 1250,
+	targetType: 'fixed',
+	reallocationEligible: false,
+	...over
+});
+const report = {
+	monthStart: '2026-11-01',
+	salary: 4000,
+	planned: 2050,
+	actual: 1950.5,
+	pillarPlans: { fundamentals: 1250, fun: 800 },
+	pillarActuals: { fundamentals: 1000, fun: 950.5 }
+};
+const expense = (over: object) => ({
+	id: 'e1',
+	title: 'Concert',
+	amount: 950.5,
+	occurredOn: '2026-11-07',
+	pillar: 'fun',
+	splitMode: 'personal',
+	userSharePercent: 100,
+	...over
+});
+
+/** The backend, by path. A snapshot read for one month has "?month" after its path. */
+let answers: Record<string, unknown>;
+
+beforeEach(() => {
+	state.page.data.locale = 'en';
+	answers = {
+		'/v1/budget/snapshots?month': [snapshot],
+		'/v1/budget/snapshots': [snapshot],
+		'/v1/reports/expenses': [report],
+		'/v1/expenses': [expense({})],
+		'/v1/budget/items': [planItem({})],
+		'/v1/reports/suggestions': { suggestions: [] }
+	};
+	vi.spyOn(console, 'warn').mockImplementation(() => {});
+	vi.stubGlobal('fetch', async (input: Request | URL, init?: RequestInit) => {
+		const { pathname, searchParams } = new URL(new Request(input, init).url);
+		const month = pathname === '/v1/budget/snapshots' && searchParams.has('month');
+		const answer = answers[pathname + (month ? '?month' : '')] ?? null;
+		return answer instanceof Response ? answer.clone() : Response.json(answer);
+	});
+});
+
+const load = (isPro = true, month = '2026-11') =>
+	loadPlannerViewModel(
+		{
+			url: new URL('https://norviq.test/expenses'),
+			request: new Request('https://norviq.test/expenses'),
+			locals: { locale: state.page.data.locale, session: { accessToken: 't' } },
+			getClientAddress: () => '192.0.2.1'
+		} as never,
+		month,
+		isPro
+	);
+
+/** The text the page shows, without its tags. */
+function text(vm: PlannerViewModel): string {
+	const { body } = render(
+		BudgetPage as never,
+		{
+			props: { data: { vm, features: {}, taxTeaser: new Promise(() => {}) }, form: null }
+		} as never
+	) as { body: string };
+	return body
+		.replace(/<!--.*?-->/g, '')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ');
+}
+const shown = async (isPro?: boolean) => text(await load(isPro));
+
+describe('a month without a budget', () => {
+	beforeEach(() => {
+		answers['/v1/budget/snapshots?month'] = [];
+		// The report has one row for each budget, so none here.
+		answers['/v1/reports/expenses'] = [];
+		answers['/v1/budget/items'] = [planItem({ snapshotId: otherID, title: 'Rent of July' })];
+	});
+
+	it('does not list the plan items of other months', async () => {
+		const page = await shown();
+		expect(page).not.toContain('Rent of July');
+		expect(page).toContain('No plan items yet.');
+	});
+
+	it('prints amounts in the currency of the latest budget, which its expenses are in', async () => {
+		const page = await shown();
+		expect(page).toContain('€950.50');
+		expect(page).not.toContain('$');
+	});
+
+	it('prints a dash and no currency when there never was a budget', async () => {
+		answers['/v1/budget/snapshots'] = [];
+		const page = await shown();
+		expect(page).toContain('950.50 —');
+		expect(page).not.toMatch(/[$€]/);
+	});
+
+	it('counts the expenses it lists as spent', async () => {
+		expect(await load()).toMatchObject({ spentTotal: '€950.50' });
+	});
+});
+
+describe('a budget that could not be loaded', () => {
+	beforeEach(() => {
+		answers['/v1/budget/snapshots?month'] = FAILS;
+		answers['/v1/budget/items'] = [
+			planItem({}),
+			planItem({ id: 'i2', snapshotId: otherID, title: 'Rent of July' })
+		];
+	});
+
+	it('says so, and lists no plan items', async () => {
+		const page = await shown();
+		expect(page).toContain('Could not load the budget for November 2026.');
+		expect(page).not.toContain('Rent of July');
+		expect(page).not.toContain('No plan items yet.');
+	});
+
+	it('prints amounts with a dash instead of a currency', async () => {
+		const page = await shown();
+		expect(page).toContain('1,950.50 —');
+		expect(page).not.toMatch(/[$€]/);
+	});
+
+	it('says so in Portuguese', async () => {
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('Não foi possível carregar o orçamento de novembro de 2026.');
+	});
+});
+
+describe('a month report that could not be loaded', () => {
+	beforeEach(() => {
+		answers['/v1/reports/expenses'] = FAILS;
+	});
+
+	it('says so, and prints no amount for it', async () => {
+		const page = await shown();
+		expect(page).toContain('Could not load the spending of November 2026.');
+		expect(page).not.toContain('€0.00');
+		expect(await load()).toMatchObject({ spentTotal: '', plannedTotal: '' });
+	});
+
+	it('keeps the rest of the page', async () => {
+		const page = await shown();
+		for (const part of ['€4,000.00', 'Concert', 'Rent', '€1,250.00', '€2,000.00'])
+			expect(page).toContain(part);
+	});
+
+	it('says so in Portuguese', async () => {
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('Não foi possível carregar os gastos de novembro de 2026.');
+	});
+});

@@ -30,7 +30,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import { staggerOnMount } from '#lib/motion.js';
-	import { formatFloat } from '#lib/format.js';
+	import { DASH, formatFloat } from '#lib/format.js';
 	import { PANEL_CLOSE_EVENT } from '#lib/features/money/expenses/panel.js';
 	import {
 		destinationGoalOptions,
@@ -236,7 +236,7 @@
 {#snippet pillarMetric(label: string, value: string, tone: string)}
 	<div class="pillar-metric">
 		<span class="command-metric-label">{tLabel(label)}</span>
-		<span class={['command-metric-value', tone]}>{value}</span>
+		<span class={['command-metric-value', tone]}>{value || DASH}</span>
 	</div>
 {/snippet}
 
@@ -249,10 +249,18 @@
 		</div>
 	{/if}
 	<FormErrorBanner message={tLabel(actionMessage)} />
-	<vigil.Hero label={t('Spent this month')} value={vm.spentTotal} delta={usedDelta}>
-		<p class="text-subhead text-muted-foreground">
-			{t('%@ of %@ planned', vm.spentTotal, vm.plannedTotal)}
-		</p>
+	{#if vm.budgetFailed}
+		<p role="alert">{t('Could not load the budget for %@.', vm.monthLabel)}</p>
+	{/if}
+	{#if vm.spendingFailed}
+		<p role="alert">{t('Could not load the spending of %@.', vm.monthLabel)}</p>
+	{/if}
+	<vigil.Hero label={t('Spent this month')} value={vm.spentTotal || DASH} delta={usedDelta}>
+		{#if vm.spentTotal && vm.plannedTotal}
+			<p class="text-subhead text-muted-foreground">
+				{t('%@ of %@ planned', vm.spentTotal, vm.plannedTotal)}
+			</p>
+		{/if}
 		<div class="expenses-budget-meta">
 			{#if donut}
 				<div class="expenses-donut overview-chart-wrap">
@@ -265,7 +273,7 @@
 				onclick={() => openPanel('/expenses/salary?month=' + vm.monthQuery)}
 			>
 				<span class="command-metric-label">{t('Net salary')}</span>
-				<span class="command-metric-value" data-format="$">{vm.salary}</span>
+				<span class="command-metric-value" data-format="$">{vm.salary || DASH}</span>
 				<span class="text-footnote text-muted-foreground"
 					>{t('Edit salary and pillar targets')}</span
 				>
@@ -487,10 +495,10 @@
 					{#if pillar.hasTarget}
 						{@render pillarMetric(t('Left'), pillar.left, pillar.overspent ? 'is-negative' : '')}
 					{:else}
-						{@render pillarMetric(t('Left'), '--', '')}
+						{@render pillarMetric(t('Left'), '', '')}
 					{/if}
 				</div>
-				{#if pillar.hasTarget}
+				{#if pillar.hasTarget && pillar.progressLabel}
 					<p class="pillar-card-progress-label">{tLabel(pillar.progressLabel)}</p>
 					<div class="pillar-progress">
 						<div
@@ -498,7 +506,7 @@
 							style={`width:${formatFloat(pillar.progressPct, 0)}%`}
 						></div>
 					</div>
-				{:else}
+				{:else if !pillar.hasTarget}
 					<p class="pillar-card-progress-label">{t('No goal set')}</p>
 				{/if}
 			</a>
@@ -508,7 +516,9 @@
 	<div class="vigil-list-region">
 		<section>
 			<CardHeader title={t('Recent activity')} />
-			{#if vm.activity.length === 0}
+			{#if vm.activityFailed}
+				<p class="mt-2 text-sm text-muted-foreground">{t('Could not load recent activity.')}</p>
+			{:else if vm.activity.length === 0}
 				<EmptyState
 					title={t('Nothing logged in %@', vm.monthLabel)}
 					description={t('Record a purchase, or use the month arrows to see other months.')}
@@ -590,7 +600,9 @@
 				>
 			{/if}
 		</div>
-		{#if vm.planItems.length === 0}
+		{#if vm.planItemsFailed}
+			<p class="modern-empty-copy">{t('Could not load plan items.')}</p>
+		{:else if vm.planItems.length === 0}
 			<p class="modern-empty-copy">
 				{t('No plan items yet. Add rent, subscriptions, or savings targets.')}
 			</p>

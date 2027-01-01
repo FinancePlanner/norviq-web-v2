@@ -150,11 +150,11 @@ const planner = (sign: string) => [
 	`Spent this month ${sign}1,950.50`,
 	`${sign}1,950.50 of ${sign}2,050.00 planned`,
 	`${sign}4,000.00`,
-	`Goal ${sign}800.00 Planned ${sign}800.00 Actual ${sign}950.50 Left -${sign}150.50`,
+	`Goal ${sign}800.00 Planned ${sign}800.00 Actual ${sign}950.50 Left −${sign}150.50`,
 	// The drift panel shows amounts without a minus sign; the percentage has it.
 	`${sign}99.50 (-4.9%)`,
 	`Rent Fundamentals ${sign}1,250.00`,
-	`-${sign}950.50`,
+	`−${sign}950.50`,
 	`${sign}30.00`,
 	`Potential savings: ${sign}150.50`
 ];
@@ -197,9 +197,10 @@ describe('amounts are in the currency of the month’s budget', () => {
 		});
 	}
 
-	it('stays in $ without a budget for the month, and when it cannot be read', async () => {
+	// /expenses prints no currency it does not know: see figures.test.ts.
+	it('the pillar and bulk pages stay in $ without a budget, and when it cannot be read', async () => {
 		for (budget of ['none', 'fails'] as const) {
-			expect(await budgetPage()).toContain('Spent this month $1,950.50');
+			expect(await budgetPage()).not.toContain('$');
 			expect(await categoryPage()).toContain('Spent $950.50');
 			expect(await bulk()).toMatchObject({ planItems: [{ planned: '$1,250.00' }] });
 		}
