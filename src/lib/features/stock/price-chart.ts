@@ -16,7 +16,7 @@ export function dayText(date: string, withYear = false): string {
 }
 
 /** "Dec 30", or "Dec 30, 2025" for points of more than one year; in Portuguese "30 dez 2025". */
-function dayLabels(points: PriceSeries['points'], locale: AppLocale): string[] {
+export function dayLabels(points: { date: string }[], locale: AppLocale): string[] {
 	const years = new Set(points.map((p) => p.date.slice(0, 4)));
 	return points.map((p) => translateLabel(locale, dayText(p.date, years.size > 1)));
 }

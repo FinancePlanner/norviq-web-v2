@@ -21,8 +21,14 @@ vi.mock(
 			}
 		)
 );
+const app = vi.hoisted(() => ({ locale: 'en' as 'en' | 'pt-PT' }));
 vi.mock('$app/state', () => ({
-	page: { data: { locale: 'en' }, url: new URL('http://x/portfolio/acme') }
+	page: {
+		get data() {
+			return { locale: app.locale };
+		},
+		url: new URL('http://x/portfolio/acme')
+	}
 }));
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn<() => void>(),
@@ -34,7 +40,7 @@ type Plan = 'free' | 'pro' | 'unknown';
 
 const BILLING = '/v1/billing/me';
 /** Enough for every request that waits for the answer of another; the rest is a 404. */
-const answers: Record<string, unknown> = {
+const ANSWERS: Record<string, unknown> = {
 	'/v1/stocks': [],
 	'/v1/stocks/ACME/insights': {
 		peers: [{ symbol: 'PEER', companyName: 'Peer' }],
@@ -53,11 +59,16 @@ const answers: Record<string, unknown> = {
 	}
 };
 
+/** What the API answers in a test: a body, or a function that gives the whole answer. */
+let answers: Record<string, unknown> = {};
+
+/** Every request, with its query: one sent twice, or for more than before, shows. */
 let asked: string[] = [];
-const requests = () => [...new Set(asked)].toSorted();
 
 beforeEach(() => {
 	asked = [];
+	answers = { ...ANSWERS };
+	app.locale = 'en';
 	vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 afterEach(() => {
@@ -70,15 +81,17 @@ type Route = (event: RequestEvent) => Promise<Record<string, unknown>>;
 /** What the address loads for this plan. */
 function load(plan: Plan, tab: string, symbol = 'acme', search = '') {
 	vi.stubGlobal('fetch', (input: URL | Request) => {
-		const { pathname } = new URL(input instanceof Request ? input.url : input);
+		const { pathname, searchParams } = new URL(input instanceof Request ? input.url : input);
 		if (pathname === BILLING)
 			return Promise.resolve(
 				plan === 'unknown'
 					? new Response(null, { status: 503 })
 					: Response.json({ isPro: plan === 'pro', features: [] })
 			);
-		asked.push(pathname);
+		const query = [...searchParams].map(([key, value]) => `${key}=${value}`).join('&');
+		asked.push(pathname + (query && '?' + query));
 		const answer = answers[pathname];
+		if (typeof answer === 'function') return Promise.resolve((answer as () => unknown)());
 		return Promise.resolve(
 			answer === undefined ? new Response(null, { status: 404 }) : Response.json(answer)
 		);
@@ -94,21 +107,35 @@ function load(plan: Plan, tab: string, symbol = 'acme', search = '') {
 	return ((tab === '' ? overviewRoute : tabRoute) as Route)(event);
 }
 
-/** The page of the address, as HTML. */
+const draw = (data: Record<string, unknown>) =>
+	render(QueryHarness, { props: { Page: DetailPage, props: data } }).body;
+
+/** The page of the address, as HTML, with the parts that come later. */
 async function html(plan: Plan, tab: string) {
 	const data = await load(plan, tab);
 	await data.series;
-	return render(QueryHarness, { props: { Page: DetailPage, props: data } }).body;
+	return draw({ ...data, forecast: await data.forecast, sentiment: await data.sentiment });
 }
+
+/** An answer without what was asked for. */
+const fails = (status: number, code?: string) => () =>
+	code
+		? Response.json({ error: true, reason: 'No.', code }, { status })
+		: new Response(null, { status });
+/** What the API says to an account whose plan does not have it. */
+const upgrade = fails(403, 'upgrade_required');
+
+const REFUSED = 'This is part of Norviq Pro, and your plan could not be confirmed.';
+const FAILED = 'This part did not load.';
 
 /** What the address answers, what it asks the API for, and the lock on the page. */
 async function open(plan: Plan, tab: string): Promise<Seen> {
 	try {
 		const lock = /<h2 class="pro-gate-title">(.*?)<\/h2>/.exec(await html(plan, tab));
-		return { status: 200, asks: requests(), lock: lock?.[1] ?? null };
+		return { status: 200, asks: asked.toSorted(), lock: lock?.[1] ?? null };
 	} catch (err) {
 		if (!isHttpError(err)) throw err;
-		return { status: err.status, asks: requests(), lock: err.body.proGate ?? null };
+		return { status: err.status, asks: asked.toSorted(), lock: err.body.proGate ?? null };
 	}
 }
 
@@ -125,10 +152,10 @@ async function moved(plan: Plan, tab: string, symbol?: string, search?: string) 
 
 /** What the page asks for on every tab. */
 const PAGE = [
-	'/v1/market/details',
+	'/v1/market/details?symbol=ACME',
 	'/v1/market/profile/ACME',
 	'/v1/market/returns/ACME',
-	'/v1/stocks',
+	'/v1/stocks?limit=200',
 	'/v1/stocks/symbol/ACME/valuation',
 	'/v1/targets'
 ];
@@ -150,59 +177,63 @@ const refused = (lock: string): Seen => ({ status: 402, asks: [], lock });
 
 const fundamentals = refused('Stock fundamentals');
 
-/** What each tab showed per plan when there were twelve. The eight of today are made of them. */
+/** What each of the twelve tabs there were shows per plan. The eight of today are made of them. */
 const TWELVE: Record<string, Record<Plan, Seen>> = {
-	chart: same(open200('/v1/market/history')),
-	'': same(open200('/v1/market/price-chart/ACME', '/v1/market/technicals/ACME')),
+	chart: same(open200('/v1/market/history?symbol=ACME')),
+	'': same(open200('/v1/market/price-chart/ACME?range=5Y', '/v1/market/technicals/ACME')),
 	cadence: same(open200('/v1/cadence/zones/ACME')),
 	builder: proOnly(fundamentals, '/v1/market/chart-builder/metrics'),
 	statements: proOnly(
 		fundamentals,
-		'/v1/market/balance-sheet-statement/ACME',
-		'/v1/market/cash-flow-statement/ACME',
-		'/v1/market/ratios/ACME'
+		'/v1/market/balance-sheet-statement/ACME?limit=1&period=annual',
+		'/v1/market/cash-flow-statement/ACME?limit=1&period=annual',
+		'/v1/market/ratios/ACME?limit=1&period=annual'
 	),
 	analysis: proOnly(
 		fundamentals,
 		'/v1/market/analysis/ACME',
-		'/v1/market/analyst-estimates/ACME',
-		'/v1/market/financial-growth/ACME',
+		'/v1/market/analyst-estimates/ACME?limit=6&period=annual',
+		'/v1/market/financial-growth/ACME?limit=8&period=annual',
 		'/v1/market/ratios-ttm/ACME'
 	),
 	forecast: proOnly(fundamentals, '/v1/stocks/ACME/insights'),
 	compare: proOnly(
 		refused('Peer comparison'),
-		'/v1/market/compare',
-		'/v1/market/history',
+		'/v1/market/compare?symbols=ACME,PEER',
+		'/v1/market/history?symbol=ACME',
 		'/v1/market/profile/PEER',
 		'/v1/stocks/ACME/insights'
 	),
-	news: same(open200('/v1/market/news')),
+	news: same(open200('/v1/market/news?symbol=ACME&limit=25')),
 	sentiment: proOnly(
 		locked('Sentiment'),
-		'/v1/insights/sentiment/history/ACME',
-		'/v1/insights/sentiment/symbols',
-		'/v1/insights/tickers/ACME/sentiment'
+		'/v1/insights/sentiment/history/ACME?limit=30',
+		'/v1/insights/sentiment/symbols?symbols=ACME',
+		'/v1/insights/tickers/ACME/sentiment?days=14&limit=20'
 	),
 	earnings: proOnly(
 		refused('Earnings'),
-		'/v1/market/earnings/ACME',
-		'/v1/market/income-statement/ACME'
+		'/v1/market/earnings/ACME?limit=12',
+		'/v1/market/income-statement/ACME?limit=4&period=quarter'
 	),
-	ownership: proOnly(
-		fundamentals,
-		'/v1/market/congress/ACME',
-		'/v1/market/insider/ACME',
-		'/v1/market/institutional/ACME'
-	)
+	ownership: {
+		...proOnly(
+			fundamentals,
+			'/v1/market/congress/ACME',
+			'/v1/market/insider/ACME?days=365',
+			'/v1/market/institutional/ACME'
+		),
+		// It waits until the plan is known.
+		unknown: open200()
+	}
 };
 
 function same(seen: Seen): Record<Plan, Seen> {
 	return { free: seen, pro: seen, unknown: seen };
 }
-/** An unknown plan has had the lock of a free one. */
+/** Free accounts are told so without a request. With an unknown plan the API decides. */
 function proOnly(lock: Seen, ...asks: string[]): Record<Plan, Seen> {
-	return { free: lock, pro: open200(...asks), unknown: lock };
+	return { free: lock, pro: open200(...asks), unknown: open200(...asks) };
 }
 
 function expected(seen: Seen, plan: Plan) {
@@ -220,6 +251,16 @@ const EIGHT: Record<string, string[]> = {
 	news: ['news', 'sentiment'],
 	ownership: ['ownership'],
 	compare: ['compare']
+};
+
+/** Where the address of an old tab leads to, on a tab of two parts. */
+const PLACE: Record<string, string> = {
+	builder: 'charts',
+	statements: 'statements',
+	analysis: 'analysis',
+	forecast: 'forecast',
+	news: 'headlines',
+	sentiment: 'sentiment'
 };
 
 /** The parts under one another: every request and every lock stays with its part. */
@@ -241,44 +282,210 @@ describe('what each tab shows', () => {
 		expect(await open(plan, tab)).toEqual(expected(before, plan));
 	});
 
-	it.each(Object.keys(EIGHT).filter((tab) => tab !== 'news'))(
-		'“%s” with an unknown plan is what it was',
-		async (tab) => {
-			const before = joined(EIGHT[tab].map((part) => TWELVE[part].unknown));
-			expect(await open('unknown', tab)).toEqual(expected(before, 'unknown'));
-		}
-	);
-
-	it('does not lock the news of an unknown plan: the API decides on the sentiment', async () => {
-		const parts = joined([TWELVE.news.pro, TWELVE.sentiment.pro]);
-		expect(await open('unknown', 'news')).toEqual(expected(parts, 'unknown'));
+	it.each(Object.keys(EIGHT))('“%s” with an unknown plan has no lock', async (tab) => {
+		const parts = joined(EIGHT[tab].map((part) => TWELVE[part].unknown));
+		expect(await open('unknown', tab)).toEqual(expected(parts, 'unknown'));
+		const body = await html('unknown', tab);
+		expect(body).not.toContain('pro-gate');
+		expect(body).not.toContain('See plans');
 	});
 
 	it.each([
-		['financials', 'pro', ['charts', 'statements']],
-		['valuation', 'pro', ['analysis', 'forecast']],
-		['news', 'pro', ['sentiment']],
-		['news', 'free', ['sentiment']]
-	] as const)('“%s” has the places the old addresses point to (%s)', async (tab, plan, ids) => {
-		const body = await html(plan, tab);
-		for (const id of ids) expect(body.split(`id="${id}"`)).toHaveLength(2);
-	});
+		['financials', 'pro', { charts: 'Charts', statements: 'Financial statements' }],
+		['valuation', 'pro', { analysis: 'Analysis', forecast: 'Forecast' }],
+		['news', 'pro', { headlines: 'Headlines', sentiment: 'Sentiment' }],
+		['news', 'free', { headlines: 'Headlines', sentiment: 'Sentiment' }]
+	] as const)(
+		'“%s” (%s) has a name over each part, where the links lead',
+		async (tab, plan, parts) => {
+			const body = await html(plan, tab);
+			for (const [id, name] of Object.entries(parts)) {
+				expect(body.split(`id="${id}"`)).toHaveLength(2);
+				expect(heading(body, id)).toBe(name);
+			}
+		}
+	);
 
 	it('locks the sentiment alone, and shows a free account the news', async () => {
 		answers['/v1/market/news'] = [{ title: 'A headline', date: '', url: '' }];
-		try {
-			const [before, after] = (await html('free', 'news')).split('id="sentiment"');
-			expect(before).toContain('A headline');
-			expect(before).not.toContain('pro-gate');
-			expect(after).toContain('pro-gate-title');
-			expect(after).not.toContain('A post');
-		} finally {
-			delete answers['/v1/market/news'];
+		const [before, after] = (await html('free', 'news')).split('id="sentiment"');
+		expect(before).toContain('A headline');
+		expect(before).not.toContain('pro-gate');
+		expect(after).toContain('pro-gate-title');
+		expect(after).not.toContain('A post');
+	});
+
+	it.each(['Nonsense', 'constructor', 'toString', '__proto__'])(
+		'knows no tab “%s”, whatever the plan',
+		async (tab) => {
+			for (const plan of ['free', 'pro', 'unknown'] as const)
+				await expect(load(plan, tab), plan).rejects.toMatchObject({ status: 404 });
+		}
+	);
+});
+
+/** The text of the h2 with this id. */
+function heading(body: string, id: string) {
+	return new RegExp(`<h2[^>]* id="${id}"[^>]*>([^<]*)</h2>`).exec(body)?.[1];
+}
+
+describe('a part that has nothing to show', () => {
+	const LATE = '/v1/insights/tickers/ACME/sentiment';
+
+	it.each([
+		['financials', ['No balance sheet data']],
+		['valuation', ['Analysis unavailable', 'No projections yet']],
+		['earnings', ['No earnings on file', 'Income statement data unavailable']],
+		['compare', ['Pick a peer']],
+		['news', ['No sentiment yet']]
+	])('says on “%s” that the API refused it, not that there is no data', async (tab, empty) => {
+		for (const ask of (await open('unknown', tab)).asks)
+			if (!PAGE.includes(ask) && !ask.startsWith('/v1/market/news'))
+				answers[ask.split('?')[0]] = upgrade;
+		const body = await html('unknown', tab);
+		expect(body).toContain(REFUSED);
+		expect(body).toContain('Try again');
+		for (const text of empty) expect(body).not.toContain(text);
+		expect(body).not.toContain('pro-gate');
+	});
+
+	it.each([
+		['upgrade_required', upgrade],
+		['no code', fails(402)]
+	])('asks no more about a sentiment that is refused (%s)', async (_name, refusal) => {
+		answers[LATE] = refusal;
+		const body = await html('unknown', 'news');
+		expect(asked.filter((ask) => ask.includes('sentiment'))).toEqual([`${LATE}?days=14&limit=20`]);
+		expect(body.split('id="sentiment"')[1]).toContain(REFUSED);
+	});
+
+	it('keeps the ownership closed while the plan is not known, and says why', async () => {
+		const body = await html('unknown', 'ownership');
+		expect(body).toContain('Ownership opens once your plan is known.');
+		expect(body).toContain('Try again');
+		expect(body).not.toContain('No ownership filings');
+	});
+
+	it('tells a failure from a stock the source has nothing on', async () => {
+		const forecast = async (answer: unknown) => {
+			answers['/v1/stocks/ACME/insights'] = answer;
+			return (await html('pro', 'valuation')).split('id="forecast"')[1];
+		};
+		expect(await forecast(fails(500))).toContain(FAILED);
+		for (const nothing of [fails(404), fails(402, 'payment_required'), {}]) {
+			const body = await forecast(nothing);
+			expect(body).toContain('No projections yet');
+			expect(body).not.toContain(FAILED);
 		}
 	});
 
-	it('knows no other tab', async () => {
-		await expect(load('pro', 'Nonsense')).rejects.toMatchObject({ status: 404 });
+	// What the API never should send, for each request of a Pro account.
+	const ODD: [string, unknown][] = [
+		['{}', {}],
+		['[{}]', [{}]],
+		['[null]', [null]],
+		['text', 'x'],
+		['a number', 7],
+		['a 500', fails(500)]
+	];
+	it.each(Object.entries(EIGHT).filter(([tab]) => tab !== '' && tab !== 'cadence'))(
+		'never takes down the rest of “%s”',
+		async (tab, old) => {
+			const own = [...DEPTH, ...old.flatMap((part) => TWELVE[part].pro.asks)];
+			for (const path of new Set(own.map((ask) => ask.split('?')[0])))
+				for (const [name, body] of ODD) {
+					answers = { ...ANSWERS, [path]: body };
+					const seen = await html('pro', tab);
+					expect(seen, `${path}: ${name}`).toContain('stock-modern-page');
+					for (const part of EIGHT[tab].length > 1 ? old : [])
+						expect(heading(seen, PLACE[part]), `${path}: ${name}`).toBeTruthy();
+				}
+		}
+	);
+
+	it('leaves the other part as it is', async () => {
+		answers['/v1/market/news'] = [{ title: 'A headline', date: '', url: '' }];
+		answers['/v1/market/analysis/ACME'] = { symbol: 'ACME', ttmPE: 20 };
+		for (const body of [{}, fails(500)]) {
+			answers['/v1/stocks/ACME/insights'] = { projectionScenarios: [{ kind: 'base', years: 1 }] };
+			expect(await html('pro', 'valuation')).toContain('TTM P/E');
+			answers[LATE] = body;
+			const news = await html('pro', 'news');
+			expect(news).toContain('A headline');
+			expect(news.split('id="sentiment"')[1]).toContain(FAILED);
+		}
+		answers = { ...ANSWERS, '/v1/market/news': { odd: true } };
+		const news = await html('pro', 'news');
+		expect(news).toContain(FAILED);
+		expect(news).toContain('A post');
+	});
+
+	it('keeps the posts when the reading of the day is odd', async () => {
+		for (const body of [{ symbols: { ACME: {} } }, { symbols: 3 }, fails(500)]) {
+			answers['/v1/insights/sentiment/symbols'] = body;
+			const news = await html('pro', 'news');
+			expect(news).toContain('A post');
+			expect(news).not.toContain(FAILED);
+		}
+	});
+});
+
+/** An answer that is given later. */
+function held(body: unknown) {
+	let give = () => {};
+	const answer = new Promise<Response>((resolve) => {
+		give = () => resolve(Response.json(body));
+	});
+	return { answer: () => answer, give };
+}
+
+describe('a slow part', () => {
+	it.each([
+		['valuation', '/v1/stocks/ACME/insights', 'forecast', 'TTM P/E', 'Base scenario'],
+		['news', '/v1/insights/tickers/ACME/sentiment', 'sentiment', 'A headline', 'A post']
+	])('does not hold up “%s”', async (tab, path, part, first, later) => {
+		answers['/v1/market/news'] = [{ title: 'A headline', date: '', url: '' }];
+		answers['/v1/market/analysis/ACME'] = { symbol: 'ACME', ttmPE: 20 };
+		const slow = held(ANSWERS[path]);
+		answers[path] = slow.answer;
+
+		const data = await load('pro', tab);
+		// It went out with the others.
+		expect(asked.some((ask) => ask.startsWith(path))).toBe(true);
+		const pending = draw(data);
+		expect(pending).toContain(first);
+		expect(heading(pending, part)).toBeTruthy();
+		expect(pending.split(`id="${part}"`)[1]).toContain('Loading…');
+		expect(pending).not.toContain(later);
+
+		slow.give();
+		expect(draw({ ...data, [part]: await data[part] })).toContain(later);
+	});
+
+	it('is not asked for a free account, nor on another tab', async () => {
+		for (const [plan, tab] of [
+			['free', 'news'],
+			['pro', 'financials'],
+			['pro', '']
+		] as const)
+			expect(await load(plan, tab)).toMatchObject({ forecast: null, sentiment: null });
+	});
+});
+
+describe('the dates', () => {
+	it.each([
+		['en', 'Dec 30, 2026'],
+		['pt-PT', '30 dez 2026']
+	] as const)('of the news and of the sentiment are written out in %s', async (locale, date) => {
+		app.locale = locale;
+		answers['/v1/market/news'] = [
+			{ title: 'A headline', date: '2026-12-30T14:05:00Z', url: '' },
+			{ title: 'Another', date: '2026-12-30 14:05:00', url: '' }
+		];
+		const [news, sentiment] = (await html('pro', 'news')).split('id="sentiment"');
+		expect(news.split(`<time datetime="2026-12-30">${date}</time>`)).toHaveLength(3);
+		expect(sentiment).toContain(translate(locale, 'Measured %@').replace('%@', date));
+		expect(news + sentiment.replaceAll(/<[^>]*>/g, '')).not.toContain('T14:05');
 	});
 });
 

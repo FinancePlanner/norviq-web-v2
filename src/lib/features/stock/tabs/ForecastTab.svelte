@@ -6,9 +6,10 @@
 	import { wealthLine } from '#lib/charts/index.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import type { ForecastTabVM } from '../detail.js';
+	import TroubleNote from './TroubleNote.svelte';
 
 	let { vm }: { vm: ForecastTabVM } = $props();
-	// Projected share prices, in the currency of the price. A projection is not a
+	// Projected share prices. A projection is not a
 	// gain or loss, so the line stays ink.
 	const spec = $derived(
 		vm.chart
@@ -53,9 +54,7 @@
 										<td class="spring-pop" data-motion="spring">{year.revenue}</td>
 										<td class="spring-pop" data-motion="spring">{year.revenueGrowth}</td>
 										<td class="spring-pop" data-motion="spring">{year.eps}</td>
-										<td class="spring-pop" data-motion="spring"
-											>{year.sharePriceLow} - {year.sharePriceHigh}</td
-										>
+										<td class="spring-pop" data-motion="spring">{year.priceRange}</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -64,12 +63,12 @@
 				{/if}
 			</SectionCard>
 		{/each}
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
-		<SectionCard title={t('Forecast')}>
-			<EmptyState
-				title={t('No projections yet')}
-				description={t('Scenario projections will appear when insights data is available.')}
-			/>
-		</SectionCard>
+		<EmptyState
+			title={t('No projections yet')}
+			description={t('Scenario projections will appear when insights data is available.')}
+		/>
 	{/if}
 </div>

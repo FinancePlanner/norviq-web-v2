@@ -4,13 +4,8 @@
 
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { apiJSON, isAPIError } from '#lib/server/api.js';
-import {
-	formatCompactCurrency,
-	formatCurrency,
-	formatShares,
-	formatSignedPercent
-} from '#lib/format.js';
+import { isAPIError } from '#lib/server/api.js';
+import { formatShares, formatSignedPercent } from '#lib/format.js';
 import { stockTabFeature } from '#lib/nav.js';
 import {
 	buildSentimentBadge,
@@ -27,10 +22,11 @@ import {
 	knownPrice,
 	priceCurrency,
 	shareCountText,
-	priceFigures
+	priceFigures,
+	workedOutIn
 } from './figures.js';
 import { civil } from '#lib/as-of.js';
-import { money, type AppLocale } from '#lib/money.js';
+import { compactMoney, money, type AppLocale } from '#lib/money.js';
 import { categoryName } from '#lib/features/portfolio/holdings/category.js';
 import {
 	parseUUID,
@@ -38,6 +34,8 @@ import {
 	type HeldStock
 } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
+import { emptyVisualizer, type VisualizerVM } from '#lib/features/portfolio/earningsviz/types.js';
+import { ask, part, troubleIn } from './ask.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
 import { emptyAnalysisTab } from './analysis/types.js';
 import { loadChartBuilderTab } from './builder/load.server.js';
@@ -46,11 +44,19 @@ import { emptyCadenceTab } from './cadence/types.js';
 import { mapGradesConsensus, type GradesConsensusResponse } from './consensus.js';
 import { emptyConsensus, type StatementRowVM } from './types.js';
 import type { PriceSeries } from './price-series.js';
-import type { DetailViewModel, EarningsTabVM, SentimentTabVM, TargetRowVM } from './detail.js';
+import type {
+	CompareTabVM,
+	DetailViewModel,
+	EarningsTabVM,
+	ForecastTabVM,
+	NewsTabVM,
+	SentimentTabVM,
+	StatementsTabVM,
+	TargetRowVM
+} from './detail.js';
 import { earningsRowVerdict, headlineEarningsStreak } from './earnings.js';
 import {
 	derefString,
-	formatOptionalCompactCurrency,
 	formatOptionalNumber,
 	formatOptionalRatioPercent,
 	formatOptionalSignedPercent,
@@ -78,20 +84,9 @@ import {
 type S = components['schemas'];
 const enc = encodeURIComponent;
 
-/** Go's `resp.JSON200 != nil` read: the body on a 2xx, null on any failure. */
-async function get<T>(
-	event: RequestEvent,
-	path: string,
-	query?: Record<string, string | number>,
-	what = path,
-	signal?: AbortSignal
-): Promise<T | null> {
-	try {
-		return (await apiJSON<T>(event, 'GET', path, undefined, { query, signal })) ?? null;
-	} catch (err) {
-		if (!isAPIError(err)) console.warn(`stock ${what} fetch failed`, err);
-		return null;
-	}
+/** The body on a 2xx, null on any failure. */
+async function get<T>(...request: Parameters<typeof ask>): Promise<T | null> {
+	return (await ask<T>(...request)).body;
 }
 
 export function emptyDetailViewModel(symbol: string, tab: string): DetailViewModel {
@@ -148,26 +143,16 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		consensus: emptyConsensus(),
 		basicFinancials: { hasData: false, error: '', metrics: [], yearRange: null },
 		chartBuilder: { groups: [], error: '' },
-		statements: {
-			hasData: false,
-			error: '',
-			balanceSheet: [],
-			cashFlow: [],
-			ratioRows: [],
-			balancePeriod: '',
-			cashFlowPeriod: '',
-			ratiosPeriod: ''
-		},
+		statements: emptyStatements(),
 		analysis: emptyAnalysisTab(),
-		forecast: { hasData: false, scenarios: [], chart: null, currency: null },
-		compare: { hasData: false, peers: [], selectedPeer: '', rows: [], chart: null },
-		news: { hasData: false, articles: [] },
+		compare: emptyCompare(),
+		news: emptyNews(),
 		cadence: emptyCadenceTab(),
-		sentiment: emptySentiment(),
-		earnings: { hasData: false, error: '', streakHeadline: '', streakTone: '', events: [] },
+		earnings: emptyEarnings(),
 		earningsVisualizer: null,
 		ownership: {
 			hasData: false,
+			trouble: '',
 			insider: emptyInsider(),
 			institutional: emptyInstitutional(),
 			congress: emptyCongress()
@@ -176,9 +161,46 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 	};
 }
 
+const emptyStatements = (): StatementsTabVM => ({
+	hasData: false,
+	trouble: '',
+	error: '',
+	balanceSheet: [],
+	cashFlow: [],
+	ratioRows: [],
+	balancePeriod: '',
+	cashFlowPeriod: '',
+	ratiosPeriod: ''
+});
+const emptyCompare = (): CompareTabVM => ({
+	hasData: false,
+	trouble: '',
+	peers: [],
+	selectedPeer: '',
+	rows: [],
+	chart: null
+});
+const emptyNews = (): NewsTabVM => ({ hasData: false, trouble: '', articles: [] });
+const emptyEarnings = (): EarningsTabVM => ({
+	hasData: false,
+	trouble: '',
+	error: '',
+	streakHeadline: '',
+	streakTone: '',
+	events: []
+});
+const emptyForecast = (): ForecastTabVM => ({
+	hasData: false,
+	trouble: '',
+	scenarios: [],
+	chart: null,
+	currency: null
+});
+
 function emptySentiment(): SentimentTabVM {
 	return {
 		hasData: false,
+		trouble: '',
 		symbol: '',
 		aggregateLabel: '',
 		postCount: 0,
@@ -413,29 +435,32 @@ export async function loadStockDetailViewModel(
 
 async function loadStockOverviewMarketDepth(event: RequestEvent, vm: DetailViewModel) {
 	const s = enc(vm.symbol);
-	const [consensus, financials] = await Promise.all([
-		get<GradesConsensusResponse[]>(
-			event,
-			`/v1/market/grades-consensus/${s}`,
-			undefined,
-			'grades consensus'
+	/** What was made of an answer, or `missing` without a readable one. */
+	const read = async <Body, VM>(
+		answer: Promise<Body | null>,
+		map: (body: Body) => VM,
+		missing: VM
+	) => {
+		const body = await answer;
+		try {
+			return body ? map(body) : missing;
+		} catch (err) {
+			console.warn('stock ratios or ratings could not be read', vm.symbol, err);
+			return missing;
+		}
+	};
+	[vm.consensus, vm.basicFinancials] = await Promise.all([
+		read(
+			get<GradesConsensusResponse[]>(event, `/v1/market/grades-consensus/${s}`),
+			mapGradesConsensus,
+			{ ...vm.consensus, error: 'Could not load analyst consensus.' }
 		),
-		get<S['BasicFinancialsResponse']>(
-			event,
-			`/v1/market/basic-financials/${s}`,
-			undefined,
-			'basic financials'
+		read(
+			get<S['BasicFinancialsResponse']>(event, `/v1/market/basic-financials/${s}`),
+			(body) => mapBasicFinancials(body, priceCurrency(vm.symbol)),
+			{ ...vm.basicFinancials, error: 'Could not load basic financials.' }
 		)
 	]);
-	if (consensus) vm.consensus = mapGradesConsensus(consensus);
-	else vm.consensus.error = 'Could not load analyst consensus.';
-	if (financials)
-		vm.basicFinancials = mapBasicFinancials(
-			financials,
-			priceCurrency(vm.symbol),
-			event.locals.locale
-		);
-	else vm.basicFinancials.error = 'Could not load basic financials.';
 }
 
 type Metric = Record<string, unknown> | null | undefined;
@@ -497,8 +522,7 @@ function resolvedCurrentRatio(metric: Metric, series: Series): number | null {
 
 export function mapBasicFinancials(
 	data: S['BasicFinancialsResponse'],
-	priceIn: string | null,
-	locale: AppLocale
+	priceIn: string | null
 ): DetailViewModel['basicFinancials'] {
 	const metric = data.metric as Metric;
 	const series = data.series as unknown as Series;
@@ -511,10 +535,6 @@ export function mapBasicFinancials(
 	if (ratio != null) rows.push({ label: 'Current ratio', value: formatOptionalNumber(ratio) });
 	const beta = metricNumber(metric, 'beta');
 	if (beta != null) rows.push({ label: 'Beta', value: formatOptionalNumber(beta) });
-	const high = metricNumber(metric, '52WeekHigh');
-	if (high != null) rows.push({ label: '52W high', value: money(high, priceIn, locale) });
-	const low = metricNumber(metric, '52WeekLow');
-	if (low != null) rows.push({ label: '52W low', value: money(low, priceIn, locale) });
 	for (const spec of [
 		{ key: 'salesPerShare', label: 'Sales/share' },
 		{ key: 'currentRatio', label: 'Current ratio (annual)' },
@@ -523,12 +543,18 @@ export function mapBasicFinancials(
 		const value = seriesLatestValue(series, spec.key, 'annual');
 		if (value != null) rows.push({ label: spec.label, value: formatOptionalNumber(value) });
 	}
+	// In the page's header, not in the rows.
+	const high = metricNumber(metric, '52WeekHigh');
+	const low = metricNumber(metric, '52WeekLow');
 	const yearRange = high != null && low != null ? { low, high, currency: priceIn } : null;
 	return { hasData: rows.length > 0, error: '', metrics: rows, yearRange };
 }
 
 // ---------------------------------------------------------------------------
 // stock_detail_tabs_data.go
+
+/** How long the page's stream stays open for a part that comes later. */
+const PART_TIMEOUT_MS = 30_000;
 
 async function loadStockDetailTabData(
 	event: RequestEvent,
@@ -538,102 +564,130 @@ async function loadStockDetailTabData(
 	isPro: boolean
 ) {
 	const tab = vm.activeTab.trim().toLowerCase();
-	// Skip the fetch for a tab the user cannot see. This skip is the
-	// enforcement: the ownership feeds are session-auth only on the backend.
-	if (stockTabFeature(tab) !== '' && !isPro) return;
+	if (stockTabFeature(tab) !== '' && !isPro) {
+		// Not asked for: a lock is over it.
+		if (!vm.billingUnknown) return;
+		// Ownership waits until the plan is known.
+		if (tab === 'ownership') {
+			vm.ownership.trouble = 'refused';
+			return;
+		}
+	}
+	const { symbol } = vm;
 	switch (tab) {
 		case '':
 		case 'overview':
 			try {
-				vm.technicals = await loadTechnicals(event, vm.symbol);
+				vm.technicals = await loadTechnicals(event, symbol);
 			} catch (err) {
-				console.warn('stock technicals fetch failed', vm.symbol, err);
+				console.warn('stock technicals fetch failed', symbol, err);
 			}
 			return;
 		case 'cadence':
-			vm.cadence = await loadCadenceTab(event, vm.symbol);
+			vm.cadence = await loadCadenceTab(event, symbol);
 			return;
 		case 'financials':
-			[vm.chartBuilder] = await Promise.all([
-				loadChartBuilderTab(event, vm.symbol),
-				loadStockStatementsTab(event, vm)
+			[vm.chartBuilder, vm.statements] = await Promise.all([
+				loadChartBuilderTab(event, symbol).catch((err: unknown) => {
+					console.warn('stock chart metrics could not be read', symbol, err);
+					return { groups: [], error: 'Could not load the metric catalog.' };
+				}),
+				part('statements', emptyStatements(), () => loadStatements(event, symbol, vm.currency))
 			]);
 			return;
 		case 'valuation':
-			[vm.analysis] = await Promise.all([
-				loadAnalysisTab(event, vm.symbol),
-				loadStockForecastTab(event, vm)
-			]);
+			// The forecast comes later: see loadForecast.
+			vm.analysis = await part('analysis', emptyAnalysisTab(), () =>
+				loadAnalysisTab(event, symbol, {
+					basics: vm.basicFinancials.metrics,
+					consensus: vm.consensus,
+					currencies: {
+						price: priceCurrency(symbol),
+						reports: vm.currency || null,
+						mixed: workedOutIn(vm.currency)
+					},
+					locale: event.locals.locale
+				})
+			);
 			return;
 		case 'earnings':
-			return loadStockEarningsTab(event, vm, earningsFiling);
-		case 'news':
-			await Promise.all([
-				loadStockNewsTab(event, vm),
-				// Part of Pro, which the API checks as well: it decides while the plan is unknown.
-				isPro || vm.billingUnknown ? loadStockSentimentTab(event, vm) : null
+			[vm.earningsVisualizer, vm.earnings] = await Promise.all([
+				loadVisualizer(event, symbol, earningsFiling, vm.currency),
+				part('earnings', emptyEarnings(), () => loadEarnings(event, symbol, vm.currency))
 			]);
+			return;
+		case 'news':
+			// The sentiment comes later: see loadSentiment.
+			vm.news = await part('news', emptyNews(), () => loadNews(event, symbol));
 			return;
 		case 'ownership':
 			return loadStockOwnershipTab(event, vm);
 		case 'compare':
-			return loadStockCompareTab(event, vm, comparePeer);
+			vm.compare = await part('comparison', emptyCompare(), () =>
+				loadCompare(event, vm, comparePeer)
+			);
 	}
 }
 
-async function loadStockSentimentTab(event: RequestEvent, vm: DetailViewModel) {
-	const data = await get<S['TickerSentimentResponse']>(
-		event,
-		`/v1/insights/tickers/${enc(vm.symbol)}/sentiment`,
-		{ days: 14, limit: 20 },
-		'ticker sentiment'
-	);
-	if (!data) return;
-	const aggregate = data.aggregate as { label: string; postCount: number };
-	const tab: SentimentTabVM = {
-		...emptySentiment(),
-		symbol: data.symbol,
-		aggregateLabel: aggregate.label,
-		postCount: aggregate.postCount
-	};
-	for (const post of data.posts as {
-		author?: string | null;
-		authorHandle?: string | null;
-		text: string;
-		url?: string | null;
-		sentimentLabel: string;
-	}[]) {
-		tab.posts.push({
-			author: derefString(post.author),
-			handle: derefString(post.authorHandle),
-			text: post.text.trim(),
-			url: derefString(post.url),
-			sentimentLabel: post.sentimentLabel
-		});
-	}
-	tab.hasData = tab.posts.length > 0;
-	await attachDailySentiment(event, tab);
-	vm.sentiment = tab;
+/**
+ * What retail investors say of a stock, for News, which does not wait for it. Never
+ * rejects.
+ */
+export function loadSentiment(event: RequestEvent, symbol: string): Promise<SentimentTabVM> {
+	return part('sentiment', emptySentiment(), async () => {
+		const signal = AbortSignal.timeout(PART_TIMEOUT_MS);
+		const { body, trouble } = await ask<S['TickerSentimentResponse']>(
+			event,
+			`/v1/insights/tickers/${enc(symbol)}/sentiment`,
+			{ days: 14, limit: 20 },
+			'ticker sentiment',
+			signal
+		);
+		if (!body) return { ...emptySentiment(), trouble };
+		const aggregate = body.aggregate as { label: string; postCount: number };
+		const posts = body.posts as {
+			author?: string | null;
+			authorHandle?: string | null;
+			text: string;
+			url?: string | null;
+			sentimentLabel: string;
+		}[];
+		const tab: SentimentTabVM = {
+			...emptySentiment(),
+			hasData: posts.length > 0,
+			symbol: body.symbol,
+			aggregateLabel: aggregate.label,
+			postCount: aggregate.postCount,
+			posts: posts.map((post) => ({
+				author: derefString(post.author),
+				handle: derefString(post.authorHandle),
+				text: post.text.trim(),
+				url: derefString(post.url),
+				sentimentLabel: post.sentimentLabel
+			}))
+		};
+		// Without the day's reading the posts stay.
+		return part('daily sentiment', tab, () => withDailySentiment(event, tab, signal)).then(
+			(daily) => (daily.hasData ? { ...daily, trouble: '' } : daily)
+		);
+	});
 }
 
-async function attachDailySentiment(event: RequestEvent, tab: SentimentTabVM) {
-	const batch = await get<S['SymbolSentimentBatchResponse']>(
+async function withDailySentiment(
+	event: RequestEvent,
+	tab: SentimentTabVM,
+	signal: AbortSignal
+): Promise<SentimentTabVM> {
+	const { body: batch, trouble } = await ask<S['SymbolSentimentBatchResponse']>(
 		event,
 		'/v1/insights/sentiment/symbols',
 		{ symbols: tab.symbol },
-		'sentiment batch'
+		'sentiment batch',
+		signal
 	);
-	if (!batch) return;
-	const reading = (batch.symbols as Record<string, S['SymbolSentiment']> | undefined)?.[
-		tab.symbol.toUpperCase()
-	];
-	if (!reading) return;
+	const reading = batch?.symbols?.[tab.symbol.toUpperCase()];
+	if (!reading) return { ...tab, trouble };
 
-	tab.hasDaily = true;
-	tab.hasData = true;
-	tab.asOf = reading.asOfDate;
-	tab.badge = buildSentimentBadge(reading.label, reading.score, reading.delta1d, reading.postCount);
-	tab.sourceLabel = describeSentimentSources(reading.sourceCounts);
 	const themes = reading.themes as
 		| {
 				summary?: string | null;
@@ -641,34 +695,34 @@ async function attachDailySentiment(event: RequestEvent, tab: SentimentTabVM) {
 		  }
 		| null
 		| undefined;
-	if (themes) {
-		tab.summary = derefString(themes.summary);
-		for (const theme of themes.themes ?? []) {
-			tab.themes.push({
-				label: theme.label,
-				stance: theme.stance,
-				stanceCSS: sentimentBadgeClass(theme.stance),
-				evidence: sentimentPostCountLabel(theme.evidenceCount)
-			});
-		}
-	}
-
-	// History is Pro-gated upstream; a 402 simply leaves the chart out.
-	const history = await get<S['SymbolSentiment'][]>(
-		event,
-		`/v1/insights/sentiment/history/${enc(tab.symbol)}`,
-		{ limit: 30 },
-		'sentiment history'
-	);
-	if (!history) return;
-	const points: number[] = [];
-	const labels: string[] = [];
-	for (const row of history) {
-		if (row.score == null) continue;
-		points.push(row.score * 100);
-		labels.push(row.asOfDate);
-	}
-	if (points.length >= 2) tab.history = { labels, points };
+	const daily: SentimentTabVM = {
+		...tab,
+		hasDaily: true,
+		hasData: true,
+		asOf: reading.asOfDate,
+		badge: buildSentimentBadge(reading.label, reading.score, reading.delta1d, reading.postCount),
+		sourceLabel: describeSentimentSources(reading.sourceCounts),
+		summary: derefString(themes?.summary),
+		themes: (themes?.themes ?? []).map((theme) => ({
+			label: theme.label,
+			stance: theme.stance,
+			stanceCSS: sentimentBadgeClass(theme.stance),
+			evidence: sentimentPostCountLabel(theme.evidenceCount)
+		}))
+	};
+	return part('sentiment history', daily, async () => {
+		const history = await get<S['SymbolSentiment'][]>(
+			event,
+			`/v1/insights/sentiment/history/${enc(tab.symbol)}`,
+			{ limit: 30 },
+			'sentiment history',
+			signal
+		);
+		const scored = (history ?? []).flatMap((row) =>
+			row.score == null ? [] : [{ date: isoDate(row.asOfDate), score: row.score * 100 }]
+		);
+		return scored.length < 2 ? daily : { ...daily, history: scored };
+	});
 }
 
 function describeSentimentSources(counts: S['SentimentSourceCounts']): string {
@@ -699,33 +753,30 @@ function formatStatementPeriod(
 	return label;
 }
 
-async function loadStockStatementsTab(event: RequestEvent, vm: DetailViewModel) {
-	const s = enc(vm.symbol);
+/** `reportsIn` is the currency for a row that names none. */
+async function loadStatements(
+	event: RequestEvent,
+	symbol: string,
+	reportsIn: string
+): Promise<StatementsTabVM> {
+	const s = enc(symbol);
 	const query = { limit: 1, period: 'annual' };
-	const stmt = vm.statements;
-	const [balance, cash, ratios] = await Promise.all([
-		apiJSON<S['BalanceSheetStatementResponse'][]>(
+	const stmt = emptyStatements();
+	const answers = await Promise.all([
+		ask<S['BalanceSheetStatementResponse'][]>(
 			event,
-			'GET',
 			`/v1/market/balance-sheet-statement/${s}`,
-			undefined,
-			{ query }
-		).catch((err) => {
-			// Only a transport error set the message in Go; a non-200 just left no data.
-			if (!isAPIError(err)) {
-				stmt.error = 'Could not load financial statements.';
-				console.warn('statements balance fetch failed', vm.symbol, err);
-			}
-			return null;
-		}),
-		get<S['CashFlowStatementResponse'][]>(event, `/v1/market/cash-flow-statement/${s}`, query),
-		get<S['RatiosResponse'][]>(event, `/v1/market/ratios/${s}`, query)
+			query
+		),
+		ask<S['CashFlowStatementResponse'][]>(event, `/v1/market/cash-flow-statement/${s}`, query),
+		ask<S['RatiosResponse'][]>(event, `/v1/market/ratios/${s}`, query)
 	]);
+	const [{ body: balance, trouble }, { body: cash }, { body: ratios }] = answers;
+	if (trouble === 'failed') stmt.error = 'Could not load financial statements.';
 
 	const { locale } = event.locals;
-	// The profile's currency is the one of the reports too.
 	const reported = (row: { reportedCurrency?: string }, value: number | null | undefined) =>
-		optionalMoney(value, row.reportedCurrency || vm.currency, locale);
+		optionalMoney(value, row.reportedCurrency || reportsIn, locale);
 	if (balance && balance.length > 0) {
 		const row = balance[0];
 		stmt.balancePeriod = formatStatementPeriod(row.date, row.period, row.fiscalYear);
@@ -776,8 +827,11 @@ async function loadStockStatementsTab(event: RequestEvent, vm: DetailViewModel) 
 		];
 		stmt.hasData = true;
 	}
-	// Go overwrote the error with this one whenever nothing loaded.
-	if (!stmt.hasData) stmt.error = 'Financial statements unavailable for this symbol.';
+	if (!stmt.hasData) {
+		stmt.trouble = troubleIn(...answers);
+		stmt.error = 'Financial statements unavailable for this symbol.';
+	}
+	return stmt;
 }
 
 type ProjectionYear = {
@@ -790,43 +844,73 @@ type ProjectionYear = {
 };
 type ProjectionScenario = { kind: string; years: ProjectionYear[] };
 
-async function loadStockForecastTab(event: RequestEvent, vm: DetailViewModel) {
-	const insights = await get<S['StockInsightsResponse']>(
-		event,
-		`/v1/stocks/${enc(vm.symbol)}/insights`,
-		undefined,
-		'insights'
-	);
-	const scenarios = (insights?.projectionScenarios ?? []) as unknown as ProjectionScenario[];
-	if (scenarios.length === 0) return;
-	vm.forecast = {
+/**
+ * The projections of a stock, for Valuation, which does not wait for them: the API
+ * asks about the peers one after another first. `reports` is the currency of the
+ * company's accounts, once the page has it. Never rejects.
+ */
+export function loadForecast(
+	event: RequestEvent,
+	symbol: string,
+	reports: Promise<string>
+): Promise<ForecastTabVM> {
+	return part('forecast', emptyForecast(), async () => {
+		const [{ body, trouble }, reportsIn] = await Promise.all([
+			ask<S['StockInsightsResponse']>(
+				event,
+				`/v1/stocks/${enc(symbol)}/insights`,
+				undefined,
+				'insights',
+				AbortSignal.timeout(PART_TIMEOUT_MS)
+			),
+			reports
+		]);
+		const scenarios = (body?.projectionScenarios ?? []) as unknown as ProjectionScenario[];
+		if (scenarios.length === 0) return { ...emptyForecast(), trouble };
+		return forecastTab(scenarios, workedOutIn(reportsIn), event.locals.locale);
+	});
+}
+
+function forecastTab(
+	scenarios: ProjectionScenario[],
+	currency: string | null,
+	locale: AppLocale
+): ForecastTabVM {
+	const base = scenarios.find((s) => String(s.kind) === 'base' && (s.years ?? []).length > 0);
+	return {
+		...emptyForecast(),
 		hasData: true,
 		scenarios: scenarios.map((scenario) => ({
 			kind: labelTitle(String(scenario.kind)),
 			years: (scenario.years ?? []).map((year) => ({
 				year: String(year.year),
-				revenue: formatCompactCurrency(year.revenue),
+				revenue: compactMoney(year.revenue, currency, locale),
 				revenueGrowth: formatSignedPercent(year.revenueGrowth * 100),
-				eps: formatCurrency(year.eps),
-				sharePriceLow: formatCurrency(year.sharePriceLow),
-				sharePriceHigh: formatCurrency(year.sharePriceHigh)
+				eps: money(year.eps, currency, locale),
+				priceRange: formatPriceRange(
+					{ low: year.sharePriceLow, high: year.sharePriceHigh },
+					currency,
+					locale
+				)
 			}))
 		})),
-		chart: null,
-		currency: PRICE_CURRENCY
+		chart: base
+			? {
+					labels: base.years.map((y) => String(y.year)),
+					values: base.years.map((y) => (y.sharePriceLow + y.sharePriceHigh) / 2)
+				}
+			: null,
+		currency
 	};
-	const base = scenarios.find((s) => String(s.kind) === 'base' && (s.years ?? []).length > 0);
-	if (base) {
-		vm.forecast.chart = {
-			labels: base.years.map((y) => String(y.year)),
-			values: base.years.map((y) => (y.sharePriceLow + y.sharePriceHigh) / 2)
-		};
-	}
 }
 
-async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, rawPeer: string) {
+async function loadCompare(
+	event: RequestEvent,
+	vm: DetailViewModel,
+	rawPeer: string
+): Promise<CompareTabVM> {
 	let comparePeer = rawPeer.trim().toUpperCase();
-	const insights = await get<S['StockInsightsResponse']>(
+	const { body: insights, trouble } = await ask<S['StockInsightsResponse']>(
 		event,
 		`/v1/stocks/${enc(vm.symbol)}/insights`,
 		undefined,
@@ -835,16 +919,17 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 	const peers = insights?.peers ?? [];
 	if (comparePeer === '' && peers.length > 0) comparePeer = peers[0].symbol.trim().toUpperCase();
 
-	const tab = vm.compare;
+	const tab: CompareTabVM = { ...emptyCompare(), trouble };
+	if (trouble === 'refused') return tab;
 	for (const peer of peers) {
 		const sym = peer.symbol.trim().toUpperCase();
 		tab.peers.push({ symbol: sym, companyName: peer.companyName, selected: sym === comparePeer });
 	}
 	tab.selectedPeer = comparePeer;
-	if (comparePeer === '' || comparePeer === vm.symbol.toUpperCase()) return;
+	if (comparePeer === '' || comparePeer === vm.symbol.toUpperCase()) return tab;
 
-	const [rows, peerProfile] = await Promise.all([
-		get<S['StockAnalysisMetricsResponse'][]>(
+	const [{ body: rows, trouble: compared }, peerProfile] = await Promise.all([
+		ask<S['StockAnalysisMetricsResponse'][]>(
 			event,
 			'/v1/market/compare',
 			{ symbols: vm.symbol + ',' + comparePeer },
@@ -852,7 +937,7 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 		),
 		get<S['CompanyProfileResponse']>(event, `/v1/market/profile/${enc(comparePeer)}`)
 	]);
-	if (!rows || rows.length === 0) return;
+	if (!rows || rows.length === 0) return { ...tab, trouble: compared };
 	const bySymbol = new Map(rows.map((r) => [r.symbol.toUpperCase(), r]));
 	const primary =
 		bySymbol.get(vm.symbol.toUpperCase()) ?? ({} as Partial<S['StockAnalysisMetricsResponse']>);
@@ -861,10 +946,10 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 	const { locale } = event.locals;
 	const primaryIn = priceCurrency(vm.symbol);
 	const peerIn = priceCurrency(comparePeer);
-	// Worked out from the company's accounts, so in dollars only when those are.
 	const dcf = (value: number | null | undefined, reportsIn: string | undefined) =>
-		optionalMoney(value, reportsIn === PRICE_CURRENCY ? PRICE_CURRENCY : null, locale);
+		optionalMoney(value, workedOutIn(reportsIn), locale);
 	tab.hasData = true;
+	tab.trouble = '';
 	tab.rows = [
 		{
 			label: 'Price',
@@ -930,56 +1015,66 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 			values: closes.map((c) => (base !== 0 ? (c / base - 1) * 100 : 0))
 		};
 	}
+	return tab;
 }
 
-async function loadStockNewsTab(event: RequestEvent, vm: DetailViewModel) {
-	const articles = await get<{ title: string; date: string; url: string }[]>(
+async function loadNews(event: RequestEvent, symbol: string): Promise<NewsTabVM> {
+	const { body, trouble } = await ask<{ title: string; date: string; url: string }[]>(
 		event,
 		'/v1/market/news',
-		{ symbol: vm.symbol, limit: 25 },
+		{ symbol, limit: 25 },
 		'market news'
 	);
-	if (!articles) return;
-	vm.news.articles = articles.map((a) => ({
+	const articles = (body ?? []).map((a) => ({
 		headline: (a.title ?? '').trim(),
 		source: 'Market',
-		symbol: vm.symbol,
-		date: (a.date ?? '').trim(),
+		symbol,
+		date: goDate(a.date),
+		dateISO: isoDate(a.date),
 		url: (a.url ?? '').trim()
 	}));
-	vm.news.hasData = vm.news.articles.length > 0;
+	return { hasData: articles.length > 0, trouble, articles };
 }
 
-async function loadStockEarningsTab(
+async function loadVisualizer(
 	event: RequestEvent,
-	vm: DetailViewModel,
-	earningsFiling: string
-) {
-	vm.earningsVisualizer = await loadEarningsVisualizerViewModel(
+	symbol: string,
+	filing: string,
+	reportsIn: string
+): Promise<VisualizerVM> {
+	const action = '/portfolio/' + symbol.toLowerCase() + '/earnings';
+	try {
+		return await loadEarningsVisualizerViewModel(event, symbol, filing, action, reportsIn);
+	} catch (err) {
+		console.warn('stock income statement could not be read', symbol, err);
+		const error = `Could not load income statement data for ${symbol}.`;
+		return { ...emptyVisualizer(), symbol, inputSymbol: symbol, action, error };
+	}
+}
+
+/** `reportsIn` is the currency of the company's accounts, '' when it is not known. */
+async function loadEarnings(
+	event: RequestEvent,
+	symbol: string,
+	reportsIn: string
+): Promise<EarningsTabVM> {
+	const { body, trouble } = await ask<S['EarningsResponse'][]>(
 		event,
-		vm.symbol,
-		earningsFiling,
-		'/portfolio/' + vm.symbol.toLowerCase() + '/earnings'
-	);
-	const events = await get<S['EarningsResponse'][]>(
-		event,
-		`/v1/market/earnings/${enc(vm.symbol)}`,
+		`/v1/market/earnings/${enc(symbol)}`,
 		{ limit: 12 },
 		'earnings'
 	);
-	if (!events) return;
-	vm.earnings = mapStockEarningsTab(events);
-}
-
-export function mapStockEarningsTab(events: S['EarningsResponse'][]): EarningsTabVM {
+	if (!body) return { ...emptyEarnings(), trouble };
+	const { locale } = event.locals;
+	const revenue = (value: number | null | undefined) =>
+		optionalCompactMoney(value, reportsIn, locale);
+	const events = body;
 	const sorted = [...events].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 	const streak = headlineEarningsStreak(sorted);
 	const tab: EarningsTabVM = {
-		hasData: false,
-		error: '',
+		...emptyEarnings(),
 		streakHeadline: streak.headline,
-		streakTone: streak.tone,
-		events: []
+		streakTone: streak.tone
 	};
 	for (const e of sorted) {
 		const [verdict, verdictTone] = earningsRowVerdict(e.beatStreak, e.missStreak);
@@ -988,8 +1083,8 @@ export function mapStockEarningsTab(events: S['EarningsResponse'][]): EarningsTa
 			dateISO: isoDate(e.date),
 			epsActual: formatOptionalNumber(e.epsActual),
 			epsEstimated: formatOptionalNumber(e.epsEstimated),
-			revenueActual: formatOptionalCompactCurrency(e.revenueActual),
-			revenueEstimated: formatOptionalCompactCurrency(e.revenueEstimated),
+			revenueActual: revenue(e.revenueActual),
+			revenueEstimated: revenue(e.revenueEstimated),
 			hasTranscript: e.hasTranscript,
 			verdict,
 			verdictTone,

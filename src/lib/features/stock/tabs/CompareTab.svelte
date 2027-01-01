@@ -9,6 +9,7 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { staggerOnMount } from '#lib/motion.js';
 	import type { CompareTabVM } from '../detail.js';
+	import TroubleNote from './TroubleNote.svelte';
 
 	let {
 		vm,
@@ -90,6 +91,8 @@
 				</SecondaryButton>
 			{/if}
 		</SectionCard>
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
 		<SectionCard title={t('Compare')}>
 			<EmptyState

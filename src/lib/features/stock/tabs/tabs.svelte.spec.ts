@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import '../../../../routes/layout.css';
+import type { ForecastTabVM } from '../detail.js';
+import NewsTab from './NewsTab.svelte';
+import ValuationTab from './ValuationTab.svelte';
+import { emptyAnalysisTab } from '../analysis/types.js';
+
+const nav = vi.hoisted(() => ({ invalidateAll: vi.fn<() => Promise<void>>() }));
+vi.mock('$app/navigation', () => ({ invalidateAll: nav.invalidateAll }));
+vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
+
+/** A promise settled by hand. */
+function held<T>() {
+	let settle!: (value: T) => void;
+	const promise = new Promise<T>((resolve) => {
+		settle = resolve;
+	});
+	return { promise, settle };
+}
+
+beforeEach(() => {
+	nav.invalidateAll.mockReset().mockResolvedValue();
+});
+
+describe('the headlines', () => {
+	const articles = (count: number, url = true) =>
+		Array.from({ length: count }, (_, i) => ({
+			headline: `Headline ${i + 1}`,
+			source: 'Market',
+			symbol: 'NVDA',
+			date: 'Dec 30, 2026',
+			dateISO: '2026-12-30',
+			url: url ? `https://news.test/${i}` : ''
+		}));
+	const news = (count: number, symbol = 'NVDA', url = true) => ({
+		vm: { hasData: true, trouble: '' as const, articles: articles(count, url) },
+		symbol,
+		sentiment: null
+	});
+	const shown = () => document.querySelectorAll('.news-card').length;
+	const more = page.getByRole('button', { name: 'Show more' });
+
+	it.each([true, false])('are eight, and all after “Show more” (links: %s)', async (url) => {
+		const view = await render(NewsTab, news(25, 'NVDA', url));
+		expect(shown()).toBe(8);
+		await userEvent.click(more);
+		expect(shown()).toBe(25);
+		await expect.element(more).not.toBeInTheDocument();
+		// On with the first one it brought.
+		expect(document.activeElement?.textContent).toContain('Headline 9');
+		// Those of another stock are eight again.
+		await view.rerender(news(25, 'AMD', url));
+		expect(shown()).toBe(8);
+	});
+
+	it('need no button when there are eight', async () => {
+		await render(NewsTab, news(8));
+		expect(shown()).toBe(8);
+		await expect.element(more).not.toBeInTheDocument();
+	});
+
+	it('leave the lock its room, with the button inside', async () => {
+		const { innerWidth, innerHeight } = window;
+		for (const width of [390, 1440]) {
+			await page.viewport(width, 900);
+			const view = await render(NewsTab, news(3));
+			const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+			const last = [...document.querySelectorAll('.news-card')].at(-1)!.getBoundingClientRect();
+			const lock = box('.pro-gate-overlay');
+			const section = box('section[aria-labelledby="sentiment"]');
+			expect(box('#sentiment').top).toBeGreaterThanOrEqual(last.bottom);
+			expect(lock.top).toBeGreaterThanOrEqual(box('#sentiment').bottom);
+			expect(lock.bottom).toBeLessThanOrEqual(section.bottom + 1);
+			for (const button of document.querySelectorAll(
+				'.pro-gate-overlay a, .pro-gate-overlay button'
+			))
+				expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(lock.bottom);
+			await view.unmount();
+		}
+		await page.viewport(innerWidth, innerHeight);
+	});
+});
+
+describe('a forecast that comes later', () => {
+	const forecast = (kind: string, over: Partial<ForecastTabVM> = {}): ForecastTabVM => ({
+		hasData: true,
+		trouble: '',
+		scenarios: [{ kind, years: [] }],
+		chart: null,
+		currency: null,
+		...over
+	});
+	const failed = forecast('', { hasData: false, trouble: 'failed', scenarios: [] });
+	const props = (from: Promise<ForecastTabVM> | ForecastTabVM, symbol = 'NVDA') =>
+		({ vm: { symbol, analysis: emptyAnalysisTab() }, forecast: from }) as never;
+	const waiting = page.getByText('Loading…');
+
+	it('fills its place, and nothing above it moves', async () => {
+		const late = held<ForecastTabVM>();
+		await render(ValuationTab, props(late.promise));
+		await expect.element(waiting).toBeInTheDocument();
+		const place = () => {
+			const name = document.querySelector('#forecast')!;
+			const { top } = name.getBoundingClientRect();
+			return { top, height: name.closest('section')!.offsetHeight };
+		};
+		const before = place();
+		late.settle(failed);
+		await expect.element(page.getByText('This part did not load.')).toBeInTheDocument();
+		expect(place()).toEqual(before);
+	});
+
+	it('never shows that of another stock, and keeps its own while it loads again', async () => {
+		const first = held<ForecastTabVM>();
+		const view = await render(ValuationTab, props(first.promise));
+		const second = held<ForecastTabVM>();
+		await view.rerender(props(second.promise, 'AMD'));
+		second.settle(forecast('Second'));
+		await expect.element(page.getByText('Second scenario')).toBeInTheDocument();
+		first.settle(forecast('First'));
+		await first.promise;
+		await expect.element(page.getByText('First scenario')).not.toBeInTheDocument();
+
+		const third = held<ForecastTabVM>();
+		await view.rerender(props(third.promise, 'AMD'));
+		await expect.element(page.getByText('Second scenario')).toBeInTheDocument();
+		third.settle(failed);
+		await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+		expect(nav.invalidateAll).toHaveBeenCalledOnce();
+		// What failed makes room.
+		await view.rerender(props(held<ForecastTabVM>().promise, 'AMD'));
+		await expect.element(waiting).toBeInTheDocument();
+	});
+});

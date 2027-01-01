@@ -55,7 +55,7 @@ answers 308 with the tab that has it now, for every plan, and keeps the query (`
 
 - Position menu (Edit / Sell / Price alert) reuses the portfolio feature's `ActionMenu`, `PositionActionPanel` and `positionAction`; its dialog (`PositionDialog.svelte`) is also what Edit beside the notes opens. A `?portfolio=` in the address is kept for the way back.
 - AI consent: no stock route calls an AI-consent-gated endpoint in Go, so no gate is wired.
-- Go oddities kept: valuation save treats a backend 4xx/5xx as success (Go checked only the transport error); market cap renders as "$5038567.65M"; the compare chart plots only the primary symbol; the analysis scroll-spy never activates (no section has an id); chart-builder growth losses on currency series show without a minus sign.
+- Go oddities kept: the compare chart plots only the primary symbol; the analysis scroll-spy never activates (no section has an id); chart-builder growth losses on currency series show without a minus sign.
 
 ## Shared changes
 

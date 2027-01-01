@@ -78,17 +78,17 @@ function applyFeatureLocks(items: StockTab[], locked: FeatureLocked): StockTab[]
 	}));
 }
 
-const stockTabFeatures: Record<string, string> = {
-	financials: Feature.MarketFundamentals,
-	valuation: Feature.MarketFundamentals,
-	earnings: Feature.EarningsText,
-	ownership: Feature.MarketFundamentals,
-	compare: Feature.PeerComparison
-};
+const stockTabFeatures = new Map<string, string>([
+	['financials', Feature.MarketFundamentals],
+	['valuation', Feature.MarketFundamentals],
+	['earnings', Feature.EarningsText],
+	['ownership', Feature.MarketFundamentals],
+	['compare', Feature.PeerComparison]
+]);
 
 /** The feature that locks a whole tab. News has none: the lock is on its sentiment. */
 export function stockTabFeature(tab: string): string {
-	return stockTabFeatures[tab.trim().toLowerCase()] ?? '';
+	return stockTabFeatures.get(tab.trim().toLowerCase()) ?? '';
 }
 
 export function stockDetailTabs(symbol: string, locked: FeatureLocked = null): StockTab[] {

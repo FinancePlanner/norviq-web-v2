@@ -16,6 +16,8 @@
 	vm={data.vm}
 	isPro={data.isPro}
 	series={data.series}
+	forecast={data.forecast}
+	sentiment={data.sentiment}
 	today={data.today}
 	shareURL={data.shareURL}
 />

@@ -10,5 +10,16 @@ export async function requireFeature(event: RequestEvent, featureKey: string, fe
 	if (!ok) error(402, featureName || 'Norviq Pro', { proGate: featureName || 'Norviq Pro' });
 }
 
+/** As `requireFeature`, but an account whose plan is not known passes: the API decides. */
+export async function refuseWithoutFeature(
+	event: RequestEvent,
+	featureKey: string,
+	featureName: string
+) {
+	const billing = await loadBillingContext(event);
+	if (billing && !isFeatureAvailable(billing, featureKey))
+		error(402, featureName, { proGate: featureName });
+}
+
 export const requirePro = (event: RequestEvent, featureName: string) =>
 	requireFeature(event, '', featureName);

@@ -2,13 +2,11 @@
 	// The stock page: toolbar and header over the active tab, and the page's dialogs.
 	import { invalidateAll } from '$app/navigation';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
+	import { ProGateWrap } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import { stockTabFeature } from '#lib/nav.js';
 	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
 	import PositionDialog from '#lib/features/portfolio/holdings/PositionDialog.svelte';
-	import AnalysisTab from './analysis/AnalysisTab.svelte';
-	import ChartBuilderTab from './builder/ChartBuilderTab.svelte';
 	import CadenceTab from './cadence/CadenceTab.svelte';
 	import StockHeader from './StockHeader.svelte';
 	import type { PositionActionKind } from './PositionActionsMenu.svelte';
@@ -18,22 +16,23 @@
 	import { labelTitle } from './format.js';
 	import CompareTab from './tabs/CompareTab.svelte';
 	import EarningsTab from './tabs/EarningsTab.svelte';
-	import ForecastTab from './tabs/ForecastTab.svelte';
+	import FinancialsTab from './tabs/FinancialsTab.svelte';
 	import NewsTab from './tabs/NewsTab.svelte';
 	import OverviewTab from './tabs/OverviewTab.svelte';
 	import OwnershipTab from './tabs/OwnershipTab.svelte';
-	import SentimentTab from './tabs/SentimentTab.svelte';
-	import StatementsTab from './tabs/StatementsTab.svelte';
 	import TranscriptPanel from './tabs/TranscriptPanel.svelte';
 	import ValuationPanel from './tabs/ValuationPanel.svelte';
+	import ValuationTab from './tabs/ValuationTab.svelte';
 	import type { PriceSeries } from './price-series.js';
 	import { firstQuote, holdingChanged, quoteKey } from './quote.js';
-	import type { DetailViewModel, QuoteVM } from './detail.js';
+	import type { DetailViewModel, ForecastTabVM, QuoteVM, SentimentTabVM } from './detail.js';
 
 	let {
 		vm,
 		isPro,
 		series,
+		forecast,
+		sentiment,
 		today,
 		shareURL
 	}: {
@@ -41,6 +40,9 @@
 		isPro: boolean;
 		/** The daily closes, streamed on Overview; null when there are none. */
 		series: Promise<PriceSeries | null> | PriceSeries | null;
+		/** Streamed on Valuation and on News; null elsewhere, and for a free account. */
+		forecast: Promise<ForecastTabVM> | ForecastTabVM | null;
+		sentiment: Promise<SentimentTabVM> | SentimentTabVM | null;
 		today: string;
 		/** The stock's public page; '' when it has none. */
 		shareURL: string;
@@ -114,31 +116,17 @@
 			{isPro}
 		/>
 	{:else if vm.activeTab === 'financials'}
-		<!-- The ids are where the addresses of the old tabs lead to (oldStockTab). -->
-		<div id="charts" class="scroll-mt-6">
-			<ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} />
-		</div>
-		<div id="statements" class="scroll-mt-6"><StatementsTab vm={vm.statements} /></div>
+		<FinancialsTab {vm} />
 	{:else if vm.activeTab === 'valuation'}
-		<div id="analysis" class="scroll-mt-6"><AnalysisTab vm={vm.analysis} symbol={vm.symbol} /></div>
-		<div id="forecast" class="scroll-mt-6"><ForecastTab vm={vm.forecast} /></div>
+		<ValuationTab {vm} {forecast} />
 	{:else if vm.activeTab === 'compare'}
 		<CompareTab vm={vm.compare} symbol={vm.symbol} portfolio={vm.portfolio} />
 	{:else if vm.activeTab === 'news'}
-		<NewsTab vm={vm.news} />
-		<div id="sentiment" class="scroll-mt-6">
-			<ProGateWrap isPro={isPro || vm.billingUnknown} featureName={t('Sentiment')}>
-				<SentimentTab vm={vm.sentiment} />
-			</ProGateWrap>
-		</div>
+		<NewsTab vm={vm.news} symbol={vm.symbol} {sentiment} />
 	{:else if vm.activeTab === 'earnings'}
 		<EarningsTab {vm} />
 	{:else if vm.activeTab === 'ownership'}
 		<OwnershipTab vm={vm.ownership} />
-	{:else if vm.activeTab !== '' && vm.activeTab !== 'overview'}
-		<div class="mt-6">
-			<SectionCard title={tLabel(labelTitle(vm.activeTab))}><ChartPlaceholder /></SectionCard>
-		</div>
 	{/if}
 {/snippet}
 
@@ -163,8 +151,8 @@
 		/>
 		{#if overview}
 			<OverviewTab {vm} {isPro} {quote} series={closes} {today} onedit={() => act('edit')} />
-		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro}
-			<ProGateWrap {isPro} featureName={tabFeatureName(vm.activeTab)}
+		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro && !vm.billingUnknown}
+			<ProGateWrap isPro={false} featureName={tabFeatureName(vm.activeTab)}
 				>{@render tabContent()}</ProGateWrap
 			>
 		{:else}

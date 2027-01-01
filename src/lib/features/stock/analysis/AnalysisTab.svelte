@@ -5,17 +5,16 @@
 -->
 <script lang="ts">
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
+	import { EmptyState } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GrowthSparkline from '#lib/charts/GrowthSparkline.svelte';
 	import { formatFloat } from '#lib/format.js';
+	import TroubleNote from '../tabs/TroubleNote.svelte';
 	import type { ConsensusBucketVM } from '../types.js';
 	import { analysisScrollSpy } from './scroll-spy.js';
 	import type { AnalysisTabVM } from './types.js';
 
-	// symbol is part of the tab contract; the Go template never printed it.
-	// eslint-disable-next-line svelte/no-unused-props
-	let { vm }: { vm: AnalysisTabVM; symbol: string } = $props();
+	let { vm }: { vm: AnalysisTabVM } = $props();
 
 	const spy = $state({ active: '' });
 	const isActive = (id: string) => spy.active === id;
@@ -255,15 +254,15 @@
 				'Figures are trailing or consensus where labeled. Growth rates use fiscal-year comparisons.'
 			)}
 		</p>
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
-		<SectionCard title={t('Analysis')}>
-			<EmptyState
-				title={t('Analysis unavailable')}
-				description={t(
-					'Fundamental metrics will populate when market data is available for this symbol.'
-				)}
-			/>
-		</SectionCard>
+		<EmptyState
+			title={t('Analysis unavailable')}
+			description={t(
+				'Fundamental metrics will populate when market data is available for this symbol.'
+			)}
+		/>
 	{/if}
 </div>
 
