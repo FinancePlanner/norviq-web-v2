@@ -105,6 +105,20 @@ test.each([
 	expect(notice.hidden).toBe(true);
 });
 
+test('a purchase that is never confirmed is not counted, and does not go on', async () => {
+	answers['/billing/restore'] = () => Response.json({}, { status: 502 });
+	answers['/api/v1/billing/me'] = () => Response.json({ isPremium: false });
+	buy(CONTINUE);
+	for (let i = 0; i < 24; i += 1) await look();
+
+	const error = document.getElementById('billing-error')!;
+	await vi.waitFor(() => expect(error.textContent).toContain('subscription sync failed'));
+	expect(asked).toHaveLength(25);
+	expect(vi.getTimerCount()).toBe(0);
+	expect(sent).toEqual([]);
+	expect(capture).not.toHaveBeenCalled();
+});
+
 test('a page with nothing after it stays, and loads its figures again', async () => {
 	answers['/billing/restore'] = () => Response.json({}, { status: 502 });
 	buy();

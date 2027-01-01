@@ -469,6 +469,7 @@ describe('redirects always end on the right page', () => {
 		};
 		/** Of someone who is not finished. */
 		const place = () => {
+			// An open mark winning on a page opened directly is accepted here, not a rule.
 			if (step === 'import' || step === 'budget' || step === 'done') return `/onboarding/${step}`;
 			if (open) return QUESTIONS;
 			if (plansNext) return PLANS;
@@ -666,19 +667,27 @@ describe('signing in', () => {
 
 	const password = { email: 'ana@example.com', password: 'secret' };
 
-	test.each([START, `${START}?a=b`, DONE, BUDGET, PLANS, `${IMPORT}/csv`, '/x/../onboarding/done'])(
-		'%s is not a page to come back to after onboarding',
-		async (next) => {
-			expect(await send('/login', { ...password, next })).toBe(QUESTIONS);
-			expect(await flag('onboardingPendingNext')).toBeUndefined();
-			expect(await send('/onboarding/complete')).toBe(TODAY);
+	test.each([
+		START,
+		`${START}?a=b`,
+		DONE,
+		BUDGET,
+		PLANS,
+		`${IMPORT}/csv`,
+		'/x/../onboarding/done',
+		// The router reads these as onboarding pages too, and one that cannot be read is not kept.
+		'/%6Fnboarding',
+		'/%6Fnboarding/%'
+	])('%s is not a page to come back to after onboarding', async (next) => {
+		expect(await send('/login', { ...password, next })).toBe(QUESTIONS);
+		expect(await flag('onboardingPendingNext')).toBeUndefined();
+		expect(await send('/onboarding/complete')).toBe(TODAY);
 
-			// A session from before.
-			account.finished = false;
-			await signedIn({ onboardingPendingNext: next });
-			expect(await send('/onboarding/complete')).toBe(TODAY);
-		}
-	);
+		// A session from before.
+		account.finished = false;
+		await signedIn({ onboardingPendingNext: next });
+		expect(await send('/onboarding/complete')).toBe(TODAY);
+	});
 
 	test.each([`${IMPORT}/csv?provider=generic`, `${IMPORT}/manual`, '/onboardings'])(
 		'%s is where a finished account goes',

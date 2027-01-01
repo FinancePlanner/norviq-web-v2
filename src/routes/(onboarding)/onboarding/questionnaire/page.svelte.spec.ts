@@ -237,23 +237,31 @@ function wording(root: Element) {
 }
 
 test('everything is in Portuguese', async () => {
-	app.page.data.locale = 'pt-PT';
-	const translations = new Set(Object.values(portuguese));
-	const untranslated = (root: Element) =>
-		wording(root).filter((text) => !translations.has(text.replace(/\d+/g, '%@')));
+	// Each text is held against the translation of the English one in the same place.
+	const texts: Record<string, string> = portuguese;
+	const pattern = (text: string) => text.replace(/\d+/g, '%@');
+	const screens = ['welcome', 'goal', 'about'] as const;
+	const read = async (locale: string) => {
+		app.page.data.locale = locale;
+		const found: string[][] = [];
+		for (const shown of screens) {
+			const screen = await show(
+				{ screen: shown, currencies: [] },
+				shown === 'goal' ? { problem: 'Choose one to go on.' } : null
+			);
+			found.push(wording(screen.container).map(pattern));
+			await screen.unmount();
+		}
+		const layout = await showLayout();
+		found.push(wording(layout.container).map(pattern));
+		await layout.unmount();
+		return found;
+	};
 
-	const screen = await show({ screen: 'welcome' });
-	for (const shown of ['welcome', 'goal', 'about']) {
-		await screen.rerender({
-			data: data({ screen: shown, currencies: [] }),
-			form: shown === 'goal' ? { problem: 'Choose one to go on.' } : null
-		});
-		expect(wording(screen.container).length).toBeGreaterThan(4);
-		expect(untranslated(screen.container)).toEqual([]);
+	const english = await read('en');
+	const shown = await read('pt-PT');
+	for (const [i, wanted] of english.entries()) {
+		expect(wanted.length).toBeGreaterThan(0);
+		expect(shown[i]).toEqual(wanted.map((text) => texts[text] ?? `not translated: ${text}`));
 	}
-	await expect.element(heading('O que atrapalha hoje?')).toBeVisible();
-
-	const { container } = await showLayout();
-	expect(wording(container)).toContain('Terminar sessão');
-	expect(untranslated(container)).toEqual([]);
 });

@@ -59,7 +59,14 @@ export function safeNextPath(next: string | null | undefined): string {
 
 /** Onboarding finds its own way, so none of its pages is one to come back to after it. */
 export function isOnboardingPage(path: string): boolean {
-	const { pathname } = new URL(path, 'http://norviq');
+	let { pathname } = new URL(path, 'http://norviq');
+	try {
+		// As the router reads it.
+		pathname = decodeURI(pathname);
+	} catch {
+		// Not an address anyone can be sent back to.
+		return true;
+	}
 	return pathname === '/onboarding' || pathname.startsWith('/onboarding/');
 }
 
