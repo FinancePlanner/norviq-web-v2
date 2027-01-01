@@ -28,6 +28,7 @@ import type {
 	OverviewViewModel,
 	PeriodOptionVM
 } from './types.js';
+import { ownMonths } from '#lib/features/money/expenses/own-share.js';
 import { buildOverviewFigures, perfRangeForKey } from './overview-vm.js';
 import { loadBudgetCurrency } from '../budget-currency.server.js';
 import { loadAccountCurrency } from '../../portfolio/account-currency.server.js';
@@ -60,7 +61,7 @@ export function greetingForTime(now: Date, timeZone = 'UTC'): string {
 	return 'Good night';
 }
 
-function mapHealthMetrics(
+export function mapHealthMetrics(
 	insights: S['DashboardInsightsResponse'] | null,
 	reports: S['ReportsOverviewResponse'] | null,
 	fmt: { currency: string | null; locale: AppLocale; t: T } = {
@@ -88,7 +89,7 @@ function mapHealthMetrics(
 		vm.healthScorePct = clampPercent(insights.financialHealth.score);
 		vm.streakDays = insights.budgetStreak;
 	}
-	const summary = reports?.latestMonthSummary;
+	const summary = reports ? ownMonths(reports).latest : undefined;
 	if (summary) {
 		const remaining = Math.max(0, summary.planned - summary.actual);
 		vm.budgetRemaining = fmt.t('%@ left', money(remaining, fmt.currency, fmt.locale));

@@ -14,6 +14,7 @@ import { loadBudgetCurrency } from '#lib/features/dashboard/budget-currency.serv
 import { loadAccountCurrency } from '#lib/features/portfolio/account-currency.server.js';
 import { goFormat, parseTime } from '#lib/features/dashboard/shared.js';
 import { resolvePillar } from '#lib/features/dashboard/pillars.js';
+import { ownMonths } from '#lib/features/money/expenses/own-share.js';
 import { mapFinancialHealth, mapInsightCards } from '#lib/features/dashboard/insights/mappers.js';
 import {
 	basisIsDated,
@@ -314,11 +315,11 @@ export function mapSpending(overview: Overview | null, fmt: ReportsFmt): Spendin
 		chart: null
 	};
 	if (!overview) return vm;
-	const series = spendingSeries(overview.monthlySummaries);
+	const { months, latest } = ownMonths(overview);
+	const series = spendingSeries(months);
 	if (series.labels.length === 0) return vm;
 	vm.available = true;
-	if (overview.latestMonthSummary)
-		vm.latestMonth = money(overview.latestMonthSummary.actual, fmt.spendCurrency, fmt.locale);
+	if (latest) vm.latestMonth = money(latest.actual, fmt.spendCurrency, fmt.locale);
 	const change = monthOverMonthChange(series.values);
 	if (change) {
 		vm.changePositive = change.positive;
@@ -328,25 +329,36 @@ export function mapSpending(overview: Overview | null, fmt: ReportsFmt): Spendin
 	return vm;
 }
 
-function mapBudgetTracking(overview: Overview | null, fmt: ReportsFmt): BudgetTrackingCardVM {
+export function mapBudgetTracking(
+	overview: Overview | null,
+	fmt: ReportsFmt
+): BudgetTrackingCardVM {
 	if (!overview || !overview.latestPillarSummaries?.length) return { available: false, rows: [] };
 	const cash = (v: number) => money(v, fmt.spendCurrency, fmt.locale);
+	// These rows are of the latest month but in full, and that month has the person's
+	// share of each pillar. One pillar without it leaves all rows in full.
+	const { latest } = ownMonths(overview);
+	const own = overview.latestPillarSummaries.every(
+		({ pillar }) => latest?.pillarPlans?.[pillar] != null && latest.pillarActuals?.[pillar] != null
+	);
 	const rows = overview.latestPillarSummaries.map((row): BudgetPillarRowVM => {
+		const planned = own ? latest!.pillarPlans[row.pillar] : row.plannedAmount;
+		const actual = own ? latest!.pillarActuals[row.pillar] : row.actualAmount;
 		const def = resolvePillar(row.pillar);
 		const vmRow: BudgetPillarRowVM = {
 			label: def.label,
 			icon: def.icon,
 			colorVar: def.colorVar,
 			target: cash(row.targetAmount),
-			planned: cash(row.plannedAmount),
-			actual: cash(row.actualAmount),
+			planned: cash(planned),
+			actual: cash(actual),
 			percent: 0,
 			state: '',
 			hasTarget: false
 		};
 		// Progress against the goal, matching the planner card and iOS.
 		if (row.targetAmount > 0) {
-			const raw = (row.actualAmount / row.targetAmount) * 100;
+			const raw = (actual / row.targetAmount) * 100;
 			vmRow.hasTarget = true;
 			vmRow.percent = Math.min(100, raw);
 			vmRow.state = pillarProgressState(raw);

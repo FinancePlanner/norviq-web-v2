@@ -25,6 +25,7 @@ import {
 	type Month
 } from './month.js';
 import { shortDate } from '../category-page/month.js';
+import { ownShare } from './own-share.js';
 import type {
 	BudgetDisciplineSummary,
 	BudgetDriftDashboard,
@@ -159,20 +160,13 @@ interface MonthFigures {
 
 /** An answer without the person's shares counts in full. */
 function reportFigures(r: BudgetMonthSummary, hasPartner: boolean): MonthFigures {
-	if (r.myPlanned == null || r.myActual == null || !r.myPillarPlans || !r.myPillarActuals)
-		return {
-			planned: r.planned,
-			spent: r.actual,
-			plans: r.pillarPlans,
-			actuals: r.pillarActuals,
-			own: false
-		};
+	const [[own]] = ownShare([r]);
 	return {
-		planned: r.myPlanned,
-		spent: r.myActual,
-		plans: r.myPillarPlans,
-		actuals: r.myPillarActuals,
-		own: hasPartner || r.myPlanned !== r.planned || r.myActual !== r.actual
+		planned: own.planned,
+		spent: own.actual,
+		plans: own.pillarPlans,
+		actuals: own.pillarActuals,
+		own: own !== r && (hasPartner || own.planned !== r.planned || own.actual !== r.actual)
 	};
 }
 

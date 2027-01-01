@@ -9,6 +9,7 @@ import type { T } from '#lib/i18n/index.js';
 import { signedPercent, type AppLocale } from '#lib/money.js';
 import type { RangeKey } from '#lib/ranges.js';
 import { accountCurrency } from '#lib/features/portfolio/account-currency.js';
+import { ownShare } from '#lib/features/money/expenses/own-share.js';
 import { unpricedNote } from '#lib/features/portfolio/holdings/hero-vm.js';
 import {
 	basisIsDated,
@@ -215,7 +216,8 @@ function buildSpending(raw: TodayRaw, o: TodayOptions): SpendingVM {
 	};
 	if (!raw.reports) return { ...vm, state: 'error' };
 	// Only today's month: on the 1st, last month's figures are never shown.
-	const summary = raw.reports.monthlySummaries?.find((m) => m.monthStart.slice(0, 7) === month);
+	const inFull = raw.reports.monthlySummaries?.find((m) => m.monthStart.slice(0, 7) === month);
+	const [[summary]] = ownShare(inFull ? [inFull] : []);
 	if (!summary || !(summary.planned > 0)) return vm;
 	vm.state = 'ok';
 	vm.planned = summary.planned;
