@@ -162,6 +162,29 @@ describe.each(forms)('a receipt of another month, in %s', (_, open) => {
 		expect(asked).toEqual(['2027-01']);
 	});
 
+	// The date input cannot hold it, so the expense would be saved without a date.
+	it('goes by today for a receipt with a date that does not exist', async () => {
+		scanned.date = '2026-02-29';
+		open();
+		await scan();
+		await filled(40);
+		await expect.element(field('Date')).toHaveValue('2027-01-05');
+		expect(asked).toEqual(['2027-01']);
+	});
+
+	it('warns about an amount typed for the last receipt when the next one is in another month', async () => {
+		open();
+		await scan();
+		await button('No').click();
+		await field('Amount').fill('45');
+		await expect.element(page.getByText(inUSD)).toBeVisible();
+		scanned = { ...scanned, date: '2027-01-03' };
+		await scan();
+		await expect.element(field('Date')).toHaveValue('2027-01-03');
+		await expect.element(page.getByText(inEUR)).toBeVisible();
+		expect(Number(amount())).toBe(45);
+	});
+
 	it('looks nothing up before a scan', async () => {
 		open();
 		await expect.element(button('Scan receipt photo')).toBeEnabled();
