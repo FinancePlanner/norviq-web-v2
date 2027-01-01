@@ -331,6 +331,15 @@ function contrast(el: Element, of: 'color' | 'backgroundColor') {
 	return Math.max(paper, ink) / Math.min(paper, ink);
 }
 
+describe('the bar of a pillar', () => {
+	it('is full when more than the goal is spent, and says how much', async () => {
+		await show(1440, 'pillar');
+		const bar = one('.pillar-bar');
+		expect(bar.getAttribute('aria-label')).toBe('97981% of goal spent');
+		expect(rect(one('div', bar)).width).toBeCloseTo(rect(bar).width, 0);
+	});
+});
+
 describe('an expense of a pillar', () => {
 	it('can be edited and deleted with a thumb, and its name keeps its room', async () => {
 		for (const width of [320, 390]) {
