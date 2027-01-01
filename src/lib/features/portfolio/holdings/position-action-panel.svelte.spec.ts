@@ -182,7 +182,9 @@ describe('a form whose save fails', () => {
 	};
 	const maybe =
 		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
-	const unanswered = { ...refused, edit: maybe, sell: maybe, add: maybe };
+	const maybeAlert =
+		'No answer from Norviq. This may have been saved: check your alerts before you try again.';
+	const unanswered = { edit: maybe, sell: maybe, add: maybe, alert: maybeAlert };
 	const alerts = () =>
 		[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim());
 
@@ -228,6 +230,21 @@ describe('a form whose save fails', () => {
 				}
 			}
 		);
+
+	it.each([
+		['delete', maybe],
+		['remove-alert', maybeAlert]
+	] as const)('does not call a %s refused that may be done', async (change, sentence) => {
+		const fetched = vi.spyOn(window, 'fetch');
+		for (const answer of [
+			() => Promise.reject(new TypeError('offline')),
+			() => Promise.resolve(new Response(null, { status: 504 }))
+		]) {
+			fetched.mockImplementation(answer);
+			expect(failureSentence(change, await positionAction('/x', 'DELETE'))).toBe(sentence);
+		}
+		fetched.mockRestore();
+	});
 
 	it.each([
 		['edit', 'Delete position', "Couldn't delete the position. Try again."],

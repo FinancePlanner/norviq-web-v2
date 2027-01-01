@@ -228,6 +228,9 @@ describe('the Holdings poll', () => {
 	});
 });
 
+const maybe =
+	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+
 describe('delete from the row menu', () => {
 	const remove = async () => {
 		vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -266,16 +269,28 @@ describe('delete from the row menu', () => {
 	});
 
 	it.each([
-		['a server error', () => new Response(null, { status: 502 })],
-		['no connection', null]
-	])('says so on %s', async (_, reply) => {
+		[
+			'a server error',
+			() => new Response(null, { status: 502 }),
+			"Couldn't delete the position. Try again.",
+			0
+		],
+		['no connection', null, maybe, 1],
+		['a server without an answer', () => new Response(null, { status: 504 }), maybe, 1]
+	])('says so on %s', async (_, reply, sentence, loads) => {
 		server.del = reply;
 		await mount();
 		await remove();
 		await vi.waitFor(() => expect(actionDialog().open).toBe(true));
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent("Couldn't delete the position. Try again.");
+		await expect.element(page.getByRole('alert')).toHaveTextContent(sentence);
+		// The holding may be gone: the page is loaded once that was read.
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		actionDialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(actionDialog().open).toBe(false));
+		await new Promise((done) => {
+			setTimeout(done, 60);
+		});
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(loads);
 	});
 
 	it('follows the redirect of a delete that worked', async () => {
@@ -526,8 +541,6 @@ describe('a change whose form was left', () => {
 
 	const PUT = '/portfolio/positions/id-aaa';
 	const failed = 'Failed to update position. Check your connection and try again.';
-	const maybe =
-		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 	const redirect = () => Response.json({ redirect: '/portfolio' });
 	const refused = () => new Response(null, { status: 500 });
 	const offline = () => Promise.reject(new TypeError('offline'));
@@ -719,6 +732,28 @@ describe('a change whose form was left', () => {
 		);
 		await vi.waitFor(() => expect(alerts()).toEqual(['No.']));
 		expect(new FormData(action().querySelector('form')!).get('category')).toBe('bond');
+	});
+
+	it('loads the page once the add form without an answer is closed', async () => {
+		await mount(two);
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(add().open).toBe(true));
+		for (const [name, value] of Object.entries({
+			symbol: 'NEW',
+			shares: '1',
+			buy_price: '2',
+			buy_date: '2026-01-02'
+		}))
+			add().querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;
+		add().querySelector('form')!.requestSubmit();
+		give(offline);
+		await vi.waitFor(() => expect(alerts()).toEqual([maybe]));
+		await settle();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		await close(add());
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		await settle();
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
 	});
 
 	// What was sent is not offered again.

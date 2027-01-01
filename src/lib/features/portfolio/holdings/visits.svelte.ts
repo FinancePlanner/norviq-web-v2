@@ -9,7 +9,7 @@ export class Visits {
 	gone = false;
 	/** Why changes failed whose form was left, each to be told once. */
 	#missed = $state.raw<string[]>([]);
-	/** One of those was saved: the page does not show it yet. */
+	/** A change was saved, or may be: the page does not show it yet. */
 	#outdated = $state(false);
 	// Opening the dialog is a new visit, and so is closing it: a form sent in another
 	// visit was left.
@@ -35,14 +35,13 @@ export class Visits {
 		});
 		$effect(() => {
 			if (open() || busy()) return;
-			if (this.#outdated) {
-				this.#outdated = false;
-				reload();
-			}
 			if (this.#missed.length > 0) {
 				const [first, ...rest] = this.#missed;
 				this.#missed = rest;
 				tell(first);
+			} else if (this.#outdated) {
+				this.#outdated = false;
+				reload();
 			}
 		});
 	}
@@ -61,7 +60,12 @@ export class Visits {
 	/** The answer to a form that was left: why it failed, '' when it was saved. */
 	settle(reason: string) {
 		if (reason) this.#missed = [...this.#missed, reason];
-		else this.#outdated = true;
+		else this.outdated();
+	}
+
+	/** To load the page once no form is open and nothing is left to tell. */
+	outdated() {
+		this.#outdated = true;
 	}
 
 	/** Whether something is still to be told. */

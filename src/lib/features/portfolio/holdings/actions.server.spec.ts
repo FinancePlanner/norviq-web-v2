@@ -124,6 +124,27 @@ describe.each(changes)('after %s', (_name, change) => {
 	});
 });
 
+describe('a change the API does not answer', () => {
+	const unsure = (what: string) =>
+		`No answer from Norviq. This may have been saved: check your ${what} before you try again.`;
+	const run = (name: string) => changes.find(([n]) => n === name)![1]('', '1M');
+	beforeEach(() => {
+		api.fetch.mockRejectedValue(new TypeError('offline'));
+	});
+
+	it.each([
+		['edit', unsure('holdings')],
+		['sell', unsure('holdings')],
+		['alert', unsure('alerts')]
+	])('may be saved: the form of %s says so', async (name, error) => {
+		expect((await answer(run(name))).form).toMatchObject({ error });
+	});
+
+	it.each(['delete', 'remove alert'])('may be done: %s is not called refused', async (name) => {
+		expect((await run(name)).status).toBe(504);
+	});
+});
+
 describe('the panels keep the portfolio', () => {
 	it.each([
 		['edit', actions.editForm],

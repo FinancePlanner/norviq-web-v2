@@ -929,7 +929,7 @@ export function sellStockErrorMessage(res: RawResult): string {
 }
 
 export function createTargetErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to save price alert. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('alert', 'unanswered');
 	if (res.status === 403) return 'Price alerts require a Pro subscription.';
 	return `Failed to save price alert (HTTP ${res.status}).`;
 }

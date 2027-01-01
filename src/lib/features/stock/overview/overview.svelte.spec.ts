@@ -691,6 +691,70 @@ describe('the dialog of the holding', () => {
 		});
 	});
 
+	describe('whether a change was saved is not known', () => {
+		const maybe =
+			'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+		const alert = () => dialog().querySelector('[role="alert"]')?.textContent.trim();
+		async function sold(answer: () => unknown) {
+			answers[SELL] = { panel: 'sell', form: form('ACME') };
+			const page = open(held);
+			await sell(page);
+			await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+			answers[SELL] = answer();
+			dialog().querySelector('form')!.requestSubmit();
+		}
+		const offline = () => Promise.reject(new TypeError('offline'));
+
+		it.each([
+			['the page gets no answer', offline],
+			['its server gets none', () => ({ panel: 'sell', form: form('ACME', { error: maybe }) })]
+		])('loads the page once the dialog is closed (%s)', async (_how, answer) => {
+			await sold(answer);
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			await settle();
+			expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+		});
+
+		it('tells of a form that was left first, and loads the page after that', async () => {
+			const slow = later<unknown>();
+			await sold(() => slow.promise);
+			await close();
+			slow.give({ panel: 'sell', form: form('ACME', { error: maybe }) });
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			await settle();
+			expect(isOpen()).toBe(false);
+		});
+
+		it.each([
+			['it was refused', () => undefined],
+			['a reason came', () => ({ panel: 'sell', form: form('ACME', { error: 'No.' }) })]
+		])('does not load it when %s', async (_how, answer) => {
+			await sold(answer);
+			await vi.waitFor(() => expect(alert()).toBeTruthy());
+			await close();
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+		});
+
+		// That load would fail, and take the page with it.
+		it('keeps the page while there is no connection', async () => {
+			const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+			await sold(offline);
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			await close();
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			online.mockRestore();
+		});
+	});
+
 	it('warns in Portuguese of a sale without an answer', async () => {
 		app.locale = 'pt-PT';
 		answers[SELL] = { panel: 'sell', form: form('ACME') };

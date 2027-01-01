@@ -10,8 +10,11 @@ export type Failure = 'refused' | 'unanswered';
 export type Change = 'add' | 'edit' | 'sell' | 'alert' | 'delete' | 'remove-alert';
 
 /** For a change of the holding that may be done: the person checks before sending it again. */
-const NO_ANSWER =
+const HOLDING_UNSURE =
 	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+/** The same for its price alert. */
+const ALERT_UNSURE =
+	'No answer from Norviq. This may have been saved: check your alerts before you try again.';
 const REFUSED: Record<Change, string> = {
 	add: 'Failed to create position. Check your connection and try again.',
 	edit: 'Failed to update position. Check your connection and try again.',
@@ -24,9 +27,13 @@ const REFUSED: Record<Change, string> = {
 /** What to say when a change failed; '' for one with an answer to apply. */
 export function failureSentence(change: Change, result: PositionActionResult | Failure): string {
 	if (typeof result !== 'string') return '';
-	const holding = change === 'add' || change === 'edit' || change === 'sell';
-	return result === 'unanswered' && holding ? NO_ANSWER : REFUSED[change];
+	if (result === 'refused') return REFUSED[change];
+	return change === 'alert' || change === 'remove-alert' ? ALERT_UNSURE : HOLDING_UNSURE;
 }
+
+/** Whether a form says that its change may be done, also where the server found that out. */
+export const unsure = (sentence: string) =>
+	sentence === HOLDING_UNSURE || sentence === ALERT_UNSURE;
 
 export const positionAction = (
 	url: string,
@@ -60,7 +67,8 @@ export async function request<T>(
 	form?.classList.add('htmx-request');
 	try {
 		const res = await fetch(url, init);
-		if (!res.ok) return 'refused';
+		// 504: the server asked, and got no answer itself.
+		if (!res.ok) return res.status === 504 ? 'unanswered' : 'refused';
 		return await res.json<T>();
 	} catch {
 		return 'unanswered';

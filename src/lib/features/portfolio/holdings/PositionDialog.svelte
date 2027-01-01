@@ -7,7 +7,7 @@
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import { cn } from '#lib/utils.js';
-	import { failureSentence, positionAction, type Change } from './client.js';
+	import { failureSentence, positionAction, unsure, type Change } from './client.js';
 	import PositionActionPanel from './PositionActionPanel.svelte';
 	import type { PositionActionResult } from './types.js';
 	import { Visits } from './visits.svelte.js';
@@ -43,7 +43,8 @@
 		open: () => open,
 		busy: () => blocked,
 		tell: (message) => show(message),
-		reload: () => invalidateAll()
+		// Without a connection that fails, and takes the page with it.
+		reload: () => navigator.onLine && invalidateAll()
 	});
 
 	$effect.pre(() => {
@@ -61,6 +62,7 @@
 		panel = null;
 		error = message;
 		telling = message !== '';
+		if (unsure(message)) visits.outdated();
 		dialog.openDialog('position-action-dialog');
 	}
 
@@ -94,13 +96,16 @@
 		const result = await positionAction(...request);
 		if (visits.gone) return '';
 		const failed = failureSentence(change, result);
+		const reason = typeof result !== 'string' && 'form' in result ? result.form.error : failed;
 		if (!left()) {
+			// The form says so, and the page is loaded once it is closed.
+			if ((open || blocked) && unsure(reason)) visits.outdated();
 			// It loads the page itself: a second load would stop the way to the next one.
 			if (typeof result !== 'string' && 'redirect' in result) visits.loading();
 			if (typeof result !== 'string') await applyTo(result);
 			return failed;
 		}
-		visits.settle(typeof result !== 'string' && 'form' in result ? result.form.error : failed);
+		visits.settle(reason);
 		return '';
 	}
 

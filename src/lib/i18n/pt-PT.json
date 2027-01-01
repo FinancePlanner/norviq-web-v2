@@ -5107,6 +5107,7 @@
 	"No holdings match this filter.": "Nenhuma posição corresponde a este filtro.",
 	"Couldn't delete the position. Try again.": "Não foi possível eliminar a posição. Tente novamente.",
 	"No answer from Norviq. This may have been saved: check your holdings before you try again.": "O Norviq não respondeu. Isto pode ter ficado guardado: verifique as suas posições antes de tentar novamente.",
+	"No answer from Norviq. This may have been saved: check your alerts before you try again.": "O Norviq não respondeu. Isto pode ter ficado guardado: verifique os seus alertas antes de tentar novamente.",
 	"Not refreshing: figures from %@": "Sem atualização: valores das %@",
 	"No answer from Norviq. The valuation of %@ may have been saved: open it to check before you try again.": "O Norviq não respondeu. A avaliação de %@ pode ter ficado guardada: abra-a para verificar antes de tentar novamente.",
 	"No answer from Norviq. It may have been saved: close this form and open it again to check.": "O Norviq não respondeu. A avaliação pode ter ficado guardada: feche este formulário e volte a abri-lo para verificar.",
