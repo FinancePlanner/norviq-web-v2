@@ -477,7 +477,7 @@ describe('opening a second holding’s action', () => {
 	};
 	const action = () => document.querySelector<HTMLDialogElement>('#position-action-dialog dialog')!;
 
-	it('warns of a sale without an answer, which may have been booked', async () => {
+	it('warns of a sale without an answer, which may be saved', async () => {
 		const sale = { maxShares: '4', shares: '4', sellPrice: '10', sellDate: '2026-01-02' };
 		const form = { id: 'id-aaa', symbol: 'AAA', ...sale, error: '' };
 		server.get = () => Response.json({ panel: 'sell', form });
@@ -721,7 +721,7 @@ describe('a change whose form was left', () => {
 		expect(new FormData(action().querySelector('form')!).get('category')).toBe('bond');
 	});
 
-	// Sent again, it would be a second holding.
+	// What was sent is not offered again.
 	it('does not leave a saved holding in the add form', async () => {
 		const { rerender } = await mount(two);
 		const first = server.get!;

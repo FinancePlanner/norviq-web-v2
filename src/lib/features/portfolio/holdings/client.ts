@@ -9,7 +9,7 @@ import type { HoldingsViewModel, PositionActionResult } from './types.js';
 export type Failure = 'refused' | 'unanswered';
 export type Change = 'add' | 'edit' | 'sell' | 'alert' | 'delete' | 'remove-alert';
 
-/** For a change of the holding that may be done: an add or a sale sent again is booked twice. */
+/** For a change of the holding that may be done: the person checks before sending it again. */
 const NO_ANSWER =
 	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 const REFUSED: Record<Change, string> = {
