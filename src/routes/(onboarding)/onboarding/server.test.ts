@@ -389,7 +389,9 @@ describe('/onboarding is only a way through', () => {
 
 	test.each([
 		['its page', '', GOALS],
-		['the page that was set aside', JOIN, JOIN]
+		['the page that was set aside', JOIN, JOIN],
+		['its page, not Today', TODAY, GOALS],
+		['its page, not Today with a query', TODAY + '?range=1y', GOALS]
 	])('a goal to save for: finished first, then %s', async (_name, aside, page) => {
 		await signedIn({
 			...SESSIONS['is past Free or Pro'],

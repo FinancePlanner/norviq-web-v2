@@ -939,7 +939,9 @@ describe('the result', () => {
 	test.each([
 		[undefined, false],
 		[JOIN, true],
-		['/onboarding/import', false]
+		['/onboarding/import', false],
+		['/dashboard', false],
+		['/dashboard?range=1y', false]
 	])('with %j set aside', async (aside, waits) => {
 		await marks({ onboardingPendingNext: aside });
 		expect(await show()).toMatchObject({ waits });

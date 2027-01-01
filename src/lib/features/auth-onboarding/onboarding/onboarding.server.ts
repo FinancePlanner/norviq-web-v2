@@ -214,7 +214,9 @@ export function pageSetAside({ locals }: RequestEvent): string {
 	const next = safeNextPath(locals.session.getString(OnboardingKey.PendingNext));
 	// An older session may hold an onboarding page. If this one cannot be saved, it would come back
 	// here forever.
-	return next && !isOnboardingPage(next) ? next : '';
+	if (!next || isOnboardingPage(next)) return '';
+	// Signed-out visits to Today leave it here. It is where onboarding ends anyway.
+	return next.split(/[?#]/)[0] === '/dashboard' ? '' : next;
 }
 
 /** Where onboarding leads: the page set aside, once, and `to` without one. */
