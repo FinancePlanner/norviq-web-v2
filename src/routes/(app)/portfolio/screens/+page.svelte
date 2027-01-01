@@ -262,7 +262,7 @@
 			<div class="flex flex-wrap gap-2">
 				{#each vm.evaluation.matches ?? [] as match, mi (mi)}
 					<a
-						class="rounded-full border border-border px-3 py-1 text-sm"
+						class="rounded-full border border-border px-3 py-1 text-sm text-primary underline-offset-4 hover:underline focus-visible:underline"
 						href={'/portfolio/' + match.symbol}>{match.symbol}</a
 					>
 				{/each}

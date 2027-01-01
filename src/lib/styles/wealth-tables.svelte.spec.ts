@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-svelte';
 import '../../routes/layout.css';
 import Forecast from '../../routes/(app)/forecast/+page.svelte';
@@ -452,4 +452,28 @@ describe('a line', () => {
 		expect(document.body.textContent?.trim()).not.toBe('');
 		expect(inkLines()).toEqual([]);
 	});
+});
+
+it('tells the matches of a screen that open a stock from those that do not', async () => {
+	const [, screens, props] = OTHERS.find(([name]) => name === 'screens')!;
+	await page.viewport(1440, 900);
+	const { container } = render(screens as never, props as never);
+	const link = container.querySelector<HTMLElement>('a[href="/portfolio/MSFT"]')!;
+	const plain = [...container.querySelectorAll('span')].find((e) => e.textContent === 'MSFT')!;
+	container.insertAdjacentHTML('beforeend', '<i style="color: var(--color-tint)"></i>');
+	const tint = getComputedStyle(container.querySelector('i')!).color;
+	expect(getComputedStyle(link).color).toBe(tint);
+	expect(getComputedStyle(plain).color).not.toBe(tint);
+
+	const line = () => getComputedStyle(link).textDecorationLine;
+	expect(line()).toBe('none');
+	await userEvent.hover(link);
+	expect(line()).toBe('underline');
+	await userEvent.unhover(link);
+	expect(line()).toBe('none');
+	// As with the keyboard: the link before it has the focus.
+	container.querySelector<HTMLElement>('a[href="/portfolio/AAPL"]')!.focus();
+	await userEvent.keyboard('{Tab}');
+	expect(document.activeElement).toBe(link);
+	expect(line()).toBe('underline');
 });
