@@ -35,6 +35,19 @@ describe('the AI insights', () => {
 		expect(first.width).toBeGreaterThan(grid.width * 0.4);
 	});
 
+	it.each([
+		[390, 16],
+		[1440, 20]
+	])('stand one card padding inside their section at %ipx', async (width, pad) => {
+		await page.viewport(width, 900);
+		render(AIInsightsSection, { isPro: true, ai });
+		await expect.element(page.getByText('At a glance')).toBeVisible();
+		const left = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
+		const section = left('.ai-insights-section') + 1; // its border
+		expect(Math.round(left('#ai-insights-heading') - section)).toBe(pad);
+		expect(Math.round(left('.ai-insight-card') - section)).toBe(pad);
+	});
+
 	it.each([390, 1440])('show the whole lock to a free account at %ipx', async (width) => {
 		await page.viewport(width, 900);
 		render(AIInsightsSection, { isPro: false, ai: null });

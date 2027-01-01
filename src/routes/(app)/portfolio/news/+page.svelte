@@ -172,7 +172,7 @@
 		<a href="/portfolio/news?filter=saved" class={filterClass('saved')}>{t('Saved')}</a>
 	</div>
 	{#if !isPro && vm.filter !== 'saved'}
-		<div class="glass-card mt-5 border border-[var(--color-accent)]/25 p-5">
+		<div class="glass-card border border-[var(--color-accent)]/25">
 			<div class="flex flex-wrap items-center justify-between gap-4">
 				<div>
 					<p class="font-semibold">{t('Headlines are free. Portfolio impact is Pro.')}</p>
@@ -187,15 +187,15 @@
 		</div>
 	{/if}
 	{#if vm.loadError}
-		<div class="glass-card mt-6 p-6" role="alert">
+		<div class="glass-card" role="alert">
 			<p class="font-semibold">{t('Could not load news')}</p>
 			<p class="mt-2 text-sm text-muted-foreground">{t('Try refreshing the page.')}</p>
 		</div>
 	{:else if articles.length > 0}
-		<div class="vigil-dense-list mt-6">
+		<div class="vigil-dense-list">
 			{#each articles as article (article.id)}
 				<div id={'news-article-' + article.id} class="news-card-wrapper">
-					<div class="news-card glass-card p-5">
+					<div class="news-card glass-card">
 						<div class="flex items-start gap-3">
 							<div class="min-w-0 flex-1">
 								{#if article.url !== ''}
@@ -251,7 +251,7 @@
 			{/each}
 		</div>
 	{:else}
-		<div class="mt-6">
+		<div>
 			{#if vm.filter === 'saved'}
 				<div class="glass-card p-8 text-center">
 					<VigMark />

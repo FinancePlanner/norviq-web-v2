@@ -33,7 +33,7 @@
 	<meta name="description" content="View and manage your stock, ETF, and crypto positions." />
 </svelte:head>
 
-<div class="app-page-content vigil-deck-page automation-modern-page space-y-6">
+<div class="app-page-content vigil-deck-page automation-modern-page">
 	<vigil.ModernPageHeader
 		title={t('Rebalancing rules')}
 		subtitle={t('Draft trades are review-only and never execute automatically.')}
@@ -41,7 +41,7 @@
 	{#if vm.error}
 		<div class="rounded-xl border border-danger p-4" role="alert">{tLabel(vm.error)}</div>
 	{/if}
-	<section class="glass-card p-5 md:p-6">
+	<section class="glass-card">
 		<form class="flex flex-wrap items-end gap-4" method="get" action="/portfolio/rebalancing-rules">
 			<SelectField
 				name="portfolio"
@@ -55,10 +55,10 @@
 	</section>
 	{#if vm.selectedID}
 		{#key vm}
-			<section class="glass-card p-5 md:p-6">
-				<h2 class="font-semibold">{t('Policy')}</h2>
+			<section class="glass-card">
+				<vigil.PanelHeader title={t('Policy')} />
 				<form
-					class="mt-4 grid gap-4 md:grid-cols-3"
+					class="grid gap-4 md:grid-cols-3"
 					method="POST"
 					action={`/portfolio/rebalancing-rules?id=${encodeURIComponent(vm.selectedID)}&/save`}
 					use:enhance={withSpinner()}
@@ -112,8 +112,8 @@
 		{/key}
 	{/if}
 	{#if vm.preview}
-		<section class="glass-card p-5 md:p-6">
-			<h2 class="font-semibold">{t('Review draft')}</h2>
+		<section class="glass-card">
+			<vigil.PanelHeader title={t('Review draft')} />
 			<p class="text-sm text-muted-foreground">
 				{t(
 					'%@, maximum drift %@%%',
@@ -156,9 +156,9 @@
 		</section>
 	{/if}
 	{#if vm.events.length > 0}
-		<section class="glass-card p-5 md:p-6">
-			<h2 class="font-semibold">{t('Rebalance events')}</h2>
-			<div class="mt-3 space-y-3">
+		<section class="glass-card">
+			<vigil.PanelHeader title={t('Rebalance events')} />
+			<div class="space-y-3">
 				{#each vm.events as event, i (i)}
 					<article class="glass-card rounded-xl border border-black/5 p-4 dark:border-white/10">
 						<div class="flex flex-wrap items-start justify-between gap-3">

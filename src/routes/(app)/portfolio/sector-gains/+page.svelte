@@ -52,15 +52,15 @@
 		{#if vm.hasData}
 			<!-- Go called vigil.CommandDeck with no children block, so the deck is
 			     empty and the two cards below are its siblings. Ported as is. -->
-			<vigil.CommandDeck class="is-2col mt-6" />
+			<vigil.CommandDeck class="is-2col" />
 			<SectionCard title={t('Unrealized P/L by sector')}>
 				<div class="allocation-chart-wrap">
 					{#if chart}<EChart {...chart} />{/if}
 				</div>
 			</SectionCard>
-			<vigil.Panel class="p-5 md:p-6">
-				<h2 class="text-lg font-semibold">{t('Sector breakdown')}</h2>
-				<vigil.DataTable class="mt-4">
+			<vigil.Panel>
+				<vigil.PanelHeader title={t('Sector breakdown')} />
+				<vigil.DataTable>
 					<thead>
 						<tr>
 							<th>{t('Sector')}</th>

@@ -26,7 +26,7 @@
 		>
 	{/if}
 	{#if vm.pilot.followHref}
-		<a href={vm.pilot.followHref} class="btn-primary px-4 py-2 text-sm">{t('Follow')}</a>
+		<a href={vm.pilot.followHref} class="btn-primary w-auto px-4 py-2 text-sm">{t('Follow')}</a>
 	{/if}
 {/snippet}
 
@@ -40,16 +40,16 @@
 		<p class="text-sm text-muted-foreground">{tLabel(vm.pilot.updatedLabel)}</p>
 	{/if}
 	{#if !vm.pilot.hasTrades}
-		<p class="mt-4 text-sm" role="status">
+		<p class="text-sm" role="status">
 			{t(
 				'%@. Norviq lists this pilot but has not seen a disclosed trade, so there is nothing to follow yet.',
 				NO_TRADES_YET
 			)}
 		</p>
 	{/if}
-	<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-notes-title">
+	<vigil.Panel titleID="pilot-notes-title">
 		<vigil.PanelHeader id="pilot-notes-title" title={t('Before you follow')} />
-		<ul class="mt-3 space-y-2 text-sm text-muted-foreground" role="list">
+		<ul class="space-y-2 text-sm text-muted-foreground" role="list">
 			{#if vm.lagNote}
 				<li>{tLabel(vm.lagNote)}</li>
 			{/if}
@@ -60,7 +60,7 @@
 		</ul>
 	</vigil.Panel>
 	{#if vm.weights.length > 0}
-		<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-weights-title">
+		<vigil.Panel titleID="pilot-weights-title">
 			<vigil.PanelHeader
 				id="pilot-weights-title"
 				title={t('Current book')}
@@ -87,7 +87,7 @@
 		</vigil.Panel>
 	{/if}
 	{#if vm.disclosures.length > 0}
-		<vigil.Panel class="mt-6 p-5 md:p-6" titleID="pilot-disclosures-title">
+		<vigil.Panel titleID="pilot-disclosures-title">
 			<vigil.PanelHeader
 				id="pilot-disclosures-title"
 				title={t('Recent disclosures')}

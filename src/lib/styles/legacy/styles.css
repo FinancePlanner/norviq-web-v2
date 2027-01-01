@@ -6049,7 +6049,7 @@ html.dark .pines-search-results {
 }
 
 .ai-console-panel {
-  padding: 0;
+  padding: var(--card-pad);
   background:
     linear-gradient(
       135deg,
@@ -6058,26 +6058,9 @@ html.dark .pines-search-results {
     );
 }
 
-.ai-console-header {
-  padding: 1.35rem 1.35rem 0.4rem;
-}
-
-.ai-console-header h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.ai-console-header p {
-  margin-top: 0.45rem;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-}
-
 .ai-insights-grid {
   display: grid;
   gap: 1rem;
-  padding: 1.1rem 1.35rem 1.35rem;
 }
 
 @media (min-width: 1024px) {

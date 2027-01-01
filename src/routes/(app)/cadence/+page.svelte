@@ -74,7 +74,7 @@
 		subtitle={t('Where each of your stocks sits against its own history.')}
 		actions={shareAction}
 	/>
-	<nav class="segmented-control mb-4 w-fit" aria-label={t('List')}>
+	<nav class="segmented-control w-fit" aria-label={t('List')}>
 		{#each scopes as s (s.key)}
 			<a
 				href={`/cadence?scope=${s.key}`}
@@ -87,7 +87,7 @@
 		{/each}
 	</nav>
 	{#if mood}
-		<p class="mb-4 text-sm text-muted-foreground" data-market-mood-line>
+		<p class="text-sm text-muted-foreground" data-market-mood-line>
 			<a class="hover:text-foreground hover:underline" href="/markets"
 				>{t('Market mood')}:
 				<span class="font-semibold text-foreground tabular-nums">{mood.score}</span>
@@ -108,7 +108,7 @@
 	{/await}
 	{#if picking}
 		<div
-			class="glass-card sticky bottom-2 z-10 mt-4 flex items-center justify-between gap-3 p-3 md:bottom-4"
+			class="glass-card sticky bottom-2 z-10 flex items-center justify-between gap-3 p-3 md:bottom-4"
 			data-testid="share-bar"
 		>
 			<p class="text-sm" role="status">
@@ -122,5 +122,5 @@
 			</PrimaryButton>
 		</div>
 	{/if}
-	<p class="mt-6 text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
+	<p class="text-xs text-muted-foreground">{tLabel(cadenceCopy.disclaimer)}</p>
 </div>
