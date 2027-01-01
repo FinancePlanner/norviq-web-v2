@@ -691,18 +691,20 @@ describe('the dialog of the holding', () => {
 		});
 	});
 
+	/** A sale that was sent, and its answer. */
+	async function sold(answer: () => unknown) {
+		answers[SELL] = { panel: 'sell', form: form('ACME') };
+		const page = open(held);
+		await sell(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		answers[SELL] = answer();
+		dialog().querySelector('form')!.requestSubmit();
+	}
+
 	describe('whether a change was saved is not known', () => {
 		const maybe =
 			'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 		const alert = () => dialog().querySelector('[role="alert"]')?.textContent.trim();
-		async function sold(answer: () => unknown) {
-			answers[SELL] = { panel: 'sell', form: form('ACME') };
-			const page = open(held);
-			await sell(page);
-			await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
-			answers[SELL] = answer();
-			dialog().querySelector('form')!.requestSubmit();
-		}
 		const offline = () => Promise.reject(new TypeError('offline'));
 
 		it.each([
