@@ -74,7 +74,7 @@
 		</section>
 	{/if}
 	<div class="mt-6">
-		<vigil.CommandSplit class="flex flex-col gap-4">
+		<vigil.CommandSplit class="flex flex-col gap-(--card-pad)">
 			<vigil.CommandSplitMain>
 				<vigil.Panel class="rounded-lg p-5 md:p-6" titleID="templates-title">
 					<div class="flex items-start justify-between gap-4">

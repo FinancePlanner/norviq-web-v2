@@ -47,7 +47,7 @@
 			<a href="/research" class="btn-secondary min-h-11 px-4">{t('Clear')}</a>
 		{/if}
 	</form>
-	<div class="vigil-command-split mt-6 flex flex-col gap-4">
+	<div class="vigil-command-split mt-6 flex flex-col gap-(--card-pad)">
 		<div class="vigil-command-split-main">
 			<section class="flex flex-col gap-(--card-pad)" aria-label={t('Saved memos')}>
 				<h2 class="nq-panel-title">{t('Saved memos')}</h2>

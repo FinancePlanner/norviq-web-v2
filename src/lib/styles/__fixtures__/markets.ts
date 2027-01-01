@@ -22,7 +22,32 @@ export const reports = {
 		chart: line
 	},
 	quickStats: { available: false, error: 'Quick stats unavailable.', stats: [] },
-	insights: { available: false, financialHealth: null, insightCards: [] },
+	insights: {
+		available: true,
+		financialHealth: {
+			scoreText: '40',
+			summaryText: 'Needs attention',
+			tone: 'warning',
+			ringPercent: 40,
+			unavailable: false
+		},
+		insightCards: [
+			{
+				title: 'Savings rate',
+				value: '100%',
+				detail: 'Planned vs actual',
+				iconKind: 'trending',
+				tone: 'success'
+			},
+			{
+				title: 'Cash buffer',
+				value: '$12.50',
+				detail: 'Liquid reserve',
+				iconKind: 'cash',
+				tone: 'blue'
+			}
+		]
+	},
 	performance: {
 		available: true,
 		error: '',
@@ -164,7 +189,7 @@ export const memo = {
 	sections: [{ heading: 'Business', paragraphs: ['Devices bring the customer in.'] }],
 	verdict: 'Hold.',
 	footer: 'Not financial advice.',
-	sources: [{ label: 'Annual report', meta: 'AAPL', url: '' }],
+	sources: [{ label: 'Annual report', meta: 'AAPL, 2026-03-04', url: '' }],
 	bookmarked: false
 };
 
@@ -414,4 +439,11 @@ export const deepDive = {
 	stocks: [
 		{ symbol: 'AAPL', marketValue: '$12,345.60', unrealizedPnlPercent: '+4.2%', positive: true }
 	]
+};
+
+export const calendarReport = {
+	...deepDive,
+	title: 'Calendar Performance',
+	calendar: [{ date: '2026-09-30', pnlPercent: '+1.2%', positive: true }],
+	stocks: []
 };

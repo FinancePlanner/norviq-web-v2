@@ -110,11 +110,7 @@
 		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Net worth')} />
 			{#if c.available}
-				<p
-					class="report-card-hero mt-4"
-					data-format={c.totalValue.startsWith('$') ? '$' : undefined}
-					data-motion="spring"
-				>
+				<p class="report-card-hero mt-4">
 					{c.totalValue}
 				</p>
 				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
@@ -156,9 +152,9 @@
 		<article class="report-card report-card-wide glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Insights')} />
 			{#if c.available && c.financialHealth}
-				<div class="report-insights-stack mt-4 space-y-4 [&_.insight-card]:transform-none!">
+				<div class="report-insights-stack mt-4 space-y-4">
 					<FinancialHealthCard health={c.financialHealth} />
-					<InsightCardsGrid cards={c.insightCards} />
+					<InsightCardsGrid cards={c.insightCards} lift={false} />
 				</div>
 			{:else}
 				<p class="report-card-empty mt-4">{t('Insights unavailable right now.')}</p>
@@ -222,7 +218,7 @@
 			<CardHeader title={t('Spending')} />
 			{#if c.available}
 				{#if c.latestMonth}
-					<p class="report-card-hero mt-4" data-motion="spring">
+					<p class="report-card-hero mt-4">
 						{tLabel(c.latestMonth)}
 					</p>
 					<p class="text-sm text-muted-foreground">{t('Latest month')}</p>
@@ -276,7 +272,7 @@
 		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Savings rate')} />
 			{#if c.available}
-				<p class="report-card-hero mt-4" data-motion="spring">{c.latestRate}</p>
+				<p class="report-card-hero mt-4">{c.latestRate}</p>
 				{#if c.changeLabel}<p class={reportChangeClass(c.changePositive)}>
 						{tLabel(c.changeLabel)}
 					</p>{/if}
@@ -328,7 +324,7 @@
 		<article class="report-card glass-card h-full p-5 md:p-6">
 			<CardHeader title={t('Cash flow')} />
 			{#if c.available}
-				<p class="report-card-hero mt-4" data-motion="spring">{c.latestNet}</p>
+				<p class="report-card-hero mt-4">{c.latestNet}</p>
 				<p class="text-sm text-muted-foreground">{t('Net this month')}</p>
 				<dl class="report-stat-grid mt-4">
 					<div class="report-stat">

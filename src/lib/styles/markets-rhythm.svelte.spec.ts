@@ -253,8 +253,8 @@ describe('cards', () => {
 			for (const width of [320, 390, 800]) {
 				await open(name, width);
 				const [main, aside] = all('.vigil-command-split > *');
-				expect(between(main, aside), `${width}`).toBe(16);
-				expect(Math.min(...rooms()), `${width}`).toBeGreaterThanOrEqual(16);
+				expect(between(main, aside), `${width}`).toBe(cardGap(width));
+				expect(Math.min(...rooms()), `${width}`).toBeGreaterThanOrEqual(cardGap(width));
 				cleanup();
 			}
 		}
@@ -330,6 +330,27 @@ describe('cards', () => {
 			setTimeout(done, 400);
 		});
 		expect(new DOMMatrixReadOnly(getComputedStyle(row).transform).m42).toBe(0);
+	});
+});
+
+describe('the insight cards on Reports', () => {
+	const look = (el: Element) => {
+		const s = getComputedStyle(el);
+		return [s.transform, s.boxShadow, s.borderColor];
+	};
+
+	it('do not react to the pointer', async () => {
+		await open('reports', 1440);
+		const cards = all('.report-insights-stack .dash-panel');
+		expect(cards).toHaveLength(3);
+		for (const card of cards) {
+			card.style.transition = 'none';
+			const idle = look(card);
+			await userEvent.hover(card);
+			await settle();
+			expect(look(card), card.textContent!.trim().slice(0, 30)).toEqual(idle);
+			await userEvent.unhover(card);
+		}
 	});
 });
 
@@ -426,6 +447,18 @@ describe('dates', () => {
 			expect(text()).not.toMatch(iso);
 		}
 	);
+
+	it('writes the date of a memo source readably', async () => {
+		await open('memo', 390);
+		expect(text()).toContain('AAPL, 4 Mar 2026');
+		expect(text()).not.toMatch(iso);
+	});
+
+	it('writes the days of the calendar report readably', async () => {
+		await show(390, DeepDiveReport, { data: { vm: f.calendarReport } });
+		expect(text()).toContain('30 Sep 2026');
+		expect(text()).not.toMatch(iso);
+	});
 
 	it('keeps the day and the time as they came', async () => {
 		await open('markets', 390);
