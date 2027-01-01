@@ -58,7 +58,7 @@
 			<div class="mt-4 space-y-2 text-footnote text-muted-foreground tabular-nums">
 				<div class="pillar-bar" role="img" aria-label={share}>
 					<div
-						style={`width: ${Math.max(0, Math.min(100, card.spentShare))}%; background: var(${card.colorVar})`}
+						style={`width: ${Math.max(0, card.spentShare)}%; background: var(${card.colorVar})`}
 					></div>
 				</div>
 				<p aria-hidden="true">{share}</p>

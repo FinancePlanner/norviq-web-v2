@@ -27,9 +27,7 @@
 {#snippet bar(pillar: PillarCardVM)}
 	{#if pillar.spentShare !== null}
 		<div class="pillar-bar" role="img" aria-label={t('%@%% of goal spent', pillar.spentShare)}>
-			<div
-				style={`width: ${Math.max(0, Math.min(100, pillar.spentShare))}%; ${color(pillar)}`}
-			></div>
+			<div style={`width: ${Math.max(0, pillar.spentShare)}%; ${color(pillar)}`}></div>
 		</div>
 	{/if}
 {/snippet}
