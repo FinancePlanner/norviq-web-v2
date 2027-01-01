@@ -352,7 +352,7 @@ describe('Rebalancing', () => {
 		}
 	});
 
-	it('keeps the notes at the end of a card header quiet', async () => {
+	it('keeps the notes at the end of a card header quiet', () => {
 		show(busy);
 		const muted = getComputedStyle(page.getByText('Current portfolio value').element()).color;
 		for (const note of ['Planning only', '0 alerts']) {

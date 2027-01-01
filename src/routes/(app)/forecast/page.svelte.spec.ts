@@ -63,7 +63,9 @@ describe('Net worth forecast', () => {
 			const ink = () => getComputedStyle(document.body).color;
 			expect(getComputedStyle(cancel.element()).color).toBe(ink());
 			await cancel.hover();
-			await new Promise((done) => setTimeout(done, 400));
+			await new Promise((done) => {
+				setTimeout(done, 400);
+			});
 			const hovered = getComputedStyle(cancel.element());
 			const canvas = document.createElement('canvas').getContext('2d')!;
 			const light = (...layers: string[]) => {
