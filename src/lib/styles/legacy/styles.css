@@ -3512,11 +3512,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-footnote {
-  @apply px-1 text-[11px] leading-relaxed opacity-40;
-}
-
-.fin-analysis-eyebrow {
-  @apply text-[10px] font-bold opacity-45;
+  @apply px-1 text-[11px] leading-relaxed;
+  color: var(--muted-foreground);
 }
 
 /* As many columns as there are figures, up to --columns; four stand two by two. The
@@ -3572,7 +3569,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-kpi-label {
-  @apply text-[10px] font-bold opacity-45;
+  @apply text-[10px] font-bold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-kpi-value {
@@ -3584,7 +3582,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-dcf-sub {
-  @apply text-sm opacity-65;
+  @apply text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-dcf-track {
@@ -3665,7 +3664,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-consensus-legend {
-  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold opacity-55;
+  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-consensus-legend-item {
@@ -3694,7 +3694,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-label {
-  @apply text-xs font-semibold opacity-70;
+  @apply text-xs font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-growth-sparkline-latest {
@@ -3712,7 +3713,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-years {
-  @apply mt-1 flex justify-between text-[10px] font-semibold opacity-40;
+  @apply mt-1 flex justify-between text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-section-head {
@@ -4106,7 +4108,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-section-sub {
-  @apply mt-1 text-sm opacity-60;
+  @apply mt-1 text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-metric {
@@ -4119,7 +4122,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-metric-hint {
-  @apply mt-1 text-[11px] opacity-45;
+  @apply mt-1 text-[11px];
+  color: var(--muted-foreground);
 }
 
 .fin-tone-positive {

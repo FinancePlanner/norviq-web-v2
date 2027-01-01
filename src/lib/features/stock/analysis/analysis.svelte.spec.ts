@@ -135,3 +135,62 @@ it.each(['light', 'dark'])(
 		await readable(link.querySelector('.fin-analysis-nav-count')!);
 	}
 );
+
+/** Every part of the tab that has words of its own. */
+const full = (): AnalysisTabVM => {
+	const vm = tab([1], 2, true);
+	vm.sections[0].subtitle = 'Compared with the year before';
+	vm.sections[0].metrics[0].hint = 'Trailing twelve months';
+	vm.sections[0].growthSparklines = [
+		{
+			label: 'Revenue growth',
+			latest: '4.0%',
+			tone: '',
+			points: [
+				{ label: '2025', value: 2 },
+				{ label: '2026', value: 4 }
+			],
+			yearStart: '2025',
+			yearEnd: '2026'
+		}
+	];
+	vm.dcfBand = { ...vm.dcfBand, currentLabel: '$10.00', upsideLabel: 'At base case' };
+	vm.consensus = {
+		...emptyAnalysisTab().consensus,
+		hasData: true,
+		consensus: 'Buy',
+		buckets: [{ label: 'Buy', count: 3 }]
+	};
+	return vm;
+};
+
+it('names each block with its title and puts no label above it', async () => {
+	await page.viewport(1440, 900);
+	await render(AnalysisTab, { vm: full() });
+	for (const name of ['At a glance', 'Fair value range', 'Analyst consensus']) {
+		const title = page.getByRole('heading', { level: 2, name });
+		await expect.element(title).toHaveClass('nq-panel-title');
+		await expect.element(page.getByRole('region', { name })).toBeVisible();
+	}
+});
+
+it.each(['light', 'dark'])('can be read in its small words (%s)', async (theme) => {
+	document.documentElement.classList.toggle('dark', theme === 'dark');
+	await page.viewport(1440, 900);
+	await render(AnalysisTab, { vm: full() });
+	for (const selector of [
+		'.fin-analysis-kpi-label',
+		'.fin-analysis-dcf-sub',
+		'.fin-analysis-dcf-legend p',
+		'.fin-dcf-labels span',
+		'.fin-consensus-legend-item',
+		'.fin-analysis-section-sub',
+		'.fin-growth-sparkline-label',
+		'.fin-growth-sparkline-years span',
+		'.fin-analysis-metric-hint',
+		'.fin-analysis-footnote'
+	]) {
+		const words = document.querySelector(selector)!;
+		expect(contrast(words), selector).toBeGreaterThanOrEqual(4.5);
+	}
+});

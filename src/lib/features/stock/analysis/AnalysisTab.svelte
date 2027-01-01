@@ -65,9 +65,9 @@
 		{#if vm.kpis.length > 0 || vm.dcfBand.hasData}
 			<vigil.CommandDeck class={vm.kpis.length > 0 && vm.dcfBand.hasData ? 'is-2col' : ''}>
 				{#if vm.kpis.length > 0}
-					<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5">
-						<p class="fin-analysis-eyebrow">{t('At a glance')}</p>
-						<div class="fin-analysis-kpi-grid mt-3">
+					<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5" titleID="analysis-glance-title">
+						<vigil.PanelHeader id="analysis-glance-title" title={t('At a glance')} />
+						<div class="fin-analysis-kpi-grid">
 							{#each vm.kpis as kpi, i (i)}
 								<div class="fin-analysis-kpi">
 									<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
@@ -81,11 +81,11 @@
 				{/if}
 				{#if vm.dcfBand.hasData}
 					{@const band = vm.dcfBand}
-					<vigil.Panel class="fin-analysis-dcf p-5 md:p-6">
+					<vigil.Panel class="fin-analysis-dcf p-5 md:p-6" titleID="analysis-fair-value-title">
+						<vigil.PanelHeader id="analysis-fair-value-title" title={t('Fair value range')} />
 						<div class="flex flex-wrap items-end justify-between gap-3">
 							<div>
-								<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
-								<p class="fin-analysis-dcf-current mt-1">
+								<p class="fin-analysis-dcf-current">
 									{tLabel(band.currentLabel)}
 								</p>
 								<p class="fin-analysis-dcf-sub mt-1">
@@ -121,11 +121,11 @@
 		{/if}
 		{#if vm.consensus.hasData}
 			{@const c = vm.consensus}
-			<vigil.Panel class="fin-analysis-consensus p-5 md:p-6">
+			<vigil.Panel class="fin-analysis-consensus p-5 md:p-6" titleID="analysis-consensus-title">
+				<vigil.PanelHeader id="analysis-consensus-title" title={t('Analyst consensus')} />
 				<div class="flex flex-wrap items-start justify-between gap-4">
 					<div>
-						<p class="fin-analysis-eyebrow">{t('Analyst consensus')}</p>
-						<div class="portfolio-metric-row mt-3">
+						<div class="portfolio-metric-row">
 							{@render analysisMetric(t('Rating'), c.consensus)}
 							{@render analysisMetric(t('Coverage'), String(c.totalRatings))}
 							{@render analysisMetric(t('Bullish'), c.bullishPct)}
