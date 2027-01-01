@@ -250,16 +250,22 @@ export const economy = (section: string) => ({
 		rate: '3.10%',
 		officialRate: '3.73%',
 		comparison: 'Below the official rate',
-		annualImpact: '$412',
-		monthlySpend: '$1107',
+		annualImpact: '$412.00',
+		monthlySpend: '$1,107.00',
 		coverage: '82%',
 		coverageValue: 82,
-		mappedSpend: '$10900',
-		totalSpend: '$13290',
+		mappedSpend: '$10,900.00',
+		totalSpend: '$13,290.00',
 		expenseCount: 214,
 		periodMonths: 12,
 		components: [
-			{ category: 'Food at Home', macroCategory: 'Food', rate: '+3.1%', weight: '', spend: '$300' }
+			{
+				category: 'Food at Home',
+				macroCategory: 'Food',
+				rate: '+3.1%',
+				weight: '',
+				spend: '$300.00'
+			}
 		]
 	},
 	indicators: [indicator('Core PCE'), indicator('2Y yield'), indicator('10Y yield')],
