@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
-import { formatCurrency, formatFloat, formatWithCommas } from '#lib/format.js';
+import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
 import { money as formatMoney, type AppLocale } from '#lib/money.js';
 import {
 	mergePillarKeys,
@@ -126,6 +126,9 @@ async function attempt<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 		return { ok: false };
 	}
 }
+
+/** An amount in whole cents: comparing or adding the sums themselves would show their last bits. */
+const cents = (v: number) => goRound(v * 100);
 
 /** What the page counts as planned and spent. `own` is the person's share of it, not the whole. */
 interface MonthFigures {
@@ -451,9 +454,10 @@ export async function loadPlannerViewModel(
 		salary: '',
 		plannedTotal: '',
 		spentTotal: '',
+		hasPlan: false,
 		ownShare: false,
 		spentPct: 0,
-		donut: null,
+		overPlan: '',
 		pillars: [],
 		activity: [],
 		suggestions: [],
@@ -644,12 +648,14 @@ export async function loadPlannerViewModel(
 		figures = listedFigures(expenseRows, vm.hasPartner);
 	}
 	if (figures) {
-		const { planned, spent } = figures;
+		const planned = cents(figures.planned) / 100;
+		const spent = cents(figures.spent) / 100;
 		vm.spentTotal = money(spent);
 		vm.ownShare = figures.own;
 		if (planned > 0) {
-			vm.spentPct = clampPercent((spent / planned) * 100);
-			vm.donut = { spent, remaining: Math.max(0, planned - spent) };
+			vm.hasPlan = true;
+			vm.spentPct = (spent / planned) * 100;
+			if (spent > planned) vm.overPlan = money(spent - planned);
 		}
 	} else vm.spendingFailed = true;
 

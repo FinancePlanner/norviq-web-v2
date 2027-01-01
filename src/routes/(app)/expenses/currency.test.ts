@@ -148,7 +148,7 @@ const bulk = () => loadBulk(event('/expenses/bulk?month=2026-11') as never);
 /** What each page shows for a budget with this sign. */
 const planner = (sign: string) => [
 	`Spent this month ${sign}1,950.50`,
-	`${sign}1,950.50 of ${sign}2,050.00 planned`,
+	`of ${sign}2,050.00 planned`,
 	`${sign}4,000.00`,
 	`Goal ${sign}800.00 Planned ${sign}800.00 Actual ${sign}950.50 Left −${sign}150.50`,
 	// The drift panel shows amounts without a minus sign; the percentage has it.

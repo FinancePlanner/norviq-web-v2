@@ -24,9 +24,12 @@ export interface PlannerViewModel {
 	spentTotal: string;
 	/** Planned and spent are the person's share of shared spending, not the whole. */
 	ownShare: boolean;
+	/** The month has something planned. */
+	hasPlan: boolean;
+	/** Share of the plan that is spent, above 100 over it; 0 when nothing is planned. */
 	spentPct: number;
-	/** Go DonutHTML: AllocationPie(["Spent","Remaining"]); null when nothing is planned. */
-	donut: { spent: number; remaining: number } | null;
+	/** By how much the spending exceeds the plan; empty when it does not. */
+	overPlan: string;
 	pillars: PillarCardVM[];
 	activity: ActivityItemVM[];
 	suggestions: SuggestionVM[];

@@ -8,8 +8,6 @@
 	import { goto, preloadData } from '$app/navigation';
 	import type { Component } from 'svelte';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import EChart from '#lib/charts/EChart.svelte';
-	import { allocationPie } from '#lib/charts/index.js';
 	import {
 		CardHeader,
 		CheckboxField,
@@ -49,16 +47,6 @@
 	let { data, form }: PageProps = $props();
 	const vm: PlannerViewModel = $derived(data.vm);
 	const isPro = $derived(vm.isPro);
-
-	const donut = $derived(
-		vm.donut
-			? allocationPie(
-					'expenses-donut-chart',
-					[t('Spent'), t('Remaining')],
-					[vm.donut.spent, vm.donut.remaining]
-				)
-			: null
-	);
 
 	// ---- the expense action dialog ----
 	type PanelState =
@@ -225,11 +213,10 @@
 {/snippet}
 
 {#snippet usedDelta()}
-	{#if vm.spentPct > 0}
-		<vigil.HeroDelta
-			text={t('%@%% used', formatFloat(vm.spentPct, 0))}
-			sentiment={vm.spentPct > 100 ? 'negative' : ''}
-		/>
+	{#if vm.overPlan}
+		<vigil.HeroDelta text={t('%@ over plan', vm.overPlan)} sentiment="negative" />
+	{:else if vm.spentPct > 0}
+		<vigil.HeroDelta text={t('%@%% used', formatFloat(vm.spentPct, 0))} sentiment="" />
 	{/if}
 {/snippet}
 
@@ -256,20 +243,15 @@
 		<p role="alert">{t('Could not load the spending of %@.', vm.monthLabel)}</p>
 	{/if}
 	<vigil.Hero label={t('Spent this month')} value={vm.spentTotal || DASH} delta={usedDelta}>
-		{#if vm.spentTotal && vm.plannedTotal}
-			<p class="text-subhead text-muted-foreground">
-				{t('%@ of %@ planned', vm.spentTotal, vm.plannedTotal)}
-			</p>
+		{#if vm.hasPlan}
+			<p class="text-subhead text-muted-foreground">{t('of %@ planned', vm.plannedTotal)}</p>
+		{:else if !vm.spendingFailed}
+			<p class="text-subhead text-muted-foreground">{t('Nothing planned yet')}</p>
 		{/if}
 		{#if vm.ownShare}
 			<p class="text-footnote text-muted-foreground">{t('Your share of shared spending')}</p>
 		{/if}
 		<div class="expenses-budget-meta">
-			{#if donut}
-				<div class="expenses-donut overview-chart-wrap">
-					<EChart {...donut} />
-				</div>
-			{/if}
 			<NativeButton
 				class="expenses-budget-salary command-metric"
 				data-guide="budget-salary"

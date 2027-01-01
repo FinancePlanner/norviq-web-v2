@@ -264,3 +264,35 @@ describe('spending shared with a partner', () => {
 		expect(text(vm)).toContain(line);
 	});
 });
+
+describe('spending against the plan', () => {
+	it('says by how much the plan is exceeded, in words', async () => {
+		answers['/v1/reports/expenses'] = [{ ...report, planned: 1800 }];
+		const vm = await load();
+		expect(vm).toMatchObject({ overPlan: '€150.50', plannedTotal: '€1,800.00' });
+		expect(text(vm)).toContain('€150.50 over plan');
+		expect(text(vm)).not.toContain('100% used');
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('150,50 € acima do plano');
+	});
+
+	it('is not over at exactly the plan, whatever the sum of the cents came to', async () => {
+		answers['/v1/reports/expenses'] = [{ ...report, planned: 0.3, actual: 0.1 + 0.2 }];
+		expect(await load()).toMatchObject({ overPlan: '', spentPct: 100 });
+	});
+
+	it('says that nothing is planned, without a zero and a share', async () => {
+		answers['/v1/reports/expenses'] = [{ ...report, planned: 0, pillarPlans: {} }];
+		const page = await shown();
+		expect(page).toContain('Nothing planned yet');
+		expect(page).not.toMatch(/of €0.00|% used/);
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('Ainda nada planeado');
+	});
+
+	it('keeps the salary apart from the plan', async () => {
+		const page = await shown();
+		expect(page).toContain('of €2,050.00 planned');
+		expect(page).toContain('Net salary €4,000.00');
+	});
+});
