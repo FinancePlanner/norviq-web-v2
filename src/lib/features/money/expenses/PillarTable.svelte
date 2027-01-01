@@ -137,17 +137,6 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	.pillar-bar {
-		width: 100%;
-		height: 0.375rem;
-		overflow: hidden;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--foreground) 8%, transparent);
-	}
-	.pillar-bar > div {
-		height: 100%;
-		border-radius: 999px;
-	}
 	.pillar-table td {
 		padding-block: var(--space-3);
 		font-variant-numeric: tabular-nums;
