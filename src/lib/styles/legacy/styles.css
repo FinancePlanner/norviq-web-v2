@@ -4185,7 +4185,7 @@ html.dark .pro-badge {
 
 /* Financial health: colours and text; the gauge itself is .health-gauge above */
 .financial-health-card {
-  @apply flex items-center gap-4;
+  @apply flex flex-wrap items-center gap-4;
 }
 
 .health-ring-success {
