@@ -4,7 +4,7 @@
 	// "Add group" appends the #rebalance-group-template markup, "+ Add holding"
 	// the #rebalance-leaf-template markup, "×" removes a holding row. Group
 	// indices never renumber, exactly like Alpine's nextGroup counter.
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
@@ -73,8 +73,10 @@
 		groups[group].leaves = groups[group].leaves.filter((l) => l.key !== key);
 	}
 
+	// The catalogue's "Security" is the settings link about safety; the holding kind is an asset.
+	const securityKind = () => (locale() === 'pt-PT' ? 'T\u00edtulo' : t('Security'));
 	const kindOptions = (kind?: string) => [
-		{ value: 'security', label: t('Security'), selected: kind === 'security' },
+		{ value: 'security', label: securityKind(), selected: kind === 'security' },
 		{ value: 'cash', label: t('Cash'), selected: kind === 'cash' }
 	];
 	const action = $derived(
@@ -115,7 +117,7 @@
 				type="number"
 				value={fixed(editorMinimumTrade(vm), 2)}
 				class="w-full"
-				wrapperClass="text-sm"
+				wrapperClass="col-span-full text-sm"
 				step="0.01"
 			/>
 		</div>
@@ -145,16 +147,18 @@
 					<div class="rounded-lg bg-current/5 p-3" data-rebalance-group={String(index)}>
 						<div class="grid grid-cols-[1fr_6rem] gap-2">
 							<input type="hidden" name="bucketId[]" value={group.bucket.id} /><NativeInput
+								data-nq-control="input"
 								class="w-full min-w-0"
 								name="bucketName[]"
 								value={group.bucket.name}
 								required
 								aria-label={t('Group name')}
 							/><NativeInput
+								data-nq-control="input"
 								name="bucketTarget[]"
 								type="number"
 								value={fixed(group.bucket.targetBasisPoints / 100, 2)}
-								class="w-full min-w-0 px-2 text-right text-sm"
+								class="w-full min-w-0 px-2! text-right text-sm!"
 								step="0.01"
 								required
 								aria-label={t('Group target percent')}
@@ -177,15 +181,17 @@
 					<div class="rounded-lg bg-current/5 p-3" data-rebalance-group={String(index)}>
 						<div class="grid grid-cols-[1fr_6rem] gap-2">
 							<NativeInput
+								data-nq-control="input"
 								class="w-full min-w-0"
 								name="bucketName[]"
 								placeholder={t('Group name')}
 								required
 								aria-label={t('Group name')}
 							/><NativeInput
+								data-nq-control="input"
 								name="bucketTarget[]"
 								type="number"
-								class="w-full min-w-0 px-2 text-right text-sm"
+								class="w-full min-w-0 px-2! text-right text-sm!"
 								step="0.01"
 								placeholder={t('Target %')}
 								required
@@ -203,7 +209,7 @@
 		</div>
 		<div class="flex gap-2">
 			<NativeButton class="btn-secondary flex-1" onclick={addGroup}>{t('Add group')}</NativeButton
-			><SubmitButton class="flex-1">{t('Save policy')}</SubmitButton>
+			><SubmitButton class="h-auto flex-1">{t('Save policy')}</SubmitButton>
 		</div>
 		<div class="grid grid-cols-2 gap-3">
 			<CheckboxField
@@ -238,20 +244,23 @@
 				aria-label={t('Holding kind')}
 				options={kindOptions(row.leaf.kind)}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafSymbol[]"
 				value={row.leaf.symbol ?? ''}
 				class="w-full min-w-0 tabular-nums"
 				placeholder={t('Ticker')}
 				aria-label={t('Ticker')}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafTarget[]"
 				type="number"
 				value={fixed(row.leaf.targetBasisPoints / 100, 2)}
-				class="w-full min-w-0 px-2 text-right text-sm"
+				class="w-full min-w-0 px-2! text-right text-sm!"
 				step="0.01"
 				required
 				aria-label={t('Target percent')}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafName[]"
 				value={row.leaf.name}
 				class="col-span-2 w-full min-w-0"
@@ -276,23 +285,26 @@
 				name="leafKind[]"
 				aria-label={t('Holding kind')}
 				options={[
-					{ value: 'security', label: t('Security') },
+					{ value: 'security', label: securityKind() },
 					{ value: 'cash', label: t('Cash') }
 				]}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafSymbol[]"
 				class="w-full min-w-0 tabular-nums"
 				placeholder={t('Ticker')}
 				aria-label={t('Ticker')}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafTarget[]"
 				type="number"
-				class="w-full min-w-0 px-2 text-right text-sm"
+				class="w-full min-w-0 px-2! text-right text-sm!"
 				step="0.01"
 				placeholder="%"
 				required
 				aria-label={t('Target percent')}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafName[]"
 				class="col-span-2 w-full min-w-0"
 				placeholder={t('Target name')}
@@ -311,21 +323,24 @@
 				type="hidden"
 				name="leafId[]"
 			/><input type="hidden" name="leafKind[]" value="security" /><NativeInput
+				data-nq-control="input"
 				class="w-full min-w-0"
 				name="leafName[]"
 				placeholder={t('Holding name')}
 				required
 				aria-label={t('Holding name')}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafSymbol[]"
 				class="w-full min-w-0 tabular-nums"
 				placeholder={t('Ticker')}
 				required
 				aria-label={t('Ticker')}
 			/><NativeInput
+				data-nq-control="input"
 				name="leafTarget[]"
 				type="number"
-				class="w-full min-w-0 px-2 text-right text-sm"
+				class="w-full min-w-0 px-2! text-right text-sm!"
 				step="0.01"
 				placeholder="%"
 				required

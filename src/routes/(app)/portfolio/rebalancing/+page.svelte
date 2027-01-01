@@ -3,7 +3,7 @@
 	// forms were hx-post swaps of #rebalancing-page; here they are form actions
 	// with use:enhance (simulate keeps the page, the others redirect back).
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { money as currencyMoney } from '#lib/money.js';
+	import { amount, day } from '#lib/features/portfolio/automation/amount.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -21,7 +21,6 @@
 		driftBadge,
 		driftTone,
 		fixed,
-		money,
 		severityLabel,
 		signedBasisPoints,
 		signedTradeAmount
@@ -91,7 +90,7 @@
 		><td class={['py-3 text-right font-medium tabular-nums', driftTone(row.severity)]}
 			>{signedBasisPoints(row.driftBasisPoints)}</td
 		><td class="py-3 text-right text-muted-foreground tabular-nums"
-			>{money(row.driftValue, currency)}</td
+			>{amount(row.driftValue, currency, locale())}</td
 		>
 	</tr>
 {/snippet}
@@ -131,7 +130,7 @@
 		<div class="vigil-command-split grid gap-4">
 			<div class="vigil-command-split-main">
 				<!-- rebalancingOverview -->
-				<section class="glass-card overflow-hidden p-0" aria-labelledby="drift-title">
+				<section class="glass-card overflow-hidden p-0!" aria-labelledby="drift-title">
 					<div class="grid gap-px bg-current/10 md:grid-cols-[1.1fr_.9fr]">
 						<div class="bg-[var(--color-card-bg)] p-4 md:p-5">
 							<p class="text-footnote font-semibold text-muted-foreground">
@@ -140,7 +139,7 @@
 							<div class="mt-4 flex flex-wrap items-end justify-between gap-4">
 								<div>
 									<p class="text-4xl font-semibold tabular-nums">
-										{currencyMoney(vm.overview.totalValue, vm.overview.baseCurrency, locale())}
+										{amount(vm.overview.totalValue, vm.overview.baseCurrency, locale())}
 									</p>
 									<p class="mt-2 text-sm text-muted-foreground">{t('Current portfolio value')}</p>
 								</div>
@@ -160,7 +159,7 @@
 								>
 								<span class="opacity-55">{t('Prices: %@', vm.overview.priceQuality)}</span>
 								{#if vm.overview.pricedAt}
-									<span class="opacity-55">{t('as of %@', vm.overview.pricedAt)}</span>
+									<span class="opacity-55">{t('as of %@', day(vm.overview.pricedAt, locale()))}</span>
 								{/if}
 							</div>
 						</div>
@@ -201,7 +200,7 @@
 						</div>
 					</div>
 					{#if (vm.overview.warnings ?? []).length > 0}
-						<div class="border-t border-current/10 px-4 py-4 md:px-5">
+						<div class="border-t border-current/10 p-4 md:p-5">
 							{#each vm.overview.warnings ?? [] as warning, i (i)}
 								<p class="text-sm text-warning">{tLabel(warning.message)}</p>
 							{/each}
@@ -292,11 +291,15 @@
 									)}
 									{@render simMetric(
 										t('Estimated fees'),
-										money(vm.simulation.estimatedFees, vm.simulation.baseCurrency)
+										amount(vm.simulation.estimatedFees, vm.simulation.baseCurrency, locale())
 									)}
 									{@render simMetric(
 										t('Est. realized G/L'),
-										money(vm.simulation.estimatedRealizedGainLoss, vm.simulation.baseCurrency)
+										amount(
+											vm.simulation.estimatedRealizedGainLoss,
+											vm.simulation.baseCurrency,
+											locale()
+										)
 									)}
 								</div>
 								<div class="mt-4 space-y-2">
@@ -317,15 +320,16 @@
 													{t(
 														'%@ shares @ %@',
 														fixed(trade.quantity, 4),
-														money(trade.price, trade.currency)
+														amount(trade.price, trade.currency, locale())
 													)}
 												</p>
 											</div>
 											<span class="text-right tabular-nums"
-												>{money(trade.notional, trade.currency)}</span
+												>{amount(trade.notional, trade.currency, locale())}</span
 											><label
 												><span class="sr-only">{t('Override %@ amount', trade.symbol)}</span
 												><NativeInput
+													data-nq-control="input"
 													name="overrideAmount[]"
 													type="number"
 													value={fixed(signedTradeAmount(trade), 2)}
@@ -468,7 +472,7 @@
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<h3 class="font-semibold">{tLabel(defaultPlanName(plan.name))}</h3>
-								<p class="mt-1 text-xs text-muted-foreground">{tLabel(plan.createdAt)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">{day(plan.createdAt, locale())}</p>
 							</div>
 							<span class="rounded-lg bg-current/5 px-2 py-1 text-xs capitalize"
 								>{tLabel(plan.status)}</span

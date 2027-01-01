@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/portfolio/workspace.templ WorkspacePage
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -14,7 +14,7 @@
 		pilotFollowingFor,
 		withSpinner
 	} from '#lib/components/norviq/index.js';
-	import { formatFloat } from '#lib/format.js';
+	import { amount, day } from '#lib/features/portfolio/automation/amount.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -211,9 +211,10 @@
 						>
 					{/if}
 					{#if selected.capabilities?.canEdit}
-						<form method="post" action="?/clone" use:enhance={withSpinner()}>
+						<form method="post" action="?/clone" class="flex" use:enhance={withSpinner()}>
 							<input type="hidden" name="id" value={selected.id} />
-							<SecondarySubmitButton>{t('Create what-if copy')}</SecondarySubmitButton>
+							<SecondarySubmitButton class="h-auto">{t('Create what-if copy')}</SecondarySubmitButton
+							>
 						</form>
 					{/if}
 				</div>
@@ -229,10 +230,10 @@
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<div class="flex justify-between gap-3">
 									<span>{cash.label}</span><strong
-										>{`${cash.currency} ${formatFloat(cash.balance, 2)}`}</strong
+										>{amount(cash.balance, cash.currency, locale())}</strong
 									>
 								</div>
-								<p class="mt-1 text-xs text-muted-foreground">{t('As of %@', cash.asOf)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">{t('As of %@', day(cash.asOf, locale()))}</p>
 							</div>
 						{/each}
 						{#if data.cash.length === 0}
@@ -300,7 +301,7 @@
 						{#each data.invitations as invite (invite.id)}
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<p class="font-medium">{invite.email}</p>
-								<p class="text-xs text-muted-foreground">{t('Expires %@', invite.expiresAt)}</p>
+								<p class="text-xs text-muted-foreground">{t('Expires %@', day(invite.expiresAt, locale()))}</p>
 							</div>
 						{/each}
 						{#if data.invitations.length === 0}

@@ -18,8 +18,6 @@ import type {
 export const uuidString = (id: string | null | undefined) => (id ?? '').toLowerCase();
 
 /** money: "%s %.2f" */
-export const money = (value: number, currency: string) =>
-	`${currency} ${formatFloat(value ?? 0, 2)}`;
 export const basisPoints = (value: number) => formatFloat((value ?? 0) / 100, 2) + '%';
 export const signedBasisPoints = (value: number) =>
 	value > 0 ? '+' + basisPoints(value) : basisPoints(value);

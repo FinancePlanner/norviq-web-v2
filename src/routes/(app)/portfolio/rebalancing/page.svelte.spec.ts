@@ -73,7 +73,8 @@ const vm = {
 	error: ''
 } as unknown as RebalancingViewModel;
 
-const show = () => render(Page, { props: { data: { vm }, form: null, params: {} } as never });
+const show = (extra: Record<string, unknown> = {}) =>
+	render(Page, { props: { data: { vm: { ...vm, ...extra } }, form: null, params: {} } as never });
 
 /** What a colour looks like on screen, over whatever is painted under it. */
 function painted(layers: string[]): number[] {
@@ -186,5 +187,168 @@ describe('Rebalancing', () => {
 	it('writes the portfolio value with separators, in its own currency', async () => {
 		show();
 		await expect.element(page.getByText('$17,865.43')).toBeVisible();
+	});
+
+	const trade = (side: string, symbol: string, price: number | undefined, notional: number) => ({
+		side,
+		symbol,
+		quantity: 2,
+		price,
+		notional,
+		currency: 'USD'
+	});
+	const busy = {
+		overview: {
+			...vm.overview,
+			pricedAt: '2026-10-29T00:00:00.000Z',
+			rows: [
+				{
+					label: 'Stocks',
+					currentBasisPoints: 0,
+					targetBasisPoints: 6000,
+					driftBasisPoints: -6000,
+					driftValue: -10719.26,
+					severity: 'breached',
+					children: []
+				}
+			],
+			warnings: [{ message: 'Some prices are delayed.' }]
+		},
+		simulation: {
+			baseCurrency: 'USD',
+			driftBeforeBasisPoints: 9014,
+			driftAfterBasisPoints: 0,
+			estimatedFees: 12.5,
+			estimatedRealizedGainLoss: -1234.5,
+			trades: [trade('sell', 'VTI', 250, 1500.25), trade('buy', 'BND', undefined, 12.5)]
+		},
+		plans: [
+			{
+				id: 'plan1',
+				name: 'October',
+				status: 'draft',
+				createdAt: '2026-10-29T00:00:00.000Z',
+				trades: [],
+				driftBeforeBasisPoints: 100,
+				driftAfterBasisPoints: 0,
+				estimatedFees: 0,
+				baseCurrency: 'USD'
+			}
+		]
+	};
+
+	it('writes every amount and date for a reader', async () => {
+		show(busy);
+		await expect.element(page.getByText('as of 29 Oct 2026')).toBeVisible();
+		const text = document.querySelector('#rebalancing-page')!.textContent!;
+		for (const amount of ['\u2212$10,719.26', '$12.50', '\u2212$1,234.50', '$250.00', '$1,500.25'])
+			expect(text).toContain(amount);
+		expect(text).toContain('2 shares @ \u2014'.replace('2', '2.0000'));
+		expect(text).not.toMatch(/USD \u2212?-?\d|\d{4}-\d{2}-\d{2}T|NaN/);
+	});
+
+	it.each(['light', 'dark'])('reads every policy field in %s', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		show(busy);
+		await page.getByRole('button', { name: '+ Add holding' }).click();
+		await page.getByRole('button', { name: 'Add group' }).click();
+		const fields = Array.from(
+			document.querySelectorAll(
+				'#rebalance-groups input:not([type=hidden]), [name="overrideAmount[]"]:not([type=hidden])'
+			)
+		);
+		expect(fields.length).toBeGreaterThan(6);
+		const plain = document.querySelector('[name="assetThreshold"]')!;
+		const pale = fields
+			.filter(
+				(field) =>
+					contrast(field) < 4.5 ||
+					getComputedStyle(field).borderTopColor !== getComputedStyle(plain).borderTopColor ||
+					getComputedStyle(field).backgroundColor !== getComputedStyle(plain).backgroundColor
+			)
+			.map((field) => field.getAttribute('aria-label'));
+		expect(pale).toEqual([]);
+	});
+
+	it('gives the two policy buttons one height', async () => {
+		await page.viewport(390, 900);
+		show();
+		const height = (name: string) =>
+			page.getByRole('button', { name }).element().getBoundingClientRect().height;
+		await expect.element(page.getByRole('button', { name: 'Save policy' })).toBeVisible();
+		expect(height('Add group')).toBe(height('Save policy'));
+	});
+
+	it.each([
+		[390, 16],
+		[1440, 20]
+	])('pads the overview once at %ipx', async (width, pad) => {
+		await page.viewport(width, 900);
+		show(busy);
+		await expect.element(page.getByText('Current vs target')).toBeVisible();
+		const section = document.querySelector('[aria-labelledby="drift-title"]')!;
+		expect(getComputedStyle(section).padding).toBe('0px');
+		const panes = [...section.firstElementChild!.children, section.lastElementChild!];
+		expect(panes.length).toBe(3);
+		for (const pane of panes)
+			expect(
+				Math.round(
+					pane.firstElementChild!.getBoundingClientRect().left - pane.getBoundingClientRect().left
+				)
+			).toBe(pad);
+		expect(getComputedStyle(panes[2]).paddingTop).toBe(pad + 'px');
+	});
+
+	it.each([
+		['en', 390],
+		['pt-PT', 390],
+		['en', 1440],
+		['pt-PT', 1440]
+	])('leaves no hole beside the smallest trade in %s at %ipx', async (language, width) => {
+		app.page.data.locale = language;
+		await page.viewport(width, 900);
+		show();
+		await expect.poll(() => document.querySelector('[name="minimumTradeAmount"]')).toBeTruthy();
+		const right = (name: string) =>
+			document.querySelector(`[name="${name}"]`)!.getBoundingClientRect().right;
+		expect(right('minimumTradeAmount')).toBe(right('totalThreshold'));
+	});
+
+	it.each([
+		['en', 'Security'],
+		['pt-PT', 'T\u00edtulo']
+	])('names the holding kind in %s', async (language, word) => {
+		app.page.data.locale = language;
+		show();
+		await expect.poll(() => document.querySelector('[name="leafKind[]"]')).toBeTruthy();
+		const kind = () =>
+			Array.from(
+				document.querySelectorAll('[name="leafKind[]"]')
+			) as unknown as HTMLSelectElement[];
+		expect(kind()[0].selectedOptions[0].text).toBe(word);
+		await page.getByRole('button', { name: /^\+ / }).click();
+		await expect.poll(() => kind().length).toBe(2);
+		expect(kind()[1].selectedOptions[0].text).toBe(word);
+	});
+
+	it.each(['light', 'dark'])('keeps six long portfolio names in their box, %s', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		await page.viewport(390, 900);
+		const portfolios = Array.from({ length: 6 }, (_, i) => ({
+			id: 'p' + (i + 1),
+			name: `Retirement and long term savings ${i + 1}`
+		}));
+		show({ portfolios });
+		const links = page.getByRole('link', { name: /long term savings/ });
+		await expect.element(links.first()).toBeVisible();
+		const nav = document.querySelector('[aria-label="Portfolio scope"]')!;
+		const box = nav.getBoundingClientRect();
+		expect(box.right).toBeLessThanOrEqual(nav.parentElement!.getBoundingClientRect().right);
+		for (const link of links.elements()) {
+			expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+			expect(link.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+			expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
+			expect(contrast(link)).toBeGreaterThanOrEqual(4.5);
+		}
 	});
 });

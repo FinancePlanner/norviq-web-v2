@@ -1,6 +1,6 @@
 <script lang="ts">
 	// pages/automation/page.templ RebalancingPage (rebalancing rules).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -10,7 +10,6 @@
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import {
 		fixed,
-		money,
 		policyCadence,
 		policyCurrency,
 		policyDrift,
@@ -18,6 +17,7 @@
 		portfolioOptions,
 		targetText
 	} from '#lib/features/portfolio/automation/format.js';
+	import { amount, day } from '#lib/features/portfolio/automation/amount.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -117,7 +117,7 @@
 			<p class="text-sm text-muted-foreground">
 				{t(
 					'%@, maximum drift %@%%',
-					money(vm.preview.portfolioValue, vm.preview.currency),
+					amount(vm.preview.portfolioValue, vm.preview.currency, locale()),
 					fixed(vm.preview.maximumDrift * 100, 1)
 				)}
 			</p>
@@ -146,7 +146,7 @@
 									{/if}
 								</td><td>{tLabel(trade.action)}</td><td>{fixed(trade.currentWeight * 100, 1)}%</td
 								><td>{fixed(trade.targetWeight * 100, 1)}%</td><td
-									>{money(trade.amount, vm.preview.currency)}</td
+									>{amount(trade.amount, vm.preview.currency, locale())}</td
 								></tr
 							>
 						{/each}
@@ -167,8 +167,8 @@
 								<p class="text-sm text-muted-foreground">
 									{t(
 										'%@, %@, maximum drift %@%%',
-										event.createdAt,
-										money(event.preview.portfolioValue, event.preview.currency),
+										day(event.createdAt, locale()),
+										amount(event.preview.portfolioValue, event.preview.currency, locale()),
 										fixed(event.preview.maximumDrift * 100, 1)
 									)}
 								</p>
