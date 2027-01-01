@@ -1,14 +1,13 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
-import { formatFloat, inputNumber } from '#lib/format.js';
+import { formatFloat, formatShares, inputNumber } from '#lib/format.js';
 import {
 	ENRICHMENT_TIMEOUT_MS,
 	fetchQuoteBatch,
 	type QuoteBatchResponse,
 	quoteRefreshStatusTime,
 	fetchSentimentBySymbol,
-	formatShares,
 	loadPortfolioSentimentRollup,
 	parseUUID,
 	quoteBySymbol,

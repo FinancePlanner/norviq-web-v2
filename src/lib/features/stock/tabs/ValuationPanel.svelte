@@ -1,37 +1,48 @@
 <script lang="ts">
 	// stock.ValuationEditForm / ValuationFormError — whatever the last
 	// valuation request answered (hx-target #valuation-edit-panel).
+	import { onDestroy, untrack } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
 		Field,
+		FormErrorBanner,
 		NativeButton,
 		SecondaryButton,
 		SubmitButton,
 		TextareaField
 	} from '#lib/components/norviq/index.js';
-	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
-	import { goto } from '$app/navigation';
-	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
-	import { submitValuation } from '../panels.svelte.js';
+	import { closeDialog, openDialog } from '#lib/components/norviq/tui/dialog/index.js';
+	import { oneAtATime } from '#lib/features/portfolio/holdings/client.js';
+	import { saveValuation } from '../panels.svelte.js';
 	import type { ValuationResult } from '../detail.js';
 
-	let {
-		result,
-		portfolio
-	}: {
-		result: ValuationResult | null;
-		/** The portfolio the page is of; '' for the default one. */
-		portfolio: string;
-	} = $props();
-	const close = () => closeDialog('valuation-action-dialog');
+	let { result }: { result: ValuationResult | null } = $props();
 
-	async function onsubmit(e: SubmitEvent, symbol: string) {
-		e.preventDefault();
-		const res = await submitValuation(e.currentTarget as HTMLFormElement, symbol);
-		// HX-Redirect was a full navigation.
-		if (res && 'redirect' in res)
-			await goto(positionActionURL(res.redirect, '', portfolio), { invalidateAll: true });
-	}
+	const close = () => closeDialog('valuation-action-dialog');
+	let gone = false;
+	onDestroy(() => (gone = true));
+
+	/** Why the last save failed, said over what was typed. */
+	let failed = $state('');
+	$effect.pre(() => {
+		void result;
+		untrack(() => (failed = ''));
+	});
+	const send = oneAtATime(async (form: HTMLFormElement, symbol: string) => {
+		failed = '';
+		const asked = result;
+		const reason = await saveValuation(form, symbol);
+		if (gone) return;
+		if (reason === '') {
+			if (result === asked) close();
+			await invalidateAll();
+			return;
+		}
+		failed = reason;
+		// It was closed in the meantime: what was typed is still there.
+		openDialog('valuation-action-dialog');
+	});
 </script>
 
 {#snippet rangeFields(
@@ -50,7 +61,7 @@
 				value={lowVal}
 				placeholder={t('Low')}
 				required
-				step="0.01"
+				step="any"
 				min="0"
 				aria-label={t('%@ low', label)}
 			/>
@@ -60,7 +71,7 @@
 				value={highVal}
 				placeholder={t('High')}
 				required
-				step="0.01"
+				step="any"
 				min="0"
 				aria-label={t('%@ high', label)}
 			/>
@@ -79,8 +90,12 @@
 			class="mt-6 space-y-4"
 			method="POST"
 			action={'/portfolio/' + vm.symbol + '/valuation/edit'}
-			onsubmit={(e) => onsubmit(e, vm.symbol)}
+			onsubmit={(e) => {
+				e.preventDefault();
+				void send(e.currentTarget, vm.symbol);
+			}}
 		>
+			<FormErrorBanner message={failed} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				{@render rangeFields(t('Bear case'), 'bear_low', 'bear_high', vm.bearLow, vm.bearHigh)}
 				{@render rangeFields(t('Base case'), 'base_low', 'base_high', vm.baseLow, vm.baseHigh)}
@@ -112,7 +127,7 @@
 	</div>
 {:else if result && 'panel' in result && result.panel === 'error'}
 	<div id="valuation-edit-panel" class="portfolio-modal-panel glass-card p-6 md:p-8">
-		<div class="error-banner" role="alert">{tLabel(result.message)}</div>
+		<FormErrorBanner message={failed || result.message} />
 		<SecondaryButton class="mt-4 px-5" onclick={close}>{t('Close')}</SecondaryButton>
 	</div>
 {:else}

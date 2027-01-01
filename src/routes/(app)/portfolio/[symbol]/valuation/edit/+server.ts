@@ -14,10 +14,13 @@ export const GET: RequestHandler = async (event) => {
 		return new Response('Pro subscription required', { status: 402 });
 	if (event.params.symbol.trim() === '')
 		return new Response('Valuation unavailable', { status: 400 });
-	const result: ValuationResult = {
-		panel: 'form',
-		vm: await loadValuationForm(event, event.params.symbol)
-	};
+	const vm = await loadValuationForm(event, event.params.symbol);
+	const result: ValuationResult = vm
+		? { panel: 'form', vm }
+		: {
+				panel: 'error',
+				message: 'Your stored valuation could not be read. Try again in a moment.'
+			};
 	return Response.json(result);
 };
 

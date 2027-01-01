@@ -341,7 +341,7 @@ describe('two portfolios with the same stock', () => {
 		expect(new FormData(form).get('portfolio')).toBe('p2');
 	});
 
-	it('comes back to the portfolio after a valuation is saved', async () => {
+	it('stays where it is, in its portfolio, after a valuation is saved', async () => {
 		const range = { bearLow: '1', bearHigh: '2', baseLow: '3', baseHigh: '4' };
 		const vm = { symbol: 'ACME', exists: true, ...range, bullLow: '5', bullHigh: '6' };
 		answers['/portfolio/ACME/valuation/edit'] = {
@@ -356,9 +356,8 @@ describe('two portfolios with the same stock', () => {
 		// The same address takes the form.
 		answers['/portfolio/ACME/valuation/edit'] = { redirect: '/portfolio/acme' };
 		form()!.requestSubmit();
-		await vi.waitFor(() =>
-			expect(nav.goto).toHaveBeenCalledWith('/portfolio/acme?portfolio=p2', { invalidateAll: true })
-		);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledOnce());
+		expect(nav.goto).not.toHaveBeenCalled();
 	});
 
 	it('keeps the portfolio on the ways to the page’s other tabs', () => {

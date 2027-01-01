@@ -185,7 +185,7 @@
 	</dialog.Dialog>
 	<dialog.Dialog id="valuation-action-dialog">
 		<dialog.Content class="glass-card vigil-modal-panel border-0 p-6 sm:max-w-2xl md:p-8">
-			<ValuationPanel result={panels.valuation} portfolio={vm.portfolio} />
+			<ValuationPanel result={panels.valuation} />
 		</dialog.Content>
 	</dialog.Dialog>
 </div>

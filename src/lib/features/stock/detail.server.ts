@@ -5,7 +5,12 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
-import { formatCompactCurrency, formatCurrency, formatSignedPercent } from '#lib/format.js';
+import {
+	formatCompactCurrency,
+	formatCurrency,
+	formatShares,
+	formatSignedPercent
+} from '#lib/format.js';
 import { stockTabFeature } from '#lib/nav.js';
 import {
 	buildSentimentBadge,
@@ -27,7 +32,11 @@ import {
 import { civil } from '#lib/as-of.js';
 import { money, type AppLocale } from '#lib/money.js';
 import { categoryName } from '#lib/features/portfolio/holdings/category.js';
-import { formatShares, parseUUID, stockPages } from '#lib/features/portfolio/market.server.js';
+import {
+	parseUUID,
+	portfolioStock,
+	type HeldStock
+} from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
 import { emptyAnalysisTab } from './analysis/types.js';
@@ -184,26 +193,6 @@ function emptySentiment(): SentimentTabVM {
 	};
 }
 
-/** The API also sends the holding's currency, which the generated schema lacks. */
-export type StockListItem = S['StockListItem'] & { currency?: string | null };
-
-/**
- * The holding of a stock in the portfolio the address names, null when it is not
- * held; rejects when that is not known. As on Holdings, an address that names none,
- * or something that is no id, means the default portfolio.
- */
-export async function portfolioStock(
-	event: RequestEvent,
-	symbol: string,
-	rawPortfolio: string | null
-): Promise<StockListItem | null> {
-	for await (const stocks of stockPages(event, parseUUID(rawPortfolio) ?? undefined)) {
-		const held = stocks.find((i) => i.symbol.trim().toUpperCase() === symbol);
-		if (held) return held;
-	}
-	return null;
-}
-
 /**
  * findPortfolioStock: a transport failure is an error, and a refusal leaves the
  * holding unknown. Without a session it counts as not held.
@@ -212,7 +201,7 @@ async function findPortfolioStock(
 	event: RequestEvent,
 	symbol: string,
 	rawPortfolio: string | null
-): Promise<{ item: StockListItem | null; unknown: boolean; error: unknown }> {
+): Promise<{ item: HeldStock | null; unknown: boolean; error: unknown }> {
 	try {
 		const item = await portfolioStock(event, symbol, rawPortfolio);
 		return { item, unknown: false, error: null };

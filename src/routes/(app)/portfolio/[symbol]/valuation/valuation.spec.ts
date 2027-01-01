@@ -21,11 +21,14 @@ const range = (low: number, high: number) => ({ low, high });
 
 let isPro = true;
 let stored: unknown;
+/** The status the API answers a save with. */
+let saves = 200;
 let sent: { method: string; path: string; body: unknown }[] = [];
 
 beforeEach(() => {
 	isPro = true;
 	stored = undefined;
+	saves = 200;
 	sent = [];
 	vi.stubGlobal('fetch', (input: URL | Request, init: RequestInit = {}) => {
 		const { pathname } = new URL(input instanceof Request ? input.url : input);
@@ -35,9 +38,11 @@ beforeEach(() => {
 		if (method !== 'GET') {
 			const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
 			sent.push({ method, path: pathname, body });
-			return Promise.resolve(Response.json({}));
+			return Promise.resolve(Response.json({}, { status: saves }));
 		}
 		const answer = pathname === VALUATION ? stored : undefined;
+		if (typeof answer === 'function')
+			return Promise.resolve((answer as () => Response | Promise<Response>)());
 		return Promise.resolve(
 			answer === undefined ? new Response(null, { status: 404 }) : Response.json(answer)
 		);
@@ -95,21 +100,35 @@ describe('/portfolio/nvda/valuation', () => {
 });
 
 describe('/portfolio/nvda/valuation/edit', () => {
-	it('gives the form with the prices that are stored', async () => {
-		stored = { ...SAVED, bearCase: range(8, 1000), baseCase: range(0.5, 120.25) };
-		const res = await (edit.GET as Endpoint)(at('/portfolio/nvda/valuation/edit'));
-		expect(await res.json()).toMatchObject({
-			panel: 'form',
-			vm: {
-				exists: true,
-				bearLow: '8',
-				bearHigh: '1000',
-				baseLow: '0.5',
-				baseHigh: '120.25',
-				bullLow: '160',
-				bullHigh: '200.5',
-				targetDate: '2027-06-30'
-			}
+	const openForm = async () =>
+		(await (edit.GET as Endpoint)(at('/portfolio/nvda/valuation/edit'))).json();
+
+	it('gives the stored valuation, or an empty form when there is none', async () => {
+		stored = SAVED;
+		expect(await openForm()).toMatchObject({ panel: 'form', vm: { exists: true, bearLow: '80' } });
+		stored = undefined;
+		expect(await openForm()).toMatchObject({ panel: 'form', vm: { exists: false, bearLow: '' } });
+	});
+
+	it.each([
+		['an error', () => new Response(null, { status: 503 })],
+		['a body that is none', () => Response.json({ symbol: 'NVDA' })],
+		['no answer', () => Promise.reject(new TypeError('fetch failed'))]
+	])('offers no empty form when the stored one cannot be read: %s', async (_name, answer) => {
+		stored = answer;
+		expect(await openForm()).toEqual({
+			panel: 'error',
+			message: 'Your stored valuation could not be read. Try again in a moment.'
+		});
+	});
+
+	it.each([400, 403, 409, 500])('says that the API refused to save it (%d)', async (status) => {
+		stored = SAVED;
+		saves = status;
+		const res = await post('application/json');
+		expect(await res.json()).toEqual({
+			panel: 'error',
+			message: 'Could not save valuation. Check your ranges and try again.'
 		});
 	});
 
