@@ -45,10 +45,10 @@
 </script>
 
 <section
-	class="rounded-lg border border-warning/30 bg-warning/5 p-5"
+	class="rounded-lg border border-warning/30 bg-warning/5 p-4 md:p-5"
 	aria-labelledby="snapshot-review-title"
 >
-	<h3 id="snapshot-review-title" class="font-semibold">{t('Review the snapshot')}</h3>
+	<h3 id="snapshot-review-title" class="nq-panel-title">{t('Review the snapshot')}</h3>
 	<p class="mt-1 text-sm text-muted-foreground">
 		{t('Prices, exchange rates and classifications are now fixed for this run.')}
 	</p>

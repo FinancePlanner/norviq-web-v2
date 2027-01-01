@@ -26,8 +26,8 @@
 	);
 </script>
 
-<section class="glass-card p-5">
-	<h3 class="font-semibold">{t('Normalized comparison')}</h3>
+<section class="glass-card">
+	<h3 class="nq-panel-title">{t('Normalized comparison')}</h3>
 	<p class="mt-1 text-sm text-muted-foreground">
 		{t('Runs are aligned by elapsed time. Values are never mixed across snapshot currencies.')}
 	</p>

@@ -67,10 +67,10 @@
 	}
 </script>
 
-<div class="mt-8 grid gap-6 xl:grid-cols-2">
-	<section class="glass-card p-6">
+<div class="mt-6 grid gap-[var(--card-pad)]">
+	<section class="glass-card">
 		<p class="text-footnote font-semibold text-muted-foreground">{t('Reusable inputs')}</p>
-		<h2 class="mt-2 text-xl font-semibold">{t('Saved scenarios')}</h2>
+		<h2 class="nq-panel-title mt-1">{t('Saved scenarios')}</h2>
 		<div class="mt-5 space-y-3">
 			{#each workspace.scenarios as scenario (scenario.id)}
 				{#if scenario.isSaved}
@@ -137,9 +137,9 @@
 			{/if}
 		</div>
 	</section>
-	<section class="glass-card p-6">
+	<section class="glass-card">
 		<p class="text-footnote font-semibold text-muted-foreground">{t('Reusable inputs')}</p>
-		<h2 class="mt-2 text-xl font-semibold">{t('Financial goals')}</h2>
+		<h2 class="nq-panel-title mt-1">{t('Financial goals')}</h2>
 		<p class="mt-2 text-sm text-muted-foreground">
 			{t(
 				'Goals are managed in the dedicated planning workspace and remain available here as scenario inputs.'
@@ -147,9 +147,9 @@
 		</p>
 		<a class="btn-secondary mt-5 inline-flex" href="/goals">{t('Open financial goals')}</a>
 	</section>
-	<section class="glass-card p-6">
+	<section class="glass-card">
 		<p class="text-footnote font-semibold text-muted-foreground">{t('Snapshot classification')}</p>
-		<h2 class="mt-2 text-xl font-semibold">{t('Holding risk profiles')}</h2>
+		<h2 class="nq-panel-title mt-1">{t('Holding risk profiles')}</h2>
 		<form
 			class="mt-5 grid gap-4 sm:grid-cols-2"
 			onsubmit={(e) => submitTo('/scenarios/risk-profiles', e)}
