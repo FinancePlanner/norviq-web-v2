@@ -47,7 +47,7 @@
 	<vigil.PanelHeader id="stock-targets-title" title={t('Targets and value')}>
 		{#snippet trailing()}
 			{#if isPro}
-				<NativeButton class="link-tint" onclick={onvaluation}
+				<NativeButton class="font-semibold text-foreground" onclick={onvaluation}
 					>{vm.hasValuation ? t('Edit valuation') : t('Add valuation')}</NativeButton
 				>
 			{/if}

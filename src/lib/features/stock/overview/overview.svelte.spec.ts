@@ -1094,6 +1094,44 @@ describe('analysts, targets and value', () => {
 	});
 });
 
+describe('the actions of a section', () => {
+	/** What the head of a panel may say about everything in it. */
+	const shared = [
+		'font-weight: 600; color: var(--color-tint);',
+		'font-weight: 400; color: var(--muted-foreground);'
+	];
+	const colour = (token: string) => {
+		const probe = document.createElement('span');
+		probe.style.color = `var(${token})`;
+		document.body.appendChild(probe);
+		const value = getComputedStyle(probe).color;
+		probe.remove();
+		return value;
+	};
+
+	it.each(shared)('are ink and a link is gold, whatever the head says: %s', (rule) => {
+		const style = document.createElement('style');
+		style.textContent = `.nq-panel-trailing { ${rule} }`;
+		document.head.appendChild(style);
+		try {
+			const { root, card } = open({ ...held, ...pro });
+			const edit = card('Your notes')!.querySelector('button')!;
+			const valuation = [...root.querySelectorAll('button')].find(
+				(button) => button.textContent === 'Edit valuation'
+			)!;
+			for (const button of [edit, valuation]) {
+				expect(getComputedStyle(button).color).toBe(colour('--foreground'));
+				expect(getComputedStyle(button).fontWeight).toBe('600');
+			}
+			const links = root.querySelectorAll('a.link-tint');
+			expect(links.length).toBeGreaterThan(0);
+			for (const link of links) expect(getComputedStyle(link).color).toBe(colour('--color-tint'));
+		} finally {
+			style.remove();
+		}
+	});
+});
+
 describe('technicals and trading pressure', () => {
 	const pressure = {
 		symbol: 'ACME',
