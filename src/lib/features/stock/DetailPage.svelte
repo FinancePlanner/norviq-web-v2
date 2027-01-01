@@ -14,6 +14,7 @@
 	import { panels } from './panels.svelte.js';
 	import { PRICE_CURRENCY } from './figures.js';
 	import { labelTitle } from './format.js';
+	import { said } from './tabs/again.svelte.js';
 	import CompareTab from './tabs/CompareTab.svelte';
 	import EarningsTab from './tabs/EarningsTab.svelte';
 	import FinancialsTab from './tabs/FinancialsTab.svelte';
@@ -47,6 +48,13 @@
 		/** The stock's public page; '' when it has none. */
 		shareURL: string;
 	} = $props();
+
+	// What was said of one tab is not of the next.
+	$effect(() => {
+		void vm.symbol;
+		void vm.activeTab;
+		return () => (said.text = '');
+	});
 
 	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
 	let position = $state<PositionDialog>();
@@ -132,6 +140,7 @@
 {/snippet}
 
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
+	<p class="sr-only" role="status">{said.text}</p>
 	<StockToolbar {vm} {isPro} {shareURL} onaction={act} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">

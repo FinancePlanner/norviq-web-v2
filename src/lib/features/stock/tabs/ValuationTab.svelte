@@ -20,7 +20,7 @@
 
 <!-- The ids are where the addresses of the old tabs lead to (oldStockTab). -->
 <StockPart id="analysis" title={t('Analysis')}><AnalysisTab vm={vm.analysis} /></StockPart>
-<StockPart id="forecast" title={t('Forecast')} later={forecast !== null}>
+<StockPart id="forecast" title={t('Forecast')}>
 	{#if forecast}
 		<Later from={forecast} of={vm.symbol}>
 			{#snippet children(tab)}<ForecastTab vm={tab} />{/snippet}

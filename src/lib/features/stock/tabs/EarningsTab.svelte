@@ -12,11 +12,11 @@
 	const earnings = $derived(vm.earnings);
 </script>
 
-{#if earnings.trouble === 'refused'}
-	<!-- The API locks the visualizer and the history alike. -->
-	<TroubleNote trouble="refused" />
-{:else}
-	<div class="mt-6">
+<div class="mt-6">
+	{#if earnings.trouble === 'refused'}
+		<!-- The API locks the visualizer and the history alike. -->
+		<TroubleNote trouble="refused" />
+	{:else}
 		{#if vm.earningsVisualizer}<VisualizerCard
 				vm={vm.earningsVisualizer}
 				portfolio={vm.portfolio}
@@ -85,5 +85,5 @@
 				/>
 			{/if}
 		</SectionCard>
-	</div>
-{/if}
+	{/if}
+</div>

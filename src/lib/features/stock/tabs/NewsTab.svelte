@@ -99,7 +99,7 @@
 </StockPart>
 
 <!-- The id is where the address of the old tab leads to (oldStockTab). -->
-<StockPart id="sentiment" title={t('Sentiment')} later={sentiment !== null}>
+<StockPart id="sentiment" title={t('Sentiment')}>
 	{#if sentiment}
 		<Later from={sentiment} of={symbol}>
 			{#snippet children(tab)}<SentimentTab vm={tab} />{/snippet}

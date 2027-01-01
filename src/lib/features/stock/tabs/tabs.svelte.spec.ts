@@ -97,19 +97,89 @@ describe('a forecast that comes later', () => {
 		({ vm: { symbol, analysis: emptyAnalysisTab() }, forecast: from }) as never;
 	const waiting = page.getByText('Loading…');
 
-	it('fills its place, and nothing above it moves', async () => {
+	const FAILED = 'This part did not load.';
+	const part = () => document.querySelector('#forecast')!.closest('section')!;
+	const top = () => document.querySelector('#forecast')!.getBoundingClientRect().top;
+	/** What is left empty under what the part shows. */
+	const empty = () => {
+		const last = [...part().querySelectorAll('p, svg, .glass-card')].map(
+			(e) => e.getBoundingClientRect().bottom
+		);
+		return Math.round(part().getBoundingClientRect().bottom - Math.max(...last));
+	};
+	const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 20)));
+
+	describe('holds its place', () => {
+		const answers = [
+			['a failure', failed],
+			['a refusal', { ...failed, trouble: 'refused' as const }],
+			['a short answer', forecast('Short')]
+		] as const;
+		beforeEach(() => page.viewport(1000, 600));
+
+		it.each(answers)('only until it is here (%s)', async (_name, answer) => {
+			const late = held<ForecastTabVM>();
+			await render(ValuationTab, props(late.promise));
+			window.scrollTo(0, 0);
+			const before = top();
+			expect(part().offsetHeight).toBeGreaterThanOrEqual(420);
+			late.settle(answer);
+			await expect.element(waiting).not.toBeInTheDocument();
+			await frame();
+			expect(top()).toBe(before);
+			expect(empty()).toBeLessThan(10);
+		});
+
+		it.each(answers)(
+			'under a link that led to it, until the reader leaves (%s)',
+			async (...row) => {
+				const late = held<ForecastTabVM>();
+				await render(ValuationTab, props(late.promise));
+				document.querySelector('#forecast')!.scrollIntoView();
+				await frame();
+				const before = top();
+				expect(before).toBeLessThan(200);
+				late.settle(row[1]);
+				await expect.element(waiting).not.toBeInTheDocument();
+				await frame();
+				expect(top()).toBe(before);
+
+				window.scrollBy(0, -60);
+				await frame();
+				expect(Math.round(top() - before)).toBe(60);
+				window.scrollTo(0, 0);
+				await frame();
+				expect(empty()).toBeLessThan(10);
+			}
+		);
+	});
+
+	it('says that it did not load when the connection breaks', async () => {
+		await render(ValuationTab, props(Promise.reject(new Error('broken'))));
+		await expect.element(page.getByText(FAILED)).toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+		await expect.element(waiting).not.toBeInTheDocument();
+	});
+
+	it('is given up a little after the server would have, and still shown when it comes', async () => {
+		const timers: { run: () => void; after: number }[] = [];
+		const real = window.setTimeout;
+		vi.spyOn(window, 'setTimeout').mockImplementation(((run: () => void, after = 0) => {
+			if (after >= 30_000) timers.push({ run, after });
+			return real(run, after);
+		}) as never);
 		const late = held<ForecastTabVM>();
 		await render(ValuationTab, props(late.promise));
+		vi.mocked(window.setTimeout).mockRestore();
+		expect(timers).toHaveLength(1);
+		expect(timers[0].after).toBeGreaterThan(30_000);
+		expect(timers[0].after).toBeLessThanOrEqual(40_000);
 		await expect.element(waiting).toBeInTheDocument();
-		const place = () => {
-			const name = document.querySelector('#forecast')!;
-			const { top } = name.getBoundingClientRect();
-			return { top, height: name.closest('section')!.offsetHeight };
-		};
-		const before = place();
-		late.settle(failed);
-		await expect.element(page.getByText('This part did not load.')).toBeInTheDocument();
-		expect(place()).toEqual(before);
+		timers[0].run();
+		await expect.element(page.getByText(FAILED)).toBeInTheDocument();
+		late.settle(forecast('Late'));
+		await expect.element(page.getByText('Late scenario')).toBeInTheDocument();
+		await expect.element(page.getByText(FAILED)).not.toBeInTheDocument();
 	});
 
 	it('never shows that of another stock, and keeps its own while it loads again', async () => {

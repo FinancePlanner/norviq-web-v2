@@ -14,13 +14,13 @@
 	let { vm }: { vm: OwnershipTabVM } = $props();
 </script>
 
-{#if vm.trouble}
-	<TroubleNote
-		trouble={vm.trouble}
-		text={t('Ownership opens once your plan is known. It could not be checked just now.')}
-	/>
-{:else}
-	<div class="stock-ownership-tab mt-6 space-y-4">
+<div class="stock-ownership-tab mt-6 space-y-4">
+	{#if vm.trouble}
+		<TroubleNote
+			trouble={vm.trouble}
+			text={t('Ownership opens once your plan is known. It could not be checked just now.')}
+		/>
+	{:else}
 		{#if vm.insider.present}
 			<SectionCard title={t('Insider activity')}><InsiderActivity vm={vm.insider} /></SectionCard>
 		{/if}
@@ -42,5 +42,5 @@
 				)}
 			/>
 		{/if}
-	</div>
-{/if}
+	{/if}
+</div>

@@ -245,7 +245,7 @@ describe('a stock that is not held', () => {
 		answers['/portfolio/watchlist'] = { type: 'success' };
 		const { getByRole } = open();
 		await getByRole('button', { name: 'Watch stock' }).click();
-		await expect.element(getByRole('status')).toHaveTextContent('Added to watchlist');
+		await expect.element(getByRole('status').getByText('Added to watchlist')).toBeVisible();
 		expect(asked).toContainEqual({ method: 'POST', url: '/portfolio/watchlist?/add' });
 	});
 });

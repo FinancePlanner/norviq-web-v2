@@ -6,18 +6,15 @@
 	let {
 		id,
 		title,
-		later = false,
 		children
 	}: {
 		id: string;
 		title: string;
-		/** It comes after the rest of the page, which must not move then. */
-		later?: boolean;
 		children: Snippet;
 	} = $props();
 </script>
 
-<section aria-labelledby={id} class={['stock-part', later && 'is-later']}>
+<section aria-labelledby={id} class="stock-part">
 	<vigil.PanelHeader {id} {title} />
 	{@render children()}
 </section>
@@ -25,9 +22,5 @@
 <style>
 	.stock-part :global(> .nq-panel-header .nq-panel-title) {
 		scroll-margin-top: 1.5rem;
-	}
-	/* The room a link to the part needs below it, before and after it is here. */
-	.is-later {
-		min-height: 70svh;
 	}
 </style>
