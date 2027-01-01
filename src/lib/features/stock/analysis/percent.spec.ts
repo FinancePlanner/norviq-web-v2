@@ -12,19 +12,15 @@ describe('the growth and the margins of the analysis', () => {
 			ttmRevenueGrowth: 0.085,
 			grossMargin: 0.462,
 			netMargin: -3.5
-		} as unknown as Args[0],
+		},
 		null,
 		[
 			{ date: '2025-12-31', revenueGrowth: 0.5, epsgrowth: -1.25 },
 			{ date: '2026-12-31', revenueGrowth: 2, epsgrowth: 1 }
 		] as unknown as Args[2],
 		null,
-		{
-			currencies: { price: 'USD', reports: 'USD', mixed: false },
-			locale: 'en',
-			basics: [],
-			consensus: { hasData: false }
-		} as unknown as Args[4]
+		null,
+		null
 	);
 	const metrics = [...tab.kpis, ...tab.sections.flatMap((s) => s.metrics)];
 	const values = (label: string) => [
