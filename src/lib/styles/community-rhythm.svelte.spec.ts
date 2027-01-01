@@ -165,7 +165,7 @@ describe('under a title', () => {
 				? rect(next).top
 				: textBox(next.querySelector('li p') ?? next).top;
 			const room = Math.round(top - rect(title).bottom);
-			expect(room, title.textContent!).toBeGreaterThanOrEqual(8);
+			expect(room, title.textContent).toBeGreaterThanOrEqual(8);
 		}
 		expect(document.body.textContent).toBeTruthy();
 	});
