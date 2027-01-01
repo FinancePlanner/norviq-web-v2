@@ -85,9 +85,7 @@
 			<section class="space-y-4">
 				<p class="field-label">{t('Pillar split (%)')}</p>
 				{#each vm.shares as share (share.key)}
-					<div
-						class="budget-pillar-field rounded-lg border border-black/5 p-4 dark:border-white/10"
-					>
+					<div class="budget-pillar-field border-t border-border pt-4">
 						<p class="font-semibold">{tLabel(share.label)}</p>
 						<p class="text-xs text-muted-foreground">{tLabel(share.hint)}</p>
 						{#if share.stored !== null}

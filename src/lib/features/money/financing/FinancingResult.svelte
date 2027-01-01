@@ -11,39 +11,34 @@
 		$props();
 </script>
 
-<vigil.Panel class="space-y-5 rounded-lg p-7" titleID="financing-result-panel">
+<section class="space-y-4">
 	{#if vm.saved}
 		<p class="rounded-lg bg-success/10 p-4 font-semibold text-success">
 			{t('Plan saved. Future installments now appear in Expenses.')}
 		</p>
 	{/if}
 	<div>
-		<p class="command-metric-label">{t('Projection')}</p>
-		<h2 class="mt-2 text-2xl font-semibold">{vm.title}</h2>
-	</div>
-	<div class="grid grid-cols-2 gap-3">
-		<div class="rounded-lg border border-black/5 p-4">
-			<p class="text-xs text-muted-foreground">{t('Monthly')}</p>
-			<p class="mt-1 text-xl font-semibold tabular-nums">{money(vm.monthlyPayment, vm.currency)}</p>
-		</div>
-		<div class="rounded-lg border border-black/5 p-4">
-			<p class="text-xs text-muted-foreground">{t('Total paid')}</p>
-			<p class="mt-1 text-xl font-semibold tabular-nums">{money(vm.totalPaid, vm.currency)}</p>
+		<vigil.PanelHeader title={vm.title} desc={t('Projection')} />
+		<div class="figure-strip">
+			<vigil.MetricStrip>
+				<vigil.Metric label={t('Monthly')} value={money(vm.monthlyPayment, vm.currency)} />
+				<vigil.Metric label={t('Total paid')} value={money(vm.totalPaid, vm.currency)} />
+			</vigil.MetricStrip>
 		</div>
 	</div>
-	<div class="rounded-lg border border-black/5 p-4">
-		<p class="font-semibold">{tLabel(vm.cashFlowStatus)}</p>
-		<p class="mt-2 text-sm text-muted-foreground">{tLabel(vm.cashFlowMessage)}</p>
+	<div>
+		<h3 class="font-semibold">{tLabel(vm.cashFlowStatus)}</h3>
+		<p class="mt-1 text-subhead text-muted-foreground">{tLabel(vm.cashFlowMessage)}</p>
 	</div>
-	<div class="space-y-2 rounded-lg border border-black/5 p-4">
-		<p class="command-metric-label">{t('Debt-service guidance')}</p>
+	<div class="space-y-1 border-t border-border pt-4">
+		<vigil.PanelHeader title={t('Debt-service guidance')} />
 		<p class="font-semibold">{tLabel(benchmarkTitle(vm))}</p>
 		{#if vm.benchmarkRatio !== null}
 			<p class="text-sm">
 				{t('Calculated ratio:')}
 				<span class="font-semibold tabular-nums">{formatFloat(vm.benchmarkRatio, 1)}%</span>
 				{#if vm.incomeBasis !== null}
-					<span class="opacity-55"> {t('of %@ income', vm.incomeBasis)}</span>
+					<span class="text-muted-foreground"> {t('of %@ income', vm.incomeBasis)}</span>
 				{/if}
 			</p>
 		{/if}
@@ -82,4 +77,4 @@
 			'Planning guidance only, not lender approval. Confirm every term against the provider disclosure.'
 		)}
 	</p>
-</vigil.Panel>
+</section>

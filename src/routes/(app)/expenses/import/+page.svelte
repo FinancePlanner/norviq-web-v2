@@ -58,13 +58,14 @@
 
 <div class="app-page-content">
 	<vigil.ModernPageHeader title={t('Import spreadsheet')} />
-	<section class="glass-card">
+	<section class="max-w-2xl">
 		<FormErrorBanner message="" />
 		<form
 			id="import-form"
 			method="POST"
 			action="?/analyze"
 			enctype="multipart/form-data"
+			class="space-y-3"
 			use:enhance={submit}
 		>
 			<label class="field-label" for="file">{t('Spreadsheet')}</label>
@@ -76,7 +77,7 @@
 				accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 				required
 			/>
-			<p class="field-hint">
+			<p class="text-footnote text-muted-foreground">
 				{t('.xlsx only, up to 8 MB. Nothing is imported until you have checked what we found.')}
 			</p>
 			<SubmitButton>{t('Analyze spreadsheet')}</SubmitButton>

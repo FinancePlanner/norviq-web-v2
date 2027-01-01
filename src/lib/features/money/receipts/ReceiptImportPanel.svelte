@@ -121,7 +121,7 @@
 				{/if}
 			</div>
 		</form>
-		<div id="receipt-import-review" class="mt-6">
+		<div id="receipt-import-review" class="mt-6 space-y-4">
 			{#if gate}
 				<ProGateOverlay featureName={gate} />
 			{:else if current.kind === 'consent'}
@@ -145,15 +145,15 @@
 						<input type="hidden" name="receipt_count" value={vm.receipts.length} />
 						{#each vm.receipts as entry (entry.index)}
 							{@const prefix = 'r' + entry.index}
-							<div class="space-y-3 rounded-lg border p-4">
+							<div class="space-y-3 border-t border-border pt-6">
 								<div class="flex flex-wrap items-baseline justify-between gap-2">
-									<span class="font-semibold">{entry.merchant}</span>
+									<span class="font-semibold wrap-anywhere">{entry.merchant}</span>
 									<span class="text-sm text-muted-foreground">
 										{tLabel(entry.date)}, {tLabel(lineCountLabel(entry))}
 									</span>
 								</div>
 								{#if entry.warning}
-									<p class="rounded border border-[var(--color-warning)]/30 p-2 text-sm">
+									<p class="rounded-lg border border-[var(--color-warning)]/30 px-3 py-2 text-sm">
 										{tLabel(entry.warning)}
 									</p>
 								{/if}
@@ -177,14 +177,14 @@
 												aria-label={t('Include %@', line.title)}
 											/>
 											<input
-												class="min-w-0 flex-1 rounded border bg-transparent px-2 py-1"
+												class="min-w-0 flex-1 basis-[calc(100%-2rem)] rounded border border-border bg-transparent px-2 py-1 sm:basis-0"
 												type="text"
 												name="{lp}_title"
 												value={line.title}
 												aria-label={t('Description')}
 											/>
 											<input
-												class="w-24 rounded border bg-transparent px-2 py-1 text-right"
+												class="w-28 rounded border border-border bg-transparent px-2 py-1 text-right tabular-nums"
 												type="text"
 												inputmode="decimal"
 												name="{lp}_amount"
@@ -192,7 +192,7 @@
 												aria-label={t('Amount')}
 											/>
 											<select
-												class="rounded border bg-transparent px-2 py-1"
+												class="rounded border border-border bg-transparent py-1 pr-8 pl-2"
 												name="{lp}_pillar"
 												aria-label={t('Pillar')}
 											>
