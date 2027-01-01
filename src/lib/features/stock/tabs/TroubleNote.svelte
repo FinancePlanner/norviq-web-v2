@@ -51,7 +51,7 @@
 	}
 </script>
 
-<div class={!inCard && 'glass-card p-5 md:p-6'} bind:this={note}>
+<div class={inCard ? undefined : 'glass-card p-5 md:p-6'} bind:this={note}>
 	<p class="text-sm" data-trouble>{text}</p>
 	<SecondaryButton
 		class="mt-4 w-auto px-5 aria-disabled:opacity-50"

@@ -120,7 +120,10 @@ function stock(first: string) {
 	return {
 		edit,
 		/** Without a connection, loading again replaces the page with that of an error. */
-		offline: () => nav.invalidateAll.mockImplementation(async () => void (await screen.unmount())),
+		offline: () =>
+			nav.invalidateAll.mockImplementation(async () => {
+				await screen.unmount();
+			}),
 		show: (symbol: string) => screen.rerender({ props: { props: props(symbol) } }),
 		async open(symbol: string) {
 			edit();

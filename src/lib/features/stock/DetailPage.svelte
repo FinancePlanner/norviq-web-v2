@@ -50,9 +50,9 @@
 	} = $props();
 
 	// What was asked for and said on one tab is not of the next.
-	const tab = $derived(vm.symbol + '/' + vm.activeTab);
+	const place = $derived(vm.symbol + '/' + vm.activeTab);
 	$effect(() => {
-		void tab;
+		void place;
 		return leave;
 	});
 
