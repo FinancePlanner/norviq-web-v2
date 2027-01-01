@@ -69,9 +69,15 @@ function publicStockTitle(companyName: string, symbol: string): string {
 }
 
 function publicStockDescription(vm: StockVM): string {
-	const contents = vm.sentiment.present
-		? 'price, 12-month trend, earnings history, and news sentiment'
-		: 'price, 12-month trend, and earnings history';
+	const parts = ['price'];
+	// Promised only when the page has it.
+	if (vm.sparkline) parts.push('12-month trend');
+	parts.push('earnings history');
+	if (vm.sentiment.present) parts.push('news sentiment');
+	const contents =
+		parts.length > 2
+			? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`
+			: parts.join(' and ');
 	return `${vm.companyName} (${vm.symbol}) ${contents}. Free stock analysis from Norviq.`;
 }
 
