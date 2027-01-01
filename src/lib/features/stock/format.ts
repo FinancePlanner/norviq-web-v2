@@ -33,12 +33,9 @@ export function formatOptionalCompactCurrency(value: Num): string {
 	return formatCompactCurrency(value);
 }
 
-/** formatOptionalRatioPercent: fractions in (-1, 1) are scaled to percent; "%.1f%%" or "-". */
+/** A fraction as a percentage, "27.6%", or "-". The API sends fractions, also past 1: 1.5 is 150%. */
 export function formatOptionalRatioPercent(value: Num): string {
-	if (value == null) return '-';
-	let v = value;
-	if (v > -1 && v < 1 && v !== 0) v *= 100;
-	return formatFloat(v, 1) + '%';
+	return value == null ? '-' : formatFloat(value * 100, 1) + '%';
 }
 
 /** formatOptionalSignedPercent (stock_detail_data.go): ["—", ""] when missing. */
