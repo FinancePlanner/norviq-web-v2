@@ -266,6 +266,159 @@ describe('a month report that could not be loaded', () => {
 	});
 });
 
+describe('the first visit of a new month', () => {
+	// The snapshot read copies last month's budget. What is asked at the same
+	// moment answers from before the copy; `copied` is what there is after it.
+	let copied: boolean;
+	const late = (after: unknown, before: unknown = []) => {
+		let asks = 0;
+		return () => (asks++ > 0 && copied ? after : before);
+	};
+	beforeEach(() => {
+		copied = false;
+		answers['/v1/budget/snapshots?month'] = () => {
+			copied = true;
+			return [snapshot];
+		};
+		answers['/v1/reports/expenses'] = late([report]);
+		answers['/v1/budget/items'] = late([planItem({})], [planItem({ snapshotId: otherID })]);
+	});
+	const times = (path: string) => asked.filter((p) => p === path).length;
+
+	it('reads the report and the plan once more, and shows the plan', async () => {
+		const page = await shown();
+		expect(page).toContain('of €2,050.00 planned');
+		expect(page).toContain('Rent Fundamentals €1,250.00');
+		for (const wrong of ['Nothing planned yet', 'No plan items yet', 'Could not load'])
+			expect(page).not.toContain(wrong);
+		expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([2, 2]);
+		// The suggestions count as a report as well.
+		expect(times('/v1/reports/suggestions')).toBe(1);
+	});
+
+	it('does not say that nothing is planned when the second answers are no better', async () => {
+		answers['/v1/reports/expenses'] = [];
+		answers['/v1/budget/items'] = [];
+		const page = await shown();
+		expect(page).toContain('Could not load the spending of November 2026.');
+		expect(page).toContain('Could not load plan items.');
+		for (const wrong of ['Nothing planned yet', 'No plan items yet', '€950.50 of'])
+			expect(page).not.toContain(wrong);
+		expect(page).toContain('Spent this month —');
+		expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([2, 2]);
+	});
+
+	it('lists the plan when only the report stays behind', async () => {
+		answers['/v1/reports/expenses'] = [];
+		const page = await shown();
+		expect(page).toContain('Could not load the spending of November 2026.');
+		expect(page).toContain('Rent Fundamentals €1,250.00');
+	});
+
+	it('says that the reports are used up when the second one is refused', async () => {
+		answers['/v1/reports/expenses'] = late(USED_UP);
+		const page = await shown(false);
+		expect(page).toContain('reports for this month are used up');
+		expect(page).not.toContain('Nothing planned yet');
+	});
+
+	it.each([
+		['fails', FAILS],
+		['is refused', USED_UP]
+	])('does not ask again for a report that %s', async (_, answer) => {
+		answers['/v1/reports/expenses'] = answer;
+		await load();
+		expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([1, 1]);
+	});
+
+	it('does not ask again in a month without a budget', async () => {
+		answers['/v1/budget/snapshots?month'] = [];
+		answers['/v1/reports/expenses'] = [];
+		await load();
+		expect([times('/v1/reports/expenses'), times('/v1/budget/items')]).toEqual([1, 1]);
+	});
+});
+
+describe('the sum of a month without a report', () => {
+	// Ninety expenses of 1.00 on each of these days; the backend's pages cut through a day.
+	const pages = { size: 50, days: ['2026-11-03', '2026-11-02', '2026-11-01'] };
+	let perDay: number;
+	/** As the backend does it: newest first, a page, and then only days before the last one of it. */
+	const list = (query: URLSearchParams) => {
+		const limit = Number(query.get('limit') ?? pages.size);
+		const before = query.get('cursor') ?? '9999';
+		const rows = pages.days
+			.flatMap((day) =>
+				Array.from({ length: perDay }, (_, i) =>
+					expense({ id: `${day} ${i}`, amount: 1, occurredOn: day })
+				)
+			)
+			.filter((row) => `${row.occurredOn}T00:00:00.000Z` < before);
+		const page = rows.slice(0, limit);
+		const more = rows.length > limit;
+		return Response.json(
+			page,
+			more ? { headers: { 'x-next-cursor': `${page.at(-1)!.occurredOn}T00:00:00.000Z` } } : {}
+		);
+	};
+	const lists = () => asked.filter((p) => p === '/v1/expenses').length;
+
+	beforeEach(() => {
+		perDay = 90;
+		answers['/v1/budget/snapshots?month'] = [];
+		answers['/v1/reports/expenses'] = [];
+		answers['/v1/expenses'] = list;
+	});
+
+	it('counts all expenses, those of a day that two pages share once', async () => {
+		const vm = await load();
+		expect(vm.spentTotal).toBe('€270.00');
+		expect(vm.pillars.find((p) => p.key === 'fun')?.spent).toBe('€270.00');
+		expect(vm.activity).toHaveLength(12);
+		expect(lists()).toBeLessThanOrEqual(3);
+	});
+
+	it('asks once when the first page has them all', async () => {
+		perDay = 10;
+		expect((await load()).spentTotal).toBe('€30.00');
+		expect(lists()).toBe(1);
+	});
+
+	it.each([
+		['a month with too many', 900],
+		['a day that fills more than a page', 260]
+	])('gives no sum for %s, and says why', async (_, n) => {
+		perDay = n;
+		const page = await shown();
+		expect(page).toContain('Spent this month —');
+		expect(page).toContain('There are more expenses in November 2026 than this page can add up.');
+		expect(page).not.toContain('Could not load');
+		expect(page).not.toMatch(/€\d+\.00 spent/);
+		expect(lists()).toBeLessThanOrEqual(5);
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain(
+			'Há mais despesas em novembro de 2026 do que esta página consegue somar.'
+		);
+	});
+
+	it('gives no sum when a later page fails', async () => {
+		answers['/v1/expenses'] = (query: URLSearchParams) =>
+			query.has('cursor') ? FAILS : list(query);
+		const page = await shown();
+		expect(page).toContain('Could not load the spending of November 2026.');
+		expect(page).toContain('Spent this month —');
+		// The latest ones are there all the same.
+		expect(page).toContain('The latest 12 of the month');
+	});
+
+	it('does not read on in a month that has a report', async () => {
+		answers['/v1/budget/snapshots?month'] = [snapshot];
+		answers['/v1/reports/expenses'] = [report];
+		expect((await load()).spentTotal).toBe('€1,950.50');
+		expect(lists()).toBe(1);
+	});
+});
+
 describe('the reports of the free plan are used up', () => {
 	const line =
 		'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of February 2027. See plans';

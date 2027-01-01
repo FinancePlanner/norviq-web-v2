@@ -2468,6 +2468,7 @@
 	"Could not load the recurring templates.": "Não foi possível carregar os modelos recorrentes.",
 	"Could not load the monthly surplus.": "Não foi possível carregar o excedente mensal.",
 	"The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of %@.": "Os relatórios do plano gratuito deste mês esgotaram-se e falta aqui o que depende deles. Recomeçam no dia 1 de %@.",
+	"There are more expenses in %@ than this page can add up.": "Há mais despesas em %@ do que esta página consegue somar.",
 	"There are none without a report.": "Sem um relatório não há sugestões.",
 	"Could not load recent activity.": "Não foi possível carregar a atividade recente.",
 	"Could not load plan items.": "Não foi possível carregar os itens do plano.",

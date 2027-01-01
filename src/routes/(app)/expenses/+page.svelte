@@ -231,6 +231,11 @@
 		{:else if vm.spending === 'known' && !vm.budgetFailed}
 			<p class="mt-1 text-subhead text-muted-foreground">{t('Nothing planned yet')}</p>
 		{/if}
+		{#if vm.spending === 'tooMany'}
+			<p class="mt-1 text-subhead text-muted-foreground">
+				{t('There are more expenses in %@ than this page can add up.', vm.monthLabel)}
+			</p>
+		{/if}
 		{#if vm.ownShare}
 			<p class="mt-1 text-footnote text-muted-foreground">{t('Your share of shared spending')}</p>
 		{/if}

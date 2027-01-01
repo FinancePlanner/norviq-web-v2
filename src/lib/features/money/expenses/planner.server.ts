@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { apiJSON, isAPIError } from '#lib/server/api.js';
+import { APIError, apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
 import { intlLocale, money as formatMoney } from '#lib/money.js';
 import {
@@ -432,6 +432,64 @@ export const getPartner = (event: RequestEvent) =>
 		null
 	);
 
+interface ExpensePage {
+	rows: ExpenseRow[];
+	/** The backend has more: the time of the last of these rows. */
+	next: string | null;
+}
+
+async function readExpenses(
+	event: RequestEvent,
+	query: Record<string, string | number>
+): Promise<ExpensePage> {
+	const res = await apiFetch(event, 'GET', '/v1/expenses', null, { query });
+	if (!res.ok) throw new APIError(res.status, '');
+	return {
+		rows: (await res.json<ExpenseRow[] | null>()) ?? [],
+		next: res.headers.get('x-next-cursor')
+	};
+}
+
+/** The largest page GET /v1/expenses gives, and how many of them are read after the first answer. */
+const SUM_PAGE = 200;
+const SUM_PAGES = 4;
+
+/** All expenses of a month whose first page is known; null when there are too many to read. */
+async function readAllExpenses(
+	event: RequestEvent,
+	query: { from: string; to: string },
+	first: ExpensePage
+): Promise<ExpenseRow[] | null> {
+	const rows = new Map(first.rows.map((row) => [row.id, row]));
+	let next = first.next;
+	for (let page = 0; next && page < SUM_PAGES; page++) {
+		// The backend goes on before the time of the last row, and expenses have a day
+		// only: the rest of that day would be left out. So the day is read again in full.
+		const cursor = new Date(Date.parse(next) + 1).toISOString();
+		const more = await readExpenses(event, { ...query, limit: SUM_PAGE, cursor });
+		const known = rows.size;
+		for (const row of more.rows) rows.set(row.id, row);
+		next = more.next;
+		// One day fills the page: there is no way past it.
+		if (rows.size === known) break;
+	}
+	return next ? null : [...rows.values()];
+}
+
+/** The report's row for the month; null when there is none. */
+const getMonthReport = (event: RequestEvent, query: { from: string; to: string }) =>
+	attempt(
+		'expenses month report fetch failed',
+		apiJSON(event, 'GET', '/v1/reports/expenses', undefined, {
+			query: { ...query, granularity: 'month' }
+		}).then((body) =>
+			Array.isArray(body) && body.length > 0 ? (body[0] as BudgetMonthSummary) : null
+		)
+	);
+
+const getPlanItems = (event: RequestEvent) =>
+	attempt('plan items fetch failed', apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items'));
+
 export async function loadPlannerViewModel(
 	event: RequestEvent,
 	monthRaw: string | null,
@@ -492,27 +550,17 @@ export async function loadPlannerViewModel(
 	const [from, to] = monthDateRange(month);
 	const [
 		budgetRes,
-		reportRes,
+		firstReport,
 		expensesRes,
 		suggestionsRes,
-		planItemsRes,
+		firstPlanItems,
 		categoriesRes,
 		recurringRes,
 		partner
 	] = await Promise.all([
 		attempt('expenses snapshots fetch failed', getSnapshot(event, month)),
-		attempt(
-			'expenses month report fetch failed',
-			apiJSON(event, 'GET', '/v1/reports/expenses', undefined, {
-				query: { from, to, granularity: 'month' }
-			}).then((body) =>
-				Array.isArray(body) && body.length > 0 ? (body[0] as BudgetMonthSummary) : null
-			)
-		),
-		attempt(
-			'expenses list fetch failed',
-			apiJSON<ExpenseRow[]>(event, 'GET', '/v1/expenses', undefined, { query: { from, to } })
-		),
+		getMonthReport(event, { from, to }),
+		attempt('expenses list fetch failed', readExpenses(event, { from, to })),
 		attempt(
 			'expenses suggestions fetch failed',
 			apiJSON<{ suggestions?: ReportSuggestion[] } | null>(
@@ -523,7 +571,7 @@ export async function loadPlannerViewModel(
 				{ query: { from, to } }
 			)
 		),
-		attempt('plan items fetch failed', apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items')),
+		getPlanItems(event),
 		attempt(
 			'expense categories fetch failed',
 			apiJSON<ExpenseCategory[]>(event, 'GET', '/v1/expenses/categories')
@@ -539,17 +587,18 @@ export async function loadPlannerViewModel(
 	if (reportsUsedUp(suggestionsRes)) vm.suggestionsRefused = true;
 	else if (!suggestionsRes.ok) vm.suggestionsError = 'Could not load suggestions.';
 	else if (!suggestionsRes.value) vm.suggestionsError = 'No suggestions available.';
-	if (vm.suggestionsRefused || reportsUsedUp(reportRes))
-		vm.reportsBack = monthLabel(nextReportMonth());
 	const snapshot = budgetRes.ok ? budgetRes.value : null;
-	const monthSummary = reportRes.ok ? reportRes.value : null;
-	const expenseRows = expensesRes.ok ? (expensesRes.value ?? []) : [];
+	const expenseRows = expensesRes.ok ? expensesRes.value.rows : [];
 	vm.budgetFailed = !budgetRes.ok;
 	vm.activityFailed = !expensesRes.ok;
 	vm.categoriesFailed = !categoriesRes.ok;
 	vm.recurringFailed = !!recurringRes && !recurringRes.ok;
-	vm.planItemsFailed = !budgetRes.ok || (!!snapshot && !planItemsRes.ok);
 
+	// Reading the budget is what copies last month's plan into a new month. A report
+	// without a row for it, and the plan asked for with it, answered before the copy.
+	const tooEarly = !!snapshot && firstReport.ok && !firstReport.value;
+	let reportRes = firstReport;
+	let planItemsRes = firstPlanItems;
 	let drift: BudgetDriftDashboard | null = null;
 	let discipline: BudgetDisciplineSummary | null = null;
 	let reallocations: BudgetReallocationEvent[] = [];
@@ -557,49 +606,55 @@ export async function loadPlannerViewModel(
 	let goals: FinancialGoal[] = [];
 	let portfolios: PortfolioList[] = [];
 	if (snapshot) {
-		[drift, discipline, reallocations, templates, goals, portfolios] = await Promise.all([
-			soft(
-				'budget drift fetch failed',
-				apiJSON<BudgetDriftDashboard>(event, 'GET', `/v1/budget/snapshots/${snapshot.id}/drift`),
-				null
-			),
-			soft(
-				'budget discipline fetch failed',
-				apiJSON<BudgetDisciplineSummary>(event, 'GET', '/v1/budget/discipline', undefined, {
-					query: { months: 6 }
-				}),
-				null
-			),
-			isPro
-				? soft(
-						'reallocations fetch failed',
-						apiJSON<BudgetReallocationEvent[]>(event, 'GET', '/v1/budget/reallocations'),
-						[]
-					)
-				: [],
-			isPro
-				? soft(
-						'budget templates fetch failed',
-						apiJSON<BudgetTemplate[]>(event, 'GET', '/v1/budget/templates'),
-						[]
-					)
-				: [],
-			isPro
-				? soft(
-						'financial goals fetch failed',
-						apiJSON<FinancialGoal[]>(event, 'GET', '/v1/financial-goals'),
-						[]
-					)
-				: [],
-			isPro
-				? soft(
-						'portfolio lists fetch failed',
-						apiJSON<PortfolioList[]>(event, 'GET', '/v1/portfolio/lists'),
-						[]
-					)
-				: []
-		]);
+		[drift, discipline, reallocations, templates, goals, portfolios, reportRes, planItemsRes] =
+			await Promise.all([
+				soft(
+					'budget drift fetch failed',
+					apiJSON<BudgetDriftDashboard>(event, 'GET', `/v1/budget/snapshots/${snapshot.id}/drift`),
+					null
+				),
+				soft(
+					'budget discipline fetch failed',
+					apiJSON<BudgetDisciplineSummary>(event, 'GET', '/v1/budget/discipline', undefined, {
+						query: { months: 6 }
+					}),
+					null
+				),
+				isPro
+					? soft(
+							'reallocations fetch failed',
+							apiJSON<BudgetReallocationEvent[]>(event, 'GET', '/v1/budget/reallocations'),
+							[]
+						)
+					: [],
+				isPro
+					? soft(
+							'budget templates fetch failed',
+							apiJSON<BudgetTemplate[]>(event, 'GET', '/v1/budget/templates'),
+							[]
+						)
+					: [],
+				isPro
+					? soft(
+							'financial goals fetch failed',
+							apiJSON<FinancialGoal[]>(event, 'GET', '/v1/financial-goals'),
+							[]
+						)
+					: [],
+				isPro
+					? soft(
+							'portfolio lists fetch failed',
+							apiJSON<PortfolioList[]>(event, 'GET', '/v1/portfolio/lists'),
+							[]
+						)
+					: [],
+				tooEarly ? getMonthReport(event, { from, to }) : firstReport,
+				tooEarly ? getPlanItems(event) : firstPlanItems
+			]);
 	}
+	const monthSummary = reportRes.ok ? reportRes.value : null;
+	if (vm.suggestionsRefused || reportsUsedUp(reportRes))
+		vm.reportsBack = monthLabel(nextReportMonth());
 
 	// A month without a budget spends in the currency of the latest one. Without
 	// any, or when the month's budget could not be read, the currency is unknown.
@@ -670,8 +725,13 @@ export async function loadPlannerViewModel(
 		figures = reportFigures(monthSummary, vm.hasPartner);
 		vm.plannedTotal = money(figures.planned);
 		if (monthSummary.salary > 0 && !vm.hasSnapshot) vm.salary = money(monthSummary.salary);
-	} else if (reportRes.ok && expensesRes.ok) {
-		figures = listedFigures(expenseRows, vm.hasPartner);
+	} else if (reportRes.ok && !snapshot && expensesRes.ok) {
+		const all = await attempt(
+			'expenses of the month fetch failed',
+			readAllExpenses(event, { from, to }, expensesRes.value)
+		);
+		if (all.ok && all.value) figures = listedFigures(all.value, vm.hasPartner);
+		else if (all.ok) vm.spending = 'tooMany';
 	}
 	if (figures) {
 		const planned = cents(figures.planned) / 100;
@@ -683,7 +743,8 @@ export async function loadPlannerViewModel(
 			vm.spentPct = (spent / planned) * 100;
 			if (spent > planned) vm.overPlan = money(spent - planned);
 		}
-	} else vm.spending = reportsUsedUp(reportRes) ? 'refused' : 'failed';
+	} else if (reportsUsedUp(reportRes)) vm.spending = 'refused';
+	else if (vm.spending === 'known') vm.spending = 'failed';
 
 	vm.pillars = defaultPillarCards(
 		month,
@@ -721,6 +782,10 @@ export async function loadPlannerViewModel(
 			reallocationEligible: item.reallocationEligible
 		});
 	}
+	// A plan that is empty while the report still has no row for its month is not known to be.
+	vm.planItemsFailed =
+		!budgetRes.ok ||
+		(!!snapshot && (!planItemsRes.ok || (tooEarly && !monthSummary && vm.planItems.length === 0)));
 	const suggestions = suggestionsRes.ok ? suggestionsRes.value?.suggestions : null;
 	vm.suggestions = (suggestions ?? []).map((s) => ({
 		id: s.id,

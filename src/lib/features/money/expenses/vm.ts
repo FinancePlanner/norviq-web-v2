@@ -13,8 +13,8 @@ export interface PlannerViewModel {
 	categoriesFailed: boolean;
 	recurringFailed: boolean;
 	driftFailed: boolean;
-	/** Whether the month's spending is known, and why not. */
-	spending: 'known' | 'failed' | 'refused';
+	/** Whether the month's spending is known, and why not. `tooMany`: expenses, to add up here. */
+	spending: 'known' | 'failed' | 'refused' | 'tooMany';
 	/** The plan's reports of this month are used up: the month they start again in ("February 2027"). */
 	reportsBack: string;
 	monthLabel: string;
