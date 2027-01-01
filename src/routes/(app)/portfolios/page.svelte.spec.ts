@@ -47,7 +47,9 @@ describe('Portfolios', () => {
 		show();
 		await expect.element(page.getByText('$12.50')).toBeVisible();
 		await expect.element(page.getByText('As of 29 Oct 2026')).toBeVisible();
-		await expect.element(page.getByText('Expires 30 Nov 2026')).toBeVisible();
+		await expect
+			.element(page.getByText('Expires 30 Nov 2026, 12:00 AM UTC'))
+			.toBeVisible();
 	});
 
 	it.each([390, 1440])(
@@ -62,4 +64,14 @@ describe('Portfolios', () => {
 				expect(height(page.getByRole('link', { name }).element())).toBe(copy);
 		}
 	);
+
+	it.each([
+		['America/New_York', 'Expires 29 Nov 2026, 7:00 PM'],
+		['Europe/Athens', 'Expires 30 Nov 2026, 2:00 AM']
+	])('says when an invitation expires, in %s', async (timezone, written) => {
+		render(Page, { props: { data: { ...data, timezone }, form: null, params: {} } as never });
+		await expect.element(page.getByText(written)).toBeVisible();
+		// A cash balance is as of a day, wherever it is read.
+		await expect.element(page.getByText('As of 29 Oct 2026')).toBeVisible();
+	});
 });

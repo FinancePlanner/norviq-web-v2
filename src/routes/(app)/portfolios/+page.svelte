@@ -14,7 +14,7 @@
 		pilotFollowingFor,
 		withSpinner
 	} from '#lib/components/norviq/index.js';
-	import { amount, day } from '#lib/features/portfolio/automation/amount.js';
+	import { amount, day, moment } from '#lib/features/portfolio/automation/amount.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -305,7 +305,7 @@
 							<div class="rounded-lg bg-current/5 px-4 py-3">
 								<p class="font-medium">{invite.email}</p>
 								<p class="text-xs text-muted-foreground">
-									{t('Expires %@', day(invite.expiresAt, locale()))}
+									{t('Expires %@', moment(invite.expiresAt, locale(), data.timezone ?? 'UTC'))}
 								</p>
 							</div>
 						{/each}

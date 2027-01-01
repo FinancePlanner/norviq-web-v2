@@ -34,8 +34,17 @@ describe('Rebalancing rules', () => {
 		render(Page, { props: { data: { vm }, form: null, params: {} } as never });
 		await expect.element(page.getByText('Review draft')).toBeVisible();
 		const text = document.body.textContent;
-		for (const written of ['€17,865.43', '€1,200.00', '1 Dec 2026, €17,000.00'])
+		for (const written of ['€17,865.43', '€1,200.00', '1 Dec 2026, 12:00\u00a0AM UTC, €17,000.00'])
 			expect(text).toContain(written);
 		expect(text).not.toMatch(/EUR \d|\d{4}-\d{2}-\d{2}T/);
+	});
+
+	it.each([
+		['America/New_York', '30 Nov 2026, 7:00\u00a0PM'],
+		['Europe/Athens', '1 Dec 2026, 2:00\u00a0AM']
+	])('says when an event happened, in %s', async (timezone, written) => {
+		render(Page, { props: { data: { vm, timezone }, form: null, params: {} } as never });
+		await expect.element(page.getByText('Review draft')).toBeVisible();
+		expect(document.body.textContent).toContain(written + ', €17,000.00');
 	});
 });

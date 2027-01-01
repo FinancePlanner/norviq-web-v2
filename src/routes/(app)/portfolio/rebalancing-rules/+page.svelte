@@ -17,7 +17,7 @@
 		portfolioOptions,
 		targetText
 	} from '#lib/features/portfolio/automation/format.js';
-	import { amount, day } from '#lib/features/portfolio/automation/amount.js';
+	import { amount, moment } from '#lib/features/portfolio/automation/amount.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -167,7 +167,7 @@
 								<p class="text-sm text-muted-foreground">
 									{t(
 										'%@, %@, maximum drift %@%%',
-										day(event.createdAt, locale()),
+										moment(event.createdAt, locale(), data.timezone ?? 'UTC'),
 										amount(event.preview.portfolioValue, event.preview.currency, locale()),
 										fixed(event.preview.maximumDrift * 100, 1)
 									)}

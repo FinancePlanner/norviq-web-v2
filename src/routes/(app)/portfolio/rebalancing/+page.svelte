@@ -3,7 +3,7 @@
 	// forms were hx-post swaps of #rebalancing-page; here they are form actions
 	// with use:enhance (simulate keeps the page, the others redirect back).
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { amount, day } from '#lib/features/portfolio/automation/amount.js';
+	import { amount, moment } from '#lib/features/portfolio/automation/amount.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Field from '#lib/components/norviq/Field.svelte';
@@ -47,6 +47,7 @@
 		return out;
 	});
 	const sel = $derived(vm.selected);
+	const zone = $derived(data.timezone ?? 'UTC');
 	const act = (name: string, extra: Record<string, string> = {}) =>
 		'/portfolio/rebalancing?' +
 		new URLSearchParams({ portfolio: sel?.id ?? '', ...extra }).toString() +
@@ -160,7 +161,7 @@
 								<span class="opacity-55">{t('Prices: %@', vm.overview.priceQuality)}</span>
 								{#if vm.overview.pricedAt}
 									<span class="opacity-55"
-										>{t('as of %@', day(vm.overview.pricedAt, locale()))}</span
+										>{t('as of %@', moment(vm.overview.pricedAt, locale(), zone))}</span
 									>
 								{/if}
 							</div>
@@ -474,7 +475,7 @@
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<h3 class="font-semibold">{tLabel(defaultPlanName(plan.name))}</h3>
-								<p class="mt-1 text-xs text-muted-foreground">{day(plan.createdAt, locale())}</p>
+								<p class="mt-1 text-xs text-muted-foreground">{moment(plan.createdAt, locale(), zone)}</p>
 							</div>
 							<span class="rounded-lg bg-current/5 px-2 py-1 text-xs capitalize"
 								>{tLabel(plan.status)}</span
