@@ -244,8 +244,12 @@ async function syncBackendEntitlement(
 	}
 	const continueURL = root.dataset.continueUrl;
 	if (continueURL) {
-		await fetch(continueURL, { method: 'POST', credentials: 'same-origin' });
-		window.location.assign('/onboarding');
+		// Not a fetch: it would use up the page that was set aside for after onboarding.
+		const form = document.createElement('form');
+		form.method = 'POST';
+		form.action = continueURL;
+		document.body.appendChild(form);
+		form.submit();
 		return;
 	}
 	await refreshAll();

@@ -1,6 +1,7 @@
 // Port of norviq-web internal/handlers/onboarding.go (funnel guard, funnel
 // recording, session marks) and internal/session/onboarding.go.
 import { redirect, type RequestEvent } from '@sveltejs/kit';
+import { setPostHogCaptureOnce } from '#lib/analytics/runtime.server.js';
 import { apiJSON } from '#lib/server/api.js';
 import { portfolioListIdOrEmpty } from '#lib/features/portfolio/import/brokers.js';
 import {
@@ -11,7 +12,7 @@ import {
 } from '#lib/server/onboarding.js';
 
 // handlers onboardingCallTimeout: no funnel call is worth hanging a page for.
-const CALL_TIMEOUT_MS = 3000;
+export const CALL_TIMEOUT_MS = 3000;
 
 export interface OnboardingProgress {
 	funnelStep?: string | null;
@@ -28,6 +29,7 @@ export interface OnboardingProgressPatch {
 	funnelStep?: string;
 	funnelCompleted?: boolean;
 	guidedStartDismissed?: boolean;
+	displayCurrency?: string;
 }
 
 export async function getOnboardingProgress(
@@ -85,6 +87,38 @@ export async function markQuestionnaireComplete(event: RequestEvent) {
 	await event.locals.session.save();
 }
 
+const isQuestionnaireSkipped = (event: RequestEvent) =>
+	!!event.locals.session.get(OnboardingKey.QuestionnaireSkipped);
+
+/** The questions are over without an answer. Free or Pro still follows. */
+export async function skipQuestionnaire(event: RequestEvent) {
+	flags(event)[OnboardingKey.QuestionnaireSkipped] = true;
+	await markQuestionnaireComplete(event);
+	await markPaywallRequired(event);
+}
+
+/**
+ * Someone who skipped and then answers, in another tab, gets the questions back. Otherwise the
+ * answer would stay in the session and never reach the server.
+ */
+export async function reopenSkipped(event: RequestEvent) {
+	if (!isQuestionnaireSkipped(event)) return;
+	delete flags(event)[OnboardingKey.QuestionnaireSkipped];
+	flags(event)[OnboardingKey.QuestionnaireComplete] = false;
+	flags(event)[OnboardingKey.QuestionnaireRequired] = true;
+	await event.locals.session.save();
+}
+
+/** After Free or Pro: whoever skipped the questions is done. Returns whether that was so. */
+export async function finishSkipped(event: RequestEvent): Promise<boolean> {
+	if (!isQuestionnaireSkipped(event)) return false;
+	delete flags(event)[OnboardingKey.QuestionnaireSkipped];
+	await recordFunnelComplete(event);
+	await markOnboardingComplete(event);
+	await setPostHogCaptureOnce(event.locals, 'onboarding_completed', { via: 'skip_questions' });
+	return true;
+}
+
 export async function markPaywallRequired(event: RequestEvent) {
 	flags(event)[OnboardingKey.PaywallRequired] = true;
 	flags(event)[OnboardingKey.PaywallComplete] = false;
@@ -99,16 +133,11 @@ export async function markPaywallComplete(event: RequestEvent) {
 
 export async function saveQuestionnaireAnswers(
 	event: RequestEvent,
-	goal: string,
 	painPoints: string,
-	holdingsPreference: string,
-	spendingPreference: string
+	currency: string
 ) {
-	const f = flags(event);
-	f[OnboardingKey.QuestionnaireGoal] = goal;
-	f[OnboardingKey.QuestionnairePainPoints] = painPoints;
-	f[OnboardingKey.QuestionnaireHoldingsPref] = holdingsPreference;
-	f[OnboardingKey.QuestionnaireSpendingPref] = spendingPreference;
+	flags(event)[OnboardingKey.QuestionnairePainPoints] = painPoints;
+	if (currency) flags(event)[OnboardingKey.Currency] = currency;
 	await event.locals.session.save();
 }
 
@@ -116,8 +145,6 @@ export async function saveQuestionnaireAnswers(
 export interface OnboardingAnswers {
 	goal?: string;
 	painPoints: string[];
-	holdingsPreference: string[];
-	spendingPreference: string[];
 }
 
 /** Trimmed, non-empty, de-duplicated, in the order given. */
@@ -127,22 +154,15 @@ const cleanList = (values: readonly string[]) => [
 
 export function onboardingAnswersBody(
 	goal: string,
-	painPoints: readonly string[],
-	holdingsPreference: readonly string[],
-	spendingPreference: readonly string[]
+	painPoints: readonly string[]
 ): OnboardingAnswers {
-	const body: OnboardingAnswers = {
-		painPoints: cleanList(painPoints),
-		holdingsPreference: cleanList(holdingsPreference),
-		spendingPreference: cleanList(spendingPreference)
-	};
+	const body: OnboardingAnswers = { painPoints: cleanList(painPoints) };
 	const g = goal.trim();
 	if (g) body.goal = g;
 	return body;
 }
 
-export const hasOnboardingAnswers = (a: OnboardingAnswers) =>
-	!!a.goal || a.painPoints.length + a.holdingsPreference.length + a.spendingPreference.length > 0;
+export const hasOnboardingAnswers = (a: OnboardingAnswers) => !!a.goal || a.painPoints.length > 0;
 
 /**
  * Stores the questionnaire answers on the account. The questionnaire runs

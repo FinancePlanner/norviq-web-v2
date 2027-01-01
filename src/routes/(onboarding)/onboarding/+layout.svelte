@@ -1,12 +1,12 @@
 <script lang="ts">
 	// RequireAuth group (hooks.server.ts); every /onboarding page renders in
-	// OnboardingLayout. Each page's load returns its progress `step`.
+	// OnboardingLayout. A page's load returns its progress `step`, unless it draws its own bar.
 	import { page } from '$app/state';
 	import OnboardingLayout from '#lib/features/auth-onboarding/onboarding/OnboardingLayout.svelte';
 
 	let { children } = $props();
 </script>
 
-<OnboardingLayout step={(page.data.step as number | undefined) ?? 0}>
+<OnboardingLayout step={page.data.step as number | undefined}>
 	{@render children()}
 </OnboardingLayout>

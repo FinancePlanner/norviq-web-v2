@@ -5407,29 +5407,14 @@ html.dark .theme-toggle-btn-active {
  * rendered as a translucent-white card under Vigil instead of picking up the
  * dark glass treatment — on the app's highest conversion-risk flow.
  * docs/ui-conventions.md: never hardcode colors. */
-.onboarding-option {
-  @apply rounded-2xl border p-4 text-sm font-semibold transition;
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--color-card-bg) 70%, transparent);
-}
-
-.onboarding-option:hover {
-  border-color: var(--border);
-}
-
 .onboarding-field-card {
   @apply rounded-2xl border p-4;
   border-color: var(--border);
 }
 
-html .onboarding-option,
 html .onboarding-field-card {
   border-color: var(--border);
   background: color-mix(in srgb, var(--color-card-bg) 88%, transparent);
-}
-
-html .onboarding-option:hover {
-  border-color: var(--border);
 }
 
 .onboarding-skip-link {
