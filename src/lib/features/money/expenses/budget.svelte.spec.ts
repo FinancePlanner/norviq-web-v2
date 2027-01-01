@@ -439,6 +439,11 @@ describe('the sections with a form', () => {
 		await named('button', 'Edit Alerts').click();
 		await expect.poll(() => limits.open).toBe(true);
 		expect(document.activeElement).toBe(limits.querySelector('summary'));
+		// Closed by hand, it opens again.
+		limits.querySelector('summary')?.click();
+		await expect.poll(() => limits.open).toBe(false);
+		await named('button', 'Edit Alerts').click();
+		await expect.poll(() => limits.open).toBe(true);
 	});
 
 	it('has no Alerts without limits to edit', () => {

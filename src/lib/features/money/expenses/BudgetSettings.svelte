@@ -17,7 +17,12 @@
 <section>
 	<vigil.PanelHeader title={t('Budget settings')} />
 	{#if vm.alertPolicy}
-		<details id="budget-alerts" bind:open={alertsOpen}>
+		<!-- Not "bind:open": that alone would put its helper into the first load of every page. -->
+		<details
+			id="budget-alerts"
+			open={alertsOpen}
+			ontoggle={(e) => (alertsOpen = e.currentTarget.open)}
+		>
 			<summary class="cursor-pointer text-subhead font-semibold">{t('Drift alert policy')}</summary>
 			<form
 				method="POST"
