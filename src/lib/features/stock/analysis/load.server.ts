@@ -35,10 +35,10 @@ const dated = <T extends { date: string }>(rows: T[] | null): T[] | null => {
 export async function loadAnalysisTab(
 	event: RequestEvent,
 	symbol: string,
-	page: PageFigures
+	page: Promise<PageFigures>
 ): Promise<AnalysisTabVM> {
 	const s = encodeURIComponent(symbol);
-	const [analysis, ratios, growth, estimates] = await Promise.all([
+	const [analysis, ratios, growth, estimates, figures] = await Promise.all([
 		ask<StockAnalysisMetricsResponse>(event, `/v1/market/analysis/${s}`),
 		ask<RatiosTTMResponse[]>(event, `/v1/market/ratios-ttm/${s}`),
 		ask<FinancialGrowthResponse[]>(event, `/v1/market/financial-growth/${s}`, {
@@ -48,14 +48,15 @@ export async function loadAnalysisTab(
 		ask<AnalystEstimatesResponse[]>(event, `/v1/market/analyst-estimates/${s}`, {
 			limit: 6,
 			period: 'annual'
-		})
+		}),
+		page
 	]);
 	const tab = buildAnalysisTabVM(
 		analysis.body,
 		nonEmpty(ratios.body)?.[0] ?? null,
 		dated(growth.body),
 		dated(estimates.body),
-		page
+		figures
 	);
 	return { ...tab, trouble: troubleIn(analysis, ratios, growth, estimates) };
 }

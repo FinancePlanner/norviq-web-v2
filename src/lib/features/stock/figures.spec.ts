@@ -512,6 +512,7 @@ describe('currency of the other figures', () => {
 		api.responses.set(sheet, [{ date: '2025-12-31', symbol: 'TSM', totalAssets: 1500 }]);
 		expect(await totalAssets()).toBe(money(1500, 'TWD', 'en'));
 		api.responses.delete('/v1/market/profile/TSM');
+		api.responses.delete('/v1/market/cash-flow-statement/TSM');
 		expect(await totalAssets()).toBe(money(1500, null, 'en'));
 	});
 
@@ -637,6 +638,86 @@ describe('currency of the other figures', () => {
 			expect((await load(symbol, 'earnings')).earningsVisualizer?.eps).toBe('£17.44');
 		}
 	);
+
+	describe('without a profile', () => {
+		const SHEET = '/v1/market/balance-sheet-statement/NVDA';
+		const reportsIn = (reportedCurrency: string | undefined, symbol = 'NVDA') =>
+			api.responses.set(`/v1/market/balance-sheet-statement/${symbol}`, [
+				{ date: '2026-01-25', symbol, reportedCurrency, totalAssets: 1500 }
+			]);
+		beforeEach(() => api.responses.set('/v1/market/profile/NVDA', refused(503)));
+
+		it.each([
+			['USD', 'USD', 'USD'],
+			['TWD', 'TWD', null],
+			[undefined, null, null]
+		])(
+			'takes the currency of the analysis from a statement (%s)',
+			async (said, reports, worked) => {
+				reportsIn(said);
+				api.responses.set('/v1/market/analysis/NVDA', {
+					symbol: 'NVDA',
+					currentPrice: 100,
+					netDebt: -2e9,
+					dcfBearPrice: 80,
+					dcfBasePrice: 120,
+					dcfBullPrice: 160
+				});
+				const vm = await load('NVDA', 'valuation');
+				const metrics = vm.analysis.sections.flatMap((section) => section.metrics);
+				const value = (label: string) => metrics.find((metric) => metric.label === label)?.value;
+				expect(value('Net debt')).toBe(compactMoney(-2e9, reports, 'en'));
+				expect(value('DCF base')).toBe(money(120, worked, 'en'));
+				expect(vm.analysis.dcfBand.hasData).toBe(worked !== null);
+				// The forecast is told from here.
+				expect(vm.currency).toBe(reports ?? '');
+			}
+		);
+
+		it('takes none from a statement that did not load', async () => {
+			api.responses.set(SHEET, refused(503));
+			expect((await load('NVDA', 'valuation')).currency).toBe('');
+		});
+
+		it('does the same for each compared stock', async () => {
+			api.responses.set('/v1/market/profile/AMD', refused(503));
+			api.responses.set('/v1/market/compare', [
+				{ symbol: 'NVDA', dcfBasePrice: 190 },
+				{ symbol: 'AMD', dcfBasePrice: 90 }
+			]);
+			reportsIn('USD');
+			reportsIn('TWD', 'AMD');
+			const { rows } = (
+				await loadStockDetailViewModel(event, 'NVDA', null, 'compare', 'AMD', '', true)
+			).compare;
+			expect(rows.find((r) => r.label === 'DCF base')).toMatchObject({
+				primary: '$190.00',
+				peer: money(90, null, 'en')
+			});
+		});
+
+		it('takes that of the earnings from the income statement', async () => {
+			api.responses.set('/v1/market/earnings/NVDA', [
+				{ date: '2026-10-15', revenueActual: 9.9e11, hasTranscript: false }
+			]);
+			const income = '/v1/market/income-statement/NVDA';
+			const quarter = { date: '2026-09-30', revenue: 9.9e11 };
+			const revenue = async () => (await load('NVDA', 'earnings')).earnings.events[0].revenueActual;
+			api.responses.set(income, [{ ...quarter, reportedCurrency: 'TWD' }]);
+			expect(await revenue()).toBe(compactMoney(9.9e11, 'TWD', 'en'));
+			api.responses.set(income, [quarter]);
+			expect(await revenue()).toBe(compactMoney(9.9e11, null, 'en'));
+		});
+
+		it('takes that of a statement without one from another', async () => {
+			api.responses.set(SHEET, [{ date: '2026-01-25', symbol: 'NVDA', totalAssets: 1500 }]);
+			api.responses.set('/v1/market/cash-flow-statement/NVDA', [
+				{ date: '2026-01-25', symbol: 'NVDA', reportedCurrency: 'USD', freeCashFlow: 5 }
+			]);
+			const { statements } = await load('NVDA', 'financials');
+			expect(statements.balanceSheet[0].value).toBe('$1,500.00');
+		});
+	});
 
 	it('gives each compared stock its own currency', async () => {
 		api.responses.set('/v1/market/profile/AMAT', { currency: 'USD' });

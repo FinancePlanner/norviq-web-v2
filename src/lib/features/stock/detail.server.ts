@@ -595,27 +595,38 @@ async function loadStockDetailTabData(
 				part('statements', emptyStatements(), () => loadStatements(event, symbol, vm.currency))
 			]);
 			return;
-		case 'valuation':
-			// The forecast comes later: see loadForecast.
+		case 'valuation': {
+			const reports = reportingCurrency(event, symbol, vm.currency);
 			vm.analysis = await part('analysis', emptyAnalysisTab(), () =>
-				loadAnalysisTab(event, symbol, {
-					basics: vm.basicFinancials.metrics,
-					consensus: vm.consensus,
-					currencies: {
-						price: priceCurrency(symbol),
-						reports: vm.currency || null,
-						mixed: workedOutIn(vm.currency)
-					},
-					locale: event.locals.locale
-				})
+				loadAnalysisTab(
+					event,
+					symbol,
+					reports.then((currency) => ({
+						basics: vm.basicFinancials.metrics,
+						consensus: vm.consensus,
+						currencies: {
+							price: priceCurrency(symbol),
+							reports: currency || null,
+							mixed: workedOutIn(currency)
+						},
+						locale: event.locals.locale
+					}))
+				)
 			);
+			// The forecast, which comes later, needs it too: see loadForecast.
+			vm.currency = await reports;
 			return;
-		case 'earnings':
+		}
+		case 'earnings': {
+			const visualizer = loadVisualizer(event, symbol, earningsFiling, vm.currency);
+			// The income statement is asked for anyway, and names its currency.
+			const reports = visualizer.then(({ currency }) => vm.currency || currency);
 			[vm.earningsVisualizer, vm.earnings] = await Promise.all([
-				loadVisualizer(event, symbol, earningsFiling, vm.currency),
-				part('earnings', emptyEarnings(), () => loadEarnings(event, symbol, vm.currency))
+				visualizer,
+				part('earnings', emptyEarnings(), () => loadEarnings(event, symbol, reports))
 			]);
 			return;
+		}
 		case 'news':
 			// The sentiment comes later: see loadSentiment.
 			vm.news = await part('news', emptyNews(), () => loadNews(event, symbol));
@@ -753,29 +764,52 @@ function formatStatementPeriod(
 	return label;
 }
 
-/** `reportsIn` is the currency for a row that names none. */
+/** The last yearly statement. */
+const ONE_YEAR = { limit: 1, period: 'annual' };
+
+/**
+ * The currency of a company's accounts: `profiled`, what its profile says, else what its
+ * last balance sheet does. '' when neither names one. Never rejects.
+ */
+async function reportingCurrency(
+	event: RequestEvent,
+	symbol: string,
+	profiled: string | undefined
+): Promise<string> {
+	if (profiled) return profiled;
+	const { body } = await ask<S['BalanceSheetStatementResponse'][]>(
+		event,
+		`/v1/market/balance-sheet-statement/${enc(symbol)}`,
+		ONE_YEAR
+	);
+	const named: unknown = body?.[0]?.reportedCurrency;
+	return typeof named === 'string' ? named.trim() : '';
+}
+
+/** `profiled` is the currency the company's profile says its accounts are in. */
 async function loadStatements(
 	event: RequestEvent,
 	symbol: string,
-	reportsIn: string
+	profiled: string
 ): Promise<StatementsTabVM> {
 	const s = enc(symbol);
-	const query = { limit: 1, period: 'annual' };
 	const stmt = emptyStatements();
 	const answers = await Promise.all([
 		ask<S['BalanceSheetStatementResponse'][]>(
 			event,
 			`/v1/market/balance-sheet-statement/${s}`,
-			query
+			ONE_YEAR
 		),
-		ask<S['CashFlowStatementResponse'][]>(event, `/v1/market/cash-flow-statement/${s}`, query),
-		ask<S['RatiosResponse'][]>(event, `/v1/market/ratios/${s}`, query)
+		ask<S['CashFlowStatementResponse'][]>(event, `/v1/market/cash-flow-statement/${s}`, ONE_YEAR),
+		ask<S['RatiosResponse'][]>(event, `/v1/market/ratios/${s}`, ONE_YEAR)
 	]);
 	const [{ body: balance }, { body: cash }, { body: ratios }] = answers;
 	const [balanceSheet, cashFlow, keyRatios] = answers.map((answer) => answer.trouble);
 	stmt.troubles = { balanceSheet, cashFlow, ratios: keyRatios };
 
 	const { locale } = event.locals;
+	// For a row that names none.
+	const reportsIn = profiled || balance?.[0]?.reportedCurrency || cash?.[0]?.reportedCurrency;
 	const reported = (row: { reportedCurrency?: string }, value: number | null | undefined) =>
 		optionalMoney(value, row.reportedCurrency || reportsIn, locale);
 	if (balance && balance.length > 0) {
@@ -944,8 +978,14 @@ async function loadCompare(
 	const { locale } = event.locals;
 	const primaryIn = priceCurrency(vm.symbol);
 	const peerIn = priceCurrency(comparePeer);
-	const dcf = (value: number | null | undefined, reportsIn: string | undefined) =>
-		optionalMoney(value, workedOutIn(reportsIn), locale);
+	const dcf = async (symbol: string, value: number | null | undefined, profiled?: string) =>
+		value == null
+			? '-'
+			: money(value, workedOutIn(await reportingCurrency(event, symbol, profiled)), locale);
+	const [primaryDCF, peerDCF] = await Promise.all([
+		dcf(vm.symbol, primary.dcfBasePrice, vm.currency),
+		dcf(comparePeer, peer.dcfBasePrice, peerProfile?.currency)
+	]);
 	tab.hasData = true;
 	tab.trouble = '';
 	tab.rows = [
@@ -991,8 +1031,8 @@ async function loadCompare(
 		},
 		{
 			label: 'DCF base',
-			primary: dcf(primary.dcfBasePrice, vm.currency),
-			peer: dcf(peer.dcfBasePrice, peerProfile?.currency)
+			primary: primaryDCF,
+			peer: peerDCF
 		}
 	];
 
@@ -1050,18 +1090,21 @@ async function loadVisualizer(
 	}
 }
 
-/** `reportsIn` is the currency of the company's accounts, '' when it is not known. */
+/** `reports` is the currency of the company's accounts, '' when it is not known. */
 async function loadEarnings(
 	event: RequestEvent,
 	symbol: string,
-	reportsIn: string
+	reports: Promise<string>
 ): Promise<EarningsTabVM> {
-	const { body, trouble } = await ask<S['EarningsResponse'][]>(
-		event,
-		`/v1/market/earnings/${enc(symbol)}`,
-		{ limit: 12 },
-		'earnings'
-	);
+	const [{ body, trouble }, reportsIn] = await Promise.all([
+		ask<S['EarningsResponse'][]>(
+			event,
+			`/v1/market/earnings/${enc(symbol)}`,
+			{ limit: 12 },
+			'earnings'
+		),
+		reports
+	]);
 	if (!body) return { ...emptyEarnings(), trouble };
 	const { locale } = event.locals;
 	const revenue = (value: number | null | undefined) =>

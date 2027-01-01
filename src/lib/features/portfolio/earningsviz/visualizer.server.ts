@@ -74,18 +74,13 @@ export async function loadEarningsVisualizerViewModel(
 			selected: value === vm.filing
 		});
 	}
-	return mapIncomeStatementVisualizer(
-		selected,
-		vm,
-		selected.reportedCurrency?.trim() || reportsIn,
-		event.locals.locale
-	);
+	vm.currency = selected.reportedCurrency?.trim() || reportsIn;
+	return mapIncomeStatementVisualizer(selected, vm, event.locals.locale);
 }
 
 function mapIncomeStatementVisualizer(
 	row: IncomeStatement,
 	vm: VisualizerVM,
-	currency: string,
 	locale: AppLocale
 ): VisualizerVM {
 	const revenue = row.revenue ?? 0;
@@ -106,6 +101,7 @@ function mapIncomeStatementVisualizer(
 	const tax = row.incomeTaxExpense;
 	const other = firstNonZero(row.totalOtherIncomeExpensesNet, diff(operatingIncome, netIncome));
 
+	const { currency } = vm;
 	vm.hasData = true;
 	vm.filingLabel = incomeStatementFilingLabel(row);
 	if (row.eps !== undefined && row.eps !== null) vm.eps = money(row.eps, currency, locale);

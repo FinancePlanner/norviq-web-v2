@@ -42,6 +42,8 @@ const BILLING = '/v1/billing/me';
 /** Enough for every request that waits for the answer of another; the rest is a 404. */
 const ANSWERS: Record<string, unknown> = {
 	'/v1/stocks': [],
+	'/v1/market/profile/ACME': { currency: 'USD' },
+	'/v1/market/profile/PEER': { currency: 'USD' },
 	'/v1/stocks/ACME/insights': {
 		peers: [{ symbol: 'PEER', companyName: 'Peer' }],
 		projectionScenarios: [{ kind: 'base', years: [] }]
@@ -484,6 +486,35 @@ describe('a part that has nothing to show', () => {
 				}
 		}
 	);
+
+	it('asks a statement for the currency that the profile does not give, once', async () => {
+		const sheets = () => asked.filter((ask) => ask.includes('balance-sheet'));
+		answers['/v1/market/analysis/ACME'] = {
+			currentPrice: 10,
+			dcfBearPrice: 8,
+			dcfBasePrice: 12,
+			dcfBullPrice: 16
+		};
+		answers['/v1/market/balance-sheet-statement/ACME'] = [{ reportedCurrency: 'USD' }];
+		answers['/v1/stocks/ACME/insights'] = {
+			projectionScenarios: [
+				{ kind: 'base', years: [{ year: 2027, eps: 4, sharePriceLow: 9, sharePriceHigh: 11 }] }
+			]
+		};
+		expect(await html('pro', 'valuation')).toContain('$9.00 - $11.00');
+		expect(sheets()).toEqual([]);
+
+		answers['/v1/market/profile/ACME'] = fails(503);
+		const body = await html('pro', 'valuation');
+		expect(body).toContain('Fair value range');
+		expect(body).toContain('$9.00 - $11.00');
+		expect(sheets()).toHaveLength(1);
+
+		asked = [];
+		await html('free', '');
+		await load('free', 'valuation').catch(() => undefined);
+		expect(sheets()).toEqual([]);
+	});
 
 	it('leaves the other part as it is', async () => {
 		answers['/v1/market/news'] = [{ title: 'A headline', date: '', url: '' }];
