@@ -197,6 +197,16 @@ describe('rows with buttons', () => {
 		}
 	);
 
+	it('leaves a member’s name readable beside the buttons', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [320, 390]) {
+			await show(width, 'groupSettings');
+			const name = one('[data-group-members] li > span');
+			expect(rect(name).width, `${width}`).toBeGreaterThanOrEqual(128);
+			cleanup();
+		}
+	});
+
 	it('wraps a long name in the list of friends to invite', async () => {
 		await show(320, 'groupSettings');
 		const list = one('[data-invite-friends]');
