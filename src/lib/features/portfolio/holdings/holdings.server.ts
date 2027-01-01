@@ -917,7 +917,7 @@ export function createStockErrorMessage(res: RawResult): string {
 }
 
 export function updateStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return failureSentence('edit', 'unanswered');
+	if (unanswered(res)) return failureSentence('edit', 'unanswered');
 	return (
 		pilotManagedReason(res.status, res.body) || `Failed to update position (HTTP ${res.status}).`
 	);

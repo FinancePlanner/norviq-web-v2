@@ -140,6 +140,15 @@ describe('a change the API does not answer', () => {
 		expect((await answer(run(name))).form).toMatchObject({ error });
 	});
 
+	it.each([
+		['edit', 200, unsure('holdings')],
+		['sell', 200, unsure('holdings')],
+		['alert', 201, unsure('alerts')]
+	])('may be saved too when the answer to %s is empty', async (name, status, error) => {
+		api.fetch.mockResolvedValue(new Response('', { status }));
+		expect((await answer(run(name))).form).toMatchObject({ error });
+	});
+
 	it.each(['delete', 'remove alert'])('may be done: %s is not called refused', async (name) => {
 		expect((await run(name)).status).toBe(504);
 	});
