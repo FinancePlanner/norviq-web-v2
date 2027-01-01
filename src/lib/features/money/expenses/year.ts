@@ -5,17 +5,22 @@
 
 import { shortMonth } from '#lib/features/money/category-page/month.js';
 import { money, signedPercent, type AppLocale } from '#lib/money.js';
+import { ownShare } from './own-share.js';
 
 export interface YearMonthRow {
 	monthStart: string;
 	actual: number;
 	planned: number;
+	myActual?: number;
+	myPlanned?: number;
 }
 
 export interface YearRow {
 	year: number;
 	actual: number;
 	planned: number;
+	myActual?: number;
+	myPlanned?: number;
 }
 
 export interface YearMonthVM {
@@ -49,11 +54,12 @@ function yoyDelta(previous: number, current: number, fmt: Fmt): string {
 }
 
 export function buildYearViewModel(
-	monthRows: YearMonthRow[],
-	yearRows: YearRow[],
+	monthsInFull: YearMonthRow[],
+	yearsInFull: YearRow[],
 	year: number,
 	fmt: Fmt
 ): YearViewModel {
+	const [monthRows, yearRows] = ownShare(monthsInFull, yearsInFull);
 	const cash = (v: number) => money(v, fmt.currency, fmt.locale);
 	const byMonth = new Map<number, YearMonthRow>();
 	let maxSpent = 0;

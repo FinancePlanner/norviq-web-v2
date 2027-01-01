@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { components } from '#lib/api/schema.js';
+// oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
+import '#lib/i18n/register-pt-PT.js';
 import { translator } from '#lib/i18n/index.js';
 import { PORTFOLIO_RANGES, parseRange } from '#lib/ranges.js';
 import type { PlanningGoalOverview } from '../goals/types.js';
@@ -9,6 +11,7 @@ import {
 	countedPortfolios,
 	type TodayOptions
 } from './today-vm.js';
+import { focusItems } from './focus.js';
 import type { TodayRaw } from './types.js';
 
 type S = components['schemas'];
@@ -66,9 +69,9 @@ function month(
 		planned,
 		actual,
 		salary: 0,
-		myPlanned: 0,
+		myPlanned: planned,
 		partnerPlanned: 0,
-		myActual: 0,
+		myActual: actual,
 		partnerActual: 0,
 		pillarActuals: {},
 		pillarPlans: {},
@@ -78,6 +81,9 @@ function month(
 		partnerPillarPlans: {}
 	};
 }
+
+/** What of a shared month is the person's own. */
+const mine = (myPlanned: number, myActual: number) => ({ myPlanned, myActual });
 
 function reports(...months: S['BudgetMonthSummaryResponse'][]): S['ReportsOverviewResponse'] {
 	return { monthlySummaries: months } as S['ReportsOverviewResponse'];
@@ -312,10 +318,22 @@ describe('spending', () => {
 		expect(spending.dailyAllowance).toBeCloseTo(37.545, 3);
 	});
 
-	it('has no budget when planned is 0', () => {
-		const vm = buildTodayViewModel(raw({ reports: reports(month('2026-11-01', 0, 50)) }), opts);
+	it('has no budget when nothing is planned and nothing spent', () => {
+		const vm = buildTodayViewModel(raw({ reports: reports(month('2026-11-01', 0, 0)) }), opts);
 		expect(vm.spending.state).toBe('no-budget');
 		expect(vm.focusInput.budget).toBeNull();
+	});
+
+	it.each([
+		['all of it is the partner’s', { ...month('2026-11-01', 2000, 1587), ...mine(0, 0) }, 0],
+		['only the plan is the partner’s', { ...month('2026-11-01', 2000, 1587), ...mine(0, 90) }, 90],
+		['it was spent without a plan', month('2026-11-01', 0, 50), 50]
+	])('shows the figures when %s', (_name, summary, spent) => {
+		const vm = buildTodayViewModel(raw({ reports: reports(summary) }), opts);
+		expect(vm.spending).toMatchObject({ state: 'ok', planned: 0, spent, dailyAllowance: null });
+		expect(focusItems(vm.focusInput, today, new Set()).filter((i) => i.kind === 'budget')).toEqual(
+			[]
+		);
 	});
 
 	it('never shows last month on the 1st', () => {
@@ -331,6 +349,24 @@ describe('spending', () => {
 
 	it('errors when reports failed', () => {
 		expect(buildTodayViewModel(raw(), opts).spending.state).toBe('error');
+	});
+
+	it.each([
+		[
+			'en',
+			'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of December 2026.'
+		],
+		[
+			'pt-PT',
+			'Os relatórios do plano gratuito deste mês esgotaram-se e falta aqui o que depende deles. Recomeçam no dia 1 de dezembro de 2026.'
+		]
+	] as const)('says when the reports start again, once they are used up (%s)', (locale, usedUp) => {
+		const { spending } = buildTodayViewModel(raw({ reportsBack: 'December 2026' }), {
+			...opts,
+			locale,
+			t: translator(locale)
+		});
+		expect(spending).toMatchObject({ state: 'used-up', usedUp });
 	});
 });
 

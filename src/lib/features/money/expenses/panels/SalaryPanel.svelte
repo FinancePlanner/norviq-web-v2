@@ -11,7 +11,8 @@
 	import PanelHeader from './PanelHeader.svelte';
 	import CancelButton from './CancelButton.svelte';
 
-	let { vm: initial }: { vm: SalaryFormVM } = $props();
+	/** `backURL`: where Cancel goes when the form is a page of its own, not in the dialog. */
+	let { vm: initial, backURL }: { vm: SalaryFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 	// A save that got no answer. Not part of `vm`: a new one rebuilds the form and
 	// would lose what was typed and chosen.
@@ -21,7 +22,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={t('Salary & pillar targets')} />
+	<PanelHeader title={t('Salary & pillar targets')} {backURL} />
 	{#if sendError || vm.error}
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(sendError || vm.error)}</p>
 	{/if}
@@ -85,9 +86,7 @@
 			<section class="space-y-4">
 				<p class="field-label">{t('Pillar split (%)')}</p>
 				{#each vm.shares as share (share.key)}
-					<div
-						class="budget-pillar-field rounded-lg border border-black/5 p-4 dark:border-white/10"
-					>
+					<div class="budget-pillar-field border-t border-border pt-4">
 						<p class="font-semibold">{tLabel(share.label)}</p>
 						<p class="text-xs text-muted-foreground">{tLabel(share.hint)}</p>
 						{#if share.stored !== null}
@@ -107,7 +106,7 @@
 				{/each}
 			</section>
 			<div class="portfolio-form-actions">
-				<CancelButton />
+				<CancelButton {backURL} />
 				<SubmitButton class="portfolio-form-save">{t('Save budget')}</SubmitButton>
 			</div>
 		</form>

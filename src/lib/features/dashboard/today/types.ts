@@ -17,6 +17,8 @@ export interface TodayRaw {
 		| null;
 	/** ?from=<first day of today's month>&to=<today>; only the summary of today's month is read. */
 	reports: S['ReportsOverviewResponse'] | null;
+	/** The month the plan's reports start again, when this month's are used up. */
+	reportsBack?: string;
 	budgetCurrency: string | null;
 	goals: PlanningGoalOverview | null;
 	alerts:
@@ -60,15 +62,19 @@ export interface HeroVM {
 }
 
 export interface SpendingVM {
-	state: 'ok' | 'no-budget' | 'error';
+	/** 'used-up': the plan has no more reports this month, and nothing failed. */
+	state: 'ok' | 'no-budget' | 'used-up' | 'error';
 	currency: string | null;
 	spent: number;
+	/** 0 when the person has nothing planned but something was spent, by them or together. */
 	planned: number;
 	remaining: number;
 	daysLeft: number;
 	dailyAllowance: number | null;
 	/** 'yyyy-MM' of today. */
 	month: string;
+	/** State 'used-up' only: the sentence that says when the reports start again. */
+	usedUp?: string;
 }
 
 export interface GoalsTileVM {

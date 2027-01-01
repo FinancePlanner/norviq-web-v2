@@ -24,6 +24,8 @@ import {
 	type OnboardingProgress
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 import { loadBudgetCurrency } from '../budget-currency.server.js';
+import { reportsBack, reportsUsedUp } from '#lib/features/money/expenses/reports-limit.server.js';
+import { apiJSON } from '#lib/server/api.js';
 import { getJSON } from '../fetch.server.js';
 import type { PlanningGoalOverview } from '../goals/types.js';
 import type { PortfolioSummary } from '#lib/features/portfolio/holdings/hero-vm.js';
@@ -86,6 +88,28 @@ async function loadGuided(guided: Promise<TodayGuided>): Promise<TodayRaw['guide
 	}
 }
 
+/** A month without reports left on the plan is not a failure: the tile says when they are back. */
+async function loadReports(
+	event: RequestEvent,
+	query: { from: string; to: string },
+	now: Date
+): Promise<Pick<TodayRaw, 'reports' | 'reportsBack'>> {
+	try {
+		return {
+			reports: await apiJSON<S['ReportsOverviewResponse']>(
+				event,
+				'GET',
+				'/v1/reports/overview',
+				undefined,
+				{ query }
+			)
+		};
+	} catch (err) {
+		console.warn('reports overview fetch failed', err);
+		return { reports: null, reportsBack: reportsUsedUp(err) ? reportsBack(now) : '' };
+	}
+}
+
 export async function loadTodayViewModel(
 	event: RequestEvent,
 	now = new Date(),
@@ -145,10 +169,7 @@ export async function loadTodayViewModel(
 		portfoliosP,
 		getJSON<S['PortfolioPerformanceResponse']>(event, '/v1/portfolio/performance', { range }),
 		summariesP,
-		getJSON<S['ReportsOverviewResponse']>(event, '/v1/reports/overview', {
-			from: monthStart,
-			to: today
-		}),
+		loadReports(event, { from: monthStart, to: today }, now),
 		loadBudgetCurrency(event, now),
 		getJSON<PlanningGoalOverview>(event, '/v1/financial-goals/overview'),
 		getJSON<NonNullable<TodayRaw['alerts']>>(event, '/v1/rebalancing/alerts'),
@@ -174,7 +195,7 @@ export async function loadTodayViewModel(
 		portfolios,
 		performance: performance.data,
 		summaries,
-		reports: reports.data,
+		...reports,
 		budgetCurrency,
 		goals: goals.data,
 		alerts: alerts.data,

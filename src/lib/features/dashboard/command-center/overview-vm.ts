@@ -15,6 +15,7 @@ import type { components } from '#lib/api/schema.js';
 import type { T } from '#lib/i18n/index.js';
 import { money, signedPercent, type AppLocale } from '#lib/money.js';
 import * as timerange from '#lib/timerange.js';
+import { ownMonths } from '#lib/features/money/expenses/own-share.js';
 import {
 	civilDateLabel,
 	isStale,
@@ -180,9 +181,9 @@ export function buildOverviewFigures(input: OverviewFiguresInput): OverviewFigur
 	}
 
 	if (reports) {
-		if (reports.latestMonthSummary)
-			f.spendingThisMonth = money(reports.latestMonthSummary.actual, spendCurrency, locale);
-		const series = spendingSeries(reports.monthlySummaries, rng, now);
+		const { months, latest } = ownMonths(reports);
+		if (latest) f.spendingThisMonth = money(latest.actual, spendCurrency, locale);
+		const series = spendingSeries(months, rng, now);
 		if (series.labels.length > 0) {
 			const change = monthOverMonthChange(series.values);
 			if (change !== null) {

@@ -14,7 +14,8 @@
 	import PanelHeader from './PanelHeader.svelte';
 	import CancelButton from './CancelButton.svelte';
 
-	let { vm: initial }: { vm: PlanItemFormVM } = $props();
+	/** `backURL`: where Cancel goes when the form is a page of its own, not in the dialog. */
+	let { vm: initial, backURL }: { vm: PlanItemFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 	let failure = $state('');
 
@@ -27,7 +28,7 @@
 </script>
 
 <div id="expense-action-panel" class="vigil-modal-body">
-	<PanelHeader title={vm.isEdit ? t('Edit plan item') : t('Add plan item')} />
+	<PanelHeader title={vm.isEdit ? t('Edit plan item') : t('Add plan item')} {backURL} />
 	{#if vm.error || failure}
 		<p class="mt-4 text-sm text-danger" role="alert">{tLabel(vm.error) || tLabel(failure)}</p>
 	{/if}
@@ -105,7 +106,7 @@
 						}}>{t('Delete')}</NativeButton
 					>
 				{/if}
-				<CancelButton />
+				<CancelButton {backURL} />
 				<SubmitButton class="portfolio-form-save">{t('Save item')}</SubmitButton>
 			</div>
 		</form>
