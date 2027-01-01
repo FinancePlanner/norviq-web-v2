@@ -75,8 +75,8 @@ export function splitOf(shares: (number | null)[]): Split {
 }
 
 /**
- * What each percentage of the pay comes to, as it is shown. Once all of it is split, they add up to
- * the pay: what rounding left over is in the largest part.
+ * What each percentage of the pay comes to, as it is shown. When they are exactly 100%, the amounts
+ * add up to the pay: what rounding left over is in the largest part.
  */
 export function amountsOf(
 	pay: number,
@@ -86,7 +86,9 @@ export function amountsOf(
 	const unit = 10 ** currencyDigits(currency);
 	const rounded = (value: number) => Math.round(value * unit) / unit;
 	const amounts = shares.map((share) => (share === null ? null : rounded((pay * share) / 100)));
-	if (splitOf(shares).kind !== 'done') return amounts;
+	const total = shares.reduce<number>((sum, share) => sum + (share ?? NaN), 0);
+	// 33.3 + 33.3 + 33.4 is not quite 100 to a computer.
+	if (!(Math.abs(total - 100) < 1e-9)) return amounts;
 	const all = amounts as number[];
 	const largest = all.indexOf(Math.max(...all));
 	const others = all.reduce((sum, amount, i) => (i === largest ? sum : sum + amount), 0);

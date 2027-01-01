@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -165,7 +166,7 @@ describe('the split', () => {
 		await expect.element(page.getByText('€1,300', { exact: true })).toBeVisible();
 	});
 
-	test('once all of it is split, the amounts add up to it', async () => {
+	test('each amount is its own share of the pay', async () => {
 		const third = { fundamentals: '33.3', futureYou: '33.3', fun: '33.3' };
 		await show('split', answer({ shares: third }));
 		await expect.element(page.getByRole('status')).toHaveTextContent('All of your €2,600');
@@ -174,7 +175,31 @@ describe('the split', () => {
 			const [, , amount] = input.getAttribute('aria-describedby')!.split(' ');
 			return document.getElementById(amount)!.textContent;
 		});
-		expect(amounts).toEqual(['€868.40', '€865.80', '€865.80']);
+		expect(amounts).toEqual(['€865.80', '€865.80', '€865.80']);
+	});
+
+	test('what is left changes at once, and is announced later and only once', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		await show('split', answer({ shares: { ...FULL, fun: '' } }));
+		const fun = share('Fun').element() as HTMLInputElement;
+		const seen = document.getElementById(fun.getAttribute('aria-describedby')!.split(' ').at(-1)!)!;
+		const status = page.getByRole('status').element();
+		expect(seen.textContent).toBe('20% is still left to split.');
+
+		fun.value = '20';
+		fun.dispatchEvent(new Event('input', { bubbles: true }));
+		await tick();
+		expect(seen.textContent).toBe('All of your €2,600 is split.');
+		expect(status.textContent).toBe('20% is still left to split.');
+		vi.advanceTimersByTime(600);
+		await tick();
+		expect(status.textContent).toBe('All of your €2,600 is split.');
+
+		// One of them is seen, the other one is read.
+		expect(seen.getBoundingClientRect().height).toBeGreaterThan(10);
+		expect(seen.getAttribute('aria-hidden')).toBe('true');
+		expect(status.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+		await expect.element(share('Fun')).toHaveAccessibleDescription(/All of your €2,600 is split\./);
 	});
 
 	test('the total is said after a pause, not with every key', async () => {

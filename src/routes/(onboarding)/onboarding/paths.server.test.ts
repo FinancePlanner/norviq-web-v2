@@ -1,5 +1,6 @@
 import { isActionFailure, isRedirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { amountsOf } from '#lib/features/auth-onboarding/onboarding/budget.js';
 import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
 import { defaultPillarCards } from '#lib/features/money/expenses/planner.server.js';
 import { translator, type Locale } from '#lib/i18n/index.js';
@@ -318,6 +319,23 @@ describe('the budget', () => {
 		expect(await save(third)).toBe(RESULT);
 	});
 
+	test.each<[string, string[], number[]]>([
+		['2600', ['33.3', '33.3', '33.3'], [865.8, 865.8, 865.8]],
+		// The cent that rounding leaves over.
+		['1850.50', ['33.3', '33.3', '33.4'], [616.22, 616.22, 618.06]],
+		['50.50', ['29', '29', '42'], [14.65, 14.65, 21.2]]
+	])('%s in %j is the same on the result as at the split', async (pay, typed, amounts) => {
+		const [share_fundamentals, share_futureYou, share_fun] = typed;
+		await save({ pay, share_fundamentals, share_futureYou, share_fun });
+		expect(amountsOf(Number(pay), typed.map(Number), 'EUR')).toEqual(amounts);
+		const [fundamentals, futureYou, fun] = amounts;
+		expect(await run(openResult, RESULT)).toMatchObject({
+			budget: { fundamentals, futureYou, fun }
+		});
+		for (const [i, amount] of inExpenses().entries())
+			expect(Math.abs(amount - amounts[i])).toBeLessThan(0.011);
+	});
+
 	test.each(['0', ''])('a part at %j is stored as 0, and the expenses show that', async (fun) => {
 		await save({ share_fundamentals: '80', share_futureYou: '20', share_fun: fun });
 		expect(month!.targetShares).toEqual({ fundamentals: 0.8, futureYou: 0.2, fun: 0 });
@@ -412,6 +430,19 @@ describe('the budget', () => {
 			beforeEach(async () => {
 				await marks({ onboardingCurrency: 'EUR' });
 				month = { netSalary: 0, targetShares: made50, currencyCode: 'USD' };
+			});
+
+			test('is read in any capitals', async () => {
+				month!.currencyCode = ' usd';
+				expect(await open()).toMatchObject({ screen: 'pay', currency: 'USD' });
+				expect(await save({ currency: 'EUR' })).toMatchObject({
+					status: 409,
+					data: {
+						currency: 'USD',
+						problem: 'The expenses of this month are in USD. Enter your pay in USD too.'
+					}
+				});
+				expect(await save({ currency: 'USD' })).toBe(RESULT);
 			});
 
 			test('is asked for, shown and stored in that one', async () => {

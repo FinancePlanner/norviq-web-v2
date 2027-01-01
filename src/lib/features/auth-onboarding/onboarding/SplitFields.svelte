@@ -33,9 +33,13 @@
 			? t('That is %@ too much.', share)
 			: t('All of your %@ is split.', cash(pay));
 	});
-	// Said after a pause, not with every key.
-	let said = $state(untrack(() => total));
+	// Announced after a pause, not with every key. While refused, the alert does it.
+	let said = $state(untrack(() => (refused ? '' : total)));
 	$effect(() => {
+		if (refused) {
+			said = '';
+			return;
+		}
 		const next = total;
 		const pause = setTimeout(() => (said = next), 600);
 		return () => clearTimeout(pause);
@@ -69,8 +73,11 @@
 </ul>
 {#if refused}
 	<p class="problem" id="{id}-total" role="alert">{total}</p>
+{:else}
+	<!-- Hidden from screen readers, which find it in the status and beside each field. -->
+	<p id="{id}-total" aria-hidden="true">{total}</p>
 {/if}
-<p role="status" id={refused ? undefined : `${id}-total`}>{refused ? '' : said}</p>
+<div class="sr-only" role="status">{said}</div>
 
 <style>
 	ul {
@@ -153,9 +160,6 @@
 		color: var(--muted-foreground);
 		font-size: var(--text-subhead);
 		font-variant-numeric: tabular-nums;
-	}
-	p:empty {
-		display: none;
 	}
 	.problem {
 		color: var(--color-loss);

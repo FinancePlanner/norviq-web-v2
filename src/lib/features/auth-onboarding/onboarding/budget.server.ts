@@ -66,7 +66,7 @@ export async function monthBudget(
 	// others somebody set it.
 	const { usual, others } = partsOf(month);
 	if (month.netSalary > 0 || !usual || others) return { budget: month, spentIn: '' };
-	return { budget: null, spentIn: month.currencyCode?.trim() || '' };
+	return { budget: null, spentIn: month.currencyCode?.trim().toUpperCase() || '' };
 }
 
 /**

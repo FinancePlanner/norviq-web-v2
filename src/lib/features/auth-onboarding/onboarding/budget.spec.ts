@@ -104,12 +104,14 @@ describe('the split', () => {
 describe('the amounts of the split', () => {
 	test.each<[number, (number | null)[], string, (number | null)[]]>([
 		[2600, [50, 30, 20], 'EUR', [1300, 780, 520]],
-		// What is left over goes to the largest part.
-		[2600, [33.3, 33.3, 33.3], 'EUR', [868.4, 865.8, 865.8]],
-		[2600, [30, 50.1, 20], 'EUR', [780, 1300, 520]],
+		// What rounding leaves over goes to the largest part.
+		[1850.5, [33.3, 33.3, 33.4], 'EUR', [616.22, 616.22, 618.06]],
 		[100.01, [25, 25, 50], 'EUR', [25, 25, 50.01]],
 		[1001, [50, 25, 25], 'JPY', [501, 250, 250]],
-		// Not all of it yet, so the amounts are what the percentages say.
+		// Not exactly all of it, so the amounts are what the percentages say.
+		[2600, [33.3, 33.3, 33.3], 'EUR', [865.8, 865.8, 865.8]],
+		[100000, [33.333, 33.333, 33.333], 'EUR', [33333, 33333, 33333]],
+		[2600, [30, 50.1, 20], 'EUR', [780, 1302.6, 520]],
 		[2600, [33.3, 33.3, 0], 'EUR', [865.8, 865.8, 0]],
 		[2600, [50, null, 20], 'EUR', [1300, null, 520]]
 	])('%d in %j %s', (pay, shares, currency, amounts) => {

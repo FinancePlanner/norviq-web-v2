@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
 import type { components } from '#lib/api/schema.js';
+import { PILLARS, amountsOf } from './budget.js';
 import { monthBudget, partsOf } from './budget.server.js';
 import { MINOR_UNITS, fetchStocks } from '#lib/features/portfolio/holdings/holdings.server.js';
 import { firstStepPath, type NextThing } from './flow.js';
@@ -82,14 +83,10 @@ async function splitPay(event: RequestEvent): Promise<SplitPay | 'none' | null> 
 	const { netSalary: pay, currencyCode: currency } = budget;
 	if (!(pay > 0) || !currency) return null;
 	const { shares, others } = partsOf(budget);
-	return {
-		pay,
-		currency,
-		fundamentals: pay * shares.fundamentals,
-		futureYou: pay * shares.futureYou,
-		fun: pay * shares.fun,
-		others
-	};
+	// 0.29 * 100 is a little less than the 29 that was typed.
+	const percents = PILLARS.map((pillar) => Number((shares[pillar] * 100).toPrecision(12)));
+	const [fundamentals, futureYou, fun] = amountsOf(pay, percents, currency) as number[];
+	return { pay, currency, fundamentals, futureYou, fun, others };
 }
 
 function nextThings(kind: ResultVM['kind'], goal: string | undefined): NextThing[] {
