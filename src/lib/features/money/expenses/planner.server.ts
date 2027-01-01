@@ -473,8 +473,9 @@ async function readExpenses(
 	};
 }
 
-/** The largest page GET /v1/expenses gives, and how many of them are read after the first answer. */
-const SUM_PAGE = 200;
+/** The largest page GET /v1/expenses gives. */
+const FULL_PAGE = 200;
+/** How many of them are read after the first answer to add up a month. */
 const SUM_PAGES = 4;
 
 /** All expenses of a month whose first page is known; null when there are too many to read. */
@@ -489,7 +490,7 @@ async function readAllExpenses(
 		// The backend goes on before the time of the last row, and expenses have a day
 		// only: the rest of that day would be left out. So the day is read again in full.
 		const cursor = new Date(Date.parse(next) + 1).toISOString();
-		const more = await readExpenses(event, { ...query, limit: SUM_PAGE, cursor });
+		const more = await readExpenses(event, { ...query, limit: FULL_PAGE, cursor });
 		const known = rows.size;
 		for (const row of more.rows) rows.set(row.id, row);
 		next = more.next;
@@ -523,11 +524,13 @@ async function monthSpending(
 	hasBudget: boolean,
 	hasPartner: boolean,
 	report: Loaded<BudgetMonthSummary | null>,
-	expenses: Loaded<ExpensePage>
+	/** The first page of all expenses of the month. */
+	firstPage: () => Promise<Loaded<ExpensePage>>
 ): Promise<Spending> {
 	if (!report.ok) return { figures: null, state: reportsUsedUp(report) ? 'refused' : 'failed' };
 	if (report.value) return { figures: reportFigures(report.value, hasPartner), state: 'known' };
-	if (hasBudget || !expenses.ok) return { figures: null, state: 'failed' };
+	const expenses = hasBudget ? null : await firstPage();
+	if (!expenses?.ok) return { figures: null, state: 'failed' };
 	const all = await attempt(
 		'expenses of the month fetch failed',
 		readAllExpenses(event, range, expenses.value)
@@ -563,10 +566,17 @@ export async function loadPillarMonth(
 	isPro: Promise<boolean>
 ) {
 	const [from, to] = monthDateRange(month);
-	const [budgetRes, firstReport, expensesRes, partner] = await Promise.all([
+	const list = (key?: string) =>
+		attempt(
+			'expenses list fetch failed',
+			readExpenses(event, { from, to, limit: FULL_PAGE, ...(key && { pillar: key }) })
+		);
+	const isPillar = (key: string) => key.trim().toLowerCase() === pillar.toLowerCase();
+	const { key: fixedKey, isCustom } = resolvePillar(pillar);
+	const [budgetRes, firstReport, fixedList, partner] = await Promise.all([
 		attempt('expenses snapshots fetch failed', getSnapshot(event, month)),
 		getMonthReport(event, { from, to }),
-		attempt('expenses list fetch failed', readExpenses(event, { from, to })),
+		isCustom ? null : list(fixedKey),
 		isPro.then((pro) => (pro ? getPartner(event) : null))
 	]);
 	const snapshot = budgetRes.ok ? budgetRes.value : null;
@@ -576,18 +586,17 @@ export async function loadPillarMonth(
 			? await getMonthReport(event, { from, to })
 			: firstReport;
 	const [{ figures, state }, currency] = await Promise.all([
-		monthSpending(
-			event,
-			{ from, to },
-			!!snapshot,
-			!!partner?.displayName?.trim(),
-			reportRes,
-			expensesRes
+		monthSpending(event, { from, to }, !!snapshot, !!partner?.displayName?.trim(), reportRes, () =>
+			attempt('expenses of the month fetch failed', readExpenses(event, { from, to }))
 		),
 		spendCurrency(event, budgetRes)
 	]);
+	// The backend looks for a pillar letter by letter, and a link has it in small letters:
+	// the month's figures tell how one of the person's own is spelled. Else all are asked for.
+	const known = [figures?.actuals, figures?.plans, snapshot?.targetShares];
+	const expensesRes =
+		fixedList ?? (await list(known.flatMap((map) => Object.keys(map ?? {})).find(isPillar)));
 	const money: Money = (value) => formatMoney(value, currency, event.locals.locale);
-	const isPillar = (key: string) => key.trim().toLowerCase() === pillar.toLowerCase();
 	const expenses = (expensesRes.ok ? expensesRes.value.rows : [])
 		.filter((row) => isPillar(row.pillar))
 		.map((row) => ({
@@ -602,6 +611,8 @@ export async function loadPillarMonth(
 	const t = translator(event.locals.locale);
 	const label = monthLabel(month);
 	const noSpending = t('Could not load the spending of %@.', label);
+	const cut = expensesRes.ok && !!expensesRes.value.next;
+	const spent = pillarValue(figures?.actuals, pillar) !== 0;
 	return {
 		card: defaultPillarCards(
 			month,
@@ -630,11 +641,18 @@ export async function loadPillarMonth(
 				: figures?.own
 					? t('Your share of shared spending')
 					: '',
-		listNote: !expensesRes.ok
-			? noSpending
-			: expenses.length === 0
-				? `${t('No expenses in this pillar yet')}. ${t('Recorded spending in this pillar will show up here.')}`
-				: '',
+		listNote: [
+			expensesRes.ok ? '' : noSpending,
+			figures?.own && expenses.length ? t('Each expense in full, as paid') : '',
+			cut ? t('This list covers the latest %@ expenses only.', FULL_PAGE) : '',
+			expensesRes.ok && !cut && !expenses.length
+				? spent
+					? noSpending
+					: `${t('No expenses in this pillar yet')}. ${t('Recorded spending in this pillar will show up here.')}`
+				: ''
+		]
+			.filter(Boolean)
+			.join('. '),
 		expenses
 	};
 }
@@ -872,7 +890,7 @@ export async function loadPlannerViewModel(
 		!!snapshot,
 		vm.hasPartner,
 		reportRes,
-		expensesRes
+		() => Promise.resolve(expensesRes)
 	);
 	vm.spending = state;
 	if (monthSummary && figures) {

@@ -40,7 +40,7 @@
 	{/if}
 
 	<section>
-		<vigil.PanelHeader title={t('Pillar budget')} />
+		<vigil.PanelHeader title={t('Pillar budget')} desc={data.note} />
 		<div class="figure-strip">
 			<vigil.MetricStrip>
 				{#each [[t('Goal'), card.target], [t('Planned'), card.planned], [t('Spent'), card.spent]] as [label, value] (label)}
@@ -58,19 +58,18 @@
 			<div class="mt-4 space-y-2 text-footnote text-muted-foreground tabular-nums">
 				<div class="pillar-bar" role="img" aria-label={share}>
 					<div
-						style={`width: ${Math.max(0, Math.min(100, card.spentShare))}%; background: var(${card.colorVar})`}
+						style={`width: ${Math.max(0, card.spentShare)}%; background: var(${card.colorVar})`}
 					></div>
 				</div>
 				<p aria-hidden="true">{share}</p>
 			</div>
 		{/if}
-		{#if data.note}<p class="mt-2 text-footnote text-muted-foreground">{data.note}</p>{/if}
 	</section>
 
 	<section>
 		<vigil.PanelHeader title={t('Expenses in this pillar')} />
 		{#if data.listNote}
-			<p class="text-subhead text-muted-foreground">{data.listNote}</p>
+			<p class="mb-3 text-subhead text-muted-foreground">{data.listNote}</p>
 		{/if}
 		<ul>
 			{#each data.expenses as row (row.id)}

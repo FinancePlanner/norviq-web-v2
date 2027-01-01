@@ -325,6 +325,112 @@ it('does not add up a month with more expenses than it may read', async () => {
 	expect(page).toContain(`Spent ${DASH}`);
 });
 
+describe('the list of a pillar', () => {
+	const many = (count: number, over: object = {}) =>
+		Array.from({ length: count }, (_, i) =>
+			expense({ id: `n${i}`, title: `Ticket ${i}.`, amount: 1, ...over })
+		);
+	/** As the backend answers: the pillar as it is stored, letter by letter, and a page of 50 unless asked for more. */
+	const stored = (rows: ReturnType<typeof expense>[]) => {
+		answers['/v1/expenses'] = (query: URLSearchParams) => {
+			const pillar = query.get('pillar');
+			const cursor = query.get('cursor');
+			const found = rows
+				.filter((row) => !pillar || (row as { pillar: string }).pillar === pillar)
+				.filter((row) => !cursor || `${row.occurredOn}T00:00:00.000Z` < cursor)
+				.toSorted((a, b) => b.occurredOn.localeCompare(a.occurredOn));
+			const page = found.slice(0, Number(query.get('limit') ?? 50));
+			const next = found.length > page.length ? `${page.at(-1)!.occurredOn}T00:00:00.000Z` : '';
+			return Response.json(page, { headers: next ? { 'x-next-cursor': next } : {} });
+		};
+	};
+	const NONE = 'No expenses in this pillar yet';
+	const CUT = 'This list covers the latest 200 expenses only.';
+	const listed = (page: string) => page.match(/Ticket \d+\./g)?.length ?? 0;
+
+	it('finds the ones behind many of other pillars', async () => {
+		stored([
+			...many(50, { pillar: 'fundamentals', title: 'Rent' }),
+			...many(10, { occurredOn: '2026-11-02' }).map((row) => ({ ...row, id: `f${row.id}` }))
+		]);
+		const page = await shown();
+		expect(listed(page)).toBe(10);
+		expect(page).not.toContain(NONE);
+		expect(page).not.toContain(CUT);
+	});
+
+	it('says that it has the latest 200 when there are more', async () => {
+		stored(many(201));
+		const page = await shown();
+		expect(listed(page)).toBe(200);
+		expect(page).toContain(CUT);
+		stored(many(200));
+		expect(await shown()).not.toContain(CUT);
+		state.page.data.locale = 'pt-PT';
+		stored(many(201));
+		expect(await shown()).toContain('Esta lista abrange apenas as 200 despesas mais recentes.');
+	});
+
+	it('finds those of a pillar with capitals, whose link is in small letters', async () => {
+		answers['/v1/reports/expenses'] = [{ ...report, pillarActuals: { kidsAndSchool: 10 } }];
+		stored([...many(210, { title: 'Rent' }), ...many(10, { pillar: 'kidsAndSchool' })]);
+		const page = await shown('kidsandschool');
+		expect(page).toContain('Spent €10.00');
+		expect(listed(page)).toBe(10);
+	});
+
+	it('leaves out what is of another pillar when the month does not know this one', async () => {
+		stored(many(3));
+		const page = await shown('pets');
+		expect(listed(page)).toBe(0);
+		expect(page).toContain(NONE);
+		// Not all of the month was looked through.
+		stored(many(201));
+		const cut = await shown('pets');
+		expect(listed(cut)).toBe(0);
+		expect(cut).not.toContain(NONE);
+		expect(cut).toContain(CUT);
+	});
+
+	it('is not "none yet" beside money that was spent', async () => {
+		stored([]);
+		const page = await shown();
+		expect(page).toContain('Spent €450.50');
+		expect(page).not.toContain(NONE);
+		expect(page).toContain('Could not load the spending of November 2026.');
+	});
+
+	it('leaves the figures as on Budget when they are added up from all of the month', async () => {
+		answers['/v1/budget/snapshots?month'] = [];
+		answers['/v1/reports/expenses'] = [];
+		stored([
+			...many(60, { pillar: 'fundamentals', splitMode: 'shared', userSharePercent: 50 }),
+			...many(70, { occurredOn: '2026-11-02' }).map((row) => ({ ...row, id: `f${row.id}` }))
+		]);
+		const row = await onBudget();
+		expect(row.spent).toBe('€70.00');
+		const page = await shown();
+		expect(page).toContain(`Spent ${row.spent}`);
+		// Something else of the month is shared, which Budget says as well.
+		expect(page).toContain('Your share of shared spending');
+		expect(listed(page)).toBe(70);
+	});
+
+	it('says that its amounts are in full where the figures are the own share', async () => {
+		const [share, full] = ['Your share of shared spending', 'Each expense in full, as paid'];
+		const alone = await shown();
+		expect(alone).not.toContain(share);
+		expect(alone).not.toContain(full);
+		answers['/v1/reports/expenses'] = [shared];
+		answers['/v1/expenses/partner'] = { displayName: 'João' };
+		expect(await shown()).toMatch(
+			new RegExp(`Pillar budget ${share} Goal .* Expenses in this pillar ${full} Concert`)
+		);
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('Cada despesa por inteiro, como foi paga');
+	});
+});
+
 it('has the figures and the items of the month asked for only', async () => {
 	// A backend that answers for the days in the question, and for all of them without one.
 	const within = (day: string, query: URLSearchParams) =>

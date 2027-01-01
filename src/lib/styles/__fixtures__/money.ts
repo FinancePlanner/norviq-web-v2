@@ -54,7 +54,7 @@ const pillar = {
 	usedUp: '',
 	failures: ['Could not load the budget for November 2026.'],
 	note: 'Your share of shared spending',
-	listNote: '',
+	listNote: 'Each expense in full, as paid',
 	expenses: [
 		{ id: 'e1', day: '2026-11-07', title: LONG, amount: '€1,234,567.89', date: 'Nov 07' },
 		{ id: 'e2', day: '2026-11-09', title: 'Cinema', amount: '€19.00', date: 'Nov 09' }
