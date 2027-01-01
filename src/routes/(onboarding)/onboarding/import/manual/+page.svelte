@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
+	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
@@ -14,6 +15,10 @@
 
 	let { data, form }: PageProps = $props();
 	const vm = $derived(form?.vm ?? data.vm);
+	const refused = $derived(form && 'refused' in form ? form.refused : undefined);
+	/** Onboarding ended here, when some of them were saved. */
+	const next = $derived(form && 'next' in form ? form.next : undefined);
+	const Import = $derived(next ? SecondarySubmitButton : SubmitButton);
 
 	// Keyed on each submit result so the inputs take the server's values.
 	let generation = $state(0);
@@ -37,16 +42,33 @@
 <StepFrame
 	title={t('Manual entry')}
 	lead={t('Add one or more positions, then import them together.')}
-	part={data.open ? 3 : undefined}
-	back="/onboarding/import"
+	part={data.open || next ? 3 : undefined}
+	back={next ? undefined : '/onboarding/import'}
 >
-	{#if vm.added}
+	{#if refused}
+		<div class="refused glass-card" role="alert">
+			<p>
+				{vm.added
+					? t('Some of your holdings were not saved. The others are in your portfolio.')
+					: t('None of these holdings were saved.')}
+			</p>
+			<ul>
+				{#each refused as { symbols, why } (why)}
+					<li><strong>{symbols}{why && ':'}</strong> {tLabel(why)}</li>
+				{/each}
+			</ul>
+		</div>
+	{:else if vm.added}
 		<ToastBanner message={t('Positions imported.')} />
+	{/if}
+	{#if next}
+		<PrimaryButton href={next} class="min-h-12 px-6">{t('Continue')}</PrimaryButton>
 	{/if}
 	<div class="onboarding-step-card glass-card p-6 md:p-8">
 		{#key generation}
 			<form method="POST" action="/onboarding/import/manual" id="manual-form" use:enhance={submit}>
 				<input type="hidden" name="row_count" value={String(vm.rows.length)} />
+				{#if next}<input type="hidden" name="ended" value="1" />{/if}
 				<FormErrorBanner message={tLabel(vm.error)} />
 				<div class="mb-6 grid gap-4 md:grid-cols-2">
 					<SelectField
@@ -97,8 +119,8 @@
 				</div>
 				<p class="mt-4 text-sm text-muted-foreground">{t('%@ position(s) ready', ready)}</p>
 				<div class="mt-6 flex flex-wrap gap-3">
-					<SubmitButton class="min-h-11 w-auto px-6" name="action" value="continue"
-						>{t('Import and continue')}</SubmitButton
+					<Import class="min-h-11 w-auto px-6" name="action" value="continue"
+						>{t('Import and continue')}</Import
 					>
 					{#if vm.rows.length < 25}
 						<SecondarySubmitButton class="min-h-11 px-6" name="action" value="add_row"
@@ -110,3 +132,24 @@
 		{/key}
 	</div>
 </StepFrame>
+
+<style>
+	.refused {
+		padding: var(--space-4);
+		font-size: var(--text-subhead);
+	}
+	.refused p {
+		margin: 0;
+		color: var(--color-loss);
+		font-weight: 600;
+	}
+	.refused ul {
+		display: grid;
+		gap: var(--space-1);
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		overflow-wrap: anywhere;
+		/* Not none: Safari would no longer announce a list. */
+		list-style-type: '';
+	}
+</style>

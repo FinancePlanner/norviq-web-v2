@@ -5514,5 +5514,10 @@
 	"Set a budget": "Definir um orçamento",
 	"Enter your monthly take-home pay": "Introduza o seu salário líquido mensal",
 	"One stock or ETF you own": "Uma ação ou ETF que tenha",
-	"You already have a budget for this month.": "Já tem um orçamento para este mês."
+	"You already have a budget for this month.": "Já tem um orçamento para este mês.",
+	"It is in your portfolio.": "Está no seu portefólio.",
+	"They are in your portfolio.": "Estão no seu portefólio.",
+	"Some of your holdings were not saved. The others are in your portfolio.": "Algumas das suas posições não foram guardadas. As outras estão no seu portefólio.",
+	"None of these holdings were saved.": "Nenhuma destas posições foi guardada.",
+	"Invalid stock symbol.": "Símbolo inválido."
 }

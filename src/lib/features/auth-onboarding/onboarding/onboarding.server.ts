@@ -89,11 +89,17 @@ export async function markOnboardingComplete(event: RequestEvent) {
 
 /** Onboarding is over, which is said once. Returns whether the next request will know. */
 export async function completeOnboarding(event: RequestEvent, via: string): Promise<boolean> {
-	if (isOnboardingComplete(event)) return true;
+	const { session } = event.locals;
+	if (isOnboardingComplete(event)) {
+		if (session.get(OnboardingKey.EndUnrecorded) && (await recordFunnelComplete(event)))
+			await session.remove(OnboardingKey.EndUnrecorded);
+		return true;
+	}
 	const recorded = await recordFunnelComplete(event);
+	if (!recorded) flags(event)[OnboardingKey.EndUnrecorded] = true;
 	await markOnboardingComplete(event);
 	await setPostHogCaptureOnce(event.locals, 'onboarding_completed', { via });
-	return recorded || event.locals.session.canSave;
+	return recorded || session.canSave;
 }
 
 export function isOnboardingComplete(event: RequestEvent): boolean {
@@ -269,6 +275,8 @@ export async function leaveStepOut(event: RequestEvent, step: 'import' | 'budget
 	redirect(303, '/onboarding/done');
 }
 
+export const HOLDINGS_RESULT = '/onboarding/done?from=holdings';
+
 /**
  * Holdings were saved. In onboarding that is the end of it, and this gives its last page. Null for
  * someone who was finished before.
@@ -276,7 +284,7 @@ export async function leaveStepOut(event: RequestEvent, step: 'import' | 'budget
 export async function finishWithHoldings(event: RequestEvent): Promise<string | null> {
 	if ((await resume(event)) === null) return null;
 	await completeOnboarding(event, 'import');
-	return '/onboarding/done?from=holdings';
+	return HOLDINGS_RESULT;
 }
 
 /** After an import: the end of onboarding. Once onboarded, a file leads to the portfolio, and what was typed to Settings → Integrations. */

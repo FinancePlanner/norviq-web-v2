@@ -134,12 +134,17 @@ async function fetchHoldingQuotes(
 const STOCKS_PAGE = 200;
 
 /** Every holding of one portfolio (without one the API answers the default), part by part. */
-async function fetchStocks(event: RequestEvent, portfolioListId: string | undefined) {
+export async function fetchStocks(
+	event: RequestEvent,
+	portfolioListId?: string,
+	signal?: AbortSignal
+) {
 	const out: HeldStock[] = [];
 	let cursor: string | undefined;
 	do {
 		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
-			query: { portfolioListId, limit: STOCKS_PAGE, cursor }
+			query: { portfolioListId, limit: STOCKS_PAGE, cursor },
+			signal
 		});
 		if (!res.ok) throw new Error(`stocks ${res.status}`);
 		out.push(...((await res.json<HeldStock[] | null>()) ?? []));
@@ -171,7 +176,12 @@ async function fetchPnl(event: RequestEvent, portfolioListId: string | undefined
 
 const upper = (c: string | null | undefined) => (c ?? '').trim().toUpperCase();
 /** Codes for a hundredth of a currency, as stored on a holding. */
-const MINOR_UNITS: Record<string, string> = { GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR', ILA: 'ILS' };
+export const MINOR_UNITS: Record<string, string> = {
+	GBp: 'GBP',
+	GBX: 'GBP',
+	ZAc: 'ZAR',
+	ILA: 'ILS'
+};
 /** The unit a stored currency code is priced in by the P&L: pence in pounds. */
 const isoCurrency = (c: string | null | undefined) => MINOR_UNITS[(c ?? '').trim()] ?? upper(c);
 

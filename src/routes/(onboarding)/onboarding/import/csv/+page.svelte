@@ -9,6 +9,7 @@
 	import Field from '#lib/components/norviq/Field.svelte';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
+	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
@@ -22,6 +23,7 @@
 	);
 	const vm = $derived(form?.preview ?? null);
 	const next = $derived(form && 'next' in form ? form.next : undefined);
+	const Send = $derived(next ? SecondarySubmitButton : SubmitButton);
 	// Symbols the commit would replace although this import did not create them.
 	const conflicts = $derived(
 		vm ? vm.rows.filter((r) => r.foreignHolding).map((r) => r.symbol) : []
@@ -60,7 +62,7 @@
 	title={t('CSV import')}
 	lead={t("Upload a broker export. We'll preview rows before importing.")}
 	part={data.open || next ? 3 : undefined}
-	back="/onboarding/import"
+	back={next ? undefined : '/onboarding/import'}
 >
 	<CSVImportFormatHint />
 	<form
@@ -72,6 +74,7 @@
 		use:enhance={submit}
 	>
 		<input type="hidden" name="portfolio_list_id" value={data.portfolioListId} />
+		{#if next}<input type="hidden" name="ended" value="1" />{/if}
 		<SelectField
 			id="provider"
 			name="provider"
@@ -90,7 +93,7 @@
 			wrapperClass="mt-6"
 			accept=".csv,text/csv"
 		/>
-		<SubmitButton class="mt-6 min-h-11 w-auto px-6">{t('Preview import')}</SubmitButton>
+		<Send class="mt-6 min-h-11 w-auto px-6">{t('Preview import')}</Send>
 	</form>
 	<div id="csv-preview">
 		{#if vm}
@@ -112,9 +115,6 @@
 								<li>{tLabel(msg)}</li>
 							{/each}
 						</ul>
-					{/if}
-					{#if next}
-						<PrimaryButton href={next} class="mt-6 min-h-12 px-6">{t('Continue')}</PrimaryButton>
 					{/if}
 				{:else if !vm.error || vm.rows.length > 0}
 					{#if vm.errors.length > 0}
@@ -173,12 +173,15 @@
 						{/if}
 						<div class="mt-6 flex flex-wrap items-center gap-3">
 							<!-- form + formaction retarget this button at the commit action. -->
-							<SubmitButton class="min-h-11 w-auto px-6" form="csv-form" formaction="?/commit"
-								>{t('Import %@ positions', vm.rows.length)}</SubmitButton
+							<Send class="min-h-11 w-auto px-6" form="csv-form" formaction="?/commit"
+								>{t('Import %@ positions', vm.rows.length)}</Send
 							>
 							<span class="text-xs text-muted-foreground">{t('Uses the file selected above')}</span>
 						</div>
 					{/if}
+				{/if}
+				{#if next}
+					<PrimaryButton href={next} class="mt-6 min-h-12 px-6">{t('Continue')}</PrimaryButton>
 				{/if}
 			</div>
 		{/if}

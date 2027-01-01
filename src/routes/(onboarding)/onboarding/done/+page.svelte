@@ -32,7 +32,7 @@
 
 {#snippet figure(label: string, amount: string, rest: string, note: string)}
 	<div class="figure">
-		<p>{label}</p>
+		{#if label}<p>{label}</p>{/if}
 		<p class="amount"><strong>{amount}</strong> <span>{rest}</span></p>
 		<p>{note}</p>
 	</div>
@@ -44,13 +44,19 @@
 	part={4}
 >
 	{#if data.holdings}
-		{@const { cost, currency, count } = data.holdings}
-		{@render figure(
-			t('You put in'),
-			exactMoney(cost, currency, locale()),
-			count === 1 ? t('across 1 holding') : t('across %@ holdings', count),
-			t('That is what you paid. Today’s value appears once prices have loaded.')
-		)}
+		{@const { paid, count } = data.holdings}
+		{#if paid}
+			{@render figure(
+				t('You put in'),
+				exactMoney(paid.cost, paid.currency, locale()),
+				count === 1 ? t('across 1 holding') : t('across %@ holdings', count),
+				t('That is what you paid. Today’s value appears once prices have loaded.')
+			)}
+		{:else if count === 1}
+			{@render figure('', t('1 holding'), '', t('It is in your portfolio.'))}
+		{:else}
+			{@render figure('', t('%d holdings', count), '', t('They are in your portfolio.'))}
+		{/if}
 	{:else if data.budget}
 		{@const { pay, fun, fundamentals, futureYou, others, currency } = data.budget}
 		{@const cash = (value: number) => exactMoney(value, currency, locale())}

@@ -128,8 +128,22 @@ describe('csv import page', () => {
 			.toHaveAttribute('href', next);
 		await expect.element(page.getByText('Line 3: bad')).toBeVisible();
 		await expect.element(page.getByRole('progressbar')).toBeVisible();
+		// Back would lead out of it, and forget the page set aside.
+		expect(page.getByRole('link', { name: 'Back' }).elements()).toHaveLength(0);
+		const ended = () => document.querySelector<HTMLInputElement>('#csv-form input[name=ended]');
+		expect(ended()!.value).toBe('1');
 		await first.unmount();
 		await csv(false, { preview: partly });
 		expect(page.getByRole('link', { name: 'Continue' }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('link', { name: 'Back' })).toBeVisible();
+		expect(ended()).toBeNull();
+	});
+
+	it('still leads on while another file is looked at', async () => {
+		const next = '/onboarding/done?from=holdings';
+		await csv(false, { preview: { ...partly, committed: false }, next });
+		await expect
+			.element(page.getByRole('link', { name: 'Continue' }))
+			.toHaveAttribute('href', next);
 	});
 });

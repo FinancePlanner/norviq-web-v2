@@ -41,9 +41,17 @@ interface Snapshot {
 let account: { step: string | null; finished: boolean; goal: string };
 /** The budget of this month. */
 let month: Snapshot | null;
+/** The holdings in the default portfolio. */
+let held: { symbol: string; shares: number; buyPrice: number; currency?: string | null }[];
 /** What the API says, by "METHOD path", in place of the usual. An Error is no answer at all. */
 let says: Record<string, unknown>;
-let calls: { call: string; query: string; body: unknown; language: string | null }[];
+let calls: {
+	call: string;
+	query: string;
+	body: unknown;
+	language: string | null;
+	signal?: AbortSignal | null;
+}[];
 let jar: Map<string, string>;
 
 const profile = (effective: string) => ({
@@ -74,7 +82,9 @@ function usual(call: string, body: unknown): unknown {
 		case 'GET /v1/users':
 			return profile('GBP');
 		case 'POST /v1/stocks/bulk':
-			return { created: 1, failed: 0, results: [] };
+			return { created: 1, failed: 0, results: [{ index: 0, stock: {} }] };
+		case 'GET /v1/stocks':
+			return held;
 		case 'GET /v1/brokers':
 			return [{ provider: 'generic' }];
 		default:
@@ -86,6 +96,7 @@ beforeEach(async () => {
 	vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
 	account = { step: 'paywall', finished: false, goal: 'control_spending' };
 	month = null;
+	held = [];
 	says = {};
 	calls = [];
 	jar = new Map();
@@ -97,8 +108,9 @@ beforeEach(async () => {
 		const call = `${whole?.method ?? init!.method} ${pathname}`;
 		const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 		const language = new Headers(init?.headers).get('accept-language');
-		calls.push({ call, query: search, body, language });
-		const said = says[call];
+		calls.push({ call, query: search, body, language, signal: init?.signal });
+		const answer = says[call];
+		const said = typeof answer === 'function' ? (answer(search) as unknown) : answer;
 		if (said instanceof Error) return Promise.reject(said);
 		if (said instanceof Response) return Promise.resolve(said.clone());
 		return Promise.resolve(Response.json(said ?? usual(call, body)));
@@ -481,6 +493,22 @@ describe('the budget', () => {
 		expect(made('PATCH /v1/onboarding')).toEqual([]);
 	});
 
+	test('an end that could not be recorded is recorded by the last button, and said once', async () => {
+		says['PATCH /v1/onboarding'] = new Error('down');
+		await run(skip, '/onboarding/skip', { step: 'budget' });
+		expect(await reported()).toEqual(['onboarding_completed', '{"via":"skip_budget"}']);
+		expect(await leave()).toBe(TODAY);
+		expect(account.finished).toBe(false);
+
+		delete says['PATCH /v1/onboarding'];
+		calls = [];
+		expect(await leave()).toBe(TODAY);
+		expect(account.finished).toBe(true);
+		expect(await leave()).toBe(TODAY);
+		expect(made('PATCH /v1/onboarding')).toHaveLength(1);
+		expect(await reported()).toEqual([undefined, undefined]);
+	});
+
 	test('leaving it out ends onboarding, and it is said once', async () => {
 		expect(await run(skip, '/onboarding/skip', { step: 'budget' })).toBe(DONE);
 		expect(account.finished).toBe(true);
@@ -495,13 +523,40 @@ describe('the holdings', () => {
 	const choose = (form: Form) => run(holdingsActions.default, IMPORT, form);
 	const TYPED = { row_0_symbol: 'AAPL', row_0_shares: '1', row_0_buy_price: '10' };
 	const type = (form: Form = TYPED) => run(typedActions.default, `${IMPORT}/manual`, form);
-	const upload = () => {
+	const upload = (action: Handler = csvActions.commit, more: Record<string, string> = {}) => {
 		const form = new FormData();
+		for (const [key, value] of Object.entries(more)) form.set(key, value);
 		form.set('provider', 'generic');
 		form.set('file', new File(['symbol,shares\nAAPL,1'], 'a.csv', { type: 'text/csv' }));
-		return run(csvActions.commit, `${IMPORT}/csv`, form);
+		return run(action, `${IMPORT}/csv`, form);
 	};
 	const COMMIT = 'POST /v1/brokers/import/csv/commit';
+	const BULK = 'POST /v1/stocks/bulk';
+	const LIMIT = 'Abort.403: Upgrade required. feature=holdings plan=free limit=5 current=5';
+	/** One more than there is room for, with a row left empty before it. */
+	const typeTooMany = () => {
+		says[BULK] = {
+			created: 1,
+			failed: 2,
+			results: [
+				{ index: 0, stock: {} },
+				{ index: 1, error: LIMIT },
+				{ index: 2, error: LIMIT }
+			]
+		};
+		return type({
+			row_count: '4',
+			category: 'etf',
+			buy_date: '2026-12-01',
+			...TYPED,
+			row_2_symbol: 'tsla',
+			row_2_shares: '2',
+			row_2_buy_price: '20',
+			row_3_symbol: 'F',
+			row_3_shares: '3',
+			row_3_buy_price: '30'
+		});
+	};
 
 	test('the page opens and is stored', async () => {
 		expect(await run(openHoldings, IMPORT)).toBeUndefined();
@@ -557,8 +612,13 @@ describe('the holdings', () => {
 	test('an import that saved nothing ends nothing', async () => {
 		says[COMMIT] = { inserted: [], updated: [], errors: [{ line: 2, message: 'bad' }] };
 		expect(await upload()).not.toHaveProperty('next');
-		says['POST /v1/stocks/bulk'] = { created: 0, failed: 1, results: [{ index: 0, error: 'x' }] };
-		expect(await type()).toMatchObject({ vm: { error: 'Row 1: x' } });
+		says[BULK] = { created: 0, failed: 1, results: [{ index: 0, error: 'Abort.400: x' }] };
+		const said = await type();
+		expect(said).toMatchObject({
+			vm: { added: false, rows: [{ symbol: 'AAPL' }] },
+			refused: [{ symbols: 'AAPL', why: 'x' }]
+		});
+		expect(said).not.toHaveProperty('next');
 		expect(account.finished).toBe(false);
 	});
 
@@ -569,6 +629,69 @@ describe('the holdings', () => {
 			next: RESULT
 		});
 		expect(account.finished).toBe(true);
+
+		// Another file on the same page still leads there.
+		expect(await upload(csvActions.preview, { ended: '1' })).toMatchObject({ next: RESULT });
+		says[COMMIT] = new Error('down');
+		expect(await upload(csvActions.commit, { ended: '1' })).toMatchObject({ next: RESULT });
+		says[COMMIT] = { inserted: [{}], updated: [], errors: [] };
+		expect(await upload(csvActions.commit, { ended: '1' })).toBe(RESULT);
+		expect(made('PATCH /v1/onboarding')).toHaveLength(1);
+	});
+
+	test('some of what was typed was refused: it says which and why, and keeps only those', async () => {
+		const said = await typeTooMany();
+		expect(said).toEqual({
+			vm: {
+				rows: [
+					{ symbol: 'tsla', shares: '2', buyPrice: '20' },
+					{ symbol: 'F', shares: '3', buyPrice: '30' }
+				],
+				buyDate: '2026-12-01',
+				category: 'etf',
+				error: '',
+				added: true
+			},
+			refused: [{ symbols: 'TSLA, F', why: 'Your plan includes 5 holdings.' }],
+			next: RESULT
+		});
+		expect(account.finished).toBe(true);
+		expect(await reported()).toEqual(['onboarding_completed', '{"via":"import"}']);
+
+		// The same page again: it still leads to the result.
+		says[BULK] = { created: 0, failed: 1, results: [{ index: 0, error: LIMIT }] };
+		expect(await type({ ...TYPED, ended: '1' })).toMatchObject({ next: RESULT });
+		expect(await type({ row_0_symbol: 'F', ended: '1' })).toMatchObject({
+			vm: { error: 'Row 1: enter a valid share amount.' },
+			next: RESULT
+		});
+		expect(await type({ ...TYPED, ended: '1', action: 'add_row' })).toMatchObject({
+			vm: { rows: [{}, {}] },
+			next: RESULT
+		});
+		delete says[BULK];
+		expect(await type({ ...TYPED, ended: '1' })).toBe(RESULT);
+		expect(made('PATCH /v1/onboarding')).toHaveLength(1);
+		expect(await reported()).toEqual([undefined, undefined]);
+	});
+
+	test.each([
+		['Abort.400: Invalid stock symbol.', 'Invalid stock symbol.'],
+		['The operation couldn’t be completed. (PostgresNIO.PSQLError error 1.)', ''],
+		['Abort.403: Upgrade required. feature=holdings plan=free required=pro', '']
+	])('why it was refused, when %j says it', async (error, why) => {
+		says[BULK] = { created: 1, failed: 1, results: [{ index: 0, error }] };
+		expect(await type()).toMatchObject({ refused: [{ symbols: 'AAPL', why }] });
+	});
+
+	test('holdings go to the default portfolio, where the result looks', async () => {
+		says[COMMIT] = { inserted: [{}], updated: [], errors: [] };
+		await type();
+		await upload();
+		await run(openResult, RESULT);
+		expect(JSON.stringify(made(BULK)[0].body)).not.toContain('portfolioListId');
+		for (const call of [COMMIT, 'GET /v1/stocks'])
+			expect(made(call)[0].query).not.toContain('portfolioListId');
 	});
 
 	describe('for someone who finished long ago', () => {
@@ -588,6 +711,9 @@ describe('the holdings', () => {
 			expect(await type()).toBe('/settings/integrations?import=manual');
 			says[COMMIT] = { inserted: [{}], updated: [], errors: [{ line: 3, message: 'bad' }] };
 			expect(await upload()).not.toHaveProperty('next');
+			const said = await typeTooMany();
+			expect(said).toMatchObject({ vm: { rows: [{ symbol: 'tsla' }, { symbol: 'F' }] } });
+			expect(said).not.toHaveProperty('next');
 
 			expect(made('PATCH /v1/onboarding')).toEqual([]);
 			expect(await reported()).toEqual([undefined, undefined]);
@@ -604,52 +730,93 @@ describe('the holdings', () => {
 describe('the result', () => {
 	const show = (from = '') => run(openResult, DONE + (from && `?from=${from}`));
 	const SUMMARY = 'GET /v1/portfolio/summary';
-	const stock = (symbol: string, currency = 'USD') => ({ symbol, value: 120, currency });
-	const summary = (more: object = {}) => ({
-		baseCurrency: 'USD',
-		totalValue: 9000,
-		totalCost: 8420.5,
-		unrealizedPnl: 579.5,
-		realizedPnl: 0,
+	const STOCKS = 'GET /v1/stocks';
+	const stock = (symbol: string, buyPrice: number, currency?: string | null) => ({
+		symbol,
+		shares: 2,
+		buyPrice,
+		currency
+	});
+	/** The display currency is another one than that of any holding. */
+	const summary = (currencies: [string, string][], more: object = {}) => ({
+		baseCurrency: 'EUR',
+		totalCost: 999,
 		cashBalance: 0,
-		allocation: [stock('AAPL'), stock('MSFT')],
+		allocation: currencies.map(([symbol, currency]) => ({ symbol, value: 120, currency })),
 		...more
 	});
-	const SAVED = { kind: 'holdings', holdings: null };
+	const USD: [string, string][] = [
+		['AAPL', 'USD'],
+		['MSFT', 'USD']
+	];
+	const counted = (count: number) => ({ kind: 'holdings', holdings: { count, paid: null } });
 
-	test('of holdings is what was paid, in how many', async () => {
-		says[SUMMARY] = summary();
+	beforeEach(() => {
+		held = [stock('AAPL', 100.25), stock('MSFT', 200)];
+		says[SUMMARY] = summary(USD);
+	});
+
+	test('of holdings is what was paid, in the currency of the holdings', async () => {
 		expect(await show('holdings')).toMatchObject({
 			kind: 'holdings',
-			holdings: { cost: 8420.5, currency: 'USD', count: 2 }
+			holdings: { count: 2, paid: { cost: 600.5, currency: 'USD' } }
 		});
-		// The API answers in the currency of the browser for who never chose one.
-		expect(made(SUMMARY)[0].language).toBe('en-US');
 	});
 
-	test('cash is no holding, and nothing that was paid for', async () => {
-		const allocation = [stock('AAPL'), stock('CASH')];
-		says[SUMMARY] = summary({ allocation, cashBalance: 120 });
-		expect(await show('holdings')).toMatchObject({ holdings: { count: 1, cost: 8420.5 } });
+	test('a currency stored with the holding comes first', async () => {
+		held = [stock('AAPL', 100, 'CHF'), stock('MSFT', 200, 'CHF')];
+		const paid = { cost: 600, currency: 'CHF' };
+		expect(await show('holdings')).toMatchObject({ holdings: { paid } });
+		says[SUMMARY] = new Error('down');
+		expect(await show('holdings')).toMatchObject({ holdings: { paid } });
 	});
 
-	test.each<[string, unknown]>([
-		['several currencies', summary({ allocation: [stock('AAPL'), stock('SAP', 'EUR')] })],
-		['a cost that was converted', summary({ allocation: [stock('SAP', 'EUR')] })],
-		['pence', summary({ baseCurrency: 'GBP', allocation: [stock('VOD', 'GBp')] })],
-		['a holding left out of the sum', summary({ unpriced: ['MSFT'] })],
-		['a missing rate', summary({ fxMissing: ['SEK'] })],
-		['no cost at all', summary({ totalCost: 0 })],
-		['an answer that is not one', {}],
-		['a refusal', Response.json({}, { status: 500 })],
-		['no answer', new Error('down')]
-	])('of holdings has no figure with %s', async (_name, said) => {
-		says[SUMMARY] = said;
-		expect(await show('holdings')).toMatchObject(SAVED);
+	test.each<[string, () => void]>([
+		['several currencies', () => (held[1].currency = 'EUR')],
+		['a price that is missing', () => (held[1].buyPrice = 0)],
+		['a currency that is not known', () => (says[SUMMARY] = summary([['AAPL', 'USD']]))],
+		['two for one symbol', () => (says[SUMMARY] = summary([...USD, ['AAPL', 'EUR']]))],
+		['pence', () => (held = [stock('VOD', 70, 'GBp'), stock('BP', 400, 'GBp')])],
+		['pence and pounds', () => (held = [stock('VOD', 70, 'GBp'), stock('BP', 4, 'GBP')])],
+		['pence under another name', () => (held = [stock('VOD', 70, 'GBX'), stock('BP', 4, 'GBX')])],
+		['a summary that is not one', () => (says[SUMMARY] = {})],
+		['a summary that is refused', () => (says[SUMMARY] = Response.json({}, { status: 500 }))],
+		['no summary', () => (says[SUMMARY] = new Error('down'))]
+	])('of holdings is how many there are, with %s', async (_name, change) => {
+		change();
+		expect(await show('holdings')).toMatchObject(counted(2));
 	});
 
-	test('without a holding it is not about holdings', async () => {
-		says[SUMMARY] = summary({ allocation: [], totalCost: 0 });
+	test('cash says nothing about the currency of a holding', async () => {
+		held = [stock('CASH', 70)];
+		says[SUMMARY] = summary([['CASH', 'EUR']], { cashBalance: 120 });
+		expect(await show('holdings')).toMatchObject(counted(1));
+	});
+
+	test('every page of the list counts', async () => {
+		says[STOCKS] = (query: string) =>
+			query.includes('cursor=two')
+				? Response.json([stock('MSFT', 200)])
+				: Response.json([stock('AAPL', 100)], { headers: { 'x-next-cursor': 'two' } });
+		expect(await show('holdings')).toMatchObject({
+			holdings: { count: 2, paid: { cost: 600, currency: 'USD' } }
+		});
+		// One limit for all of it.
+		expect(new Set([...made(STOCKS), ...made(SUMMARY)].map(({ signal }) => signal)).size).toBe(1);
+		expect(made(SUMMARY)[0].signal).toBeInstanceOf(AbortSignal);
+	});
+
+	test.each([new Error('down'), Response.json({}, { status: 500 }), { not: 'a list' }])(
+		'of holdings that cannot be read only says that they are saved',
+		async (said) => {
+			says[STOCKS] = said;
+			expect(await show('holdings')).toMatchObject({ kind: 'holdings', holdings: null });
+		}
+	);
+
+	test('without a holding it is not about holdings, whatever there is in cash', async () => {
+		held = [];
+		says[SUMMARY] = summary([['CASH', 'EUR']], { cashBalance: 120 });
 		expect(await show('holdings')).toMatchObject({ kind: '', holdings: null });
 	});
 
@@ -712,7 +879,7 @@ describe('the result', () => {
 
 	test.each(['', 'goals', 'toString'])('from %j has no figures', async (from) => {
 		expect(await show(from)).toMatchObject({ kind: '', holdings: null, budget: null });
-		expect(calls.map(({ call }) => call)).not.toContain(SUMMARY);
+		for (const call of [SUMMARY, STOCKS]) expect(made(call)).toEqual([]);
 	});
 
 	test('opening it finishes nothing and reports nothing', async () => {
@@ -733,7 +900,6 @@ describe('the result', () => {
 			['', '', ['budget', 'goal']]
 		])('from %j, for %j', async (from, goal, next) => {
 			account.goal = goal;
-			if (from === 'holdings') says[SUMMARY] = summary();
 			if (from === 'budget') month = budget({ fun: 1 });
 			expect(await show(from)).toMatchObject({ next });
 		});

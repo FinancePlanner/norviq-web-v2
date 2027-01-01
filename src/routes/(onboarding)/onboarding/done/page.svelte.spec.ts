@@ -38,8 +38,11 @@ const data = (o: Partial<PageData>) =>
 	}) as unknown as PageData;
 const show = (o: Partial<PageData> = {}) =>
 	render(Page, { data: data(o), form: undefined, params: {} });
-const holdings = (count: number, cost = 8420) =>
-	data({ kind: 'holdings', holdings: { cost, currency: 'EUR', count } });
+const holdings = (count: number, cost: number | null = 8420) =>
+	data({
+		kind: 'holdings',
+		holdings: { count, paid: cost === null ? null : { cost, currency: 'EUR' } }
+	});
 const budget = (o: object = {}) =>
 	data({
 		kind: 'budget',
@@ -71,6 +74,16 @@ describe('holdings', () => {
 	test('can be one', async () => {
 		await show(holdings(1, 8420.5));
 		expect(text()).toContain('You put in €8,420.50 across 1 holding That');
+	});
+
+	test.each([
+		[4, '4 holdings They are in your portfolio.'],
+		[1, '1 holding It is in your portfolio.']
+	])('without a sum that is certain are how many there are: %d', async (count, figure) => {
+		await show(holdings(count, null));
+		await expect.element(heading('Your portfolio is started.')).toBeVisible();
+		expect(text()).toContain(figure);
+		expect(text()).not.toMatch(/You put in|what you paid|€/);
 	});
 
 	test('without a figure are saved', async () => {
@@ -160,6 +173,8 @@ test('everything is in Portuguese', async () => {
 		data({ kind: 'holdings', waits: true }),
 		holdings(1),
 		holdings(4),
+		holdings(1, null),
+		holdings(4, null),
 		budget(),
 		budget({ fun: 0 }),
 		budget({ others: true }),
@@ -175,7 +190,8 @@ test('everything is in Portuguese', async () => {
 				/\p{L}{2}/u.test(one) &&
 				!known.has(one) &&
 				!known.has(one.replace(/\d[\d\s,]*€/g, '%@')) &&
-				!known.has(one.replace(/\d+/, '%@'))
+				!known.has(one.replace(/\d+/, '%@')) &&
+				!known.has(one.replace(/\d+/, '%d'))
 		);
 		expect(unknown).toEqual([]);
 		await unmount();

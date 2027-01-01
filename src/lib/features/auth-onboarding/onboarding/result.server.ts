@@ -2,13 +2,14 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
 import type { components } from '#lib/api/schema.js';
 import { monthBudget, partsOf } from './budget.server.js';
+import { MINOR_UNITS, fetchStocks } from '#lib/features/portfolio/holdings/holdings.server.js';
 import { firstStepPath, type NextThing } from './flow.js';
 import { CALL_TIMEOUT_MS, chosenGoal, pageSetAside } from './onboarding.server.js';
 
-interface PaidHoldings {
-	cost: number;
-	currency: string;
+interface Holdings {
 	count: number;
+	/** Null unless every price and currency is known, and the currency is the same. */
+	paid: { cost: number; currency: string } | null;
 }
 interface SplitPay {
 	pay: number;
@@ -22,7 +23,7 @@ interface SplitPay {
 /** The last page. Figures are null when there are none that are certain. */
 export interface ResultVM {
 	kind: 'holdings' | 'budget' | '';
-	holdings: PaidHoldings | null;
+	holdings: Holdings | null;
 	budget: SplitPay | null;
 	/** What may come next. */
 	next: NextThing[];
@@ -30,29 +31,49 @@ export interface ResultVM {
 	waits: boolean;
 }
 
-// What the API leaves out of the sums is not in its schema yet.
-type Summary = components['schemas']['PortfolioSummaryResponse'] & {
-	unpriced?: string[];
-	fxMissing?: string[];
-};
+const warned = (what: string, err: unknown) =>
+	console.warn(`onboarding: read the ${what} for the result`, err);
 
-/** 'none' without holdings, null when there is no sum that is certain. */
-async function paidHoldings(event: RequestEvent): Promise<PaidHoldings | 'none' | null> {
-	const language = event.request.headers.get('accept-language');
-	const summary = await apiJSON<Summary>(event, 'GET', '/v1/portfolio/summary', undefined, {
-		headers: language ? { 'Accept-Language': language } : {},
-		signal: AbortSignal.timeout(CALL_TIMEOUT_MS)
-	});
-	const { baseCurrency, totalCost, cashBalance } = summary;
-	const rows = summary.allocation.filter(
-		({ symbol, value }) => !(symbol === 'CASH' && value === cashBalance)
+type Summary = components['schemas']['PortfolioSummaryResponse'];
+
+/** A currency that amounts can be shown in: "GBp" is a hundredth of one. */
+const isWhole = (code: string) => /^[A-Z]{3}$/.test(code) && !(code in MINOR_UNITS);
+const symbolOf = ({ symbol }: { symbol: string }) => symbol.trim().toUpperCase();
+
+/**
+ * 'none' without holdings. What was paid is price by price: the sum in the summary was converted at
+ * today's rate. The summary only tells the currency of a holding that is stored without one.
+ */
+async function ownHoldings(event: RequestEvent): Promise<Holdings | 'none'> {
+	const signal = AbortSignal.timeout(CALL_TIMEOUT_MS);
+	const [stocks, summary] = await Promise.all([
+		// The default portfolio, which is where an import goes.
+		fetchStocks(event, undefined, signal),
+		apiJSON<Partial<Summary>>(event, 'GET', '/v1/portfolio/summary', undefined, { signal }).catch(
+			(err: unknown) => {
+				warned('currencies', err);
+				return null;
+			}
+		)
+	]);
+	if (stocks.length === 0) return 'none';
+	const listed = (summary?.allocation ?? []).filter(
+		({ symbol, value }) => !(symbol === 'CASH' && value === summary?.cashBalance)
 	);
-	if (summary.unpriced?.length || summary.fxMissing?.length) return null;
-	if (rows.length === 0) return 'none';
-	// A cost in another currency was converted at today's rate, and nobody paid that. "GBp" is not
-	// "GBP" either.
-	if (!(totalCost > 0) || rows.some(({ currency }) => currency !== baseCurrency)) return null;
-	return { cost: totalCost, currency: baseCurrency, count: rows.length };
+	const currencies = new Set<string>();
+	let cost = 0;
+	for (const stock of stocks) {
+		const stored = stock.currency?.trim();
+		const own = stored
+			? [stored]
+			: listed.filter((one) => symbolOf(one) === symbolOf(stock)).map(({ currency }) => currency);
+		if (own.length !== 1 || !(stock.buyPrice > 0)) return { count: stocks.length, paid: null };
+		currencies.add(own[0]);
+		cost += stock.shares * stock.buyPrice;
+	}
+	const [currency] = currencies;
+	const certain = currencies.size === 1 && isWhole(currency) && cost > 0;
+	return { count: stocks.length, paid: certain ? { cost, currency } : null };
 }
 
 async function splitPay(event: RequestEvent): Promise<SplitPay | 'none' | null> {
@@ -71,9 +92,6 @@ async function splitPay(event: RequestEvent): Promise<SplitPay | 'none' | null> 
 	};
 }
 
-const warned = (what: string, err: unknown) =>
-	console.warn(`onboarding: read the ${what} for the result`, err);
-
 function nextThings(kind: ResultVM['kind'], goal: string | undefined): NextThing[] {
 	const path = firstStepPath(goal);
 	if (kind === 'budget' || (!kind && path === '/onboarding/budget')) return ['goal', 'holding'];
@@ -87,7 +105,7 @@ export async function resultVM(event: RequestEvent): Promise<ResultVM> {
 		chosenGoal(event),
 		from !== 'holdings'
 			? ('none' as const)
-			: paidHoldings(event).catch((err: unknown) => {
+			: ownHoldings(event).catch((err: unknown) => {
 					warned('holdings', err);
 					return null;
 				}),

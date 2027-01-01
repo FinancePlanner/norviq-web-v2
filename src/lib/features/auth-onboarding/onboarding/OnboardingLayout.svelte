@@ -22,7 +22,9 @@
 </svelte:head>
 
 <div class="mesh-bg fixed inset-0 -z-10" aria-hidden="true"></div>
-<div class="onboarding-shell" class:plain={!roomy}>
+<!-- Opening one of its pages can finish onboarding or use up the page set aside at sign-in, so it
+     waits for a click. -->
+<div class="onboarding-shell" class:plain={!roomy} data-sveltekit-preload-data="false">
 	<header class="onboarding-topbar">
 		<a href="/dashboard" class="logo flex items-center gap-2" aria-label="Norviq">
 			<BrandLogo variant="icon" />

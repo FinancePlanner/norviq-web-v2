@@ -16,6 +16,8 @@ export const OnboardingKey = {
 	PaywallComplete: 'onboardingPaywallComplete',
 	FunnelResumedSent: 'guidedFunnelResumedSent',
 	PendingNext: 'onboardingPendingNext',
+	/** It is over, and the server could not be told. */
+	EndUnrecorded: 'onboardingEndUnrecorded',
 	PostHogCaptureEvent: 'posthogCaptureEvent'
 } as const;
 
