@@ -361,4 +361,65 @@ describe('Rebalancing', () => {
 			expect(style.fontWeight).not.toBe('600');
 		}
 	});
+
+	it.each([
+		['America/New_York', '29 Oct 2026, 7:30\u00a0PM'],
+		['Europe/Athens', '30 Oct 2026, 1:30\u00a0AM']
+	])('says when prices and plans are from, in %s', (timezone, written) => {
+		const late = '2026-10-29T23:30:00.000Z';
+		render(Page, {
+			props: {
+				data: {
+					vm: {
+						...vm,
+						...busy,
+						overview: { ...busy.overview, pricedAt: late },
+						plans: [{ ...busy.plans[0], createdAt: late }]
+					},
+					timezone
+				},
+				form: null,
+				params: {}
+			} as never
+		});
+		const text = document.querySelector('#rebalancing-page')!.textContent;
+		expect(text).toContain('as of ' + written);
+		expect(text.split(written).length).toBe(3);
+	});
+
+	it.each([320, 390, 1440])(
+		'shows the first holding of a new group whole at %ipx',
+		async (width) => {
+			await page.viewport(width, 900);
+			show();
+			await page.getByRole('button', { name: 'Add group' }).click();
+			await expect
+				.poll(() => document.querySelectorAll('[data-rebalance-group]').length)
+				.toBe(2);
+			const groups = document.querySelectorAll('[data-rebalance-group]');
+			const field = (group: number, name: string) =>
+				groups[group].querySelector(`[name="${name}"]`) as unknown as HTMLInputElement;
+			const measure = document.createElement('canvas').getContext('2d')!;
+			const cut = (
+				[
+					['leafSymbol[]', 'VWCE.DE'],
+					['leafSymbol[]', field(1, 'leafSymbol[]').placeholder],
+					['leafName[]', field(1, 'leafName[]').placeholder]
+				] as const
+			).filter(([name, words]) => {
+				const input = field(1, name);
+				const style = getComputedStyle(input as unknown as HTMLElement);
+				measure.font = style.font;
+				const room =
+					input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+				return measure.measureText(words).width > room;
+			});
+			expect(cut).toEqual([]);
+			// The same shape as a saved holding.
+			for (const name of ['leafSymbol[]', 'leafTarget[]', 'leafName[]'])
+				expect((field(1, name) as unknown as Element).getBoundingClientRect().width).toBe(
+					(field(0, name) as unknown as Element).getBoundingClientRect().width
+				);
+		}
+	);
 });

@@ -317,19 +317,12 @@
 			>
 		</div>
 	{:else}
-		<!-- first holding of #rebalance-group-template -->
-		<div class="grid grid-cols-[1fr_5rem_5rem] gap-2">
+		<!-- first holding of #rebalance-group-template: a saved row without "×" -->
+		<div class="grid grid-cols-[1fr_5rem_auto] gap-2">
 			<input type="hidden" name="leafGroup[]" value={String(group)} /><input
 				type="hidden"
 				name="leafId[]"
 			/><input type="hidden" name="leafKind[]" value="security" /><NativeInput
-				data-nq-control="input"
-				class="w-full min-w-0"
-				name="leafName[]"
-				placeholder={t('Holding name')}
-				required
-				aria-label={t('Holding name')}
-			/><NativeInput
 				data-nq-control="input"
 				name="leafSymbol[]"
 				class="w-full min-w-0 tabular-nums"
@@ -345,7 +338,14 @@
 				placeholder="%"
 				required
 				aria-label={t('Target percent')}
-			/>
+			/><NativeInput
+				data-nq-control="input"
+				class="col-span-2 w-full min-w-0"
+				name="leafName[]"
+				placeholder={t('Holding name')}
+				required
+				aria-label={t('Holding name')}
+			/><span class="invisible text-sm" aria-hidden="true">×</span>
 		</div>
 	{/if}
 {/snippet}
