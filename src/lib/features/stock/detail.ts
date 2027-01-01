@@ -12,36 +12,37 @@ import type {
 import type { VisualizerVM } from '#lib/features/portfolio/earningsviz/index.js';
 import type { AnalysisTabVM } from './analysis/types.js';
 import type { ChartBuilderTabVM } from './builder/types.js';
+import type { ChangeVM } from './figures.js';
 import type { ConsensusVM, StatementRowVM } from './types.js';
+
+/**
+ * Why a part of a tab has nothing to show: the API refused it to this account, or it
+ * did not load. '' when it loaded, with something in it or not.
+ */
+export type Trouble = '' | 'refused' | 'failed';
 
 export interface TargetRowVM {
 	scenario: string;
 	targetPrice: string;
+	/** The target as a number, in the currency of the stock's price. */
+	price: number;
 	targetDate: string;
-	rawPrice: number;
-	delta: string;
-	deltaClass: string;
 }
 
 export interface BasicFinancialsVM {
 	hasData: boolean;
 	error: string;
 	metrics: StatementRowVM[];
-}
-
-/** ChartTabVM: Go held rendered chart HTML; v2 keeps the WealthLine inputs. */
-export interface ChartTabVM {
-	hasData: boolean;
-	error: string;
-	labels: string[];
-	values: number[];
-	/** The currency of the closes; null before they load. */
-	currency: string | null;
+	/** The provider's 52-week range, for a page that has no price series to read it from. */
+	yearRange: { low: number; high: number; currency: string | null } | null;
 }
 
 export interface StatementsTabVM {
 	hasData: boolean;
-	error: string;
+	/** Of all three, when none of them loaded. */
+	trouble: Trouble;
+	/** Of each on its own, beside those that did. */
+	troubles: { balanceSheet: Trouble; cashFlow: Trouble; ratios: Trouble };
 	balanceSheet: StatementRowVM[];
 	cashFlow: StatementRowVM[];
 	ratioRows: StatementRowVM[];
@@ -55,8 +56,7 @@ export interface ForecastYearVM {
 	revenue: string;
 	revenueGrowth: string;
 	eps: string;
-	sharePriceLow: string;
-	sharePriceHigh: string;
+	priceRange: string;
 }
 
 export interface ForecastScenarioVM {
@@ -66,10 +66,11 @@ export interface ForecastScenarioVM {
 
 export interface ForecastTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	scenarios: ForecastScenarioVM[];
 	/** WealthLine("stock-forecast-chart") inputs; null when Go had no chart. */
 	chart: { labels: string[]; values: number[] } | null;
-	/** The currency of the projected share prices; null without a forecast. */
+	/** The currency of the projected share prices; null when it is not known. */
 	currency: string | null;
 }
 
@@ -87,6 +88,7 @@ export interface CompareMetricVM {
 
 export interface CompareTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	peers: ComparePeerVM[];
 	selectedPeer: string;
 	rows: CompareMetricVM[];
@@ -99,11 +101,13 @@ export interface NewsArticleVM {
 	source: string;
 	symbol: string;
 	date: string;
+	dateISO: string;
 	url: string;
 }
 
 export interface NewsTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	articles: NewsArticleVM[];
 }
 
@@ -124,6 +128,7 @@ export interface SentimentPostVM {
 
 export interface SentimentTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	symbol: string;
 	aggregateLabel: string;
 	postCount: number;
@@ -134,8 +139,8 @@ export interface SentimentTabVM {
 	sourceLabel: string;
 	themes: SentimentThemeVM[];
 	summary: string;
-	/** SentimentHistoryLine("sentiment-history-chart") inputs; null when Go had no chart. */
-	history: { labels: string[]; points: number[] } | null;
+	/** The days (YYYY-MM-DD) and scores of the line; null when there are too few. */
+	history: { date: string; score: number }[] | null;
 }
 
 export interface EarningsEventVM {
@@ -153,6 +158,7 @@ export interface EarningsEventVM {
 
 export interface EarningsTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	error: string;
 	streakHeadline: string;
 	streakTone: string;
@@ -161,6 +167,7 @@ export interface EarningsTabVM {
 
 export interface OwnershipTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	insider: InsiderVM;
 	institutional: InstitutionalVM;
 	congress: CongressVM;
@@ -172,20 +179,28 @@ export interface DetailViewModel {
 	hasLoadError: boolean;
 	errorMessage: string;
 
+	/** The portfolio the address names, lower-case; '' for the default one. */
+	portfolio: string;
+	/** The API did not say whether the stock is held: `hasPosition` is then false. */
+	holdingUnknown: boolean;
 	positionID: string;
 	hasPosition: boolean;
 	isPro: boolean;
+	/** The billing request failed: `isPro` is false, but nothing may be shown as locked. */
+	billingUnknown: boolean;
 
 	companyName: string;
-	companyMeta: string;
-	positionLine: string;
+	/** An https address, or '' for the initial. */
+	logo: string;
+	symbolInitial: string;
 
 	currentPrice: string;
-	changePercent: string;
-	changeClass: string;
+	/** The price behind `currentPrice`; null when unknown. */
+	price: number | null;
 	positionValue: string;
+	/** Value less cost; null when either is unknown or they are in two currencies. */
+	positionGain: ChangeVM | null;
 	costBasis: string;
-	symbolInitial: string;
 
 	return3M: string;
 	return3MClass: string;
@@ -193,9 +208,13 @@ export interface DetailViewModel {
 	return6MClass: string;
 	returnYTD: string;
 	returnYTDClass: string;
+	return1Y: string;
+	return1YClass: string;
 
 	shares: string;
 	buyPrice: string;
+	/** The purchase: the price in the major unit of the currency it was paid in, and the day. */
+	boughtAt: { price: number; currency: string; date: string } | null;
 	buyDate: string;
 	category: string;
 	notes: string;
@@ -221,15 +240,12 @@ export interface DetailViewModel {
 	targets: TargetRowVM[];
 	consensus: ConsensusVM;
 	basicFinancials: BasicFinancialsVM;
-	chart: ChartTabVM;
 	chartBuilder: ChartBuilderTabVM;
 	statements: StatementsTabVM;
 	analysis: AnalysisTabVM;
-	forecast: ForecastTabVM;
 	compare: CompareTabVM;
 	news: NewsTabVM;
 	cadence: CadenceTabVM;
-	sentiment: SentimentTabVM;
 	earnings: EarningsTabVM;
 	earningsVisualizer: VisualizerVM | null;
 	ownership: OwnershipTabVM;
@@ -240,11 +256,16 @@ export interface QuoteVM {
 	symbol: string;
 	hasPosition: boolean;
 	currentPrice: string;
-	changePercent: string;
-	changeClass: string;
+	price: number | null;
+	/** From the previous close; null when the quote has none. */
+	dayChange: ChangeVM | null;
 	positionValue: string;
+	positionGain: ChangeVM | null;
+	/** What the day change makes of the holding. */
+	positionToday: ChangeVM | null;
+	/** The holding's share count as the page prints it; '' when the stock is not held. */
+	shares: string;
 	costBasis: string;
-	updatedAt: string;
 }
 
 export interface PressureBarVM {
@@ -257,7 +278,7 @@ export interface PressureTradeVM {
 	name: string;
 	role: string;
 	side: string;
-	shares: string;
+	shares: number;
 	date: string;
 }
 
@@ -265,7 +286,7 @@ export interface PressureInsiderVM {
 	windowDays: number;
 	buys: number;
 	sells: number;
-	netShares: string;
+	netShares: number;
 	netSelling: boolean;
 	notable: PressureTradeVM[];
 }
@@ -275,9 +296,8 @@ export interface PressureVM {
 	temperature: number;
 	label: string;
 	relative: number;
-	todayVolume: string;
-	avgVolume: string;
-	changePct: number;
+	todayVolume: number;
+	avgVolume: number;
 	history: PressureBarVM[];
 	insider: PressureInsiderVM | null;
 	asOf: string;
@@ -316,7 +336,7 @@ export interface ValuationFormVM {
 	targetDate: string;
 }
 
-/** What GET valuation/edit, POST valuation answer (the htmx swap / HX-Redirect). */
+/** What GET and POST valuation/edit answer (the htmx swap / HX-Redirect). */
 export type ValuationResult =
 	| { panel: 'form'; vm: ValuationFormVM }
 	| { panel: 'error'; message: string }

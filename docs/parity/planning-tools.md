@@ -39,7 +39,7 @@ autobuy form (chip prefill focuses Amount; percent field follows cadence).
 
 ## /chart-builder (1)
 
-- [x] GET /chart-builder → `chart-builder/+page.server.ts` (Stock fundamentals gate; reuses dashboard `loadAssetSearchResults`; results link to `/portfolio/{sym}/builder`)
+- [x] GET /chart-builder → `chart-builder/+page.server.ts` (Stock fundamentals gate; reuses dashboard `loadAssetSearchResults`; results link to `/portfolio/{sym}/financials#charts`)
 
 ## /research (6)
 

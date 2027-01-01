@@ -10,6 +10,7 @@
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
+	import PanelHeader from '#lib/components/norviq/vigil/PanelHeader.svelte';
 	import type { FocusPointVM } from '../types.js';
 	import FocusPointEditForm from './FocusPointEditForm.svelte';
 	import FocusPointRow from './FocusPointRow.svelte';
@@ -38,11 +39,11 @@
 	}
 </script>
 
-<div id="focus-points" class="dash-panel focus-points-card p-4 md:p-5">
-	<p class="dash-panel-label">{t('Focus this week')}</p>
+<div id="focus-points" class="dash-panel focus-points-card">
+	<PanelHeader title={t('Focus this week')} />
 	<div id="focus-points-body">
 		<form
-			class="focus-points-form mt-4"
+			class="focus-points-form"
 			method="POST"
 			action="/dashboard/insights?/create"
 			use:enhance={submit}

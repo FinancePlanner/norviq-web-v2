@@ -13,23 +13,36 @@ v2 layout:
 - `src/lib/features/stock/` — loaders, view models and tab components
   (`analysis/`, `builder/`, the rest at the top level)
 
+The twelve tabs of Go are eight here: Overview, Cadence, Financials, Valuation, Earnings, News,
+Ownership and Compare (`stockDetailTabs` in `src/lib/nav.ts`). The address of a tab that is no more
+answers 308 with the tab that has it now, for every plan, and keeps the query (`oldStockTab`):
+
+| Old          | New                     |
+| ------------ | ----------------------- |
+| `chart`      | Overview                |
+| `builder`    | `financials#charts`     |
+| `statements` | `financials#statements` |
+| `analysis`   | `valuation#analysis`    |
+| `forecast`   | `valuation#forecast`    |
+| `sentiment`  | `news#sentiment`        |
+
 ## Routes (17/17 done)
 
 - [x] `GET /portfolio/{symbol}` → `[symbol]/+page.server.ts` + `DetailPage.svelte` / `tabs/OverviewTab.svelte`
-- [x] `GET /portfolio/{symbol}/{tab}` → `[symbol]/[tab]/+page.*` (chart, overview, news, sentiment; 404 on unknown tab)
-- [x] `GET /portfolio/{symbol}/builder` → `[tab]` + gate MarketFundamentals → `builder/ChartBuilderTab.svelte`
-- [x] `GET /portfolio/{symbol}/statements` → `[tab]` + gate MarketFundamentals → `tabs/StatementsTab.svelte`
+- [x] `GET /portfolio/{symbol}/{tab}` → `[symbol]/[tab]/+page.*` (404 on an unknown tab). News is free, `#sentiment` on it is part of Pro; `chart` → 308 to Overview
+- [x] `GET /portfolio/{symbol}/builder` → 308 to `financials#charts` + gate MarketFundamentals → `builder/ChartBuilderTab.svelte`
+- [x] `GET /portfolio/{symbol}/statements` → 308 to `financials#statements` + gate MarketFundamentals → `tabs/StatementsTab.svelte`
 - [x] `GET /portfolio/{symbol}/ownership` → `[tab]` + gate MarketFundamentals → `tabs/OwnershipTab.svelte`
-- [x] `GET /portfolio/{symbol}/analysis` → `[tab]` + gate MarketFundamentals → `analysis/AnalysisTab.svelte` (+ scroll-spy)
-- [x] `GET /portfolio/{symbol}/forecast` → `[tab]` + gate MarketFundamentals → `tabs/ForecastTab.svelte`
+- [x] `GET /portfolio/{symbol}/analysis` → 308 to `valuation#analysis` + gate MarketFundamentals → `analysis/AnalysisTab.svelte` (+ scroll-spy)
+- [x] `GET /portfolio/{symbol}/forecast` → 308 to `valuation#forecast` + gate MarketFundamentals → `tabs/ForecastTab.svelte`
 - [x] `GET /portfolio/{symbol}/compare` → `[tab]` + gate PeerComparison → `tabs/CompareTab.svelte`
 - [x] `GET /portfolio/{symbol}/earnings` → `[tab]` + gate EarningsText → `tabs/EarningsTab.svelte` (reuses `features/portfolio/earningsviz`)
-- [x] `GET /portfolio/{symbol}/quote` → `[symbol]/quote/+server.ts` (JSON; HeroCard polls it every 20s while visible)
+- [x] `GET /portfolio/{symbol}/quote` → `[symbol]/quote/+server.ts` (JSON; `StockHeader.svelte` polls it every 20s while visible, once for the header and the position card)
 - [x] `GET /portfolio/{symbol}/pressure` → component `tabs/PressureCard.svelte` (TanStack on `/api/v1/market/pressure/{symbol}`; fragment URL retired)
 - [x] `GET /portfolio/{symbol}/terminal` → component `tabs/TerminalCard.svelte` (TanStack on `/api/v1/terminal-positions?ticker=`; fragment URL retired)
 - [x] `GET /portfolio/{symbol}/earnings/transcript` → `[symbol]/earnings/transcript/+server.ts` (JSON) → `tabs/TranscriptPanel.svelte` in `#transcript-dialog` (speechSynthesis player ported)
 - [x] `GET /portfolio/{symbol}/valuation/edit` → `[symbol]/valuation/edit/+server.ts` (JSON) → `tabs/ValuationPanel.svelte`
-- [x] `POST /portfolio/{symbol}/valuation` → `[symbol]/valuation/+server.ts` (JSON for the dialog, 303 for a plain post)
+- [x] `POST /portfolio/{symbol}/valuation` → `POST` in `[symbol]/valuation/edit/+server.ts` (JSON for the dialog, 303 for a plain post); the Go address is the Valuation tab here
 - [x] `GET /portfolio/{symbol}/builder/chart` → `[symbol]/builder/chart/+server.ts` (JSON result VM) → `builder/ChartBuilderResult.svelte`
 - [x] `GET /portfolio/{symbol}/builder/csv` → `[symbol]/builder/csv/+server.ts`
 
@@ -40,12 +53,13 @@ v2 layout:
 
 ## Notes
 
-- Position menu (Edit / Sell / Price alert) reuses the portfolio feature's `PositionActionPanel` + `positionAction`; its dialog sits next to the menu instead of at the end of the page.
+- Position menu (Edit / Sell / Price alert) reuses the portfolio feature's `ActionMenu`, `PositionActionPanel` and `positionAction`; its dialog (`PositionDialog.svelte`) is also what Edit beside the notes opens. A `?portfolio=` in the address is kept for the way back.
 - AI consent: no stock route calls an AI-consent-gated endpoint in Go, so no gate is wired.
-- Go oddities kept: the overview's "Price history" and "Thesis confidence" cards always show their empty state (Go never loaded history or sentiment for the overview); valuation save treats a backend 4xx/5xx as success (Go checked only the transport error); market cap renders as "$5038567.65M"; the compare chart plots only the primary symbol; the analysis scroll-spy never activates (no section has an id); chart-builder growth losses on currency series show without a minus sign.
+- Go oddities kept: the compare chart plots only the primary symbol; the analysis scroll-spy never activates (no section has an id); chart-builder growth losses on currency series show without a minus sign.
 
 ## Shared changes
 
+- `ActionMenu` (Holdings) takes an optional `trigger`, and `AssetSearch` and `PinesSearchField` an optional `placeholder`.
 - `src/lib/components/shell/StockSubNav.svelte`: optional `activePath` prop (Go passed the lower-cased stock path, so `/portfolio/AAPL` still marks its tab).
 
 ## Backend gaps / unverified

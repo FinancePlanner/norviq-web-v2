@@ -21,7 +21,8 @@ vi.mock('$app/state', () => ({
 }));
 const nav = vi.hoisted(() => ({
 	goto: vi.fn<() => Promise<void>>(),
-	invalidateAll: vi.fn<() => Promise<void>>()
+	invalidateAll: vi.fn<() => Promise<void>>(),
+	beforeNavigate: () => {}
 }));
 vi.mock('$app/navigation', () => nav);
 
@@ -109,9 +110,10 @@ const good = {
 	}
 };
 
-type Reply = () => Response | Promise<Response>;
+type Reply = (url: string, method: string) => Response | Promise<Response>;
 const server = {
 	get: null as Reply | null,
+	site: (() => new Response(null)) as Reply,
 	poll: (() => new Response(null, { status: 503 })) as Reply,
 	del: null as Reply | null
 };
@@ -121,6 +123,7 @@ beforeEach(() => {
 	app.url = 'http://x/portfolio?portfolio=p1';
 	app.locale = 'en';
 	server.get = null;
+	server.site = () => new Response(null);
 	server.poll = () => new Response(null, { status: 503 });
 	server.del = null;
 	nav.goto.mockReset();
@@ -131,12 +134,13 @@ beforeEach(() => {
 		vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
 			const method = init?.method ?? 'GET';
 			calls.push({ url, method });
+			if (method === 'HEAD') return server.site(url, method);
 			if (method === 'DELETE') {
 				if (!server.del) throw new TypeError('offline');
-				return server.del();
+				return server.del(url, method);
 			}
-			if (!url.startsWith('/portfolio/quotes') && server.get) return server.get();
-			return server.poll();
+			if (!url.startsWith('/portfolio/quotes') && server.get) return server.get(url, method);
+			return server.poll(url, method);
 		})
 	);
 });
@@ -228,6 +232,12 @@ describe('the Holdings poll', () => {
 	});
 });
 
+const maybe =
+	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+
+const gone =
+	'No answer from Norviq. This may have gone through: check your holdings before you try again.';
+
 describe('delete from the row menu', () => {
 	const remove = async () => {
 		vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -266,16 +276,43 @@ describe('delete from the row menu', () => {
 	});
 
 	it.each([
-		['a server error', () => new Response(null, { status: 502 })],
-		['no connection', null]
-	])('says so on %s', async (_, reply) => {
+		[
+			'a server error',
+			() => new Response(null, { status: 502 }),
+			"Couldn't delete the position. Try again.",
+			0
+		],
+		['no connection', null, gone, 1],
+		['a server without an answer', () => new Response(null, { status: 504 }), gone, 1]
+	])('says so on %s', async (_, reply, sentence, loads) => {
 		server.del = reply;
 		await mount();
 		await remove();
 		await vi.waitFor(() => expect(actionDialog().open).toBe(true));
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent("Couldn't delete the position. Try again.");
+		await expect.element(page.getByRole('alert')).toHaveTextContent(sentence);
+		// The holding may be gone: the page is loaded once that was read.
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		actionDialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(actionDialog().open).toBe(false));
+		await new Promise((done) => {
+			setTimeout(done, 60);
+		});
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(loads);
+	});
+
+	it('keeps the page, without a connection to load it again', async () => {
+		server.site = () => {
+			throw new TypeError('offline');
+		};
+		await mount();
+		await remove();
+		await vi.waitFor(() => expect(actionDialog().open).toBe(true));
+		actionDialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(calls).toContainEqual({ url: '/robots.txt', method: 'HEAD' }));
+		await new Promise((done) => {
+			setTimeout(done, 60);
+		});
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
 	});
 
 	it('follows the redirect of a delete that worked', async () => {
@@ -477,6 +514,36 @@ describe('opening a second holding’s action', () => {
 	};
 	const action = () => document.querySelector<HTMLDialogElement>('#position-action-dialog dialog')!;
 
+	it('warns of a sale without an answer, which may be saved', async () => {
+		const sale = { maxShares: '4', shares: '4', sellPrice: '10', sellDate: '2026-01-02' };
+		const form = { id: 'id-aaa', symbol: 'AAA', ...sale, error: '' };
+		server.get = () => Response.json({ panel: 'sell', form });
+		await mount();
+		await userEvent.click(page.getByRole('button', { name: 'Actions for AAA' }));
+		await userEvent.click(page.getByRole('button', { name: 'Sell' }));
+		await vi.waitFor(() => expect(action().querySelector('form')).not.toBeNull());
+		server.get = () => {
+			throw new TypeError('offline');
+		};
+		action().querySelector('form')!.requestSubmit();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent(/^No answer from Norviq\. This may have been saved/);
+	});
+
+	it('says that a save failed and keeps the form', async () => {
+		server.get = panel('AAA');
+		await mount();
+		await edit('AAA');
+		await vi.waitFor(() => expect(action().querySelector('form')).not.toBeNull());
+		server.get = () => new Response(null, { status: 500 });
+		action().querySelector('form')!.requestSubmit();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent('Failed to update position. Check your connection and try again.');
+		expect(action().querySelector('form')).not.toBeNull();
+	});
+
 	it('shows an error, not the form of the one before, when the answer fails', async () => {
 		server.get = panel('AAA');
 		await mount({ positions: [position, { ...position, id: 'id-bbb', symbol: 'BBB' }] });
@@ -488,5 +555,341 @@ describe('opening a second holding’s action', () => {
 		await edit('BBB');
 		await expect.element(page.getByRole('alert')).toHaveTextContent("Couldn't load the form.");
 		expect(action().querySelector('form')).toBeNull();
+	});
+});
+
+describe('a change whose form was left', () => {
+	beforeEach(() => page.viewport(1280, 900));
+
+	const PUT = '/portfolio/positions/id-aaa';
+	const failed = 'Failed to update position. Check your connection and try again.';
+	const redirect = () => Response.json({ redirect: '/portfolio' });
+	const refused = () => new Response(null, { status: 500 });
+	const offline = () => Promise.reject(new TypeError('offline'));
+	const form = (id: string, over = {}) => ({
+		id,
+		symbol: id.slice(3).toUpperCase(),
+		category: 'stock',
+		shares: '4',
+		buyPrice: '10',
+		buyDate: '2026-01-02',
+		notes: '',
+		range: '1M',
+		error: '',
+		...over
+	});
+	const two = { positions: [position, { ...position, id: 'id-bbb', symbol: 'BBB' }] };
+	const dialogOf = (name: string) =>
+		document.querySelector<HTMLDialogElement>(`#${name}-dialog dialog`)!;
+	const action = () => dialogOf('position-action');
+	const add = () => dialogOf('add-position');
+	const alerts = () =>
+		[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim());
+	const settle = () =>
+		new Promise((done) => {
+			setTimeout(done, 60);
+		});
+	const close = async (dialog: HTMLDialogElement) => {
+		dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(dialog.open).toBe(false));
+	};
+
+	/** The answer to a change, given when the test wants. */
+	let give!: (answer: () => Response | Promise<Response>) => void;
+	beforeEach(() => {
+		const slow = new Promise<() => Response | Promise<Response>>((resolve) => {
+			give = resolve;
+		});
+		const change = async () => (await slow)();
+		server.del = change;
+		server.get = (url, method) => {
+			if (method !== 'GET') return change();
+			return Response.json({ panel: 'edit', form: form(url.split('/')[3]) });
+		};
+	});
+
+	const openEdit = async (symbol: string) => {
+		await userEvent.click(page.getByRole('button', { name: 'Actions for ' + symbol }));
+		await userEvent.click(page.getByRole('button', { name: 'Edit' }));
+		await vi.waitFor(() => expect(action().textContent).toContain('Edit ' + symbol));
+	};
+	const type = (dialog: HTMLDialogElement) => {
+		const shares = dialog.querySelector<HTMLInputElement>('input[name="shares"]')!;
+		shares.value = '7';
+		shares.dispatchEvent(new Event('input', { bubbles: true }));
+		return () => dialog.open && shares.isConnected && shares.value === '7';
+	};
+	/** The next form, with something typed; it answers whether that is as it was. */
+	const next = {
+		'the next edit': async () => {
+			await openEdit('BBB');
+			return { untouched: type(action()), dialog: action() };
+		},
+		'the add form': async () => {
+			await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+			await vi.waitFor(() => expect(add().open).toBe(true));
+			return { untouched: type(add()), dialog: add() };
+		}
+	};
+	const nexts = Object.keys(next) as (keyof typeof next)[];
+
+	/** What was sent, and left before its answer. */
+	const sent = {
+		edit: async () => {
+			await openEdit('AAA');
+			action().querySelector('form')!.requestSubmit();
+			await vi.waitFor(() => expect(calls).toContainEqual({ url: PUT, method: 'PUT' }));
+			await close(action());
+		},
+		add: async () => {
+			await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+			await vi.waitFor(() => expect(add().open).toBe(true));
+			for (const [name, value] of Object.entries({ symbol: 'NEW', shares: '1', buy_price: '2' })) {
+				const field = add().querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+				field.value = value;
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+			add().querySelector<HTMLInputElement>('input[name="buy_date"]')!.value = '2026-01-02';
+			add().querySelector('form')!.requestSubmit();
+			await vi.waitFor(() =>
+				expect(calls).toContainEqual({ url: '/portfolio/positions', method: 'POST' })
+			);
+			await close(add());
+		},
+		'row delete': async () => {
+			vi.spyOn(window, 'confirm').mockReturnValue(true);
+			await userEvent.click(page.getByRole('button', { name: 'Actions for AAA' }));
+			await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
+			await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+		}
+	};
+	const changes = Object.keys(sent) as (keyof typeof sent)[];
+	const undeleted = "Couldn't delete the position. Try again.";
+	const pairs = changes.flatMap((change) => nexts.map((name) => [change, name] as const));
+
+	it.each([
+		['edit', 'a 500', refused, failed],
+		[
+			'edit',
+			'a reason',
+			() => Response.json({ panel: 'edit', form: form('id-aaa', { error: 'No.' }) }),
+			'No.'
+		],
+		['add', 'no answer', offline, maybe],
+		[
+			'add',
+			'a reason',
+			() => Response.json({ panel: 'add', form: { ...vm().addPosition, error: 'Twice.' } }),
+			'Twice.'
+		]
+	] as const)('is told of once when it failed (%s, %s)', async (change, _how, answer, sentence) => {
+		await mount(two);
+		await sent[change]();
+		give(answer);
+		await vi.waitFor(() => expect(alerts()).toEqual([sentence]));
+		expect(action().open).toBe(true);
+		expect(action().querySelector('form')).toBeNull();
+		await close(action());
+		await openEdit('BBB');
+		expect(alerts()).toEqual([]);
+		await close(action());
+		await settle();
+		expect(action().open).toBe(false);
+	});
+
+	it.each(pairs)('fails without a touch on what is open (%s, then %s)', async (change, name) => {
+		await mount(two);
+		await sent[change]();
+		const { untouched, dialog } = await next[name]();
+		give(refused);
+		await settle();
+		expect(untouched()).toBe(true);
+		expect(alerts()).toEqual([]);
+		dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+		const sentences = {
+			edit: failed,
+			add: 'Failed to create position. Check your connection and try again.',
+			'row delete': undeleted
+		};
+		await vi.waitFor(() => expect(alerts()).toEqual([sentences[change]]));
+		expect(action().open).toBe(true);
+		await vi.waitFor(() => expect(add().open).toBe(false));
+	});
+
+	// A load resets what is typed.
+	it.each(pairs)('loads the page only after what is open (%s, then %s)', async (change, name) => {
+		await mount(two);
+		await sent[change]();
+		const { untouched, dialog } = await next[name]();
+		give(redirect);
+		await settle();
+		expect(untouched()).toBe(true);
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		await close(dialog);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		expect(nav.goto).not.toHaveBeenCalled();
+		expect(alerts()).toEqual([]);
+	});
+
+	it('does not put the form of a refused delete over the next one', async () => {
+		await mount(two);
+		await sent['row delete']();
+		const { untouched, dialog } = await next['the next edit']();
+		give(() => Response.json({ panel: 'edit', form: form('id-aaa', { error: 'A pilot’s.' }) }));
+		await settle();
+		expect(untouched()).toBe(true);
+		dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(alerts()).toEqual(['A pilot’s.']));
+	});
+
+	it('has the category of its own holding in the form of a refused delete', async () => {
+		vi.spyOn(window, 'confirm').mockReturnValue(true);
+		await mount(two);
+		await openEdit('AAA');
+		await close(action());
+		await userEvent.click(page.getByRole('button', { name: 'Actions for BBB' }));
+		await userEvent.click(page.getByRole('button', { name: 'Delete position' }));
+		give(() =>
+			Response.json({ panel: 'edit', form: form('id-bbb', { category: 'bond', error: 'No.' }) })
+		);
+		await vi.waitFor(() => expect(alerts()).toEqual(['No.']));
+		expect(new FormData(action().querySelector('form')!).get('category')).toBe('bond');
+	});
+
+	it('loads the page once the add form without an answer is closed', async () => {
+		await mount(two);
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(add().open).toBe(true));
+		for (const [name, value] of Object.entries({
+			symbol: 'NEW',
+			shares: '1',
+			buy_price: '2',
+			buy_date: '2026-01-02'
+		}))
+			add().querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;
+		add().querySelector('form')!.requestSubmit();
+		give(offline);
+		await vi.waitFor(() => expect(alerts()).toEqual([maybe]));
+		await settle();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		await close(add());
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		await settle();
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+	});
+
+	// What was sent is not offered again.
+	it('does not leave a saved holding in the add form', async () => {
+		const { rerender } = await mount(two);
+		const first = server.get!;
+		server.get = (url, method) =>
+			method === 'POST'
+				? Response.json({
+						panel: 'add',
+						form: { ...vm().addPosition, symbol: 'NEW', error: 'Twice.' }
+					})
+				: first(url, method);
+		const symbol = () => add().querySelector<HTMLInputElement>('input[name="symbol"]')!.value;
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		add().querySelector('form')!.noValidate = true;
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(alerts()).toEqual(['Twice.']));
+		expect(symbol()).toBe('NEW');
+		server.get = first;
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
+		await close(add());
+		give(redirect);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		await rerender({ props: { Page, props: { data: { vm: { ...vm(), ...two } } } } });
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(symbol()).toBe(''));
+		expect(alerts()).toEqual([]);
+	});
+
+	const typed = () =>
+		['symbol', 'shares', 'buy_price', 'notes'].map(
+			(name) => add().querySelector<HTMLInputElement>(`[name="${name}"]`)!.value
+		);
+	const openAdd = async () => {
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(add().open).toBe(true));
+	};
+
+	it('opens an empty add form after one that was sent, and can send it at once', async () => {
+		await mount(two);
+		await sent.add();
+		await openAdd();
+		expect(typed()).toEqual(['', '', '', '']);
+		add().querySelector('form')!.noValidate = true;
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
+	});
+
+	it('opens an empty add form after one that failed, was told of and closed', async () => {
+		await mount(two);
+		await openAdd();
+		add().querySelector<HTMLInputElement>('input[name="symbol"]')!.value = 'NEW';
+		add().querySelector('form')!.noValidate = true;
+		give(offline);
+		add().querySelector('form')!.requestSubmit();
+		await vi.waitFor(() => expect(alerts()).toEqual([maybe]));
+		expect(typed()[0]).toBe('NEW');
+		await close(add());
+		await openAdd();
+		expect(typed()).toEqual(['', '', '', '']);
+		expect(alerts()).toEqual([]);
+	});
+
+	it('keeps what was typed in an add form that was closed without sending it', async () => {
+		await mount(two);
+		await openAdd();
+		type(add());
+		await close(add());
+		await openAdd();
+		expect(typed()).toEqual(['', '7', '', '']);
+	});
+
+	it.each(changes)('goes nowhere once the page is left (%s)', async (change) => {
+		const { unmount } = await mount(two);
+		await sent[change]();
+		await unmount();
+		give(redirect);
+		await settle();
+		expect(nav.goto).not.toHaveBeenCalled();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+	});
+
+	it('is loaded when nothing else is open', async () => {
+		await mount(two);
+		await sent.edit();
+		give(redirect);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		expect(nav.goto).not.toHaveBeenCalled();
+	});
+});
+
+describe('the way from a holding to its stock', () => {
+	const portfolios = [
+		{ id: 'P1', name: 'Main', mode: 'actual' },
+		{ id: 'p2', name: 'Second', mode: 'actual', isDefault: true }
+	];
+	const link = () =>
+		document
+			.querySelector('tr[data-symbol="AAA"] a, li[data-symbol="AAA"] a')!
+			.getAttribute('href');
+
+	it.each([
+		['', 'p2', '/portfolio/aaa'],
+		['?portfolio=P2', 'P2', '/portfolio/aaa'],
+		['?portfolio=p1', 'p1', '/portfolio/aaa?portfolio=p1']
+	])('names the portfolio when it is not the default one (%s)', async (search, id, href) => {
+		app.url = 'http://x/portfolio' + search;
+		server.poll = () => Response.json(good);
+		await mount({ portfolios, selectedPortfolio: id });
+		expect(link()).toBe(href);
+		// Also in the rows a poll has laid over the page.
+		await expect.element(page.getByText('$9.00').first()).toBeInTheDocument();
+		expect(link()).toBe(href);
 	});
 });

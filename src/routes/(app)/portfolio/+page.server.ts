@@ -32,5 +32,8 @@ export const load: PageServerLoad = async (event) => {
 	vm.isPro = isPro(billing);
 	vm.addPosition.portfolioID = portfolioID;
 	vm.showAddPosition = q.get('add') === 'position';
+	// The stock page's "Add to holdings" names the stock.
+	const symbol = (q.get('symbol') ?? '').trim().toUpperCase();
+	if (vm.showAddPosition && /^[A-Z0-9.:-]{1,20}$/.test(symbol)) vm.addPosition.symbol = symbol;
 	return { vm };
 };

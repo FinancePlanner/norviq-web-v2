@@ -12,6 +12,10 @@ type FormEdit = Pick<
 export const isPercentageOfIncome = (item: BudgetPlanItem) =>
 	item.targetType === 'percentageIncome';
 
+/** The form shows the amount to the cent; one that comes back as shown was not edited. */
+export const isTypedAmount = (item: BudgetPlanItem, amount: number) =>
+	amount !== Number(formatFloat(item.plannedAmount, 2));
+
 /**
  * The whole item with the form's edit in it. The backend replaces an item with
  * what it receives, and clears every field that is missing.
@@ -21,8 +25,7 @@ export function updatedPlanItem(
 	edit: FormEdit,
 	netSalary: number | null
 ): PlanItemRequest {
-	// The form shows the amount to the cent; one that comes back as shown was not edited.
-	const isTyped = edit.plannedAmount !== Number(formatFloat(item.plannedAmount, 2));
+	const isTyped = isTypedAmount(item, edit.plannedAmount);
 	const plannedAmount = isTyped ? edit.plannedAmount : item.plannedAmount;
 	// The backend ignores the amount of a percentage item and works it out from the
 	// salary. When that gives another amount than this one, the item becomes a fixed

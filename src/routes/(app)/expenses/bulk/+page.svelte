@@ -91,7 +91,7 @@
 										class="mt-1"
 										min="0"
 										max="1000"
-										step="0.1"
+										step="any"
 									/>
 									<Field
 										name={'threshold_' + item.id}
@@ -102,7 +102,7 @@
 										class="mt-1"
 										min="0"
 										max="1000"
-										step="0.1"
+										step="any"
 									/>
 									<CheckboxField
 										name={'eligible_' + item.id}
