@@ -1,7 +1,6 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import {
-	afterOnboardingPath,
-	finishSkipped,
+	afterPlansPath,
 	markPaywallComplete
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 
@@ -10,6 +9,5 @@ import {
 // purchase (data-continue-url).
 export const POST: RequestHandler = async (event) => {
 	await markPaywallComplete(event);
-	if (await finishSkipped(event)) redirect(303, await afterOnboardingPath(event));
-	redirect(303, '/onboarding');
+	redirect(303, await afterPlansPath(event));
 };

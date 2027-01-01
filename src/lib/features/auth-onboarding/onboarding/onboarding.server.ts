@@ -254,13 +254,13 @@ export async function guardInProgress(event: RequestEvent): Promise<void> {
 	if (path === QUESTIONS_PATH || path === PLANS_PATH) redirect(303, path);
 }
 
-/** redirectAfterImport target: the budget step; once onboarded, a CSV import returns to the portfolio, a manual one to Settings → Integrations. */
+/** redirectAfterImport target: the end of onboarding; once onboarded, a CSV import returns to the portfolio, a manual one to Settings → Integrations. */
 export function afterImportPath(
 	event: RequestEvent,
 	source: 'csv' | 'manual',
 	portfolioListId?: string
 ): string {
-	if (!isOnboardingComplete(event)) return '/onboarding/budget';
+	if (!isOnboardingComplete(event)) return '/onboarding/done?from=holdings';
 	if (source === 'manual') return '/settings/integrations?import=manual';
 	const id = portfolioListIdOrEmpty(portfolioListId);
 	return id ? '/portfolio?portfolio=' + encodeURIComponent(id) : '/portfolio';

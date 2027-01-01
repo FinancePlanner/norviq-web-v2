@@ -114,6 +114,10 @@ test('afterImportPath lands an onboarded csv import on the chosen portfolio', ()
 	expect(afterImportPath(ev(true), 'csv', LIST)).toBe('/portfolio?portfolio=' + LIST);
 	expect(afterImportPath(ev(true), 'csv')).toBe('/portfolio');
 	expect(afterImportPath(ev(true), 'csv', 'junk')).toBe('/portfolio');
-	expect(afterImportPath(ev(false), 'csv', LIST)).toBe('/onboarding/budget');
 	expect(afterImportPath(ev(true), 'manual')).toBe('/settings/integrations?import=manual');
+});
+
+test('afterImportPath ends onboarding with the holdings while it is open', () => {
+	expect(afterImportPath(ev(false), 'csv', LIST)).toBe('/onboarding/done?from=holdings');
+	expect(afterImportPath(ev(false), 'manual')).toBe('/onboarding/done?from=holdings');
 });

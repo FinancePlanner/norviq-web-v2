@@ -14,6 +14,7 @@ import { load as budget } from './budget/+page.server.js';
 import { POST as complete } from './complete/+server.js';
 import { load as done } from './done/+page.server.js';
 import { load as holdings } from './import/+page.server.js';
+import { actions as typed } from './import/manual/+page.server.js';
 import { load as plans } from './paywall/+page.server.js';
 import { POST as choosePlan } from './paywall/continue/+server.js';
 import { actions as answers, load as questions } from './questionnaire/+page.server.js';
@@ -62,6 +63,7 @@ const ROUTES: Record<string, { id: string; get?: Handler; post?: Handler }> = {
 	[PLANS]: { id: '/(onboarding)/onboarding/paywall', get: plans },
 	[`${PLANS}/continue`]: { id: '/(onboarding)/onboarding/paywall/continue', post: choosePlan },
 	[IMPORT]: { id: '/(onboarding)/onboarding/import', get: holdings },
+	[`${IMPORT}/manual`]: { id: '/(onboarding)/onboarding/import/manual', post: typed.default },
 	[BUDGET]: { id: '/(onboarding)/onboarding/budget', get: budget },
 	[DONE]: { id: '/(onboarding)/onboarding/done', get: done },
 	'/onboarding/skip': { id: '/(onboarding)/onboarding/skip', post: skip },
@@ -124,6 +126,8 @@ function respond(call: string, body: unknown): unknown {
 		case 'POST /v1/auth/mfa/verify':
 		case 'POST /v1/auth/webauthn/login/verify':
 			return TOKENS;
+		case 'POST /v1/stocks/bulk':
+			return { created: 1, failed: 0, results: [] };
 		default:
 			return {};
 	}
@@ -396,6 +400,10 @@ describe('redirects always end on a page', () => {
 	};
 	const ENTRIES = ['/', '/login?next=/goals/setup', TODAY, GOALS, START, QUESTIONS, PLANS];
 	ENTRIES.push(`${QUESTIONS}?step=about`, IMPORT, BUDGET, DONE);
+	const PRESSED: [string, Record<string, string>][] = [
+		[`${PLANS}/continue`, {}],
+		['/onboarding/skip', { step: 'questions' }]
+	];
 
 	test.each(STEPS)(
 		'server at %s',
@@ -407,7 +415,7 @@ describe('redirects always end on a page', () => {
 						for (const canWrite of [true, false])
 							// 30: the token is due and the refresh fails, so nothing can be kept in the session.
 							for (const expiresIn of [900, 30])
-								for (const entry of ENTRIES) {
+								for (const entry of [...ENTRIES, ...PRESSED]) {
 									account = {
 										step: step === 'finished' || step === 'unreadable' ? 'paywall' : step,
 										finished: step === 'finished',
@@ -421,7 +429,9 @@ describe('redirects always end on a page', () => {
 										inSession ? { ...flags, onboardingQuestionnaireGoal: inSession } : flags,
 										expiresIn
 									);
-									const { path, status } = await walk(entry);
+									const { path, status } = await walk(
+										typeof entry === 'string' ? entry : (await request(...entry)).to
+									);
 									if (path.length > 4 || (status && step !== 'unreadable'))
 										lost.push(
 											`${marks}, answers: ${said}, goal: ${inSession}, writes: ${canWrite}, ` +
@@ -540,5 +550,125 @@ describe('signing in', () => {
 					QUESTIONS
 				);
 		});
+	});
+});
+
+describe('after Free or Pro', () => {
+	const FROM_HOLDINGS = `${DONE}?from=holdings`;
+	/** Presses "Continue with limited Norviq". */
+	const goOn = () => request(`${PLANS}/continue`, {}).then(({ to }) => to);
+	const atPlans = async (goal?: string, more: SessionData['flags'] = {}) => {
+		account.step = 'paywall';
+		await signedIn({
+			...SESSIONS['is done with the questions'],
+			...(goal && { onboardingQuestionnaireGoal: goal }),
+			...more
+		});
+	};
+
+	test.each([
+		['control_spending', BUDGET],
+		['track_portfolio', IMPORT],
+		['build_wealth', IMPORT],
+		['replace_spreadsheets', IMPORT]
+	])('%s leads to %s', async (goal, path) => {
+		await atPlans(goal);
+		expect(await goOn()).toBe(path);
+		expect(calls).toEqual([]);
+		expect(await walk(path)).toMatchObject({ path: [path] });
+		expect(account.finished).toBe(false);
+	});
+
+	test.each([
+		['the server takes it', false],
+		['the write fails', true]
+	])('save_for_something is finished before its page opens: %s', async (_name, fails) => {
+		await atPlans('save_for_something', { onboardingPendingNext: '/groups/join/abc' });
+		if (fails) broken.add(WRITE);
+		expect(await goOn()).toBe(GOALS);
+		expect(calls).toEqual([WRITE]);
+		expect(account.finished).toBe(!fails);
+		expect(await flag('posthogCaptureProps')).toBe('{"via":"goals"}');
+		expect(await flag('onboardingPendingNext')).toBeUndefined();
+		expect(await walk(GOALS)).toMatchObject({ path: [GOALS] });
+
+		// The next sign-in: the server decides, and it has the answers.
+		account.answers = { goal: 'save_for_something' };
+		await signedIn();
+		const seen = [await pageAt(TODAY)];
+		if (fails) seen.push(...[await goOn()].filter((to) => to !== null));
+		expect(seen).toEqual(fails ? [PLANS, GOALS] : [TODAY]);
+	});
+
+	test.each<[string, Stored | null, string]>([
+		['an answer from another device', { goal: 'control_spending' }, BUDGET],
+		['a goal of the phone', { goal: 'planLongTerm' }, IMPORT],
+		['no goal', { painPoints: ['manual_tracking'] }, IMPORT],
+		['nothing stored', null, IMPORT]
+	])('%s is read from the server', async (_name, stored, path) => {
+		await atPlans();
+		account.answers = stored;
+		expect(await goOn()).toBe(path);
+		expect(calls).toEqual([ANSWERS]);
+	});
+
+	test('answers that cannot be read lead to the holdings, after three seconds at most', async () => {
+		await atPlans();
+		account.answers = { goal: 'control_spending' };
+		broken.add(ANSWERS);
+		const limit = vi.spyOn(AbortSignal, 'timeout');
+		expect(await goOn()).toBe(IMPORT);
+		expect(limit.mock.calls).toEqual([[3000]]);
+	});
+
+	test('skipped: finished and on Today, without asking for the answers', async () => {
+		await atPlans(undefined, SESSIONS['skipped the questions']);
+		expect(await goOn()).toBe(TODAY);
+		expect(calls).toEqual([WRITE]);
+		expect(account.finished).toBe(true);
+		expect(await flag('posthogCaptureProps')).toBe('{"via":"skip_questions"}');
+		expect(await walk(TODAY)).toMatchObject({ path: [TODAY] });
+	});
+
+	test('answers still open in another tab come first', async () => {
+		await atPlans(undefined, SESSIONS['skipped the questions']);
+		await send(`${QUESTIONS}?step=goal`, { goal: 'save_for_something' });
+		expect(await goOn()).toBe(QUESTIONS);
+		expect(account.finished).toBe(false);
+
+		expect(await send(`${QUESTIONS}?step=about`)).toBe(GOALS);
+		expect(account.answers).toMatchObject({ goal: 'save_for_something' });
+	});
+
+	test('pressed again in an old tab it changes nothing', async () => {
+		await signedIn({ onboardingComplete: true, onboardingQuestionnaireGoal: 'save_for_something' });
+		expect(await goOn()).toBe(TODAY);
+		expect(calls).toEqual([]);
+	});
+
+	test.each([
+		['import', IMPORT],
+		['budget', BUDGET]
+	])('leaving out the step %s ends at the last page', async (step, page) => {
+		await atPlans('control_spending', { onboardingPendingNext: '/groups/join/abc' });
+		await goOn();
+		expect(await pageAt(page)).toBe(page);
+
+		const { to } = await request('/onboarding/skip', { step });
+		expect(to).toBe(DONE);
+		expect(await flag('posthogCaptureProps')).toBe(`{"via":"skip_${step}"}`);
+		expect(account.finished).toBe(true);
+		expect(await walk(DONE)).toMatchObject({ path: [DONE] });
+		expect(await send('/onboarding/complete')).toBe('/groups/join/abc');
+	});
+
+	test('holdings typed in by hand end at the last page, and the page set aside follows', async () => {
+		await atPlans('track_portfolio', { onboardingPendingNext: '/groups/join/abc' });
+		await goOn();
+		const row = { row_0_symbol: 'AAPL', row_0_shares: '1', row_0_buy_price: '10' };
+		expect((await request(`${IMPORT}/manual`, row)).to).toBe(FROM_HOLDINGS);
+		expect(await walk(FROM_HOLDINGS)).toMatchObject({ path: [FROM_HOLDINGS] });
+		expect(await send('/onboarding/complete')).toBe('/groups/join/abc');
+		expect(account.finished).toBe(true);
 	});
 });

@@ -25,14 +25,13 @@ export const POST: RequestHandler = async (event) => {
 		}
 		redirect(303, '/onboarding/paywall');
 	}
-	if (step === 'import') redirect(303, '/onboarding/budget');
 	if (step === 'paywall') {
 		await markPaywallComplete(event);
 		redirect(303, '/onboarding');
 	}
-	if (step === 'budget') {
+	if (step === 'import' || step === 'budget') {
 		await markPaywallComplete(event);
-		await completeOnboarding(event, 'skip_budget');
+		await completeOnboarding(event, 'skip_' + step);
 		redirect(303, '/onboarding/done');
 	}
 	redirect(303, '/onboarding');

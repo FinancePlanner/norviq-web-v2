@@ -364,7 +364,7 @@ describe('skip', () => {
 		expect(await post('about', ABOUT)).toBe('/onboarding/paywall');
 		expect(answersSent()).toMatchObject([{ body: { goal: 'control_spending' } }]);
 
-		expect(await freePlan()).toBe('/onboarding');
+		expect(await freePlan()).toBe('/onboarding/budget');
 		expect(await flag(OnboardingKey.Complete)).toBeUndefined();
 	});
 
@@ -422,7 +422,7 @@ describe('skip', () => {
 		await post('goal', { goal: 'control_spending' });
 		await post('about', ABOUT);
 		expect(await skipQuestions()).toBe('/onboarding/paywall');
-		expect(await freePlan()).toBe('/onboarding');
+		expect(await freePlan()).toBe('/onboarding/budget');
 		expect(await flag(OnboardingKey.Complete)).toBeUndefined();
 	});
 });
