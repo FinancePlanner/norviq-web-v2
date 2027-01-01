@@ -83,7 +83,7 @@
 			>{t('Tax year')}
 			<Field name="taxYear" type="number" value={String(vm.taxYear)} class="mt-2" />
 		</label>
-		<SecondarySubmitButton class="px-4">{t('Update rules')}</SecondarySubmitButton>
+		<SecondarySubmitButton class="h-10.5 px-4">{t('Update rules')}</SecondarySubmitButton>
 	</form>
 	{#if vm.errorMessage !== ''}
 		<div><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
@@ -150,13 +150,11 @@
 	</div>
 	{#if vm.dashboard.taxDrag}
 		<vigil.Panel class="rounded-lg" titleID="tax-drag-panel">
+			<vigil.PanelHeader id="tax-drag-panel" title={t('Tax drag projection')} />
 			<div class="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<p class="command-metric-label">{t('Tax drag projection')}</p>
-					<h2 id="tax-drag-panel" class="mt-2 text-2xl font-semibold tabular-nums">
-						{t('%@ projected this year', money(vm.dashboard.taxDrag.projectedYearEndTax, locale()))}
-					</h2>
-				</div>
+				<p class="text-2xl font-semibold tabular-nums">
+					{t('%@ projected this year', money(vm.dashboard.taxDrag.projectedYearEndTax, locale()))}
+				</p>
 				<p class="text-sm text-muted-foreground">
 					{t('Year to date %@', money(vm.dashboard.taxDrag.yearToDateTax, locale()))}
 				</p>
@@ -375,7 +373,7 @@
 						<tbody>
 							{#each vm.actionPlans as plan (plan.id)}
 								<tr class="border-t border-current/10"
-									><td>{civilDateLabel(plan.createdAt, locale())}</td><td
+									><td class="whitespace-nowrap">{civilDateLabel(plan.createdAt, locale())}</td><td
 										>{tLabel(actionPlanKind(plan))}</td
 									><td>{tLabel(plan.status)}</td><td>{actionPlanLegCount(plan)}</td><td
 										>{rebalancingPlanCount(plan)}</td

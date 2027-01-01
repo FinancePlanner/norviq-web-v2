@@ -186,7 +186,7 @@
 						/>
 						<fieldset>
 							<legend class="text-sm font-medium">{t('Scenario type')}</legend>
-							<div class="mt-2 grid grid-cols-3 gap-2">
+							<div class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
 								<label class="cursor-pointer rounded-lg border p-3 text-center text-sm">
 									<NativeInput type="radio" name="kind" value="historical" class="mr-1" checked />
 									{t('Historical')}

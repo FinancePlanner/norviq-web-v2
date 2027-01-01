@@ -13,6 +13,19 @@
 		ondismiss
 	}: { vm: SuggestionVM; onaccept: (vals: Record<string, string>) => void; ondismiss: () => void } =
 		$props();
+
+	/** An ISO day reads as a date; a time and zone that came with it are kept. */
+	function asOfLabel(raw: string): string {
+		const m =
+			/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?)?\s*(Z|UTC|[+-]\d{2}:?\d{2})?$/.exec(
+				raw
+			);
+		if (!m) return raw;
+		const [, day, time, zone] = m;
+		const date = civilDateLabel(day, locale());
+		if (!time) return date;
+		return `${date}, ${time}${zone ? ` ${zone === 'Z' ? 'UTC' : zone}` : ''}`;
+	}
 </script>
 
 {#snippet dismissSuggestion()}
@@ -36,10 +49,7 @@
 		{/if}
 		{#if vm.asOf}
 			<p class="text-footnote text-muted-foreground">
-				{t(
-					'As of %@',
-					/^\d{4}-\d{2}-\d{2}/.test(vm.asOf) ? civilDateLabel(vm.asOf, locale()) : vm.asOf
-				)}
+				{t('As of %@', asOfLabel(vm.asOf))}
 			</p>
 		{/if}
 		{#if vm.sources.length > 0}

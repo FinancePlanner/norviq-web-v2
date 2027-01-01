@@ -104,7 +104,8 @@
 							</p>
 						</div>
 						{#if instrument.marketAdmissionStatus === 'unknown'}
-							<span class="rounded-full bg-warning px-2.5 py-1 text-xs text-warning"
+							<span
+								class="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning"
 								>{t('Review')}</span
 							>
 						{/if}

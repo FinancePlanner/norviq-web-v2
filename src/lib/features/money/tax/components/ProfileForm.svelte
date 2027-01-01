@@ -160,7 +160,7 @@
 			step="0.01"
 		/>
 	</div>
-	<h3 class="mt-6 font-semibold">{t('Account classification')}</h3>
+	<h3 class="nq-panel-title mt-6">{t('Account classification')}</h3>
 	<div class="mt-3 space-y-3">
 		{#each vm.context.accounts as account (account.id)}
 			<div class="rounded-lg border border-current/10 p-4">

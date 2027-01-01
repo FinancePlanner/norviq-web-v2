@@ -64,7 +64,7 @@
 			{#each s.allocationImpacts as impact, i (i)}
 				<div class="rounded-lg border border-current/10 p-4">
 					<div class="flex flex-wrap items-center justify-between gap-2">
-						<h4 class="font-semibold">{t('Allocation before and after')}</h4>
+						<h4 class="nq-panel-title">{t('Allocation before and after')}</h4>
 						<span class="text-xs text-muted-foreground"
 							>{t('Largest change %@%%', sprintfFixed(impact.maximumWeightChange * 100, 2))}</span
 						>

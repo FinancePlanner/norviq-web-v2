@@ -71,8 +71,56 @@ function stickingOut(): string[] {
 			if (up === card && rect(el).right > rect(card).right + 1)
 				found.push(`${el.tagName} ${el.textContent?.trim().slice(0, 30)}`);
 		}
+	return found.concat(spilling());
+}
+/** Text that leaves the bordered box around it, such as a label's frame. */
+function spilling(): string[] {
+	const found: string[] = [];
+	for (const card of all('.glass-card, .dash-panel')) {
+		const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			let box = node.parentElement!;
+			while (box !== card && parseFloat(getComputedStyle(box).borderRightWidth) === 0) {
+				if (/auto|scroll|hidden/.test(getComputedStyle(box).overflowX)) break;
+				box = box.parentElement!;
+			}
+			if (/auto|scroll|hidden/.test(getComputedStyle(box).overflowX)) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			if (
+				node.textContent?.trim() &&
+				rect(box).width > 1 &&
+				range.getBoundingClientRect().right > rect(box).right + 1
+			)
+				found.push(`text ${node.textContent.trim().slice(0, 30)}`);
+		}
+	}
 	return found;
 }
+/** Contrast of an element's text against everything painted behind it. */
+const contrast = (el: Element) => {
+	const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+	const paint = (colour: string) => {
+		canvas.fillStyle = colour;
+		canvas.fillRect(0, 0, 1, 1);
+	};
+	const luminance = () => {
+		const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => {
+			const c = v / 255;
+			return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	const chain: Element[] = [];
+	for (let up: Element | null = el; up; up = up.parentElement) chain.unshift(up);
+	paint(getComputedStyle(document.body).backgroundColor);
+	for (const node of chain) paint(getComputedStyle(node).backgroundColor);
+	const behind = luminance();
+	paint(getComputedStyle(el).color);
+	const ink = luminance();
+	return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05);
+};
+
 const titleSize = () => getComputedStyle(one('.nq-panel-title')).fontSize;
 const sizesOf = (titles: string[]) =>
 	Object.fromEntries(titles.map((t) => [t, getComputedStyle(heading(t)).fontSize]));
@@ -233,11 +281,11 @@ describe('the tax pages', () => {
 			expect(sideways()).toBeLessThanOrEqual(0);
 			cleanup();
 		}
-		for (const [panel, props] of [
-			[ActionPlan, { plan: f.actionPlan }],
-			[ScenarioPanel, { s: f.taxScenario, submit: () => {} }]
+		for (const [width, panel, props] of [
+			[1440, ActionPlan, { plan: f.actionPlan }],
+			[390, ScenarioPanel, { s: f.taxScenario, submit: () => {} }]
 		] as const) {
-			await show(390, panel, props);
+			await show(width, panel, props);
 			const table = one('table');
 			expect(columnRoom(table)).toBeGreaterThanOrEqual(8);
 			const box = table.closest<HTMLElement>('.overflow-x-auto')!;
@@ -289,30 +337,6 @@ describe('the tax pages', () => {
 });
 
 describe('the German fields of the tax profile', () => {
-	/** Contrast of an element's text against everything painted behind it. */
-	const contrast = (el: Element) => {
-		const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-		const paint = (colour: string) => {
-			canvas.fillStyle = colour;
-			canvas.fillRect(0, 0, 1, 1);
-		};
-		const luminance = () => {
-			const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => {
-				const c = v / 255;
-				return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-			});
-			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-		};
-		const chain: Element[] = [];
-		for (let up: Element | null = el; up; up = up.parentElement) chain.unshift(up);
-		paint(getComputedStyle(document.body).backgroundColor);
-		for (const node of chain) paint(getComputedStyle(node).backgroundColor);
-		const behind = luminance();
-		paint(getComputedStyle(el).color);
-		const ink = luminance();
-		return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05);
-	};
-
 	it.each(['light', 'dark'])('can be read in %s', async (theme) => {
 		document.documentElement.classList.toggle('dark', theme === 'dark');
 		await show(390, Tax, { data: { vm: f.taxVM('DE') }, form: null });
@@ -453,5 +477,141 @@ describe('the index pages', () => {
 		});
 		const [a, b] = all('.vigil-section');
 		expect(between(a, b)).toBe(24);
+	});
+});
+
+describe('no small label above a title', () => {
+	it('leaves the saved-input cards to their titles', async () => {
+		await show(390, Scenarios, { data: f.scenarioData });
+		for (const title of ['Saved scenarios', 'Financial goals', 'Holding risk profiles']) {
+			const card = cardOf(title);
+			expect(Math.round(rect(heading(title)).top - rect(card).top), title).toBe(17);
+		}
+		expect(text()).not.toContain('Reusable inputs');
+		const line = byText('p', 'Snapshot classification');
+		expect(rect(line).top).toBeGreaterThanOrEqual(rect(heading('Holding risk profiles')).bottom);
+	});
+
+	it('names the projection card by its title, with the amount under it', async () => {
+		await show(390, Tax, { data: { vm: f.taxVM('US') }, form: null });
+		const title = heading('Tax drag projection');
+		const card = title.closest('section')!;
+		expect(title.className).toContain('nq-panel-title');
+		expect(document.getElementById(card.getAttribute('aria-labelledby')!)).toBe(title);
+		const figure = all('p', card).find((p) => p.textContent?.includes('projected this year'))!;
+		expect(rect(figure).top).toBeGreaterThanOrEqual(rect(title).bottom);
+	});
+
+	it('gives the titles inside cards the shared style', async () => {
+		await show(390, Tax, { data: { vm: f.taxVM('US') }, form: null });
+		const size = titleSize();
+		expect(getComputedStyle(heading('Account classification')).fontSize).toBe(size);
+		cleanup();
+		await show(390, ScenarioPanel, { s: f.taxScenario, submit: () => {} });
+		expect(getComputedStyle(byText('h4', 'Allocation before and after')).fontSize).toBe(size);
+	});
+});
+
+describe('a narrow phone, in Portuguese', () => {
+	const lines = (el: Element) => {
+		const range = document.createRange();
+		range.selectNodeContents(el);
+		return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+	};
+
+	it('keeps each scenario type inside its box', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [360, 390]) {
+			await show(width, Scenarios, { data: f.scenarioData });
+			expect(spilling(), `${width}`).toEqual([]);
+			cleanup();
+		}
+	});
+
+	it('keeps a date in the plan history on one line', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [360, 390]) {
+			await show(width, Tax, { data: { vm: f.taxVM('US') }, form: null });
+			const table = all('table').find((t) => t.textContent?.includes('harvest'))!;
+			expect(lines(table.querySelector('tbody td')!), `${width}`).toBe(1);
+			cleanup();
+		}
+	});
+
+	it('shows every column of an action plan without scrolling sideways', async () => {
+		app.page.data.locale = 'pt-PT';
+		const leg = {
+			...f.actionPlan.legs[0],
+			symbol: 'BRK.B.MX',
+			notional: { amount: 12345678.9, currency: 'USD' }
+		};
+		for (const width of [360, 390]) {
+			await show(width, ActionPlan, { plan: { ...f.actionPlan, legs: [leg] } });
+			const box = one('table').parentElement!;
+			expect(box.scrollWidth - box.clientWidth, `${width}`).toBe(0);
+			expect(stickingOut()).toEqual([]);
+			for (const [i, cell] of all('td').entries()) {
+				const label = getComputedStyle(cell, '::before').content;
+				expect(label).toBe(`"${all('th')[i].textContent?.trim()}"`);
+			}
+			cleanup();
+		}
+	});
+});
+
+describe('the tax filters', () => {
+	const props = { data: { vm: f.taxVM('US') }, form: null };
+
+	it('finds the fields by their labels', async () => {
+		await show(390, Tax, props);
+		await expect.element(page.getByLabelText('Tax year')).toHaveValue(2027);
+		await expect.element(page.getByLabelText('Jurisdiction')).toHaveValue('US');
+	});
+
+	it('gives the button the height of the fields beside it', async () => {
+		await show(1440, Tax, props);
+		const year = one('input[name="taxYear"]');
+		const button = byText('button', 'Update rules');
+		expect(Math.round(rect(button).height)).toBe(Math.round(rect(year).height));
+		expect(Math.round(rect(button).top)).toBe(Math.round(rect(year).top));
+	});
+});
+
+describe('the Spanish review badge', () => {
+	it.each(['light', 'dark'])('can be read in %s', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		await show(390, Tax, { data: { vm: f.taxVM('ES') }, form: null });
+		expect(contrast(byText('span', 'Review'))).toBeGreaterThanOrEqual(4.5);
+		document.documentElement.classList.remove('dark');
+	});
+});
+
+describe('the time of a suggestion', () => {
+	it.each([
+		['2026-09-30', 'As of 30 Sep 2026'],
+		['2026-09-30T14:05:00Z', 'As of 30 Sep 2026, 14:05 UTC'],
+		['2026-09-30 14:05', 'As of 30 Sep 2026, 14:05'],
+		['2026-09-30T14:05:09.5+01:00', 'As of 30 Sep 2026, 14:05 +01:00'],
+		['last week', 'As of last week']
+	])('reads %s', async (asOf, shown) => {
+		await show(390, Suggestion, {
+			vm: {
+				rowID: 'a',
+				kind: 'facts',
+				ticker: 'AMZN',
+				state: 'ready',
+				heading: 'Share facts',
+				lines: [],
+				rationale: '',
+				asOf,
+				sources: [],
+				acceptVals: null,
+				notes: [],
+				message: ''
+			},
+			onaccept: () => {},
+			ondismiss: () => {}
+		});
+		expect(text()).toContain(shown);
 	});
 });
