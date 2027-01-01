@@ -55,7 +55,6 @@
 /mfa/verify
 /notifications
 /oauth/consent
-/onboarding
 /onboarding/budget
 /onboarding/done
 /onboarding/import

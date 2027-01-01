@@ -142,7 +142,7 @@ mapped (HTMX fragment → component / JSON endpoint). Tick `[x]` when done; appe
 - [x] `POST /onboarding/questionnaire` → onboardingHandler.QuestionnaireSubmit → v2: see docs/parity/auth-onboarding.md
 - [x] `GET /onboarding/paywall` → onboardingHandler.Paywall → v2: see docs/parity/auth-onboarding.md
 - [x] `POST /onboarding/paywall/continue` → onboardingHandler.PaywallContinue → v2: see docs/parity/auth-onboarding.md
-- [x] `GET /onboarding` → onboardingHandler.Welcome → v2: see docs/parity/auth-onboarding.md
+- [x] `GET /onboarding` → onboardingHandler.Welcome → v2: redirect only, see docs/parity/auth-onboarding.md
 - [x] `GET /onboarding/import` → onboardingHandler.ImportMenu → v2: see docs/parity/auth-onboarding.md
 - [x] `GET /onboarding/import/csv` → onboardingHandler.ImportCSV → v2: see docs/parity/auth-onboarding.md
 - [x] `POST /onboarding/import/csv/preview` → onboardingHandler.ImportCSVPreview → v2: see docs/parity/auth-onboarding.md
