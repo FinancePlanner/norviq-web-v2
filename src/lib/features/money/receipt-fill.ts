@@ -14,6 +14,8 @@ export interface ReceiptContext {
 	budget: MonthBudget | null | undefined;
 	/** The categories the form offers. Without a picker, the suggestion's own name is shown. */
 	categories?: { id: string; pillarKey: string }[];
+	/** The form said something about the currency that withdrawAmount has taken back since. */
+	said?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export function fillFromReceipt(
 	fields: ExpenseFields,
 	draft: ReceiptDraft,
 	suggestion: ReceiptSuggestion | undefined,
-	{ budget, categories }: ReceiptContext
+	{ budget, categories, said = false }: ReceiptContext
 ) {
 	const { start } = fields;
 	fields.receipt = draft;
@@ -33,11 +35,17 @@ export function fillFromReceipt(
 	// Left empty, the server would save the expense on the 1st of the month.
 	fields.write('date', receiptDate(draft));
 	fields.write('notes', receiptNotes(draft) || start.notes);
-	fillAmount(fields, draft, budget);
+	fillAmount(fields, draft, budget, said);
 	applySuggestion(fields, suggestion, categories);
 }
 
-const receiptDate = (draft: ReceiptDraft) => draft.date || localToday();
+/** A misread date such as 2026-02-29 counts as none: a date input would stay empty. */
+const receiptDate = ({ date }: ReceiptDraft) => (date && isRealDay(date) ? date : localToday());
+
+function isRealDay(date: string): boolean {
+	const time = Date.parse(`${date}T00:00:00Z`);
+	return !Number.isNaN(time) && new Date(time).toISOString().startsWith(date);
+}
 
 /** The form's month once the receipt is filled in: a date the user typed stays. */
 export const receiptMonth = (fields: ExpenseFields, draft: ReceiptDraft) =>
@@ -63,16 +71,20 @@ export function compareAgain(
 	budget: MonthBudget | null,
 	said: boolean
 ) {
-	fillAmount(fields, draft, budget);
-	const own = code(budget?.currency);
-	if (said && own === code(draft.currency)) noteTyped(fields, draft.total, own);
+	fillAmount(fields, draft, budget, said);
 }
 
 const code = (currency: string | null | undefined) => (currency ?? '').trim().toUpperCase();
 
 // Expenses have no currency of their own: a number saved here is in the budget's
 // currency, so a total in another one is never filled in.
-function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: ReceiptContext['budget']) {
+function fillAmount(
+	fields: ExpenseFields,
+	draft: ReceiptDraft,
+	budget: ReceiptContext['budget'],
+	saidBefore: boolean
+) {
+	const said = saidBefore || !!(fields.amountNote || fields.budgetQuestion);
 	const receipt = code(draft.currency);
 	const own = code(budget?.currency);
 	const total = draft.total?.toFixed(2) ?? fields.start.amount;
@@ -80,7 +92,11 @@ function fillAmount(fields: ExpenseFields, draft: ReceiptDraft, budget: ReceiptC
 	fields.budgetQuestion = null;
 	fields.budgetUnsure = false;
 	fields.write('amount', !receipt || (budget && [receipt, ''].includes(own)) ? total : '');
-	if (!receipt || receipt === own || budget === undefined) return;
+	if (!receipt || budget === undefined) return;
+	if (receipt === own) {
+		if (said) noteTyped(fields, draft.total, own);
+		return;
+	}
 
 	if (!budget) noteUnknown(fields, receipt);
 	else if (!own) fields.amountNote = t('This receipt is in %@.', receipt);

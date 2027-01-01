@@ -36,8 +36,8 @@
 			const budget = canCompare(draft, month) ? await lookUpMonthBudget(month) : undefined;
 			if (!isCurrent()) return;
 			fields.comparedMonth = month;
+			fillFromReceipt(fields, draft, suggestion, { budget, categories, said });
 			said = false;
-			fillFromReceipt(fields, draft, suggestion, { budget, categories });
 		}
 	});
 
