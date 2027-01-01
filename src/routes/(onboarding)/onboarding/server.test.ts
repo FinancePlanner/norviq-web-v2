@@ -1,0 +1,544 @@
+import { isHttpError, isRedirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { passkeyFinish } from '#lib/features/auth-onboarding/passkey.server.js';
+import { mfaVerify } from '#lib/features/auth-onboarding/mfa.server.js';
+import { Session, type SessionData } from '#lib/server/session.js';
+import { handle } from '../../../hooks.server.js';
+import { actions as login } from '../../(guest)/login/+page.server.js';
+import { actions as signup } from '../../(guest)/signup/+page.server.js';
+import { load as landing } from '../../(public)/+page.server.js';
+import { load as callback } from '../../auth/oauth/[provider]/callback/+page.server.js';
+import { load as consent } from '../oauth/consent/+page.server.js';
+import { load as start } from './+page.server.js';
+import { load as budget } from './budget/+page.server.js';
+import { POST as complete } from './complete/+server.js';
+import { load as done } from './done/+page.server.js';
+import { load as holdings } from './import/+page.server.js';
+import { load as plans } from './paywall/+page.server.js';
+import { POST as choosePlan } from './paywall/continue/+server.js';
+import { actions as answers, load as questions } from './questionnaire/+page.server.js';
+import { POST as skip } from './skip/+server.js';
+
+// The real hook, pages and session, walked as a browser does, over a backend that remembers.
+
+vi.mock(
+	'$app/env/private',
+	() =>
+		new Proxy<Record<string, string | undefined>>(
+			{ BACKEND_URL: 'http://backend.test', SESSION_SECRET: 'test-secret' },
+			{
+				has: () => true,
+				get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
+			}
+		)
+);
+
+const START = '/onboarding';
+const QUESTIONS = '/onboarding/questionnaire';
+const PLANS = '/onboarding/paywall';
+const IMPORT = '/onboarding/import';
+const BUDGET = '/onboarding/budget';
+const DONE = '/onboarding/done';
+const GOALS = '/goals/setup';
+const TODAY = '/dashboard';
+
+// Typed loosely: each handler wants the event of its own route.
+type Handler = (event: never) => unknown;
+const app = () => 'page';
+const ROUTES: Record<string, { id: string; get?: Handler; post?: Handler }> = {
+	'/': { id: '/(public)', get: landing },
+	'/login': { id: '/(guest)/login', get: () => 'page', post: login.default },
+	'/signup': { id: '/(guest)/signup', post: signup.default },
+	'/login/mfa': { id: '/(guest)/mfa/verify', post: mfaVerify },
+	'/login/passkey': { id: '/(guest)/auth/passkey/finish', post: passkeyFinish },
+	'/auth/oauth/google/callback': { id: '/auth/oauth/[provider]/callback', get: callback },
+	'/oauth/consent': { id: '/(onboarding)/oauth/consent', get: consent },
+	[START]: { id: '/(onboarding)/onboarding', get: start },
+	[QUESTIONS]: {
+		id: '/(onboarding)/onboarding/questionnaire',
+		get: questions,
+		post: answers.default
+	},
+	[PLANS]: { id: '/(onboarding)/onboarding/paywall', get: plans },
+	[`${PLANS}/continue`]: { id: '/(onboarding)/onboarding/paywall/continue', post: choosePlan },
+	[IMPORT]: { id: '/(onboarding)/onboarding/import', get: holdings },
+	[BUDGET]: { id: '/(onboarding)/onboarding/budget', get: budget },
+	[DONE]: { id: '/(onboarding)/onboarding/done', get: done },
+	'/onboarding/skip': { id: '/(onboarding)/onboarding/skip', post: skip },
+	'/onboarding/complete': { id: '/(onboarding)/onboarding/complete', post: complete },
+	[TODAY]: { id: '/(app)/dashboard', get: app },
+	[GOALS]: { id: '/(app)/goals/setup', get: app },
+	'/groups/join/abc': { id: '/(app)/groups/join/[code]', get: app }
+};
+
+type Step = 'questionnaire' | 'paywall' | 'welcome' | 'import' | 'budget' | 'done' | null;
+type Stored = { goal?: string; painPoints?: string[] };
+/** The account, as the API has it. */
+let account: { step: Step; finished: boolean; answers: Stored | null };
+/** "METHOD path" that answers 500. */
+let broken: Set<string>;
+let calls: string[];
+/** What was written, in the order the API took it. */
+let writes: unknown[];
+let jar: Map<string, string>;
+
+const PROGRESS = 'GET /v1/onboarding';
+const ANSWERS = 'GET /v1/onboarding/answers';
+const WRITE = 'PATCH /v1/onboarding';
+
+const TOKENS = {
+	token: 'access',
+	refreshToken: 'refresh',
+	expiresIn: 900,
+	refreshExpiresIn: 86400,
+	userId: 'u1',
+	username: 'ana',
+	email: 'ana@example.com'
+};
+
+function respond(call: string, body: unknown): unknown {
+	switch (call) {
+		case PROGRESS:
+			return {
+				funnelStep: account.step,
+				funnelCompletedAt: account.finished ? '2027-01-01T00:00:00Z' : null
+			};
+		case ANSWERS:
+			return account.answers
+				? { painPoints: [], ...account.answers, updatedAt: '2027-01-01T00:00:00Z' }
+				: { painPoints: [], holdingsPreference: [], spendingPreference: [] };
+		case WRITE: {
+			const patch = body as { funnelStep?: Step; funnelCompleted?: boolean };
+			writes.push(patch);
+			if (patch.funnelStep) account.step = patch.funnelStep;
+			if (patch.funnelCompleted) account.finished = true;
+			return {};
+		}
+		case 'PUT /v1/onboarding/answers':
+			writes.push(body);
+			account.answers ??= body as Stored;
+			return account.answers;
+		case 'POST /v1/auth/login':
+		case 'POST /v1/auth/oauth/google/exchange':
+			return { status: 'authenticated', auth: TOKENS };
+		case 'POST /v1/auth/mfa/verify':
+		case 'POST /v1/auth/webauthn/login/verify':
+			return TOKENS;
+		default:
+			return {};
+	}
+}
+
+beforeEach(() => {
+	account = { step: null, finished: false, answers: null };
+	broken = new Set();
+	calls = [];
+	writes = [];
+	jar = new Map();
+	for (const level of ['warn', 'error'] as const)
+		vi.spyOn(console, level).mockImplementation(() => {});
+	vi.stubGlobal('fetch', (input: URL | Request, init?: RequestInit) => {
+		const whole = input instanceof Request ? input : undefined;
+		const { pathname } = new URL(whole?.url ?? (input as URL));
+		const call = `${whole?.method ?? init!.method} ${pathname}`;
+		calls.push(call);
+		if (broken.has(call)) return Promise.resolve(Response.json({}, { status: 500 }));
+		const body = init?.body ? JSON.parse(init.body as string) : undefined;
+		return Promise.resolve(Response.json(respond(call, body)));
+	});
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+const cookies = {
+	get: (name: string) => jar.get(name),
+	getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+	set: (name: string, value: string) => void jar.set(name, value),
+	delete: (name: string) => void jar.delete(name)
+} as unknown as Cookies;
+const session = () =>
+	Session.load(cookies, { secret: 'test-secret', secure: false, idleMinutes: 120 });
+
+async function signedIn(flags: SessionData['flags'] = {}, expiresIn = 900) {
+	jar.clear();
+	const s = await session();
+	s.data.flags = { ...flags };
+	await s.saveAuth({ ...TOKENS, expiresIn });
+}
+
+/** One request: where it sends the reader, or null when it answers itself. */
+async function request(address: string, form?: Record<string, string>, json?: unknown) {
+	const url = new URL(address, 'https://norviq.test');
+	const route = ROUTES[url.pathname];
+	if (!route) throw new Error(`no route for ${address}`);
+	const posted = form !== undefined || json !== undefined;
+	const event = {
+		cookies,
+		url,
+		request: new Request(url, {
+			method: posted ? 'POST' : 'GET',
+			body: form ? new URLSearchParams(form) : json ? JSON.stringify(json) : undefined
+		}),
+		getClientAddress: () => '192.0.2.1',
+		route: { id: route.id },
+		params: { provider: 'google' },
+		setHeaders: () => undefined,
+		locals: {}
+	} as unknown as RequestEvent;
+	let data: unknown;
+	try {
+		await handle({
+			event,
+			resolve: async () => {
+				data = await (posted ? route.post! : route.get!)(event as never);
+				return data instanceof Response ? data : new Response('page');
+			}
+		});
+	} catch (thrown) {
+		if (isRedirect(thrown)) return { to: thrown.location, data };
+		if (isHttpError(thrown)) return { to: null, data, status: thrown.status };
+		throw thrown;
+	}
+	return { to: null, data };
+}
+
+/** Follows the redirects: every address on the way, the last one is the page. */
+async function walk(address: string | null) {
+	const path: string[] = [];
+	let status: number | undefined;
+	while (address) {
+		path.push(address);
+		if (path.length > 6) break;
+		const answer = await request(address);
+		({ status } = answer);
+		address = answer.to;
+	}
+	return { path, page: path.at(-1)!, status };
+}
+const pageAt = async (address: string) => (await walk(address)).page;
+/** Sends a form and follows. */
+const send = async (address: string, form: Record<string, string> = {}) =>
+	(await walk((await request(address, form)).to)).page;
+const flag = async (key: string) => (await session()).get(key);
+
+const answer = async (goal: string) => {
+	await send(`${QUESTIONS}?step=goal`, { goal });
+	return send(`${QUESTIONS}?step=about`);
+};
+
+const SESSIONS: Record<string, SessionData['flags']> = {
+	'does not know yet': {},
+	'has the questions open': { onboardingQuestionnaireRequired: true },
+	'is done with the questions': {
+		onboardingQuestionnaireRequired: false,
+		onboardingQuestionnaireComplete: true,
+		onboardingPaywallRequired: true,
+		onboardingPaywallComplete: false
+	},
+	'skipped the questions': {
+		onboardingQuestionnaireRequired: false,
+		onboardingQuestionnaireComplete: true,
+		onboardingQuestionnaireSkipped: true,
+		onboardingPaywallRequired: true,
+		onboardingPaywallComplete: false
+	},
+	'is past Free or Pro': {
+		onboardingQuestionnaireRequired: false,
+		onboardingQuestionnaireComplete: true,
+		onboardingPaywallRequired: false,
+		onboardingPaywallComplete: true
+	},
+	'was only asked about Free or Pro': {
+		onboardingPaywallRequired: false,
+		onboardingPaywallComplete: true
+	}
+};
+
+describe('where the gate sends someone this browser does not know yet', () => {
+	beforeEach(() => signedIn());
+
+	test.each<[string, Step, Stored | null, string]>([
+		['no step', null, null, QUESTIONS],
+		['the questions', 'questionnaire', null, QUESTIONS],
+		['the old welcome, without answers', 'welcome', null, QUESTIONS],
+		['the old welcome, saving', 'welcome', { goal: 'save_for_something' }, GOALS],
+		['the old welcome, spending', 'welcome', { goal: 'control_spending' }, BUDGET],
+		['the old welcome, investing', 'welcome', { goal: 'track_portfolio' }, IMPORT],
+		['the old welcome, a goal of the phone', 'welcome', { goal: 'planLongTerm' }, IMPORT],
+		['the old welcome, answers without a goal', 'welcome', { painPoints: ['x'] }, IMPORT],
+		['Free or Pro', 'paywall', null, PLANS],
+		['the holdings', 'import', null, IMPORT],
+		['the budget', 'budget', null, BUDGET],
+		['the last page', 'done', null, DONE]
+	])('%s', async (_name, step, stored, expected) => {
+		account = { step, finished: false, answers: stored };
+		expect(await pageAt(TODAY)).toBe(expected);
+		// The answers are asked for only when the step does not say enough, and once.
+		expect(calls.filter((call) => call === ANSWERS)).toHaveLength(step === 'welcome' ? 1 : 0);
+		expect(writes).not.toContainEqual({ funnelStep: 'welcome' });
+
+		calls = [];
+		await pageAt(TODAY);
+		expect(calls).not.toContain(ANSWERS);
+	});
+
+	test('the old welcome and the answers cannot be read: the questions, and nothing is lost', async () => {
+		account = { step: 'welcome', finished: false, answers: { goal: 'control_spending' } };
+		broken.add(ANSWERS);
+		expect(await pageAt(TODAY)).toBe(QUESTIONS);
+
+		broken.clear();
+		expect(await answer('track_portfolio')).toBe(PLANS);
+		expect(account.answers).toEqual({ goal: 'control_spending' });
+	});
+
+	test('finished: in, with one question to the server and then none', async () => {
+		account = { step: 'welcome', finished: true, answers: null };
+		expect(await walk(TODAY)).toMatchObject({ path: [TODAY] });
+		expect(calls).toEqual([PROGRESS]);
+		await walk(TODAY);
+		await walk('/');
+		expect(calls).toEqual([PROGRESS]);
+	});
+});
+
+describe('/onboarding is only a way through', () => {
+	test.each<[string, Step, string]>([
+		['has the questions open', null, QUESTIONS],
+		['is done with the questions', 'questionnaire', PLANS],
+		['skipped the questions', 'questionnaire', PLANS],
+		['is past Free or Pro', 'paywall', BUDGET],
+		// Writes that failed: the session is ahead.
+		['is done with the questions', 'welcome', PLANS],
+		['is past Free or Pro', null, BUDGET],
+		['is past Free or Pro', 'questionnaire', BUDGET],
+		['is past Free or Pro', 'welcome', BUDGET]
+	])('a session that %s, with the server at %s', async (marks, step, expected) => {
+		await signedIn({ ...SESSIONS[marks], onboardingQuestionnaireGoal: 'control_spending' });
+		account.step = step;
+		expect(await walk(START)).toMatchObject({ path: [START, expected] });
+		expect(calls).not.toContain(ANSWERS);
+		expect(writes).not.toContainEqual({ funnelStep: 'welcome' });
+	});
+
+	test('on another device the goal comes from the server', async () => {
+		await signedIn(SESSIONS['was only asked about Free or Pro']);
+		account = { step: 'paywall', finished: false, answers: { goal: 'control_spending' } };
+		expect(await pageAt(START)).toBe(BUDGET);
+	});
+
+	test.each<[string, string]>([
+		['does not know yet', QUESTIONS],
+		['is done with the questions', PLANS],
+		['is past Free or Pro', BUDGET]
+	])(
+		'the skip of the old welcome page finishes nothing: a session that %s',
+		async (marks, page) => {
+			await signedIn({ ...SESSIONS[marks], onboardingQuestionnaireGoal: 'control_spending' });
+			expect(await send('/onboarding/skip', { step: 'all' })).toBe(page);
+			expect(account.finished).toBe(false);
+		}
+	);
+
+	test('someone who is finished goes to the page that was set aside', async () => {
+		await signedIn({ onboardingComplete: true, onboardingPendingNext: '/groups/join/abc' });
+		expect(await pageAt(START)).toBe('/groups/join/abc');
+		expect(await pageAt(START)).toBe(TODAY);
+	});
+
+	test('a goal to save for: finished first, or its page would send back here', async () => {
+		await signedIn({
+			...SESSIONS['is past Free or Pro'],
+			onboardingQuestionnaireGoal: 'save_for_something',
+			onboardingPendingNext: '/groups/join/abc'
+		});
+		account.step = 'paywall';
+		expect(await walk(START)).toMatchObject({ path: [START, GOALS] });
+		expect(account.finished).toBe(true);
+		expect(await flag('onboardingPendingNext')).toBeUndefined();
+		expect(await flag('posthogCaptureEvent')).toBe('onboarding_completed');
+		expect(await flag('posthogCaptureProps')).toBe('{"via":"goals"}');
+	});
+
+	test('where someone stands cannot be read: it says so, and the next try works', async () => {
+		await signedIn();
+		account.step = 'budget';
+		broken.add(PROGRESS);
+		expect(await walk(TODAY)).toMatchObject({ path: [TODAY, START], status: 503 });
+		expect(writes).toEqual([]);
+
+		broken.clear();
+		expect(await pageAt(TODAY)).toBe(BUDGET);
+	});
+});
+
+describe('redirects always end on a page', () => {
+	const STEPS: [Step | 'finished' | 'unreadable'][] = [
+		[null],
+		['questionnaire'],
+		['paywall'],
+		['welcome'],
+		['import'],
+		['budget'],
+		['done'],
+		['finished'],
+		['unreadable']
+	];
+	const ANSWERED: Record<string, Stored | null | 'unreadable'> = {
+		saving: { goal: 'save_for_something' },
+		spending: { goal: 'control_spending' },
+		investing: { goal: 'track_portfolio' },
+		'no goal': { painPoints: ['manual_tracking'] },
+		nothing: null,
+		unreadable: 'unreadable'
+	};
+	const ENTRIES = ['/', '/login?next=/goals/setup', TODAY, GOALS, START, QUESTIONS, PLANS];
+	ENTRIES.push(`${QUESTIONS}?step=about`, IMPORT, BUDGET, DONE);
+
+	test.each(STEPS)(
+		'server at %s',
+		async (step) => {
+			const lost: string[] = [];
+			for (const [marks, flags] of Object.entries(SESSIONS))
+				for (const [said, stored] of Object.entries(ANSWERED))
+					for (const inSession of ['', 'save_for_something'])
+						for (const canWrite of [true, false])
+							// 30: the token is due and the refresh fails, so nothing can be kept in the session.
+							for (const expiresIn of [900, 30])
+								for (const entry of ENTRIES) {
+									account = {
+										step: step === 'finished' || step === 'unreadable' ? 'paywall' : step,
+										finished: step === 'finished',
+										answers: stored === 'unreadable' ? null : stored
+									};
+									broken = new Set(['POST /v1/auth/refresh']);
+									if (step === 'unreadable') broken.add(PROGRESS);
+									if (stored === 'unreadable') broken.add(ANSWERS);
+									if (!canWrite) broken.add(WRITE);
+									await signedIn(
+										inSession ? { ...flags, onboardingQuestionnaireGoal: inSession } : flags,
+										expiresIn
+									);
+									const { path, status } = await walk(entry);
+									if (path.length > 4 || (status && step !== 'unreadable'))
+										lost.push(
+											`${marks}, answers: ${said}, goal: ${inSession}, writes: ${canWrite}, ` +
+												`${expiresIn} s: ${path.join(' > ')} ${status ?? ''}`
+										);
+								}
+			expect(lost).toEqual([]);
+		},
+		60_000
+	);
+});
+
+describe('signing in', () => {
+	const google = () => walk('/auth/oauth/google/callback?code=c&state=s').then(({ page }) => page);
+	const ONE_ID = '5b0d6f6e-9d6d-4f0e-8c3f-6f1f5e0c9a11';
+	const oauthFlow = {
+		oauthFlowId: ONE_ID,
+		oauthProvider: 'google',
+		oauthRedirectURI: 'http://localhost/auth/oauth/google/callback',
+		oauthIntent: 'login'
+	};
+	const before = async (flags: SessionData['flags'], mfa?: SessionData['mfa']) => {
+		const s = await session();
+		s.data.flags = { ...flags };
+		s.data.mfa = mfa;
+		await s.save();
+	};
+
+	test('a new Google account: the questions, Free or Pro once, then its first step', async () => {
+		await before(oauthFlow);
+		expect(await google()).toBe(QUESTIONS);
+		expect(await answer('control_spending')).toBe(PLANS);
+		expect(await send(`${PLANS}/continue`)).toBe(BUDGET);
+		for (const address of [TODAY, START, PLANS, QUESTIONS])
+			expect(await pageAt(address)).toBe(BUDGET);
+
+		// A day later, somewhere else.
+		jar.clear();
+		await before(oauthFlow);
+		expect(await google()).toBe(BUDGET);
+	});
+
+	test.each<[string, () => Promise<string>]>([
+		['Google or Apple', google],
+		[
+			'a passkey',
+			async () => {
+				const { data } = await request('/login/passkey', undefined, { id: 'k' });
+				const { redirect } = await (data as Response).json<{ redirect: string }>();
+				return pageAt(redirect);
+			}
+		],
+		['a second factor', () => send('/login/mfa', { code: '123456' })],
+		['a password', () => send('/login', { email: 'ana@example.com', password: 'secret' })]
+	])('with %s a new account gets the questions', async (_name, enter) => {
+		await before(
+			{ ...oauthFlow, onboardingPendingNext: '/groups/join/abc' },
+			{ challengeId: ONE_ID, maskedDestination: 'a***', resendAvailableIn: 30 }
+		);
+		expect(await enter()).toBe(QUESTIONS);
+		expect(await flag('onboardingPendingNext')).toBe('/groups/join/abc');
+	});
+
+	test('a new account with an email takes nothing over from another one', async () => {
+		await before({
+			...SESSIONS['is past Free or Pro'],
+			onboardingQuestionnaireGoal: 'build_wealth',
+			onboardingComplete: true
+		});
+		const form = {
+			username: 'rita',
+			email: 'rita@example.com',
+			password: 'Secret-123',
+			confirmPassword: 'Secret-123',
+			dateOfBirth: '1990-01-01',
+			next: '/groups/join/abc'
+		};
+		const { to } = await request('/signup', form);
+		expect(to).toBe('/login?next=%2Fgroups%2Fjoin%2Fabc&registered=1');
+		expect(await send('/login', { ...form, next: '' })).toBe(QUESTIONS);
+	});
+
+	test('a finished account goes where it wanted to', async () => {
+		account.finished = true;
+		const form = { email: 'ana@example.com', password: 'secret', next: '/groups/join/abc' };
+		expect(await send('/login', form)).toBe('/groups/join/abc');
+	});
+
+	test('a page set aside waits until the questions are over', async () => {
+		const form = { email: 'ana@example.com', password: 'secret', next: '/groups/join/abc' };
+		expect(await send('/login', form)).toBe(QUESTIONS);
+		expect(await send('/onboarding/skip', { step: 'questions' })).toBe(PLANS);
+		expect(await send(`${PLANS}/continue`)).toBe('/groups/join/abc');
+	});
+
+	describe('to allow another app in', () => {
+		const CONSENT = '/oauth/consent?flow_id=f1';
+
+		test.each<Step>([null, 'questionnaire', 'welcome', 'paywall'])(
+			'is never interrupted, at step %s',
+			async (step) => {
+				account.step = step;
+				const form = { email: 'ana@example.com', password: 'secret', next: CONSENT };
+				expect(await send('/login', form)).toBe(CONSENT);
+				expect(await walk(CONSENT)).toMatchObject({ path: [CONSENT] });
+				expect(await pageAt('/login?next=' + encodeURIComponent(CONSENT))).toBe(CONSENT);
+				expect(calls).not.toContain(PROGRESS);
+				// Onboarding still waits for the rest.
+				expect(await pageAt(TODAY)).toBe(step === 'paywall' ? PLANS : QUESTIONS);
+			}
+		);
+
+		test('only that page', async () => {
+			for (const next of ['/oauth/consents', '/oauth/consent/../../dashboard'])
+				expect(await send('/login', { email: 'a@example.com', password: 's', next })).toBe(
+					QUESTIONS
+				);
+		});
+	});
+});

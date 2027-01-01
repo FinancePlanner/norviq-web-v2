@@ -255,8 +255,9 @@ test('every screen records where the reader is', async () => {
 
 test('someone who has no questions open is sent on', async () => {
 	await (await session()).remove(OnboardingKey.QuestionnaireRequired);
+	backend['GET /v1/onboarding'] = { funnelStep: 'import' };
 	expect(await open('goal')).toBe('/onboarding');
-	expect(calls).toEqual([]);
+	expect(calls.map(({ method }) => method)).toEqual(['GET']);
 });
 
 describe('the currency that is filled in', () => {

@@ -1,11 +1,9 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
-import { setPostHogCaptureOnce } from '#lib/analytics/runtime.server.js';
 import {
 	afterOnboardingPath,
+	completeOnboarding,
 	finishSkipped,
-	markOnboardingComplete,
 	markPaywallComplete,
-	recordFunnelComplete,
 	skipQuestionnaire
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 import { requiresPaywall, requiresQuestionnaire } from '#lib/server/onboarding.js';
@@ -32,12 +30,10 @@ export const POST: RequestHandler = async (event) => {
 		await markPaywallComplete(event);
 		redirect(303, '/onboarding');
 	}
-	if (step === 'budget' || step === 'all') {
+	if (step === 'budget') {
 		await markPaywallComplete(event);
-		await recordFunnelComplete(event);
-		await markOnboardingComplete(event);
-		await setPostHogCaptureOnce(event.locals, 'onboarding_completed', { via: 'skip_' + step });
+		await completeOnboarding(event, 'skip_budget');
 		redirect(303, '/onboarding/done');
 	}
-	redirect(303, '/onboarding/import');
+	redirect(303, '/onboarding');
 };

@@ -19,7 +19,12 @@ import {
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 import { planCurrencies } from '#lib/features/dashboard/goals/plan.server.js';
 import { formValue } from '#lib/form-value.js';
-import { OnboardingKey, requiresQuestionnaire } from '#lib/server/onboarding.js';
+import {
+	OnboardingKey,
+	QUESTIONS_PATH,
+	requiresQuestionnaire,
+	resume
+} from '#lib/server/onboarding.js';
 
 const GOAL_STEP = '/onboarding/questionnaire?step=goal';
 const ABOUT_STEP = '/onboarding/questionnaire?step=about';
@@ -35,7 +40,9 @@ export const load: PageServerLoad = async (event) => {
 	// Not when a post is answered with its problem.
 	const opened = event.request.method === 'GET';
 	if (opened) {
-		if (!requiresQuestionnaire(event)) redirect(303, '/onboarding');
+		// A session that cannot be saved never knows, so the server is asked before sending anyone away.
+		if (!requiresQuestionnaire(event) && (await resume(event)) !== QUESTIONS_PATH)
+			redirect(303, '/onboarding');
 		if (screen === 'about' && !goal) redirect(303, GOAL_STEP);
 	}
 	const [start] = await Promise.all([

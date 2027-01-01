@@ -25,19 +25,25 @@ export interface OnboardingProgress {
 	[k: string]: unknown;
 }
 
-export function funnelPath(step: string): string {
-	switch (step) {
-		case 'questionnaire':
-			return '/onboarding/questionnaire';
-		case 'paywall':
-			return '/onboarding/paywall';
-		case 'import':
-			return '/onboarding/import';
-		case 'budget':
-			return '/onboarding/budget';
-		default:
-			return '/onboarding';
-	}
+/** What GET /v1/onboarding/answers says. `updatedAt` is only there when something is stored. */
+interface StoredAnswers {
+	goal?: string;
+	updatedAt?: string;
+}
+
+const BEFORE_FIRST_STEP = new Set(['', 'questionnaire', 'welcome', 'paywall']);
+export const QUESTIONS_PATH = '/onboarding/questionnaire';
+export const PLANS_PATH = '/onboarding/paywall';
+
+/**
+ * Where someone stands. The session comes before the server: a write to the server that failed
+ * leaves it behind. `/onboarding` knows the way for the rest.
+ */
+export function funnelPath(event: RequestEvent, step: string | null): string {
+	if (requiresQuestionnaire(event)) return QUESTIONS_PATH;
+	if (requiresPaywall(event)) return PLANS_PATH;
+	if (step === 'import' || step === 'budget' || step === 'done') return '/onboarding/' + step;
+	return '/onboarding';
 }
 
 /** Same-origin relative path from ?next= / form next, or ''. */
@@ -47,7 +53,30 @@ export function safeNextPath(next: string | null | undefined): string {
 	return v;
 }
 
-export async function resumeStep(event: RequestEvent): Promise<{ step: string; needs: boolean }> {
+/** The stored answers, 'none', or null when they could not be read. */
+export async function readAnswers(event: RequestEvent): Promise<StoredAnswers | 'none' | null> {
+	try {
+		const answers = await apiJSON<StoredAnswers>(
+			event,
+			'GET',
+			'/v1/onboarding/answers',
+			undefined,
+			{ signal: AbortSignal.timeout(3000) }
+		);
+		return answers.updatedAt ? answers : 'none';
+	} catch (err) {
+		console.warn('onboarding: could not read the answers', err);
+		return null;
+	}
+}
+
+/**
+ * The stored step: '' without one, null when it could not be read. Opens the questions or Free or
+ * Pro in the session when they are still to come.
+ */
+export async function resumeStep(
+	event: RequestEvent
+): Promise<{ step: string | null; needs: boolean }> {
 	const s = event.locals.session;
 	if (s.get(OnboardingKey.Complete)) return { step: '', needs: false };
 	let progress: OnboardingProgress;
@@ -61,7 +90,7 @@ export async function resumeStep(event: RequestEvent): Promise<{ step: string; n
 			return { step: '', needs: false };
 		}
 		console.warn('onboarding gate: could not read onboarding progress', err);
-		return { step: '', needs: true };
+		return { step: null, needs: true };
 	}
 	if (progress.funnelCompletedAt) {
 		await s.set(OnboardingKey.Complete, true);
@@ -74,18 +103,36 @@ export async function resumeStep(event: RequestEvent): Promise<{ step: string; n
 		}
 		await s.set(OnboardingKey.FunnelResumedSent, true);
 	}
-	if (step === 'questionnaire' && !s.get(OnboardingKey.QuestionnaireComplete)) {
+	if (await questionsOpen(event, step)) {
 		await s.set(OnboardingKey.QuestionnaireRequired, true);
-	} else if (step === 'paywall' && !s.get(OnboardingKey.PaywallComplete)) {
+	} else if (BEFORE_FIRST_STEP.has(step) && !s.get(OnboardingKey.PaywallComplete)) {
 		s.data.flags[OnboardingKey.PaywallComplete] = false;
 		await s.set(OnboardingKey.PaywallRequired, true);
 	}
 	return { step, needs: true };
 }
 
+async function questionsOpen(event: RequestEvent, step: string): Promise<boolean> {
+	const s = event.locals.session;
+	if (s.get(OnboardingKey.QuestionnaireComplete)) return false;
+	if (step === '' || step === 'questionnaire') return true;
+	if (step !== 'welcome') return false;
+	if (s.get(OnboardingKey.QuestionnaireRequired)) return true;
+	// The web stored this step for everyone who signed up with Google or Apple, and for those who
+	// had answered and were past Free or Pro. Only the answers tell them apart.
+	const answers = await readAnswers(event);
+	// Not readable: asking again loses nothing, the server keeps the first answers.
+	if (!answers || answers === 'none') return true;
+	s.data.flags[OnboardingKey.QuestionnaireComplete] = true;
+	s.data.flags[OnboardingKey.PaywallComplete] = true;
+	await s.set(OnboardingKey.QuestionnaireGoal, answers.goal ?? '');
+	return false;
+}
+
+/** Where someone who is not finished belongs, null for the rest. */
 export async function resume(event: RequestEvent): Promise<string | null> {
 	const { step, needs } = await resumeStep(event);
-	return needs ? funnelPath(step) : null;
+	return needs ? funnelPath(event, step) : null;
 }
 
 export function requiresQuestionnaire(event: RequestEvent): boolean {
@@ -106,13 +153,10 @@ export async function postAuthRedirect(
 	nextRaw?: string | null
 ): Promise<string> {
 	const next = safeNextPath(nextRaw ?? event.url.searchParams.get('next'));
-	const detour = async (path: string) => {
-		if (next) await event.locals.session.set(OnboardingKey.PendingNext, next);
-		return path;
-	};
-	if (requiresQuestionnaire(event)) return detour('/onboarding/questionnaire');
-	if (requiresPaywall(event)) return detour('/onboarding/paywall');
+	// Outside the gate on purpose: someone letting another app in must not be interrupted.
+	if (next.split(/[?#]/)[0] === '/oauth/consent') return next;
 	const path = await resume(event);
-	if (path) return detour(path);
-	return next || '/dashboard';
+	if (!path) return next || '/dashboard';
+	if (next) await event.locals.session.set(OnboardingKey.PendingNext, next);
+	return path;
 }

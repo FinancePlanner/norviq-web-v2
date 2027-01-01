@@ -4180,13 +4180,6 @@ form.htmx-request button[type='submit'] {
   @apply h-11 w-auto shrink-0;
 }
 
-/* Onboarding greets with the whole character, then names the product. This is
-   the full body's home: a centered card with vertical room and no CTA competing
-   for the fold, unlike the landing hero. */
-.onboarding-vig {
-  @apply h-50 w-auto;
-}
-
 /* Landing: the intelligence station is the only one that is literally about Q. */
 .landing-station-vig {
   @apply mb-3 h-14 w-auto;

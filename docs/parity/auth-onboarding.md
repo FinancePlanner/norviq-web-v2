@@ -44,7 +44,7 @@ registered outside every group in Go, so it is ungrouped here.
 - [x] `POST /onboarding/questionnaire` → default action
 - [x] `GET /onboarding/paywall` → `(onboarding)/onboarding/paywall` (`billingPage()` attachment, `data-continue-url="/onboarding/paywall/continue"`)
 - [x] `POST /onboarding/paywall/continue` → `(onboarding)/onboarding/paywall/continue/+server.ts`
-- [x] `GET /onboarding` → `(onboarding)/onboarding/+page.server.ts` (Welcome)
+- [x] `GET /onboarding` → `(onboarding)/onboarding/+page.server.ts` (no page: it sends each reader to where they are)
 - [x] `GET /onboarding/import` → `(onboarding)/onboarding/import`
 - [x] `GET /onboarding/import/csv` → `(onboarding)/onboarding/import/csv`
 - [x] `POST /onboarding/import/csv/preview` → `?/preview` action on the CSV page (was an htmx fragment into `#csv-preview`)

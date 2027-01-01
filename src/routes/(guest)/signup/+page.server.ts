@@ -52,6 +52,8 @@ export const actions: Actions = {
 		}
 
 		const s = event.locals.session;
+		// What another account left in this browser.
+		await s.remove(...Object.values(OnboardingKey));
 		await setPostHogCaptureOnce(event.locals, 'user_signed_up', { method: 'email' });
 		// session.MarkOnboardingQuestionnaireRequired
 		s.data.flags[OnboardingKey.QuestionnaireRequired] = true;

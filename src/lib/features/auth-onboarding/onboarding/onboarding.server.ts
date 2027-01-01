@@ -1,15 +1,20 @@
 // Port of norviq-web internal/handlers/onboarding.go (funnel guard, funnel
 // recording, session marks) and internal/session/onboarding.go.
-import { redirect, type RequestEvent } from '@sveltejs/kit';
+import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { setPostHogCaptureOnce } from '#lib/analytics/runtime.server.js';
 import { apiJSON } from '#lib/server/api.js';
 import { portfolioListIdOrEmpty } from '#lib/features/portfolio/import/brokers.js';
 import {
 	OnboardingKey,
-	requiresPaywall,
+	PLANS_PATH,
+	QUESTIONS_PATH,
+	funnelPath,
+	readAnswers,
 	requiresQuestionnaire,
+	resume,
 	resumeStep
 } from '#lib/server/onboarding.js';
+import { firstStepPath } from './flow.js';
 
 // handlers onboardingCallTimeout: no funnel call is worth hanging a page for.
 export const CALL_TIMEOUT_MS = 3000;
@@ -61,11 +66,14 @@ export async function recordFunnelStep(event: RequestEvent, step: string): Promi
 	}
 }
 
-export async function recordFunnelComplete(event: RequestEvent): Promise<void> {
+/** Best-effort too. Returns whether the server took it. */
+export async function recordFunnelComplete(event: RequestEvent): Promise<boolean> {
 	try {
 		await patchOnboardingProgress(event, { funnelCompleted: true });
+		return true;
 	} catch (err) {
 		console.warn('onboarding: record funnel completion', err);
+		return false;
 	}
 }
 
@@ -75,6 +83,14 @@ const flags = (event: RequestEvent) => event.locals.session.data.flags;
 
 export async function markOnboardingComplete(event: RequestEvent) {
 	await event.locals.session.set(OnboardingKey.Complete, true);
+}
+
+/** Onboarding is over. Returns whether the next request will know. */
+export async function completeOnboarding(event: RequestEvent, via: string): Promise<boolean> {
+	const recorded = await recordFunnelComplete(event);
+	await markOnboardingComplete(event);
+	await setPostHogCaptureOnce(event.locals, 'onboarding_completed', { via });
+	return recorded || event.locals.session.canSave;
 }
 
 export function isOnboardingComplete(event: RequestEvent): boolean {
@@ -113,9 +129,7 @@ export async function reopenSkipped(event: RequestEvent) {
 export async function finishSkipped(event: RequestEvent): Promise<boolean> {
 	if (!isQuestionnaireSkipped(event)) return false;
 	delete flags(event)[OnboardingKey.QuestionnaireSkipped];
-	await recordFunnelComplete(event);
-	await markOnboardingComplete(event);
-	await setPostHogCaptureOnce(event.locals, 'onboarding_completed', { via: 'skip_questions' });
+	await completeOnboarding(event, 'skip_questions');
 	return true;
 }
 
@@ -186,13 +200,6 @@ export async function saveOnboardingAnswers(
 
 // --- funnel guard ------------------------------------------------------------
 
-export const isOnboardingPaywallPath = (path: string) =>
-	path === '/onboarding/paywall' || path === '/onboarding/paywall/continue';
-
-/** funnelStepAfterWelcome: is a stored step past welcome? */
-export const funnelStepAfterWelcome = (step: string) =>
-	step === 'import' || step === 'budget' || step === 'done';
-
 /**
  * afterOnboardingPath: the next path sign-in set aside for onboarding
  * (popped once), or the dashboard.
@@ -204,26 +211,47 @@ export async function afterOnboardingPath(event: RequestEvent): Promise<string> 
 	return '/dashboard';
 }
 
-/**
- * guardInProgress bounces requests that do not belong on this funnel page and
- * returns the stored funnel step it read ('' when none), so a page can decide
- * what to record without a second backend call.
- */
-export async function guardInProgress(event: RequestEvent): Promise<string> {
-	const path = event.url.pathname;
-	if (requiresQuestionnaire(event) && path !== '/onboarding/questionnaire')
-		redirect(303, '/onboarding/questionnaire');
-	if (requiresPaywall(event) && !isOnboardingPaywallPath(path))
-		redirect(303, '/onboarding/paywall');
-	if (isOnboardingPaywallPath(path)) return '';
-	if (path === '/onboarding/done') return '';
+/** The answer to the first question, also when it was given on another device. */
+export async function chosenGoal(event: RequestEvent): Promise<string | undefined> {
+	const goal = event.locals.session.getString(OnboardingKey.QuestionnaireGoal);
+	// '' when the answers were read and had none.
+	if (goal !== undefined) return goal || undefined;
+	const answers = await readAnswers(event);
+	return answers && answers !== 'none' ? answers.goal : undefined;
+}
+
+/** After Free or Pro: where the first answer leads. */
+export async function afterPlansPath(event: RequestEvent): Promise<string> {
+	if (isOnboardingComplete(event)) return afterOnboardingPath(event);
+	// Answers that are still open in another tab.
+	if (requiresQuestionnaire(event)) return QUESTIONS_PATH;
+	if (await finishSkipped(event)) return afterOnboardingPath(event);
+	const path = firstStepPath(await chosenGoal(event));
+	if (path !== '/goals/setup') return path;
+	// A page of the app: it opens only for someone who is finished.
+	const kept = await completeOnboarding(event, 'goals');
+	await event.locals.session.remove(OnboardingKey.PendingNext);
+	return kept ? path : '/onboarding/done';
+}
+
+/** What /onboarding answers. */
+export async function onboardingPath(event: RequestEvent): Promise<string> {
 	const { step, needs } = await resumeStep(event);
-	if (!needs) redirect(303, await afterOnboardingPath(event));
-	// resumeStep may have re-armed the questionnaire or paywall for a new
-	// session; send the user there rather than past it.
-	if (requiresQuestionnaire(event)) redirect(303, '/onboarding/questionnaire');
-	if (requiresPaywall(event)) redirect(303, '/onboarding/paywall');
-	return step;
+	if (!needs) return afterOnboardingPath(event);
+	const path = funnelPath(event, step);
+	if (path !== '/onboarding') return path;
+	const { session } = event.locals;
+	// The session does not know either, or it cannot remember what follows.
+	if (step === null && !(session.canSave && session.get(OnboardingKey.PaywallComplete)))
+		error(503, 'Norviq is unavailable right now. Try again shortly.');
+	return afterPlansPath(event);
+}
+
+/** For a first step: sends on who has the questions or Free or Pro open, or is finished. */
+export async function guardInProgress(event: RequestEvent): Promise<void> {
+	const path = await resume(event);
+	if (!path) redirect(303, await afterOnboardingPath(event));
+	if (path === QUESTIONS_PATH || path === PLANS_PATH) redirect(303, path);
 }
 
 /** redirectAfterImport target: the budget step; once onboarded, a CSV import returns to the portfolio, a manual one to Settings → Integrations. */

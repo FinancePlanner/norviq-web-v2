@@ -1,15 +1,6 @@
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import {
-	funnelStepAfterWelcome,
-	guardInProgress,
-	recordFunnelStep
-} from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
+import { onboardingPath } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 
-// GET /onboarding (onboarding.go Welcome)
-export const load: PageServerLoad = async (event) => {
-	const stored = await guardInProgress(event);
-	// /onboarding is also where a bare link lands; never rewind a user who is
-	// further along.
-	if (!funnelStepAfterWelcome(stored)) await recordFunnelStep(event, 'welcome');
-	return { step: 1 };
-};
+// GET /onboarding has no page: it sends each reader to where they are.
+export const load: PageServerLoad = async (event) => redirect(303, await onboardingPath(event));
