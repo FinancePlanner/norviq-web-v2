@@ -306,6 +306,26 @@ describe('the page at each width', () => {
 		}
 	});
 
+	it.each([320, 390])('has room for a refused fund at %i in Portuguese', async (width) => {
+		app.locale = 'pt-PT';
+		await page.viewport(width, 800);
+		document.body.style.paddingInline = '16px';
+		// Without scripts the refusal comes with the page: the form is open then.
+		const form = { fundError: 'Choose a ticker like VWCE or IWDA.' };
+		render(BudgetPage as never, { props: { data: dataOf(), form } } as never);
+		const fund = at('#expenses-dca-form');
+		const [field, button, reason] = ['input[name="symbol"]', 'button', '[role="alert"]'].map(
+			(part) => box(fund.querySelector(part)!)
+		);
+		expect(fund.textContent).toContain('Escolha um ticker como VWCE ou IWDA.');
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		expect(field.width).toBeGreaterThan(80);
+		expect(field.right).toBeLessThanOrEqual(button.left);
+		expect(button.right).toBeLessThanOrEqual(width - 16);
+		// The reason is under both, not beside them.
+		expect(reason.top).toBeGreaterThanOrEqual(Math.max(field.bottom, button.bottom));
+	});
+
 	it('keeps the title of a section clear of its action at 320, with the Pro mark too', async () => {
 		app.locale = 'pt-PT';
 		await page.viewport(320, 800);
