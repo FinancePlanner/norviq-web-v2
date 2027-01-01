@@ -21,11 +21,12 @@
 	let form = $state.raw<ValuationFormVM | null>(null);
 	/** The dialog then holds this instead of the form. */
 	let error = $state('');
-	const visits = new Visits(
-		() => open,
-		() => busy,
-		(message) => show(message)
-	);
+	const visits = new Visits({
+		open: () => open,
+		busy: () => busy,
+		tell: (message) => show(message),
+		reload: () => invalidateAll()
+	});
 
 	function show(message = '') {
 		visits.begin();

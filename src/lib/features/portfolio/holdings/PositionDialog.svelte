@@ -39,11 +39,12 @@
 	/** That is why a change failed, which is to be read before it goes. */
 	let telling = false;
 
-	const visits = new Visits(
-		() => open,
-		() => blocked,
-		(message) => show(message)
-	);
+	const visits = new Visits({
+		open: () => open,
+		busy: () => blocked,
+		tell: (message) => show(message),
+		reload: () => invalidateAll()
+	});
 
 	$effect.pre(() => {
 		void holding;

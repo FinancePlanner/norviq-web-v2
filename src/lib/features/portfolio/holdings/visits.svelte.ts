@@ -3,7 +3,6 @@
 // Once no form is open, what failed is told and what was saved is loaded.
 
 import { onDestroy } from 'svelte';
-import { invalidateAll } from '$app/navigation';
 
 export class Visits {
 	/** The component is gone: nobody is there to be told anything. */
@@ -16,8 +15,20 @@ export class Visits {
 	// visit was left.
 	#visit = 0;
 
-	/** `busy` says that another form of the page is open. */
-	constructor(open: () => boolean, busy: () => boolean, tell: (message: string) => void) {
+	constructor({
+		open,
+		busy,
+		tell,
+		reload
+	}: {
+		open: () => boolean;
+		/** Another form of the page is open. */
+		busy: () => boolean;
+		/** Opens the dialog with why a change failed. */
+		tell: (message: string) => void;
+		/** Loads the page again. */
+		reload: () => unknown;
+	}) {
 		onDestroy(() => (this.gone = true));
 		$effect(() => {
 			if (!open()) this.#visit++;
@@ -26,7 +37,7 @@ export class Visits {
 			if (open() || busy()) return;
 			if (this.#outdated) {
 				this.#outdated = false;
-				void invalidateAll();
+				reload();
 			}
 			if (this.#missed.length > 0) {
 				const [first, ...rest] = this.#missed;
