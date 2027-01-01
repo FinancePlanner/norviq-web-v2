@@ -5,13 +5,10 @@
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import type { BudgetDriftVM, PlannerViewModel } from './vm.js';
+	import type { PlannerViewModel } from './vm.js';
 
-	let {
-		vm,
-		drift,
-		alertsOpen = $bindable(false)
-	}: { vm: PlannerViewModel; drift: BudgetDriftVM; alertsOpen?: boolean } = $props();
+	let { vm, alertsOpen = $bindable(false) }: { vm: PlannerViewModel; alertsOpen?: boolean } =
+		$props();
 </script>
 
 <section>
@@ -30,7 +27,7 @@
 				class="mt-4 grid gap-4 sm:grid-cols-2"
 				use:enhance={withSpinner()}
 			>
-				<input type="hidden" name="snapshot_id" value={drift.snapshotID} />
+				<input type="hidden" name="snapshot_id" value={vm.snapshotID} />
 				<input type="hidden" name="month" value={vm.monthQuery} />
 				<Field
 					name="category_threshold"
@@ -80,7 +77,7 @@
 					class="flex flex-wrap gap-2"
 					use:enhance={withSpinner()}
 				>
-					<input type="hidden" name="snapshot_id" value={drift.snapshotID} />
+					<input type="hidden" name="snapshot_id" value={vm.snapshotID} />
 					<input type="hidden" name="month" value={vm.monthQuery} />
 					<Field
 						name="name"
@@ -108,8 +105,8 @@
 						}}
 					>
 						<input type="hidden" name="template_id" value={template.id} />
-						<input type="hidden" name="snapshot_id" value={drift.snapshotID} />
-						<input type="hidden" name="revision" value={String(drift.revision)} />
+						<input type="hidden" name="snapshot_id" value={vm.snapshotID} />
+						<input type="hidden" name="revision" value={String(vm.revision)} />
 						<input type="hidden" name="month" value={vm.monthQuery} />
 						<input type="hidden" name="replace_existing" value="true" />
 						<SecondarySubmitButton>{t('Apply %@', template.name)}</SecondarySubmitButton>

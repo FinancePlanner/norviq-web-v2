@@ -8,15 +8,23 @@ export interface PlannerViewModel {
 	errorMessage: string;
 	/** Parts that could not be loaded. An empty one, and a month without a budget, are not failures. */
 	budgetFailed: boolean;
-	spendingFailed: boolean;
 	activityFailed: boolean;
 	planItemsFailed: boolean;
+	categoriesFailed: boolean;
+	recurringFailed: boolean;
+	driftFailed: boolean;
+	/** Whether the month's spending is known, and why not. */
+	spending: 'known' | 'failed' | 'refused';
+	/** The plan's reports of this month are used up: the month they start again in ("February 2027"). */
+	reportsBack: string;
 	monthLabel: string;
 	monthQuery: string;
 	prevMonthURL: string;
 	nextMonthURL: string;
 	hasSnapshot: boolean;
 	snapshotID: string;
+	/** The budget's revision, which a change of it has to name. */
+	revision: number;
 	salary: string;
 	/** Empty without a budget for the month, and when the report could not be loaded. */
 	plannedTotal: string;
@@ -41,6 +49,8 @@ export interface PlannerViewModel {
 	activityCut: boolean;
 	suggestions: SuggestionVM[];
 	suggestionsError: string;
+	/** There is no report to take suggestions from: see `reportsBack`. */
+	suggestionsRefused: boolean;
 	planItems: PlanItemVM[];
 	categories: CategoryRowVM[];
 	recurring: RecurringTemplateVM[];

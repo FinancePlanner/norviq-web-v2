@@ -7,12 +7,14 @@
 
 	let {
 		recurring,
+		failed,
 		isPro,
 		onadd,
 		onlog,
 		onedit
 	}: {
 		recurring: RecurringTemplateVM[];
+		failed: boolean;
 		isPro: boolean;
 		onadd: () => void;
 		onlog: (id: string) => void;
@@ -36,6 +38,8 @@
 		<p class="text-subhead text-muted-foreground">
 			{t('Upgrade to Pro to save recurring expense templates and log them in one tap.')}
 		</p>
+	{:else if failed}
+		<p class="text-subhead text-muted-foreground">{t('Could not load the recurring templates.')}</p>
 	{:else if recurring.length === 0}
 		<p class="text-subhead text-muted-foreground">
 			{t('No recurring templates yet. Add rent, subscriptions, or other repeat expenses.')}

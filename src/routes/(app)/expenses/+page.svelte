@@ -194,12 +194,21 @@
 		</div>
 	{/if}
 	<FormErrorBanner message={tLabel(actionMessage)} />
-	{#if vm.budgetFailed || vm.spendingFailed}
+	{#if vm.reportsBack}
+		<p class="text-subhead text-muted-foreground">
+			{t(
+				'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of %@.',
+				vm.reportsBack
+			)}
+			<a href="/settings/subscription" class="font-semibold underline">{t('See plans')}</a>
+		</p>
+	{/if}
+	{#if vm.budgetFailed || vm.spending === 'failed'}
 		<div class="space-y-1 text-subhead" role="alert">
 			{#if vm.budgetFailed}
 				<p>{t('Could not load the budget for %@.', vm.monthLabel)}</p>
 			{/if}
-			{#if vm.spendingFailed}
+			{#if vm.spending === 'failed'}
 				<p>{t('Could not load the spending of %@.', vm.monthLabel)}</p>
 			{/if}
 		</div>
@@ -219,7 +228,7 @@
 					<span>{t('%@%% used', formatFloat(vm.spentPct, 0))}</span>
 				{/if}
 			</p>
-		{:else if !vm.spendingFailed}
+		{:else if vm.spending === 'known' && !vm.budgetFailed}
 			<p class="mt-1 text-subhead text-muted-foreground">{t('Nothing planned yet')}</p>
 		{/if}
 		{#if vm.ownShare}
@@ -273,7 +282,9 @@
 				>
 			{/snippet}
 		</vigil.PanelHeader>
-		{#if vm.categories.length === 0}
+		{#if vm.categoriesFailed}
+			<p class="text-subhead text-muted-foreground">{t('Could not load the categories.')}</p>
+		{:else if vm.categories.length === 0}
 			<p class="text-subhead text-muted-foreground">
 				{t('No categories yet. Add custom labels or use the defaults when recording spend.')}
 			</p>
@@ -285,12 +296,13 @@
 	<div class="budget-section budget-pair">
 		<RecurringList
 			recurring={vm.recurring}
+			failed={vm.recurringFailed}
 			isPro={vm.isPro}
 			onadd={() => openRecurring()}
 			onlog={(id) => openPanel(`/expenses/record?month=${vm.monthQuery}&recurring=${id}`)}
 			onedit={(id) => openRecurring('/' + id)}
 		/>
-		{#if vm.drift && vm.alertPolicy}
+		{#if vm.alertPolicy}
 			<section>
 				<vigil.PanelHeader title={t('Alerts')}>
 					{#snippet trailing()}
@@ -310,13 +322,18 @@
 		<div class="budget-section">
 			<SurplusPanel {vm} drift={vm.drift} onadd={openNewPlanItem} />
 		</div>
+	{:else if vm.driftFailed}
+		<section class="budget-section">
+			<vigil.PanelHeader title={t('Monthly surplus')} />
+			<p class="text-subhead text-muted-foreground">{t('Could not load the monthly surplus.')}</p>
+		</section>
 	{/if}
 
 	<div class="budget-section"><SavingsSuggestions {vm} /></div>
 
-	{#if vm.drift && (vm.alertPolicy || vm.isPro)}
+	{#if vm.hasSnapshot}
 		<div class="budget-section">
-			<BudgetSettings {vm} drift={vm.drift} bind:alertsOpen />
+			<BudgetSettings {vm} bind:alertsOpen />
 		</div>
 	{/if}
 

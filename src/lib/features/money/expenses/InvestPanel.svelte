@@ -11,6 +11,8 @@
 	let { vm, onsetup }: { vm: PlannerViewModel; onsetup: () => void } = $props();
 
 	const capacity = $derived(vm.capacity);
+	// A budget that the month has, or may have, is not to be set up.
+	const hasNone = $derived(!vm.hasSnapshot && !vm.budgetFailed);
 	let choosing = $state(false);
 
 	// The backend's sentence. What it says is in the text below; any other one is shown.
@@ -26,14 +28,14 @@
 					aria-controls="expenses-dca-form"
 					onclick={() => (choosing = !choosing)}>{t('Change fund')}</HeadAction
 				>
-			{:else if !vm.drift}
+			{:else if hasNone}
 				<HeadAction onclick={onsetup}>{t('Set up budget')}</HeadAction>
 			{/if}
 		{/snippet}
 	</vigil.PanelHeader>
 	{#if capacity}
 		<p class="text-subhead text-muted-foreground">
-			{#if capacity.hasSurplus || (vm.drift?.hasTargets && !capacity.month)}
+			{#if capacity.hasSurplus}
 				<strong class="font-semibold text-foreground tabular-nums">{capacity.surplus}</strong>
 				{capacity.month
 					? t(
@@ -116,6 +118,8 @@
 		<p class="mt-1 text-footnote text-muted-foreground tabular-nums">
 			{t('Investment target %@', vm.drift.investmentTarget)}
 		</p>
+	{:else if !hasNone}
+		<p class="text-subhead text-muted-foreground">{t('Could not load this estimate.')}</p>
 	{:else}
 		<p class="text-subhead text-muted-foreground">
 			{t('Set salary and pillar targets to calculate leftover cash as units of a holding.')}

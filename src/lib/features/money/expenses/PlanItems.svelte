@@ -40,7 +40,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if vm.isPro && vm.drift}
+	{#if vm.isPro && vm.hasSnapshot}
 		<a
 			class="inline-flex min-h-11 items-center text-subhead font-semibold underline md:min-h-8"
 			href={'/expenses/bulk?month=' + vm.monthQuery}>{t('Bulk edit')}</a

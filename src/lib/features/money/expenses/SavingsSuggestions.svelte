@@ -15,6 +15,8 @@
 	<vigil.PanelHeader title={t('Suggestions')} />
 	{#if vm.suggestionsError}
 		<p class="text-subhead text-[var(--color-danger)]">{tLabel(vm.suggestionsError)}</p>
+	{:else if vm.suggestionsRefused}
+		<p class="text-subhead text-muted-foreground">{t('There are none without a report.')}</p>
 	{:else if vm.suggestions.length === 0}
 		<p class="text-subhead text-muted-foreground">
 			{t('Suggestions appear once you record expenses.')}

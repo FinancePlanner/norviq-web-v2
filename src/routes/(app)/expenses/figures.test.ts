@@ -58,24 +58,64 @@ const expense = (over: object) => ({
 	...over
 });
 
+/** Has the limit of a plan as its body. */
+const refused = (feature: string, limit?: number) =>
+	Response.json(
+		{
+			success: false,
+			code: 'upgrade_required',
+			error: 'Upgrade required.',
+			feature,
+			plan: 'free',
+			requiredPlan: 'pro',
+			limit,
+			current: limit
+		},
+		{ status: 403 }
+	);
+const USED_UP = refused('report_generations', 50);
+/** A backend's answer to the drift of the month, with nothing over plan. */
+const onPlan = {
+	snapshotId: id,
+	revision: 1,
+	currencyCode: 'EUR',
+	totalLevel: 'green',
+	totalTarget: 2050,
+	totalActual: 1950.5,
+	totalDriftAmount: -99.5,
+	totalDriftPercent: -4.9,
+	lostInvestmentCapital: 0,
+	investmentContributionTarget: 0,
+	categories: []
+};
+
 /** The backend, by path. A snapshot read for one month has "?month" after its path. */
 let answers: Record<string, unknown>;
+/** The paths asked for, in the order of the requests. */
+let asked: string[];
+/** What a function in `answers` gives depends on the query, and on what was asked before. */
+type Answer = (query: URLSearchParams) => unknown;
 
 beforeEach(() => {
 	state.page.data.locale = 'en';
+	asked = [];
 	answers = {
 		'/v1/budget/snapshots?month': [snapshot],
 		'/v1/budget/snapshots': [snapshot],
 		'/v1/reports/expenses': [report],
 		'/v1/expenses': [expense({})],
 		'/v1/budget/items': [planItem({})],
-		'/v1/reports/suggestions': { suggestions: [] }
+		'/v1/reports/suggestions': { suggestions: [] },
+		[`/v1/budget/snapshots/${id}/drift`]: onPlan
 	};
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 	vi.stubGlobal('fetch', (input: Request | URL, init?: RequestInit) => {
 		const { pathname, searchParams } = new URL(new Request(input, init).url);
 		const month = pathname === '/v1/budget/snapshots' && searchParams.has('month');
-		const answer = answers[pathname + (month ? '?month' : '')] ?? null;
+		const path = pathname + (month ? '?month' : '');
+		asked.push(path);
+		const given = answers[path] ?? null;
+		const answer = typeof given === 'function' ? (given as Answer)(searchParams) : given;
 		return Promise.resolve(answer instanceof Response ? answer.clone() : Response.json(answer));
 	});
 });
@@ -92,20 +132,51 @@ const load = (isPro = true, month = '2026-11') =>
 		isPro
 	);
 
-/** The text the page shows, without its tags. */
-function text(vm: PlannerViewModel): string {
-	const { body } = render(
+const html = (vm: PlannerViewModel) =>
+	render(
 		BudgetPage as never,
 		{
 			props: { data: { vm, features: {}, taxTeaser: new Promise(() => {}) }, form: null }
 		} as never
 	) as { body: string };
-	return body
-		.replace(/<!--.*?-->/g, '')
+/** The text the page shows, without its tags. */
+function text(vm: PlannerViewModel): string {
+	return html(vm)
+		.body.replace(/<!--.*?-->/g, '')
 		.replace(/<[^>]+>/g, ' ')
 		.replace(/\s+/g, ' ');
 }
 const shown = async (isPro?: boolean) => text(await load(isPro));
+
+describe('the requests of one page', () => {
+	const always = [
+		'/v1/budget/dca-capacity',
+		'/v1/budget/discipline',
+		'/v1/budget/items',
+		'/v1/budget/snapshots?month',
+		`/v1/budget/snapshots/${id}/drift`,
+		'/v1/expenses',
+		'/v1/expenses/categories',
+		'/v1/reports/expenses',
+		'/v1/reports/suggestions'
+	];
+	const pro = [
+		'/v1/budget/reallocations',
+		'/v1/budget/templates',
+		'/v1/expenses/partner',
+		'/v1/expenses/recurring',
+		'/v1/financial-goals',
+		'/v1/portfolio/lists'
+	];
+
+	it('asks for each part of a month with a budget once', async () => {
+		await load();
+		expect(asked.toSorted()).toEqual([...always, ...pro].toSorted());
+		asked = [];
+		await load(false);
+		expect(asked.toSorted()).toEqual(always.toSorted());
+	});
+});
 
 describe('a month without a budget', () => {
 	beforeEach(() => {
@@ -179,7 +250,7 @@ describe('a month report that could not be loaded', () => {
 	it('says so, and prints no amount for it', async () => {
 		const page = await shown();
 		expect(page).toContain('Could not load the spending of November 2026.');
-		expect(page).not.toContain('€0.00');
+		expect(page).toContain('Spent this month —');
 		expect(await load()).toMatchObject({ spentTotal: '', plannedTotal: '' });
 	});
 
@@ -192,6 +263,122 @@ describe('a month report that could not be loaded', () => {
 	it('says so in Portuguese', async () => {
 		state.page.data.locale = 'pt-PT';
 		expect(await shown()).toContain('Não foi possível carregar os gastos de novembro de 2026.');
+	});
+});
+
+describe('the reports of the free plan are used up', () => {
+	const line =
+		'The free plan’s reports for this month are used up, and what comes from them is missing here. They start again on the 1st of February 2027. See plans';
+	beforeEach(() => {
+		// Where the person lives it is still January; the backend counts in UTC.
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-31T23:30:00Z') });
+		answers['/v1/reports/expenses'] = USED_UP;
+		answers['/v1/reports/suggestions'] = USED_UP;
+		return () => vi.useRealTimers();
+	});
+
+	it('says so once, and when they start again, whichever month is shown', async () => {
+		const page = await shown(false);
+		expect(page.split(line)).toHaveLength(2);
+		expect(page.match(/used up|1st of/g)).toHaveLength(2);
+	});
+
+	it('is no failure, no empty plan and no lack of expenses', async () => {
+		const page = await shown(false);
+		for (const wrong of [
+			'Could not load',
+			'Nothing planned yet',
+			'Suggestions appear once you record expenses'
+		])
+			expect(page).not.toContain(wrong);
+		expect(page).toContain('Spent this month —');
+		expect(page).toContain('Suggestions There are none without a report.');
+	});
+
+	it('links to the plans', async () => {
+		const { body } = html(await load(false));
+		expect(body).toMatch(/<a href="\/settings\/subscription"[^>]*>See plans<\/a>/);
+		expect(body).not.toContain('role="alert"');
+	});
+
+	it('says it when only the suggestions are refused, and keeps the figures', async () => {
+		answers['/v1/reports/expenses'] = [report];
+		const page = await shown(false);
+		expect(page).toContain(line);
+		expect(page).toContain('€1,950.50');
+	});
+
+	it('says it in Portuguese', async () => {
+		state.page.data.locale = 'pt-PT';
+		const page = await shown(false);
+		expect(page).toContain(
+			'Os relatórios do plano gratuito deste mês esgotaram-se e falta aqui o que depende deles. Recomeçam no dia 1 de fevereiro de 2027. Ver planos'
+		);
+		expect(page).toContain('Sem um relatório não há sugestões.');
+	});
+
+	it.each([
+		['another feature of a plan', refused('reports')],
+		['a feature with a limit of its own', refused('csv_imports', 1)],
+		['a missing right', Response.json({ error: true, reason: 'scope' }, { status: 403 })]
+	])('takes a 403 for %s as a failure', async (_, answer) => {
+		answers['/v1/reports/expenses'] = answer;
+		answers['/v1/reports/suggestions'] = answer;
+		const page = await shown(false);
+		expect(page).not.toContain('used up');
+		expect(page).toContain('Could not load the spending of November 2026.');
+		expect(page).toContain('Could not load suggestions.');
+	});
+});
+
+describe('a part that could not be loaded', () => {
+	it.each([
+		[
+			'/v1/expenses/categories',
+			'Could not load the categories.',
+			'No categories yet',
+			'Não foi possível carregar as categorias.'
+		],
+		[
+			'/v1/expenses/recurring',
+			'Could not load the recurring templates.',
+			'No recurring templates yet',
+			'Não foi possível carregar os modelos recorrentes.'
+		]
+	])('%s is not an empty one', async (path, failed, none, portuguese) => {
+		expect(await shown()).toContain(none);
+		answers[path] = FAILS;
+		const page = await shown();
+		expect(page).toContain(failed);
+		expect(page).not.toContain(none);
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain(portuguese);
+	});
+
+	describe('the drift', () => {
+		beforeEach(() => {
+			answers[`/v1/budget/snapshots/${id}/drift`] = FAILS;
+		});
+
+		it('leaves a line in the place of the surplus', async () => {
+			expect(await shown()).toContain('Monthly surplus Could not load the monthly surplus.');
+			state.page.data.locale = 'pt-PT';
+			expect(await shown()).toContain('Não foi possível carregar o excedente mensal.');
+		});
+
+		it('leaves what does not come from it', async () => {
+			const page = await shown();
+			for (const part of ['Alerts', 'Budget settings', 'Drift alert policy', 'Bulk edit'])
+				expect(page).toContain(part);
+			const { body } = html(await load());
+			expect(body.match(new RegExp(`name="snapshot_id" value="${id}"`, 'g'))).toHaveLength(2);
+		});
+	});
+
+	it('is not the surplus of a month without a budget', async () => {
+		answers['/v1/budget/snapshots?month'] = [];
+		answers['/v1/reports/expenses'] = [];
+		expect(await shown()).not.toContain('Monthly surplus');
 	});
 });
 
@@ -318,16 +505,7 @@ describe('spending without a plan item', () => {
 
 	beforeEach(() => {
 		answers[`/v1/budget/snapshots/${id}/drift`] = {
-			snapshotId: id,
-			revision: 1,
-			currencyCode: 'EUR',
-			totalLevel: 'green',
-			totalTarget: 2050,
-			totalActual: 1950.5,
-			totalDriftAmount: -99.5,
-			totalDriftPercent: -4.9,
-			lostInvestmentCapital: 0,
-			investmentContributionTarget: 0,
+			...onPlan,
 			categories: [
 				row({}),
 				row({ ...unplanned, id: 'unbudgeted-category:c1', title: 'Unbudgeted spending' })
@@ -342,13 +520,7 @@ describe('spending without a plan item', () => {
 			{ inPlan: false, level: 'red', levelLabel: 'Not in plan' }
 		]);
 		expect(text(vm)).toContain('Unbudgeted spending Not in plan €50.00 — €50.00');
-		const { body } = render(
-			BudgetPage as never,
-			{
-				props: { data: { vm, features: {}, taxTeaser: new Promise(() => {}) }, form: null }
-			} as never
-		) as { body: string };
-		expect(body.match(/class="[^"]*budget-status-red/g)).toHaveLength(1);
+		expect(html(vm).body.match(/class="[^"]*budget-status-red/g)).toHaveLength(1);
 	});
 
 	it('says it in Portuguese', async () => {
@@ -559,11 +731,34 @@ describe('what is left to invest', () => {
 		expect(await shown()).toContain('Another notice.');
 	});
 
-	it('asks for a budget when there is nothing to go by', async () => {
-		answers['/v1/budget/dca-capacity'] = FAILS;
-		const page = await shown();
-		expect(page).toContain('Set up budget');
-		expect(page).not.toContain('Change fund');
+	describe('without an answer', () => {
+		beforeEach(() => {
+			answers['/v1/budget/dca-capacity'] = FAILS;
+			answers[`/v1/budget/snapshots/${id}/drift`] = FAILS;
+		});
+
+		it('asks for a budget when the month has none', async () => {
+			answers['/v1/budget/snapshots?month'] = [];
+			const page = await shown();
+			expect(page).toContain('Set up budget');
+			expect(page).not.toContain('Change fund');
+		});
+
+		it('does not ask for the budget that the month has', async () => {
+			const page = await shown();
+			expect(page).not.toContain('Set up budget');
+			expect(page).not.toContain('Set salary and pillar targets');
+			expect(page).toContain('Invest what is left Could not load this estimate.');
+			state.page.data.locale = 'pt-PT';
+			expect(await shown()).toContain('Não foi possível carregar esta estimativa.');
+		});
+
+		it('does not ask for one when it is not known whether there is one', async () => {
+			answers['/v1/budget/snapshots?month'] = FAILS;
+			const page = await shown();
+			expect(page).not.toContain('Set up budget');
+			expect(page).toContain('Invest what is left Could not load this estimate.');
+		});
 	});
 });
 

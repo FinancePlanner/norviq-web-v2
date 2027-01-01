@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { apiJSON } from '#lib/server/api.js';
+import { apiJSON, isAPIError } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
 import { intlLocale, money as formatMoney } from '#lib/money.js';
 import {
@@ -116,15 +116,33 @@ type Money = (value: number) => string;
 type MoneyIn = (value: number, currency: string | null | undefined) => string;
 
 /** A read that failed is not an empty one: the page says which of the two it was. */
-type Loaded<T> = { ok: true; value: T } | { ok: false };
+type Loaded<T> = { ok: true; value: T } | { ok: false; err: unknown };
 
 async function attempt<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 	try {
 		return { ok: true, value: await p };
 	} catch (err) {
 		console.warn(label, err);
-		return { ok: false };
+		return { ok: false, err };
 	}
+}
+
+/**
+ * The plan's reports of this month are used up. The same code without a limit, or
+ * for another feature, is a part of a plan the person does not have.
+ */
+function reportsUsedUp(res: Loaded<unknown>): boolean {
+	if (res.ok || !isAPIError(res.err) || res.err.status !== 403) return false;
+	const body = res.err.body as { code?: string; feature?: string; limit?: number } | null;
+	return (
+		body?.code === 'upgrade_required' && body.feature === 'report_generations' && body.limit != null
+	);
+}
+
+/** The month after the present one in UTC, which is how the backend counts reports. */
+function nextReportMonth(): Month {
+	const now = new Date();
+	return addMonths({ year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 }, 1);
 }
 
 /** An amount in whole cents: comparing or adding the sums themselves would show their last bits. */
@@ -425,15 +443,20 @@ export async function loadPlannerViewModel(
 		hasLoadError: false,
 		errorMessage: '',
 		budgetFailed: false,
-		spendingFailed: false,
 		activityFailed: false,
 		planItemsFailed: false,
+		categoriesFailed: false,
+		recurringFailed: false,
+		driftFailed: false,
+		spending: 'known',
+		reportsBack: '',
 		monthLabel: monthLabel(month),
 		monthQuery: monthQueryString(month),
 		prevMonthURL: expensesPlannerURL(addMonths(month, -1)),
 		nextMonthURL: expensesPlannerURL(addMonths(month, 1)),
 		hasSnapshot: false,
 		snapshotID: '',
+		revision: 0,
 		salary: '',
 		plannedTotal: '',
 		spentTotal: '',
@@ -449,6 +472,7 @@ export async function loadPlannerViewModel(
 		activityCut: false,
 		suggestions: [],
 		suggestionsError: '',
+		suggestionsRefused: false,
 		planItems: [],
 		categories: [],
 		recurring: [],
@@ -472,8 +496,8 @@ export async function loadPlannerViewModel(
 		expensesRes,
 		suggestionsRes,
 		planItemsRes,
-		categories,
-		recurring,
+		categoriesRes,
+		recurringRes,
 		partner
 	] = await Promise.all([
 		attempt('expenses snapshots fetch failed', getSnapshot(event, month)),
@@ -489,33 +513,41 @@ export async function loadPlannerViewModel(
 			'expenses list fetch failed',
 			apiJSON<ExpenseRow[]>(event, 'GET', '/v1/expenses', undefined, { query: { from, to } })
 		),
-		apiJSON<{ suggestions?: ReportSuggestion[] } | null>(
-			event,
-			'GET',
-			'/v1/reports/suggestions',
-			undefined,
-			{ query: { from, to } }
-		).then(
-			(body) =>
-				body
-					? { ok: true as const, rows: body.suggestions ?? [] }
-					: { ok: false as const, msg: 'No suggestions available.' },
-			(err) => {
-				console.warn('expenses suggestions fetch failed', err);
-				return { ok: false as const, msg: 'Could not load suggestions.' };
-			}
+		attempt(
+			'expenses suggestions fetch failed',
+			apiJSON<{ suggestions?: ReportSuggestion[] } | null>(
+				event,
+				'GET',
+				'/v1/reports/suggestions',
+				undefined,
+				{ query: { from, to } }
+			)
 		),
 		attempt('plan items fetch failed', apiJSON<BudgetPlanItem[]>(event, 'GET', '/v1/budget/items')),
-		listCategories(event),
-		isPro ? listRecurring(event) : Promise.resolve([] as RecurringTemplate[]),
+		attempt(
+			'expense categories fetch failed',
+			apiJSON<ExpenseCategory[]>(event, 'GET', '/v1/expenses/categories')
+		),
+		isPro
+			? attempt(
+					'recurring templates fetch failed',
+					apiJSON<RecurringTemplate[]>(event, 'GET', '/v1/expenses/recurring')
+				)
+			: null,
 		isPro ? getPartner(event) : Promise.resolve(null)
 	]);
-	if (!suggestionsRes.ok) vm.suggestionsError = suggestionsRes.msg;
+	if (reportsUsedUp(suggestionsRes)) vm.suggestionsRefused = true;
+	else if (!suggestionsRes.ok) vm.suggestionsError = 'Could not load suggestions.';
+	else if (!suggestionsRes.value) vm.suggestionsError = 'No suggestions available.';
+	if (vm.suggestionsRefused || reportsUsedUp(reportRes))
+		vm.reportsBack = monthLabel(nextReportMonth());
 	const snapshot = budgetRes.ok ? budgetRes.value : null;
 	const monthSummary = reportRes.ok ? reportRes.value : null;
 	const expenseRows = expensesRes.ok ? (expensesRes.value ?? []) : [];
 	vm.budgetFailed = !budgetRes.ok;
 	vm.activityFailed = !expensesRes.ok;
+	vm.categoriesFailed = !categoriesRes.ok;
+	vm.recurringFailed = !!recurringRes && !recurringRes.ok;
 	vm.planItemsFailed = !budgetRes.ok || (!!snapshot && !planItemsRes.ok);
 
 	let drift: BudgetDriftDashboard | null = null;
@@ -582,6 +614,7 @@ export async function loadPlannerViewModel(
 	if (snapshot) {
 		vm.hasSnapshot = true;
 		vm.snapshotID = snapshot.id;
+		vm.revision = snapshot.revision;
 		vm.salary = money(snapshot.netSalary);
 		vm.alertPolicy = {
 			categoryThreshold: formatOptionalFloat(snapshot.categoryDriftThreshold),
@@ -591,6 +624,7 @@ export async function loadPlannerViewModel(
 		};
 	}
 	if (drift) vm.drift = mapBudgetDrift(drift, moneyIn);
+	else vm.driftFailed = !!snapshot;
 	vm.capacity = mapSpendToUnits(
 		await soft(
 			'dca capacity fetch failed',
@@ -649,7 +683,7 @@ export async function loadPlannerViewModel(
 			vm.spentPct = (spent / planned) * 100;
 			if (spent > planned) vm.overPlan = money(spent - planned);
 		}
-	} else vm.spendingFailed = true;
+	} else vm.spending = reportsUsedUp(reportRes) ? 'refused' : 'failed';
 
 	vm.pillars = defaultPillarCards(
 		month,
@@ -687,17 +721,16 @@ export async function loadPlannerViewModel(
 			reallocationEligible: item.reallocationEligible
 		});
 	}
-	if (suggestionsRes.ok) {
-		vm.suggestions = suggestionsRes.rows.map((s) => ({
-			id: s.id,
-			title: s.title,
-			message: s.message,
-			savings: money(s.recommendedSavings),
-			savingsValue: s.recommendedSavings
-		}));
-	}
-	vm.categories = mapCategoryRows(categories ?? []);
-	vm.recurring = mapRecurringRows(recurring ?? [], money);
+	const suggestions = suggestionsRes.ok ? suggestionsRes.value?.suggestions : null;
+	vm.suggestions = (suggestions ?? []).map((s) => ({
+		id: s.id,
+		title: s.title,
+		message: s.message,
+		savings: money(s.recommendedSavings),
+		savingsValue: s.recommendedSavings
+	}));
+	vm.categories = mapCategoryRows(categoriesRes.ok ? (categoriesRes.value ?? []) : []);
+	vm.recurring = mapRecurringRows(recurringRes?.ok ? (recurringRes.value ?? []) : [], money);
 	return vm;
 }
 
