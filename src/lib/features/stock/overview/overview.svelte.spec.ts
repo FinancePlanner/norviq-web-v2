@@ -5,15 +5,9 @@ import '../../../../routes/layout.css';
 
 const app = vi.hoisted(() => ({
 	locale: 'en' as 'en' | 'pt-PT',
-	page: null as { url: URL } | null,
-	going: null as string | null
+	page: null as { url: URL } | null
 }));
 vi.mock('$app/state', () => ({
-	navigating: {
-		get type() {
-			return app.going;
-		}
-	},
 	page: {
 		get data() {
 			return { locale: app.locale };
@@ -26,7 +20,8 @@ vi.mock('$app/state', () => ({
 
 const nav = vi.hoisted(() => ({
 	goto: vi.fn<() => Promise<void>>(),
-	invalidateAll: vi.fn<() => Promise<void>>()
+	invalidateAll: vi.fn<() => Promise<void>>(),
+	beforeNavigate: vi.fn<(leave: () => void) => void>()
 }));
 vi.mock('$app/navigation', () => nav);
 
@@ -64,10 +59,10 @@ beforeEach(async () => {
 	app.page = address;
 	address.url = new URL('http://x/portfolio/acme');
 	app.locale = 'en';
-	app.going = null;
 	answers = { '/portfolio/ACME/quote': quote() };
 	nav.goto.mockReset();
 	nav.invalidateAll.mockReset();
+	nav.beforeNavigate.mockReset();
 	asked = [];
 	const real = window.fetch;
 	vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
@@ -807,7 +802,7 @@ describe('the dialog of the holding', () => {
 		// A load would stop the way there.
 		it('does not stop the way to another page', async () => {
 			const { slow } = await asking();
-			app.going = 'link';
+			for (const [leave] of nav.beforeNavigate.mock.calls) leave();
 			slow.give({});
 			await settle();
 			expect(nav.invalidateAll).not.toHaveBeenCalled();

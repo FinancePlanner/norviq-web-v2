@@ -32,7 +32,8 @@ vi.mock('$app/state', () => ({
 }));
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn<() => void>(),
-	invalidateAll: vi.fn<() => void>()
+	invalidateAll: vi.fn<() => void>(),
+	beforeNavigate: vi.fn<() => void>()
 }));
 vi.mock('$app/forms', () => ({ enhance: vi.fn<() => void>() }));
 

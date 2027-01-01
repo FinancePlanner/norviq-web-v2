@@ -3,7 +3,7 @@
 // Once no form is open, what failed is told and what was saved is loaded.
 
 import { onDestroy } from 'svelte';
-import { navigating } from '$app/state';
+import { beforeNavigate } from '$app/navigation';
 import { siteAnswers } from './site-answers.js';
 
 export class Visits {
@@ -13,7 +13,7 @@ export class Visits {
 	#missed = $state.raw<string[]>([]);
 	/** A change was saved, or may be: the page does not show it yet. */
 	#outdated = $state<'' | 'saved' | 'maybe'>('');
-	/** Counts the loads of the page: a later one makes an earlier one needless. */
+	/** Counts the loads, of this page or the next: a later one makes an earlier one needless. */
 	#loads = 0;
 	// Opening the dialog is a new visit, and so is closing it: a form sent in another
 	// visit was left.
@@ -34,6 +34,7 @@ export class Visits {
 		reload: () => unknown;
 	}) {
 		onDestroy(() => (this.gone = true));
+		beforeNavigate(() => void this.#loads++);
 		$effect(() => {
 			if (!open()) this.#visit++;
 		});
@@ -58,7 +59,7 @@ export class Visits {
 		const load = this.#loads;
 		const answered = await siteAnswers();
 		// Another load came first, or the way to another page, which this one would stop.
-		if (!answered || this.gone || load !== this.#loads || navigating.type) return;
+		if (!answered || this.gone || load !== this.#loads) return;
 		if (taken()) this.outdated();
 		else reload();
 	}

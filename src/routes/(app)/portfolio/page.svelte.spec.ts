@@ -10,7 +10,6 @@ import Page from './+page.svelte';
 
 const app = vi.hoisted(() => ({ url: '', locale: 'en' as 'en' | 'pt-PT' }));
 vi.mock('$app/state', () => ({
-	navigating: { type: null },
 	page: {
 		get data() {
 			return { locale: app.locale };
@@ -22,7 +21,8 @@ vi.mock('$app/state', () => ({
 }));
 const nav = vi.hoisted(() => ({
 	goto: vi.fn<() => Promise<void>>(),
-	invalidateAll: vi.fn<() => Promise<void>>()
+	invalidateAll: vi.fn<() => Promise<void>>(),
+	beforeNavigate: () => {}
 }));
 vi.mock('$app/navigation', () => nav);
 

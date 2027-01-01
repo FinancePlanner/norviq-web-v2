@@ -18,7 +18,7 @@ const nav = vi.hoisted(() => ({
 	goto: vi.fn<() => Promise<void>>(),
 	invalidateAll: vi.fn<() => Promise<void>>()
 }));
-vi.mock('$app/navigation', () => nav);
+vi.mock('$app/navigation', () => ({ ...nav, beforeNavigate: () => {} }));
 vi.mock('$app/forms', () => ({ enhance: () => {} }));
 vi.mock('$app/state', () => ({
 	page: { data: { locale: 'en' }, url: new URL('http://x/portfolio/acme') }
