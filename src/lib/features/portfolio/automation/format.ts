@@ -11,6 +11,7 @@ import type {
 	WatchlistScreen
 } from './types.js';
 import { civilDateLabel } from '#lib/as-of.js';
+import { civilDate } from '#lib/timerange.js';
 import { intlLocale, money, type AppLocale } from '#lib/money.js';
 
 // Helpers from pages/portfolio/rebalancing.templ and pages/automation
@@ -222,6 +223,21 @@ export const day = (raw: string | null | undefined, locale: AppLocale): string =
 // A date alone, or a time with no offset, names no instant: it stays a day.
 const INSTANT = /T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/;
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// Cached like money.ts: building a formatter is the dear part on a Worker.
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clock(locale: AppLocale, timeZone: string): Intl.DateTimeFormat {
+	const key = locale + timeZone;
+	let f = clocks.get(key);
+	if (!f) {
+		f = new Intl.DateTimeFormat(intlLocale(locale), { timeStyle: 'short', timeZone });
+		clocks.set(key, f);
+	}
+	return f;
+}
+
 /**
  * The day and time of a backend timestamp on the clock of `timeZone`, which the
  * load takes from the reader's cookie so server and browser write the same. UTC,
@@ -234,12 +250,8 @@ export function moment(
 ): string {
 	const at = new Date(raw ?? '');
 	if (!raw || !INSTANT.test(raw) || Number.isNaN(at.getTime())) return day(raw, locale);
-	// en-CA writes "2026-10-29", which day() reads back as that same day.
-	const date = new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
-	const time = new Intl.DateTimeFormat(intlLocale(locale), {
-		timeStyle: 'short',
-		timeZone
-	}).format(at);
+	const { y, m, d } = civilDate(at, timeZone);
+	const time = clock(locale, timeZone).format(at);
 	// Runtimes differ in which space they put before AM and PM.
-	return `${day(date, locale)}, ${time.replace(/\s/g, '\u00a0')}${timeZone === 'UTC' ? ' UTC' : ''}`;
+	return `${civilDateLabel(`${y}-${pad(m)}-${pad(d)}`, locale)}, ${time.replace(/\s/g, '\u00a0')}${timeZone === 'UTC' ? ' UTC' : ''}`;
 }
