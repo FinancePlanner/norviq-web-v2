@@ -27,7 +27,7 @@
 					method="POST"
 					action="/tax?/reports"
 					use:enhance={withSpinner()}
-					class="flex max-w-full min-w-0 gap-2"
+					class="flex max-w-full min-w-0 flex-wrap gap-2"
 				>
 					<input type="hidden" name="taxYear" value={vm.taxYear} /><input
 						type="hidden"
@@ -36,7 +36,7 @@
 					/><input type="hidden" name="format" value="pdf" /><SelectField
 						name="kind"
 						aria-label={t('Report kind')}
-						wrapperClass="min-w-0 flex-1"
+						wrapperClass="min-w-60 flex-1"
 						options={staticOptions(
 							'',
 							['transaction_workpaper', t('Transaction workpaper')],

@@ -506,6 +506,8 @@ describe('no small label above a title', () => {
 		await show(390, Tax, { data: { vm: f.taxVM('US') }, form: null });
 		const size = titleSize();
 		expect(getComputedStyle(heading('Account classification')).fontSize).toBe(size);
+		const above = heading('Account classification').previousElementSibling!;
+		expect(Math.round(rect(heading('Account classification')).top - rect(above).bottom)).toBe(24);
 		cleanup();
 		await show(390, ScenarioPanel, { s: f.taxScenario, submit: () => {} });
 		expect(getComputedStyle(byText('h4', 'Allocation before and after')).fontSize).toBe(size);
@@ -554,6 +556,19 @@ describe('a narrow phone, in Portuguese', () => {
 				const label = getComputedStyle(cell, '::before').content;
 				expect(label).toBe(`"${all('th')[i].textContent?.trim()}"`);
 			}
+			cleanup();
+		}
+	});
+});
+
+describe('the report kind', () => {
+	it('is wide enough to read on a narrow phone', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [360, 390]) {
+			await show(width, Tax, { data: { vm: f.taxVM('US') }, form: null });
+			const select = one('select[name="kind"]');
+			expect(rect(select).width, `${width}`).toBeGreaterThanOrEqual(240);
+			expect(stickingOut()).toEqual([]);
 			cleanup();
 		}
 	});
