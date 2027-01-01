@@ -3175,19 +3175,11 @@ html.dark .overview-modern-page .dash-kpi-detail {
 }
 
 .health-gauge {
-  --health-ring-color: var(--overview-primary);
+  --health-ring-color: var(--color-tint);
   position: relative;
-  width: min(10rem, 100%);
+  flex: none;
+  width: 10rem;
   height: 5rem;
-}
-
-.health-ring-warning,
-.health-ring-caution {
-  --health-ring-color: var(--overview-warning);
-}
-
-.health-ring-success {
-  --health-ring-color: var(--overview-primary);
 }
 
 .health-gauge-arc {
@@ -3206,9 +3198,9 @@ html.dark .overview-modern-page .dash-kpi-detail {
 .health-gauge-arc::after {
   content: '';
   position: absolute;
-  inset: 0.65rem 0.9rem 0;
+  inset: 0.75rem 0.75rem 0;
   border-radius: 999px 999px 0 0;
-  background: var(--overview-surface);
+  background: var(--color-card-bg);
 }
 
 .health-ring-inner {
@@ -3220,8 +3212,7 @@ html.dark .overview-modern-page .dash-kpi-detail {
 }
 
 .health-ring-score {
-  color: var(--overview-text);
-  font-size: 2.5rem;
+  font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -3290,8 +3281,7 @@ html.dark .overview-modern-page .dash-kpi-detail {
   background: var(--overview-primary);
 }
 
-html.dark .health-signal-track,
-html.dark .health-gauge-arc {
+html.dark .health-signal-track {
   background: #273449;
 }
 
@@ -4193,21 +4183,17 @@ html.dark .pro-badge {
   @apply mb-4 flex items-start justify-between gap-3;
 }
 
-/* Financial health ring */
+/* Financial health: colours and text; the gauge itself is .health-gauge above */
 .financial-health-card {
   @apply flex items-center gap-4;
-}
-
-.health-ring {
-  --health-ring-color: var(--color-tint);
-  @apply relative h-16 w-16 shrink-0 rounded-full;
 }
 
 .health-ring-success {
   --health-ring-color: var(--color-success);
 }
 
-.health-ring-warning {
+.health-ring-warning,
+.health-ring-caution {
   --health-ring-color: var(--color-warning);
 }
 
@@ -4217,15 +4203,6 @@ html.dark .pro-badge {
 
 .health-ring-neutral {
   --health-ring-color: color-mix(in srgb, currentColor 35%, transparent);
-}
-
-.health-ring-inner {
-  @apply absolute inset-1.5 flex items-center justify-center rounded-full;
-  background: var(--color-card-bg);
-}
-
-.health-ring-score {
-  @apply text-sm font-bold;
 }
 
 .financial-health-summary {
@@ -5411,7 +5388,8 @@ html.dark .pines-search-results {
 }
 
 .report-stat-label {
-  @apply text-xs font-semibold opacity-50;
+  @apply text-xs font-semibold;
+  color: var(--muted-foreground);
 }
 
 .report-stat-value {
@@ -5596,12 +5574,7 @@ html.dark .pines-search-results {
 .activity-modern-page .health-gauge,
 .insights-modern-page .health-gauge {
   width: 8.5rem;
-  height: 8.5rem;
-}
-
-.activity-modern-page .health-ring-score,
-.insights-modern-page .health-ring-score {
-  font-size: 2rem;
+  height: 4.25rem;
 }
 
 .insights-modern-stack {
