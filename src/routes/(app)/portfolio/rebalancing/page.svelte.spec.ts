@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../../layout.css';
-import '../../../../lib/i18n/register-pt-PT.js';
 import type { RebalancingViewModel } from '#lib/features/portfolio/automation/types.js';
 import Page from './+page.svelte';
 
