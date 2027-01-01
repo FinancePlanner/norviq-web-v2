@@ -5,7 +5,7 @@
 	import { t } from '#lib/i18n/context.svelte.js';
 	import { FormErrorBanner, SecondaryButton } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
-	import { request } from '#lib/features/portfolio/holdings/client.js';
+	import { FORM_LIMIT, request } from '#lib/features/portfolio/holdings/client.js';
 	import { Visits } from '#lib/features/portfolio/holdings/visits.svelte.js';
 	import type { ValuationFormVM, ValuationResult } from '../detail.js';
 	import ValuationPanel from './ValuationPanel.svelte';
@@ -13,8 +13,6 @@
 	let { busy = false }: { /** Another form of the page is open. */ busy?: boolean } = $props();
 
 	const ID = 'valuation-action-dialog';
-	/** How long a request may take, in ms. */
-	const LIMIT = 30_000;
 	const url = (symbol: string) => `/portfolio/${symbol}/valuation/edit`;
 
 	let open = $state(false);
@@ -39,7 +37,7 @@
 	export async function load(symbol: string) {
 		show();
 		const left = visits.leaving();
-		const result = await request<ValuationResult>(url(symbol), 'GET', undefined, LIMIT);
+		const result = await request<ValuationResult>(url(symbol), 'GET', undefined, FORM_LIMIT);
 		if (left()) return;
 		if (typeof result === 'string') error = t("Couldn't load the form. Try again.");
 		else if ('panel' in result && result.panel === 'form') form = result.vm;
@@ -48,7 +46,7 @@
 
 	async function save(symbol: string, element: HTMLFormElement): Promise<string> {
 		const left = visits.leaving();
-		const result = await request<ValuationResult>(url(symbol), 'POST', element, LIMIT);
+		const result = await request<ValuationResult>(url(symbol), 'POST', element, FORM_LIMIT);
 		if (visits.gone) return '';
 		const saved = typeof result !== 'string' && 'redirect' in result;
 		// Without an answer it may be there. The page is not loaded again for that: with no

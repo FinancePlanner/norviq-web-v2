@@ -296,9 +296,12 @@ describe('a change the API does not answer', () => {
 	};
 	const error = async (name: keyof typeof submit) => (await answer(submit[name]())).form?.error;
 
-	it.each(['add', 'sell'] as const)('may have been saved: %s', async (name) => {
+	it.each(['add', 'edit', 'sell'] as const)('may have been saved: %s', async (name) => {
 		api.fetch.mockRejectedValue(new TypeError('offline'));
 		expect(await error(name)).toBe(maybe);
+	});
+
+	it.each(['add', 'sell'] as const)('nor one without the confirmation: %s', async (name) => {
 		// Accepted, and the answer lost on the way.
 		api.fetch.mockResolvedValue(new Response(null, { status: name === 'add' ? 204 : 200 }));
 		expect(await error(name)).toBe(maybe);
@@ -308,12 +311,6 @@ describe('a change the API does not answer', () => {
 		api.fetch.mockResolvedValue(new Response(null, { status: 500 }));
 		expect(await error('add')).toBe('Failed to create position (HTTP 500).');
 		expect(await error('sell')).toBe('Failed to sell shares (HTTP 500).');
-	});
-
-	it('can be sent again when it is an edit', async () => {
-		api.fetch.mockRejectedValue(new TypeError('offline'));
-		expect(await error('edit')).toBe(
-			'Failed to update position. Check your connection and try again.'
-		);
+		expect(await error('edit')).toBe('Failed to update position (HTTP 500).');
 	});
 });

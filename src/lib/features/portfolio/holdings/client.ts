@@ -9,7 +9,7 @@ import type { HoldingsViewModel, PositionActionResult } from './types.js';
 export type Failure = 'refused' | 'unanswered';
 export type Change = 'add' | 'edit' | 'sell' | 'alert' | 'delete' | 'remove-alert';
 
-/** For what would be booked twice when it is sent again. */
+/** For a change of the holding that may be done: an add or a sale sent again is booked twice. */
 const NO_ANSWER =
 	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 const REFUSED: Record<Change, string> = {
@@ -24,15 +24,19 @@ const REFUSED: Record<Change, string> = {
 /** What to say when a change failed; '' for one with an answer to apply. */
 export function failureSentence(change: Change, result: PositionActionResult | Failure): string {
 	if (typeof result !== 'string') return '';
-	const twice = change === 'add' || change === 'sell';
-	return result === 'unanswered' && twice ? NO_ANSWER : REFUSED[change];
+	const holding = change === 'add' || change === 'edit' || change === 'sell';
+	return result === 'unanswered' && holding ? NO_ANSWER : REFUSED[change];
 }
 
 export const positionAction = (
 	url: string,
 	method: Method = 'GET',
 	form?: HTMLFormElement
-): Promise<PositionActionResult | Failure> => request<PositionActionResult>(url, method, form);
+): Promise<PositionActionResult | Failure> =>
+	request<PositionActionResult>(url, method, form, FORM_LIMIT);
+
+/** How long a form of a dialog waits for an answer, in ms. */
+export const FORM_LIMIT = 30_000;
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 

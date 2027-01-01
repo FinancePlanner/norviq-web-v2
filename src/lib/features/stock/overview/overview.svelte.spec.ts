@@ -710,6 +710,39 @@ describe('the dialog of the holding', () => {
 		);
 	});
 
+	it('waits no longer than the form of a valuation: to open one, and to save it', async () => {
+		const given: AbortController[] = [];
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+			given.push(new AbortController());
+			return given.at(-1)!.signal;
+		});
+		answers[EDIT] = { panel: 'edit', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		expect(timeout.mock.calls).toEqual([[30_000]]);
+
+		// The change gets no answer until its time is up.
+		vi.mocked(window.fetch).mockImplementationOnce(
+			(_url, init) =>
+				new Promise((_resolve, reject) => {
+					const { signal } = init!;
+					signal!.addEventListener('abort', () => reject(signal!.reason as Error));
+				})
+		);
+		const notes = dialog().querySelector('textarea')!;
+		notes.value = 'typed';
+		dialog().querySelector('form')!.requestSubmit();
+		expect(timeout.mock.calls).toEqual([[30_000], [30_000]]);
+		given[1].abort(new DOMException('', 'TimeoutError'));
+		await vi.waitFor(() =>
+			expect(dialog().querySelector('[role="alert"]')?.textContent.trim()).toBe(
+				'No answer from Norviq. This may have been saved: check your holdings before you try again.'
+			)
+		);
+		expect(notes.isConnected && notes.value).toBe('typed');
+	});
+
 	it('says that a save failed, keeps what was typed and can try again', async () => {
 		answers[EDIT] = { panel: 'edit', form: form('ACME') };
 		const page = open(held);

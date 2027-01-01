@@ -180,10 +180,9 @@ describe('a form whose save fails', () => {
 		alert: save('save price alert'),
 		add: save('create position')
 	};
-	// Sent again, these two would be booked twice.
 	const maybe =
 		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
-	const unanswered = { ...refused, sell: maybe, add: maybe };
+	const unanswered = { ...refused, edit: maybe, sell: maybe, add: maybe };
 	const alerts = () =>
 		[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim());
 
