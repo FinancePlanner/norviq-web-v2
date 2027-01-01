@@ -12,7 +12,7 @@ describe('the growth and the margins of the analysis', () => {
 			ttmRevenueGrowth: 0.085,
 			grossMargin: 0.462,
 			netMargin: -3.5
-		} as unknown as Args[0],
+		},
 		null,
 		[
 			{ date: '2025-12-31', revenueGrowth: 0.5, epsgrowth: -1.25 },
