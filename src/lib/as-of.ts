@@ -40,19 +40,14 @@ export function civilDateLabel(raw: string, locale: AppLocale): string {
 const ISO =
 	/(?<![\w/-])([1-9]\d{3}-\d\d-\d\d)(?:T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d(?::?\d\d)?)?)?(?![\w/-])/g;
 
-/** True for a day the calendar has: "2026-02-30" is not one. */
-const exists = (day: string) => {
-	const { y, m, d } = civil(day);
-	return new Date(Date.UTC(y, m - 1, d)).toISOString().startsWith(day);
-};
-
 /**
  * Every ISO date in the text as "4 Mar 2026". The day, the time and the zone
  * are the ones written, never converted to the reader's own.
  */
 export const readableDates = (text: string, locale: AppLocale) =>
 	text.replace(ISO, (raw, day: string, time?: string, zone?: string) => {
-		if (!exists(day)) return raw;
+		// A day the calendar does not have (2026-02-30) stays as written.
+		if (new Date(day).getUTCDate() !== +day.slice(8)) return raw;
 		const date = civilDateLabel(day, locale);
 		if (!time) return date;
 		return `${date}, ${time}${zone ? ' ' + (zone === 'Z' ? 'UTC' : zone) : ''}`;

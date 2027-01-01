@@ -348,7 +348,7 @@ describe('the insight cards on Reports', () => {
 			const idle = look(card);
 			await userEvent.hover(card);
 			await settle();
-			expect(look(card), card.textContent!.trim().slice(0, 30)).toEqual(idle);
+			expect(look(card), card.textContent.trim().slice(0, 30)).toEqual(idle);
 			await userEvent.unhover(card);
 		}
 	});

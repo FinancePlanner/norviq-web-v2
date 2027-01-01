@@ -12,7 +12,7 @@
 {#if cards && cards.length > 0}
 	<div class="insight-cards-grid">
 		{#each cards as card, i (i)}
-			<div class={['dash-panel insight-card', lift && 'card-hover']}>
+			<div class={'dash-panel insight-card' + (lift ? ' card-hover' : '')}>
 				<div class="insight-card-head">
 					<span class={'dash-kpi-icon dash-kpi-icon-' + card.tone} aria-hidden="true">
 						<InsightIcon kind={card.iconKind} />
