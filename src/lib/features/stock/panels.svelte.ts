@@ -16,11 +16,19 @@ async function getJSON<T>(url: string): Promise<T | null> {
 	}
 }
 
+let openings = 0;
+
+/** The dialog, empty until the transcript of this quarter is here. */
 export async function openTranscript(symbol: string, dateISO: string) {
+	panels.transcript = null;
 	openDialog('transcript-dialog');
-	panels.transcript = (await getJSON<TranscriptViewModel>(
+	const opening = ++openings;
+	const transcript = await getJSON<TranscriptViewModel>(
 		`/portfolio/${symbol.toLowerCase()}/earnings/transcript?date=${dateISO}`
-	)) ?? {
+	);
+	// The dialog may be that of another quarter by now.
+	if (opening !== openings) return;
+	panels.transcript = transcript ?? {
 		symbol,
 		date: dateISO,
 		quarter: '',
