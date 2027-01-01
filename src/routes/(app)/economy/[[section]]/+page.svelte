@@ -142,10 +142,7 @@
 		{#if vm.gauges.length > 0}
 			<vigil.Panel class="rounded-lg p-6" titleID="inflation-gauges">
 				<CardHeader title={t('Gauges')} />
-				<div
-					class="mt-4 divide-y"
-					style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-				>
+				<div class="mt-4 divide-y divide-border">
 					{#each vm.gauges as g, i (i)}
 						<div class="flex items-center justify-between gap-3 py-3">
 							<span class="text-sm">{tLabel(g.name)}</span>

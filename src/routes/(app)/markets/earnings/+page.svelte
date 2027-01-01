@@ -18,15 +18,17 @@
 {#snippet actions()}
 	<a
 		href={vm.prevHref}
-		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		rel="prev">{t('← Previous week')}</a
 	>
-	<a href={vm.thisWeekHref} class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+	<a
+		href={vm.thisWeekHref}
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		>{t('This week')}</a
 	>
 	<a
 		href={vm.nextHref}
-		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		rel="next">{t('Next week →')}</a
 	>
 {/snippet}
@@ -43,14 +45,20 @@
 	>
 		<a
 			href={vm.allHref}
-			class={['rounded-full border px-3 py-1 text-sm', !mine && 'bg-muted font-semibold']}
+			class={[
+				'rounded-full border border-border px-3 py-1 text-sm',
+				!mine && 'bg-muted font-semibold'
+			]}
 			aria-current={!mine ? 'page' : undefined}
 		>
 			{t('All companies')}
 		</a>
 		<a
 			href={vm.mineHref}
-			class={['rounded-full border px-3 py-1 text-sm', mine && 'bg-muted font-semibold']}
+			class={[
+				'rounded-full border border-border px-3 py-1 text-sm',
+				mine && 'bg-muted font-semibold'
+			]}
 			aria-current={mine ? 'page' : undefined}
 		>
 			{t('My symbols')}
@@ -80,12 +88,15 @@
 				{:else}
 					<ul class="mt-3 space-y-3">
 						{#each day.rows as row, i (i)}
-							<li class="markets-earnings-row border-t pt-3 first:border-t-0 first:pt-0">
+							<li
+								class="markets-earnings-row border-t border-border pt-3 first:border-t-0 first:pt-0"
+							>
 								<a href={row.detailURL} class="text-sm font-semibold hover:underline"
 									>{row.symbol}</a
 								>
 								{#if row.isMine}
-									<span class="ml-2 rounded-full border px-2 py-0.5 text-xs font-medium"
+									<span
+										class="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-medium"
 										>{t('Yours')}</span
 									>
 								{/if}

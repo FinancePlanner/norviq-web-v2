@@ -23,6 +23,7 @@ const query = vi.hoisted(() => ({ data: undefined as unknown, isError: false }))
 vi.mock('@tanstack/svelte-query', () => ({ createQuery: () => query }));
 
 import * as f from './__fixtures__/markets';
+import { inkLines } from './ink-lines';
 import Markets from '../../routes/(app)/markets/+page.svelte';
 import Congress from '../../routes/(app)/markets/congress/+page.svelte';
 import Sentiment from '../../routes/(app)/markets/sentiment/+page.svelte';
@@ -366,6 +367,13 @@ describe('the sentiment cards', () => {
 			expect(between(card('Most in the news'), card('Biggest swings'))).toBe(cardGap(width));
 			cleanup();
 		}
+	});
+});
+
+describe('lines', () => {
+	it.each(PAGES)('%s draws none in the colour of its text', async (name) => {
+		await open(name, 1440);
+		expect(inkLines()).toEqual([]);
 	});
 });
 

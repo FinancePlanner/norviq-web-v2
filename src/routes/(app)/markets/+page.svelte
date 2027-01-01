@@ -24,12 +24,12 @@
 {#snippet actions()}
 	<a
 		href="/markets/earnings"
-		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		data-markets-earnings-link>{t('Earnings calendar')}</a
 	>
 	<a
 		href="/markets/congress"
-		class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		data-markets-congress-link>{t('Congressional trades')}</a
 	>
 	<ConnectAgentPill />
@@ -152,7 +152,7 @@
 	{/await}
 	<a
 		href="/markets/compare"
-		class="flex min-h-11 items-center justify-between gap-3 rounded-md border px-4 py-3 hover:bg-muted"
+		class="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border px-4 py-3 hover:bg-muted"
 		data-markets-compare-link
 	>
 		<span>

@@ -16,11 +16,15 @@
 
 {#snippet actions()}
 	{#if vm.pilotsEnabled}
-		<a href="/pilots" class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+		<a
+			href="/pilots"
+			class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 			>{t('Follow a politician')}</a
 		>
 	{/if}
-	<a href="/markets/earnings" class="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+	<a
+		href="/markets/earnings"
+		class="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
 		>{t('Earnings calendar')}</a
 	>
 {/snippet}
