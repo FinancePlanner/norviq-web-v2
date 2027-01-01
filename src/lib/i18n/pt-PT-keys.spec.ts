@@ -30,6 +30,13 @@ describe('pt-PT catalogue', () => {
 		expect([...used].filter(([id]) => !entries[id])).toEqual([]);
 	});
 
+	it('has each string once', () => {
+		// A second entry of the same name silently wins when the file is read.
+		const names = readFileSync('src/lib/i18n/pt-PT.json', 'utf8').match(/^\t"(?:[^"\\]|\\.)*":/gm)!;
+		expect(names.length).toBeGreaterThan(5000);
+		expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+	});
+
 	// Dotted ids and positional placeholders come from the iOS catalogue.
 	it('keeps the placeholders of every sentence', () => {
 		const count = (s: string) => (s.match(PLACEHOLDER) ?? []).length;
