@@ -77,22 +77,24 @@
 	{/if}
 	<form method="POST" action="/onboarding/complete">
 		<SubmitButton class="min-h-12">{data.waits ? t('Continue') : t('Go to Today')}</SubmitButton>
-		<section>
-			<h2>{t('Next, if you like')}</h2>
-			<ul>
-				{#each data.next as thing (thing)}
-					<li>
-						<button name="to" value={NEXT_PATHS[thing]}>
-							<span>
-								<span>{nextText[thing].label}</span>
-								<small>{nextText[thing].hint}</small>
-							</span>
-							<ChevronRight class="size-5" aria-hidden="true" />
-						</button>
-					</li>
-				{/each}
-			</ul>
-		</section>
+		{#if !data.waits}
+			<section>
+				<h2>{t('Next, if you like')}</h2>
+				<ul>
+					{#each data.next as thing (thing)}
+						<li>
+							<button name="to" value={NEXT_PATHS[thing]}>
+								<span>
+									<span>{nextText[thing].label}</span>
+									<small>{nextText[thing].hint}</small>
+								</span>
+								<ChevronRight class="size-5" aria-hidden="true" />
+							</button>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 	</form>
 </StepFrame>
 

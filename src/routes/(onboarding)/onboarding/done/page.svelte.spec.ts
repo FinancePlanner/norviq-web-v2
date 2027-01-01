@@ -150,10 +150,11 @@ test('the main button leaves, and the others say where to', async () => {
 	]);
 });
 
-test('with a page set aside the main button goes on', async () => {
+test('with a page set aside the only way is on', async () => {
 	await show({ waits: true });
 	await expect.element(page.getByRole('button', { name: 'Continue' })).toBeVisible();
-	expect(page.getByRole('button', { name: 'Go to Today' }).query()).toBeNull();
+	expect(page.getByRole('button').elements()).toHaveLength(1);
+	expect(page.getByText('Next, if you like').query()).toBeNull();
 });
 
 test('every target is 44 pixels, and nothing is wider than a small phone', async () => {

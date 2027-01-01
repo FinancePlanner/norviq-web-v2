@@ -917,13 +917,14 @@ describe('the result', () => {
 	});
 
 	test.each(['/goals/setup', '/expenses', '/portfolio'])(
-		'%s is followed, and the page set aside is forgotten',
+		'%s is followed, but the page set aside comes first',
 		async (to) => {
 			await marks({ onboardingPendingNext: JOIN });
-			expect(await leave({ to })).toBe(to);
+			expect(await leave({ to })).toBe(JOIN);
 			expect(account.finished).toBe(true);
 			expect(await flag('onboardingPendingNext')).toBeUndefined();
 			expect(await reported()).toEqual(['onboarding_completed', '{"via":"complete"}']);
+			expect(await leave({ to })).toBe(to);
 		}
 	);
 

@@ -217,12 +217,12 @@ export function pageSetAside({ locals }: RequestEvent): string {
 	return next && !isOnboardingPage(next) ? next : '';
 }
 
-/** Where onboarding leads, `to` before the page set aside. That one is forgotten either way. */
-export async function afterOnboardingPath(event: RequestEvent, to = ''): Promise<string> {
+/** Where onboarding leads: the page set aside, once, and `to` without one. */
+export async function afterOnboardingPath(event: RequestEvent, to = '/dashboard'): Promise<string> {
 	const { session } = event.locals;
-	const next = to || pageSetAside(event);
+	const next = pageSetAside(event) || to;
 	if (session.get(OnboardingKey.PendingNext)) await session.remove(OnboardingKey.PendingNext);
-	return next || '/dashboard';
+	return next;
 }
 
 /** The answer to the first question, also when it was given on another device. */
@@ -244,8 +244,7 @@ export async function afterPlansPath(event: RequestEvent): Promise<string> {
 	if (path !== '/goals/setup') return path;
 	// A page of the app: it opens only for someone who is finished.
 	const kept = await completeOnboarding(event, 'goals');
-	await event.locals.session.remove(OnboardingKey.PendingNext);
-	return kept ? path : '/onboarding/done';
+	return kept ? afterOnboardingPath(event, path) : '/onboarding/done';
 }
 
 /** What /onboarding answers. */

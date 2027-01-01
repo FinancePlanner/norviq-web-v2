@@ -388,14 +388,17 @@ describe('/onboarding is only a way through', () => {
 		expect(await pageAt(START)).toBe(TODAY);
 	});
 
-	test('a goal to save for: finished first, or its page would send back here', async () => {
+	test.each([
+		['its page', '', GOALS],
+		['the page that was set aside', JOIN, JOIN]
+	])('a goal to save for: finished first, then %s', async (_name, aside, page) => {
 		await signedIn({
 			...SESSIONS['is past Free or Pro'],
 			onboardingQuestionnaireGoal: 'save_for_something',
-			onboardingPendingNext: JOIN
+			...(aside && { onboardingPendingNext: aside })
 		});
 		account.step = 'paywall';
-		expect(await walk(START)).toMatchObject({ path: [START, GOALS] });
+		expect(await walk(START)).toMatchObject({ path: [START, page] });
 		expect(account.finished).toBe(true);
 		expect(await flag('onboardingPendingNext')).toBeUndefined();
 		expect(await flag('posthogCaptureEvent')).toBe('onboarding_completed');
@@ -456,7 +459,9 @@ describe('redirects always end on the right page', () => {
 	function destination(c: Case, entry: string): string {
 		const { step, marks, kept, canWrite } = c;
 		const finished = step === 'finished' || step === 'missing';
-		const home = c.aside === JOIN ? JOIN : TODAY;
+		/** A page set aside comes before any other. */
+		const afterwards = (page: string) => (c.aside === JOIN ? JOIN : page);
+		const home = afterwards(TODAY);
 		const stored = c.stored === 'unreadable' ? null : c.stored;
 		const open = marks === 'has the questions open';
 		const plansNext = marks === 'is done with the questions' || marks === 'skipped the questions';
@@ -464,7 +469,7 @@ describe('redirects always end on the right page', () => {
 		const questionsUnknown = !open && !plansNext && marks !== 'is past Free or Pro';
 
 		const firstStep = (goal?: string) => {
-			if (goal === 'save_for_something') return canWrite || kept ? GOALS : DONE;
+			if (goal === 'save_for_something') return canWrite || kept ? afterwards(GOALS) : DONE;
 			return goal === 'control_spending' ? BUDGET : IMPORT;
 		};
 		/** Of someone who is not finished. */
@@ -489,6 +494,8 @@ describe('redirects always end on the right page', () => {
 			case TODAY:
 				return inApp(TODAY);
 			case LOGIN:
+				// This page is set aside now, in place of the other.
+				return destination(kept ? { ...c, aside: '' } : c, GOALS);
 			case GOALS:
 				return inApp(GOALS);
 			case DONE:
@@ -512,13 +519,12 @@ describe('redirects always end on the right page', () => {
 			case 'go to Today':
 				return afterFinish(home);
 			case 'set a goal':
-				// It forgets the page set aside, unless the session cannot.
-				return afterFinish(GOALS);
+				return afterFinish(afterwards(GOALS));
 			default: {
 				if (open) return QUESTIONS;
 				if (marks === 'skipped the questions') return afterFinish(home);
 				const page = firstStep(c.goal || stored?.goal);
-				if (page === GOALS) return afterFinish(GOALS);
+				if (page === afterwards(GOALS)) return afterFinish(page);
 				if (page === DONE || !kept) return destination(c, page);
 				return destination({ ...c, marks: plansNext ? 'is past Free or Pro' : LATER[marks] }, page);
 			}
@@ -769,13 +775,12 @@ describe('after Free or Pro', () => {
 		['the server takes it', false],
 		['the write fails', true]
 	])('save_for_something is finished before its page opens: %s', async (_name, fails) => {
-		await atPlans('save_for_something', { onboardingPendingNext: JOIN });
+		await atPlans('save_for_something');
 		if (fails) broken.add(WRITE);
 		expect(await goOn()).toBe(GOALS);
 		expect(calls).toEqual([WRITE]);
 		expect(account.finished).toBe(!fails);
 		expect(await flag('posthogCaptureProps')).toBe('{"via":"goals"}');
-		expect(await flag('onboardingPendingNext')).toBeUndefined();
 		expect(await walk(GOALS)).toMatchObject({ path: [GOALS] });
 
 		// The next sign-in: the server decides, and it has the answers.
@@ -784,6 +789,14 @@ describe('after Free or Pro', () => {
 		const seen = [await pageAt(TODAY)];
 		if (fails) seen.push(...[await goOn()].filter((to) => to !== null));
 		expect(seen).toEqual(fails ? [PLANS, GOALS] : [TODAY]);
+	});
+
+	test('save_for_something with a page set aside ends there', async () => {
+		await atPlans('save_for_something', { onboardingPendingNext: JOIN });
+		expect(await goOn()).toBe(JOIN);
+		expect(account.finished).toBe(true);
+		expect(await flag('onboardingPendingNext')).toBeUndefined();
+		expect(await walk(JOIN)).toMatchObject({ path: [JOIN] });
 	});
 
 	test.each<[string, Stored | null, string]>([

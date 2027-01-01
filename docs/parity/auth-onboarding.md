@@ -41,7 +41,8 @@ registered outside every group in Go, so it is ungrouped here.
 ## Onboarding funnel (onboarding group)
 
 Order: the questions (`welcome`, `goal`, `about`), Free or Pro, one first step
-chosen by the goal, then the result. Every screen is a link or a form post.
+chosen by the goal, then the result. Every screen is a link or a form post. A
+page set aside at sign-in follows, in place of `/goals/setup` or Today.
 
 | Goal                                                      | First step                                       |
 | --------------------------------------------------------- | ------------------------------------------------ |
@@ -65,7 +66,7 @@ chosen by the goal, then the result. Every screen is a link or a form post.
 - [x] `POST /onboarding/budget` → default action (`?step=pay|split` is the screen it leads to)
 - [x] `GET /onboarding/done` → `(onboarding)/onboarding/done` (`?from=holdings|budget` shows that result)
 - [x] `POST /onboarding/skip` → `(onboarding)/onboarding/skip/+server.ts` (`step=questions` from the questions, `step=budget` from the pay)
-- [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts` (`to` is one of the links of the last page)
+- [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts` (`to` is one of the links of the last page, unless a page is set aside)
 
 Analytics: each screen sends `onboarding_step_viewed` with `step` alone
 (`SeenScreen` in `onboarding/flow.ts`). The CSV and manual pages send nothing

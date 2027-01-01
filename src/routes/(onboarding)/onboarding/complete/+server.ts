@@ -6,6 +6,7 @@ import {
 } from '#lib/features/auth-onboarding/onboarding/onboarding.server.js';
 
 // POST /onboarding/complete (onboarding.go Complete). `to` is one of the links of the last page.
+// A page set aside comes before it.
 export const POST: RequestHandler = async (event) => {
 	const asked = (await event.request.formData().catch(() => null))?.get('to');
 	await completeOnboarding(event, 'complete');
