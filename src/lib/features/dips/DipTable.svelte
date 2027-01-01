@@ -13,20 +13,26 @@
 	const WIDTH = 82;
 	const HEIGHT = 26;
 	const ROOM = 4;
+	// The server sends every third close of six months: 42 when the history is that long.
+	const SIX_MONTHS = 42;
+	// A shorter history takes its own share of the box and still ends at the right.
 	const line = (values: number[]) => {
-		const path = trendPath(values, WIDTH, HEIGHT);
-		return { path, lastY: path.slice(path.lastIndexOf(' ') + 1) };
+		const width = WIDTH * Math.min(1, (values.length - 1) / (SIX_MONTHS - 1));
+		const path = trendPath(values, width, HEIGHT);
+		return { path, width, lastY: path.slice(path.lastIndexOf(' ') + 1) };
 	};
 </script>
 
-<section class="glass-card" aria-labelledby={id}>
+<section class="glass-card">
 	<header class="flex items-baseline justify-between gap-3">
 		<h2 {id} class="text-body font-semibold">{title}</h2>
 		<span class="text-subhead text-muted-foreground tabular-nums" aria-hidden="true">
 			{rows.length}
 		</span>
 	</header>
-	<div class="scroller">
+	<!-- On a narrow or zoomed screen the table scrolls: the keyboard needs to reach the box. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="scroller" role="region" aria-labelledby={id} tabindex="0">
 		<table aria-labelledby={id}>
 			<thead>
 				<tr>
@@ -40,7 +46,7 @@
 			</thead>
 			<tbody>
 				{#each rows as row (row.symbol)}
-					{@const { path, lastY } = line(row.trend)}
+					{@const { path, width, lastY } = line(row.trend)}
 					<tr class={row.below ? 'below' : 'above'}>
 						<th scope="row">
 							<a class="block hover:text-[var(--color-tint)]" href={row.href}>
@@ -73,9 +79,9 @@
 									class="block"
 									aria-hidden="true"
 								>
-									<g transform={`translate(${ROOM} ${ROOM})`}>
+									<g transform={`translate(${ROOM + WIDTH - width} ${ROOM})`}>
 										<path d={path} />
-										<circle cx={WIDTH} cy={lastY} r="2.5" />
+										<circle cx={width} cy={lastY} r="2.5" />
 									</g>
 								</svg>
 							{/if}

@@ -58,7 +58,11 @@ it('draws both groups, the deepest first, each row linking to the stock and its 
 it('says the distance in words, and hides the sign, the bar and the line', async () => {
 	const { screen } = await open(three);
 	await expect
-		.element(screen.getByRole('row', { name: /DEEP/ }).getByRole('cell', { name: '20.0% below' }))
+		.element(
+			screen
+				.getByRole('row', { name: /DEEP/ })
+				.getByRole('cell', { name: '20.0% below', exact: true })
+		)
 		.toBeVisible();
 	const row = screen.getByRole('row', { name: /DEEP/ }).element();
 	expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
@@ -109,7 +113,7 @@ it('lists apart what it cannot rank, and links to it', async () => {
 	for (const [title, symbol, note] of [
 		['Not enough prices for this comparison', 'SHORT', '64 trading days'],
 		['Old price', 'OLD', 'Close of 2 Dec 2026'],
-		['Waiting for prices', 'NEXT', 'New stocks get their price history once a day.']
+		['Waiting for prices', 'NEXT', "We don't have checked prices for these yet."]
 	]) {
 		const section = screen.getByRole('region', { name: title });
 		await expect.element(section).toHaveTextContent(note);
@@ -118,7 +122,75 @@ it('lists apart what it cannot rank, and links to it', async () => {
 			.toHaveAttribute('href', `/portfolio/${symbol}`);
 	}
 	expect(screen.container.querySelector('table')).toBeNull();
-	expect(screen.getByRole('status').element().textContent?.trim()).toBe('');
+	await expect
+		.element(screen.getByRole('status'))
+		.toHaveTextContent('None of these can be compared yet');
+});
+
+it('says nothing about a comparison while every stock waits', async () => {
+	const { screen } = await open(
+		list([item('NEXT', null, { status: 'waiting', close: undefined })])
+	);
+	await expect.element(screen.getByText('Waiting for prices')).toBeVisible();
+	const status = screen.getByRole('status').element();
+	expect(status.textContent?.trim()).toBe('');
+	// Out of the page's rhythm, so the first card keeps one gap to the controls.
+	expect(status.closest('.sr-only')).not.toBeNull();
+});
+
+it('keeps one status element while another list loads, and never shows the old count', async () => {
+	const { screen } = await open(three);
+	const status = screen.getByRole('status');
+	await expect.element(status).toHaveTextContent('2 of 3 are below');
+	const element = status.element();
+	let arrive: (vm: DipsVM) => void = () => {};
+	await screen.rerender({
+		scope: 'watchlist',
+		dips: new Promise<DipsVM>((resolve) => (arrive = resolve))
+	});
+	await expect.element(status).toHaveTextContent(/^$/);
+	expect(screen.container.querySelector('table')).toBeNull();
+	arrive(list([item('ONE', -0.1)]));
+	await expect.element(status).toHaveTextContent('1 of 1 is below its 200-day average');
+	expect(status.element()).toBe(element);
+});
+
+it('ignores a list that arrives after another was asked for', async () => {
+	let late: (vm: DipsVM) => void = () => {};
+	const { screen } = await open(three);
+	await screen.rerender({ dips: new Promise<DipsVM>((resolve) => (late = resolve)) });
+	await screen.rerender({ dips: Promise.resolve(list([item('ONE', -0.1)])) });
+	await expect.element(screen.getByRole('status')).toHaveTextContent('1 of 1');
+	late(three);
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	await expect.element(screen.getByRole('status')).toHaveTextContent('1 of 1');
+});
+
+it('lets the keyboard scroll a table, under the table’s name', async () => {
+	const { screen } = await open(three);
+	const box = screen.getByRole('region', { name: 'Below', exact: true });
+	await expect.element(box).toHaveAttribute('tabindex', '0');
+	expect(box.element().querySelector('table')).not.toBeNull();
+});
+
+it('draws a short history over its own share of six months', async () => {
+	const half = Array.from({ length: 21 }, (_, i) => 100 + i);
+	const whole = Array.from({ length: 42 }, (_, i) => 100 + i);
+	const { screen } = await open(
+		list([item('HALF', -0.2, { trend: half }), item('WHOLE', -0.1, { trend: whole })])
+	);
+	await expect.element(screen.getByRole('row', { name: /HALF/ })).toBeVisible();
+	const box = (name: RegExp) => {
+		const svg = screen.getByRole('row', { name }).element().querySelector('svg')!;
+		const path = svg.querySelector('path')!.getBoundingClientRect();
+		const { left, right } = svg.getBoundingClientRect();
+		return { start: path.left - left, end: right - path.right, width: path.width };
+	};
+	const [short, full] = [box(/HALF/), box(/WHOLE/)];
+	expect(short.width / full.width).toBeCloseTo(20 / 41, 1);
+	// Both end today, at the right.
+	expect(Math.abs(short.end - full.end)).toBeLessThan(1);
+	expect(short.start).toBeGreaterThan(full.start + 20);
 });
 
 it('has an empty state for each list', async () => {

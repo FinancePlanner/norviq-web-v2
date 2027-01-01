@@ -23,6 +23,27 @@
 	} = $props();
 
 	const id = $props.id();
+
+	// Held here instead of an await block: the summary is one element that stays,
+	// so a screen reader hears the new sentence when another list arrives.
+	let vm = $state.raw<DipsVM | null>(null);
+	$effect(() => {
+		let current = true;
+		vm = null;
+		void dips.then((arrived) => {
+			if (current) vm = arrived;
+		});
+		return () => {
+			current = false;
+		};
+	});
+	const model = $derived(vm?.list ? dipModel(vm.list, ref, locale(), t) : null);
+	const summary = $derived.by(() => {
+		if (!model) return '';
+		if (model.summary) return model.summary;
+		const some = model.tooFew.length + model.old.length > 0;
+		return some ? t('None of these can be compared yet') : '';
+	});
 	const scopes = $derived<{ key: DipScope; label: string }[]>([
 		{ key: 'holdings', label: t('Holdings') },
 		{ key: 'watchlist', label: t('Watchlist') }
@@ -52,7 +73,7 @@
 	</section>
 {/snippet}
 
-<div class="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 	<nav aria-label={t('List')}>
 		<div class="segmented-control">
 			{#each scopes as s (s.key)}
@@ -97,92 +118,98 @@
 	</div>
 </div>
 
-{#await dips}
-	<div class="flex flex-col gap-5" aria-busy="true" aria-label={t('Loading Dip Finder')}>
+<!-- Keeps its line while a list loads, and takes no room when there is nothing to say. -->
+<div
+	class={[
+		'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1',
+		vm && !summary && 'sr-only'
+	]}
+>
+	<p class="min-h-[1lh] text-body font-semibold sm:text-title3" role="status">{summary}</p>
+	{#if summary && model?.asOf}
+		<p class="text-footnote text-muted-foreground">{t('Close of %@', model.asOf)}</p>
+	{/if}
+</div>
+
+{#if !vm}
+	<div
+		class="flex flex-col gap-[var(--card-gap)]"
+		aria-busy="true"
+		aria-label={t('Loading Dip Finder')}
+	>
 		{#each [0, 1] as i (i)}
 			<SkeletonBlock heightClass="h-64 rounded-lg" />
 		{/each}
 	</div>
-{:then { list }}
-	{#if !list}
-		<section class="glass-card" role="alert">
-			<p class="font-semibold">{t("Couldn't load Dip Finder")}</p>
-			<p class="mt-2 text-sm text-muted-foreground">{t('Try again in a moment.')}</p>
-			<a
-				class="mt-4 inline-block text-sm font-medium underline"
-				href={dipsHref(scope, ref)}
-				data-sveltekit-reload
-			>
-				{t('Try again')}
+{:else if !model}
+	<section class="glass-card" role="alert">
+		<p class="font-semibold">{t("Couldn't load Dip Finder")}</p>
+		<p class="mt-2 text-sm text-muted-foreground">{t('Try again in a moment.')}</p>
+		<a
+			class="mt-4 inline-block text-sm font-medium underline"
+			href={dipsHref(scope, ref)}
+			data-sveltekit-reload
+		>
+			{t('Try again')}
+		</a>
+	</section>
+{:else if model.isEmpty}
+	<section class="glass-card">
+		{#if scope === 'watchlist'}
+			<p class="font-semibold">{t('Your watchlist is empty')}</p>
+			<p class="mt-2 text-sm text-muted-foreground">
+				{t('Watch a stock and it appears here. Its prices can take up to a day.')}
+			</p>
+			<a class="mt-4 inline-block text-sm font-medium underline" href="/portfolio/watchlist">
+				{t('Open your watchlist')}
 			</a>
-		</section>
-	{:else}
-		{@const model = dipModel(list, ref, locale(), t)}
-		{#if model.isEmpty}
-			<section class="glass-card">
-				{#if scope === 'watchlist'}
-					<p class="font-semibold">{t('Your watchlist is empty')}</p>
-					<p class="mt-2 text-sm text-muted-foreground">
-						{t('Watch a stock and it appears here after the next daily price update.')}
-					</p>
-					<a class="mt-4 inline-block text-sm font-medium underline" href="/portfolio/watchlist">
-						{t('Open your watchlist')}
-					</a>
-				{:else}
-					<p class="font-semibold">{t('No holdings yet')}</p>
-					<p class="mt-2 text-sm text-muted-foreground">
-						{t('Add a position and it appears here after the next daily price update.')}
-					</p>
-					<a class="mt-4 inline-block text-sm font-medium underline" href="/portfolio">
-						{t('Open your holdings')}
-					</a>
-				{/if}
-			</section>
 		{:else}
-			<div class="flex flex-col gap-5">
-				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-					<p class="text-body font-semibold sm:text-title3" role="status">{model.summary}</p>
-					{#if model.asOf}
-						<p class="text-footnote text-muted-foreground">{t('Close of %@', model.asOf)}</p>
-					{/if}
-				</div>
-				{#if model.below.length > 0}<DipTable title={model.belowTitle} rows={model.below} />{/if}
-				{#if model.above.length > 0}<DipTable title={model.aboveTitle} rows={model.above} />{/if}
-				{#if model.tooFew.length > 0}
-					{@render apart(
-						'few',
-						t('Not enough prices for this comparison'),
-						t('This comparison needs more daily prices than we have. Another one can still work.'),
-						model.tooFew
-					)}
-				{/if}
-				{#if model.old.length > 0}
-					{@render apart(
-						'old',
-						t('Old price'),
-						t('A stock without a recent close stays out of the ranking and shows its own date.'),
-						model.old.map((stock) => ({ ...stock, note: t('Close of %@', stock.note) }))
-					)}
-				{/if}
-				{#if model.waiting.length > 0}
-					<section class="glass-card" aria-labelledby={`${id}-waiting`}>
-						<h2 id={`${id}-waiting`} class="text-body font-semibold">{t('Waiting for prices')}</h2>
-						<p class="mt-1 text-subhead text-muted-foreground">
-							{t('New stocks get their price history once a day.')}
-						</p>
-						<ul class="mt-3 flex flex-wrap gap-2">
-							{#each model.waiting as symbol (symbol)}
-								<li>
-									<a
-										class="inline-block rounded-full border border-border px-3 py-1 text-footnote font-semibold hover:bg-muted/30"
-										href={stockHref(symbol)}>{symbol}</a
-									>
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/if}
-			</div>
+			<p class="font-semibold">{t('No holdings yet')}</p>
+			<p class="mt-2 text-sm text-muted-foreground">
+				{t('Add a position and it appears here. Its prices can take up to a day.')}
+			</p>
+			<a class="mt-4 inline-block text-sm font-medium underline" href="/portfolio">
+				{t('Open your holdings')}
+			</a>
 		{/if}
-	{/if}
-{/await}
+	</section>
+{:else}
+	<div class="flex flex-col gap-[var(--card-gap)]">
+		{#if model.below.length > 0}<DipTable title={model.belowTitle} rows={model.below} />{/if}
+		{#if model.above.length > 0}<DipTable title={model.aboveTitle} rows={model.above} />{/if}
+		{#if model.tooFew.length > 0}
+			{@render apart(
+				'few',
+				t('Not enough prices for this comparison'),
+				t('This comparison needs more daily prices than we have. Another one can still work.'),
+				model.tooFew
+			)}
+		{/if}
+		{#if model.old.length > 0}
+			{@render apart(
+				'old',
+				t('Old price'),
+				t('A stock without a recent close stays out of the ranking and shows its own date.'),
+				model.old.map((stock) => ({ ...stock, note: t('Close of %@', stock.note) }))
+			)}
+		{/if}
+		{#if model.waiting.length > 0}
+			<section class="glass-card" aria-labelledby={`${id}-waiting`}>
+				<h2 id={`${id}-waiting`} class="text-body font-semibold">{t('Waiting for prices')}</h2>
+				<p class="mt-1 text-subhead text-muted-foreground">
+					{t("We don't have checked prices for these yet. Prices update once a day.")}
+				</p>
+				<ul class="mt-3 flex flex-wrap gap-2">
+					{#each model.waiting as symbol (symbol)}
+						<li>
+							<a
+								class="inline-block rounded-full border border-border px-3 py-1 text-footnote font-semibold hover:bg-muted/30"
+								href={stockHref(symbol)}>{symbol}</a
+							>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</div>
+{/if}

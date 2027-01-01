@@ -33,7 +33,7 @@
 		subtitle={t('How far each of your stocks sits below its usual price, or its high.')}
 	/>
 	<DipList dips={data.dips} scope={data.scope} {ref} onref={choose} />
-	<p class="mt-6 max-w-3xl text-xs text-muted-foreground">
+	<p class="max-w-3xl text-xs text-muted-foreground">
 		{t(
 			'Distances use closing prices, adjusted for splits. Dividends are not counted. A fall can have a good reason: check what changed at the company. Not financial advice.'
 		)}
