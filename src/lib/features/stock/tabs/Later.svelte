@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/context.svelte.js';
 	import ChartPlaceholder from '#lib/components/norviq/ChartPlaceholder.svelte';
 	import type { Trouble } from '../detail.js';
-	import { setLater, tell, type Asked } from './again.svelte.js';
+	import { around, setLater, tell, type Asked } from './again.svelte.js';
 	import TroubleNote from './TroubleNote.svelte';
 
 	let {
@@ -34,7 +34,9 @@
 		// A link in the address is followed when the whole page is here.
 		if (document.readyState === 'complete') void tick().then(release);
 		else window.addEventListener('load', () => setTimeout(release), { once: true });
-		if (asked.place) void tell(asked.place);
+		// That it is here is only told to who asked again; that it failed, to everyone.
+		const place = asked.place ?? (answer.value?.trouble === '' ? undefined : around(box));
+		if (place) void tell(place);
 		asked.place = undefined;
 	}
 	$effect(() => {
@@ -67,7 +69,8 @@
 		if (room === 0 || !shown || !box || !content) return;
 		const empty = box.offsetHeight - content.offsetHeight;
 		const scroller = scrollerOf(box);
-		const below = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+		// Less than nothing while it bounces at its end.
+		const below = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
 		// At its top, a page can end anywhere.
 		room = empty <= below || scroller.scrollTop <= 0 ? 0 : room - Math.floor(below);
 	}

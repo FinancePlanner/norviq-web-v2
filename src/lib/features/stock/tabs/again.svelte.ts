@@ -10,7 +10,7 @@ export const said = $state({ text: '' });
 type Place = () => HTMLElement | undefined;
 
 /** The part of the page a note is in: of what is around it, the nearest still there. */
-export function around(note: HTMLElement): Place {
+export function around(note: Element): Place {
 	const places = [
 		note.closest<HTMLElement>('section'),
 		note.closest<HTMLElement>('section[aria-labelledby]'),
@@ -29,7 +29,7 @@ export async function stay(place: Place) {
 	part.focus({ preventScroll: true });
 }
 
-/** Says, once, how asking again for a part has ended. */
+/** Says, once, how asking for a part has ended. */
 export async function tell(place: Place) {
 	await tick();
 	const part = place();

@@ -213,7 +213,19 @@ describe('“Try again” on a part that comes later', () => {
 		expect(told).toEqual([sentence]);
 	});
 
-	it('says nothing of a part that nobody asked for again', async () => {
+	it.each([
+		['did not load', () => Promise.resolve(forecast('failed'))],
+		['broke off', () => Promise.reject(new Error('broken'))]
+	])('says once that a part %s, asked for again or not', async (_name, late) => {
+		const { told, show } = open({ activeTab: 'valuation', analysis });
+		await show({}, late());
+		await expect.element(again).toBeVisible();
+		await settled();
+		expect(told).toEqual([FAILED]);
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('says nothing of a part that has loaded and that nobody asked for again', async () => {
 		const { told, show } = open({ activeTab: 'valuation', analysis });
 		await show({}, Promise.resolve(forecast('')));
 		await expect.element(page.getByText('Base scenario')).toBeVisible();
