@@ -554,7 +554,11 @@ describe('a narrow phone, in Portuguese', () => {
 				expect(box.scrollWidth - box.clientWidth, `${width}`).toBe(0);
 				expect(stickingOut()).toEqual([]);
 				// Ordinary values are not broken in the middle.
-				if (legs[0] !== large) expect(all('td').map(lines), `${width}`).toEqual([1, 1, 1, 1, 1]);
+				const broken = all('td').filter((cell) => legs[0] !== large && lines(cell) > 1);
+				expect(
+					broken.map((cell) => cell.textContent),
+					`${width}`
+				).toEqual([]);
 				cleanup();
 			}
 	});
