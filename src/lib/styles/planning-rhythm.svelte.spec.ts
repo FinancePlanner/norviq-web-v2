@@ -38,9 +38,10 @@ async function show(width: number, component: unknown, props: Record<string, unk
 	render(component as never, props as never);
 }
 
-const all = <T extends Element = HTMLElement>(selector: string, within: ParentNode = document) => [
-	...within.querySelectorAll<T & HTMLElement>(selector)
-];
+const all = <T extends Element = HTMLElement>(
+	selector: string,
+	within: Element | Document = document
+) => [...within.querySelectorAll<T & HTMLElement>(selector)];
 const one = (selector: string) => all(selector)[0];
 const rect = (el: Element) => el.getBoundingClientRect();
 const byText = (selector: string, text: string) =>
