@@ -3512,16 +3512,51 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-footnote {
-  @apply px-1 text-[11px] leading-relaxed opacity-40;
+  @apply px-1 text-[11px] leading-relaxed;
+  color: var(--muted-foreground);
 }
 
-.fin-analysis-eyebrow {
-  @apply text-[10px] font-bold opacity-45;
+/* As many columns as there are figures, up to --columns; four stand two by two. The
+ * cells of a last row that is not full share it. */
+.fin-analysis-kpi-grid,
+.fin-analysis-metric-grid {
+  @apply flex flex-wrap gap-px overflow-hidden rounded-2xl;
+}
+
+.fin-analysis-kpi-grid > *,
+.fin-analysis-metric-grid > * {
+  @apply min-w-0;
+  flex: 1 1 calc(100% / var(--columns) - 1px);
 }
 
 .fin-analysis-kpi-grid {
-  @apply grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/8 md:grid-cols-3 xl:grid-cols-6;
+  @apply border border-white/8;
+  --columns: 2;
   background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.fin-analysis-metric-grid {
+  @apply border border-white/6;
+  --columns: 1;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+@media (min-width: 640px) {
+  .fin-analysis-metric-grid {
+    --columns: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .fin-analysis-kpi-grid:not(:has(> :nth-child(4):last-child)) {
+    --columns: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .fin-analysis-metric-grid:not(:has(> :nth-child(4):last-child)) {
+    --columns: 3;
+  }
 }
 
 .fin-analysis-kpi {
@@ -3534,7 +3569,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-kpi-label {
-  @apply text-[10px] font-bold opacity-45;
+  @apply text-[10px] font-bold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-kpi-value {
@@ -3546,7 +3582,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-dcf-sub {
-  @apply text-sm opacity-65;
+  @apply text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-dcf-track {
@@ -3581,20 +3618,24 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-nav-link {
-  @apply inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold opacity-55 transition hover:bg-white/4 hover:opacity-100;
-  color: var(--color-tint);
+  @apply inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition hover:bg-white/4;
+  color: var(--muted-foreground);
+}
+
+.fin-analysis-nav-link:hover,
+.fin-analysis-nav-link.is-active {
+  color: var(--foreground);
 }
 
 .fin-analysis-nav-link.is-active {
-  @apply opacity-100;
   background: color-mix(in srgb, var(--color-tint) 14%, transparent);
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--color-tint) 22%, transparent);
 }
 
 .fin-analysis-nav-count {
-  @apply rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums opacity-70;
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  @apply rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .fin-consensus-bar-wrap {
@@ -3623,7 +3664,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-consensus-legend {
-  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold opacity-55;
+  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-consensus-legend-item {
@@ -3652,7 +3694,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-label {
-  @apply text-xs font-semibold opacity-70;
+  @apply text-xs font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-growth-sparkline-latest {
@@ -3670,7 +3713,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-years {
-  @apply mt-1 flex justify-between text-[10px] font-semibold opacity-40;
+  @apply mt-1 flex justify-between text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-section-head {
@@ -4064,12 +4108,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-section-sub {
-  @apply mt-1 text-sm opacity-60;
-}
-
-.fin-analysis-metric-grid {
-  @apply grid gap-px overflow-hidden rounded-2xl border border-white/6 sm:grid-cols-2 xl:grid-cols-3;
-  background: color-mix(in srgb, currentColor 5%, transparent);
+  @apply mt-1 text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-metric {
@@ -4082,7 +4122,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-metric-hint {
-  @apply mt-1 text-[11px] opacity-45;
+  @apply mt-1 text-[11px];
+  color: var(--muted-foreground);
 }
 
 .fin-tone-positive {

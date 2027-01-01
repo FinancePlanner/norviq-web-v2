@@ -1,13 +1,11 @@
-// The stock page's price charts. The tooltip and the axis print the currency of
+// The stock page's price chart. The tooltip and the axis print the currency of
 // the closes (DS 2.0 money contract). Pure.
 
 import type { EChartsOption } from 'echarts';
 import { colorCyan, wealthLine, type ChartSpec } from '#lib/charts/index.js';
 import { translate, translateLabel, translator } from '#lib/i18n/index.js';
 import { intlLocale, money, normalise, type AppLocale } from '#lib/money.js';
-import { newestFirst } from './figures.js';
 import { buyMarker, priceAxis, type PriceSeries } from './price-series.js';
-import type { ChartTabVM } from './detail.js';
 
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const DAY_AND_YEAR = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -17,32 +15,8 @@ export function dayText(date: string, withYear = false): string {
 	return (withYear ? DAY_AND_YEAR : DAY).format(new Date(date));
 }
 
-export function priceChartTab(
-	bars: { date: string; close: number }[],
-	currency: string
-): ChartTabVM {
-	const days = newestFirst(bars).toReversed();
-	return {
-		hasData: true,
-		error: '',
-		labels: days.map((b) => dayText(b.date)),
-		values: days.map((b) => b.close),
-		currency: currency.trim() || null
-	};
-}
-
-/** The Chart tab's chart. */
-export function chartTabSpec(chart: ChartTabVM, locale: AppLocale): ChartSpec | null {
-	return chart.hasData
-		? wealthLine('stock-price-chart', chart.labels, chart.values, {
-				currency: chart.currency,
-				locale
-			})
-		: null;
-}
-
 /** "Dec 30", or "Dec 30, 2025" for points of more than one year; in Portuguese "30 dez 2025". */
-function dayLabels(points: PriceSeries['points'], locale: AppLocale): string[] {
+export function dayLabels(points: { date: string }[], locale: AppLocale): string[] {
 	const years = new Set(points.map((p) => p.date.slice(0, 4)));
 	return points.map((p) => translateLabel(locale, dayText(p.date, years.size > 1)));
 }

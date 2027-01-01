@@ -6,9 +6,10 @@
 	import { wealthLine } from '#lib/charts/index.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import type { ForecastTabVM } from '../detail.js';
+	import TroubleNote from './TroubleNote.svelte';
 
 	let { vm }: { vm: ForecastTabVM } = $props();
-	// Projected share prices, in the currency of the price. A projection is not a
+	// Projected share prices. A projection is not a
 	// gain or loss, so the line stays ink.
 	const spec = $derived(
 		vm.chart
@@ -35,7 +36,14 @@
 				{#if scenario.years.length === 0}
 					<p class="text-sm text-muted-foreground">{t('No projected years on file.')}</p>
 				{:else}
-					<div class="stock-forecast-table-wrap mt-4 overflow-x-auto">
+					<!-- Safari gives the keyboard no way to scroll it unless it can have the focus. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<div
+						class="stock-forecast-table-wrap mt-4 overflow-x-auto"
+						role="region"
+						aria-label={t('%@ scenario', scenario.kind)}
+						tabindex="0"
+					>
 						<table.Table class="stock-forecast-table">
 							<thead>
 								<tr>
@@ -50,12 +58,10 @@
 								{#each scenario.years as year, j (j)}
 									<tr>
 										<td>{year.year}</td>
-										<td class="spring-pop" data-motion="spring">{year.revenue}</td>
-										<td class="spring-pop" data-motion="spring">{year.revenueGrowth}</td>
-										<td class="spring-pop" data-motion="spring">{year.eps}</td>
-										<td class="spring-pop" data-motion="spring"
-											>{year.sharePriceLow} - {year.sharePriceHigh}</td
-										>
+										<td>{year.revenue}</td>
+										<td>{year.revenueGrowth}</td>
+										<td>{year.eps}</td>
+										<td>{year.priceRange}</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -64,12 +70,12 @@
 				{/if}
 			</SectionCard>
 		{/each}
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
-		<SectionCard title={t('Forecast')}>
-			<EmptyState
-				title={t('No projections yet')}
-				description={t('Scenario projections will appear when insights data is available.')}
-			/>
-		</SectionCard>
+		<EmptyState
+			title={t('No projections yet')}
+			description={t('Scenario projections will appear when insights data is available.')}
+		/>
 	{/if}
 </div>

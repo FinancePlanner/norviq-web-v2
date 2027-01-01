@@ -124,6 +124,36 @@ describe.each(changes)('after %s', (_name, change) => {
 	});
 });
 
+describe('a change the API does not answer', () => {
+	const unsure = (what: string) =>
+		`No answer from Norviq. This may have been saved: check your ${what} before you try again.`;
+	const run = (name: string) => changes.find(([n]) => n === name)![1]('', '1M');
+	beforeEach(() => {
+		api.fetch.mockRejectedValue(new TypeError('offline'));
+	});
+
+	it.each([
+		['edit', unsure('holdings')],
+		['sell', unsure('holdings')],
+		['alert', unsure('alerts')]
+	])('may be saved: the form of %s says so', async (name, error) => {
+		expect((await answer(run(name))).form).toMatchObject({ error });
+	});
+
+	it.each([
+		['edit', 200, unsure('holdings')],
+		['sell', 200, unsure('holdings')],
+		['alert', 201, unsure('alerts')]
+	])('may be saved too when the answer to %s is empty', async (name, status, error) => {
+		api.fetch.mockResolvedValue(new Response('', { status }));
+		expect((await answer(run(name))).form).toMatchObject({ error });
+	});
+
+	it.each(['delete', 'remove alert'])('may be done: %s is not called refused', async (name) => {
+		expect((await run(name)).status).toBe(504);
+	});
+});
+
 describe('the panels keep the portfolio', () => {
 	it.each([
 		['edit', actions.editForm],
@@ -296,9 +326,12 @@ describe('a change the API does not answer', () => {
 	};
 	const error = async (name: keyof typeof submit) => (await answer(submit[name]())).form?.error;
 
-	it.each(['add', 'sell'] as const)('may have been saved: %s', async (name) => {
+	it.each(['add', 'edit', 'sell'] as const)('may have been saved: %s', async (name) => {
 		api.fetch.mockRejectedValue(new TypeError('offline'));
 		expect(await error(name)).toBe(maybe);
+	});
+
+	it.each(['add', 'sell'] as const)('nor one without the confirmation: %s', async (name) => {
 		// Accepted, and the answer lost on the way.
 		api.fetch.mockResolvedValue(new Response(null, { status: name === 'add' ? 204 : 200 }));
 		expect(await error(name)).toBe(maybe);
@@ -308,12 +341,6 @@ describe('a change the API does not answer', () => {
 		api.fetch.mockResolvedValue(new Response(null, { status: 500 }));
 		expect(await error('add')).toBe('Failed to create position (HTTP 500).');
 		expect(await error('sell')).toBe('Failed to sell shares (HTTP 500).');
-	});
-
-	it('can be sent again when it is an edit', async () => {
-		api.fetch.mockRejectedValue(new TypeError('offline'));
-		expect(await error('edit')).toBe(
-			'Failed to update position. Check your connection and try again.'
-		);
+		expect(await error('edit')).toBe('Failed to update position (HTTP 500).');
 	});
 });

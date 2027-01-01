@@ -9,9 +9,17 @@ import type { HoldingsViewModel, PositionActionResult } from './types.js';
 export type Failure = 'refused' | 'unanswered';
 export type Change = 'add' | 'edit' | 'sell' | 'alert' | 'delete' | 'remove-alert';
 
-/** For what would be booked twice when it is sent again. */
-const NO_ANSWER =
-	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+/** For a change that may be done: the person checks before sending it again. */
+const UNANSWERED: Record<Change, string> = {
+	add: 'No answer from Norviq. This may have been saved: check your holdings before you try again.',
+	edit: 'No answer from Norviq. This may have been saved: check your holdings before you try again.',
+	sell: 'No answer from Norviq. This may have been saved: check your holdings before you try again.',
+	alert: 'No answer from Norviq. This may have been saved: check your alerts before you try again.',
+	delete:
+		'No answer from Norviq. This may have gone through: check your holdings before you try again.',
+	'remove-alert':
+		'No answer from Norviq. This may have gone through: check your alerts before you try again.'
+};
 const REFUSED: Record<Change, string> = {
 	add: 'Failed to create position. Check your connection and try again.',
 	edit: 'Failed to update position. Check your connection and try again.',
@@ -24,16 +32,33 @@ const REFUSED: Record<Change, string> = {
 /** What to say when a change failed; '' for one with an answer to apply. */
 export function failureSentence(change: Change, result: PositionActionResult | Failure): string {
 	if (typeof result !== 'string') return '';
-	const twice = change === 'add' || change === 'sell';
-	return result === 'unanswered' && twice ? NO_ANSWER : REFUSED[change];
+	return (result === 'refused' ? REFUSED : UNANSWERED)[change];
 }
 
-export async function positionAction(
+/** Whether a form says that its change may be done, also where the server found that out. */
+export const unsure = (sentence: string) => Object.values(UNANSWERED).includes(sentence);
+
+export const positionAction = (
 	url: string,
-	method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
+	method: Method = 'GET',
 	form?: HTMLFormElement
-): Promise<PositionActionResult | Failure> {
+): Promise<PositionActionResult | Failure> =>
+	request<PositionActionResult>(url, method, form, FORM_LIMIT);
+
+/** How long a form of a dialog waits for an answer, in ms. */
+export const FORM_LIMIT = 30_000;
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+/** Asks for a form, or sends one. Given a `limit` in ms, it waits no longer for the answer. */
+export async function request<T>(
+	url: string,
+	method: Method = 'GET',
+	form?: HTMLFormElement,
+	limit?: number
+): Promise<T | Failure> {
 	const init: RequestInit = { method, headers: { accept: 'application/json' } };
+	if (limit) init.signal = AbortSignal.timeout(limit);
 	if (form) {
 		// htmx sent non-multipart forms url-encoded.
 		const body = new URLSearchParams();
@@ -45,8 +70,9 @@ export async function positionAction(
 	form?.classList.add('htmx-request');
 	try {
 		const res = await fetch(url, init);
-		if (!res.ok) return 'refused';
-		return await res.json<PositionActionResult>();
+		// 504: the server asked, and got no answer itself.
+		if (!res.ok) return res.status === 504 ? 'unanswered' : 'refused';
+		return await res.json<T>();
 	} catch {
 		return 'unanswered';
 	} finally {

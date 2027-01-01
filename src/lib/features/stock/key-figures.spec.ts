@@ -25,8 +25,6 @@ const ratios = {
 		{ label: 'P/E ratio', value: '28.50' },
 		{ label: 'Net margin', value: '55.0%' },
 		{ label: 'Beta', value: '1.70' },
-		{ label: '52W high', value: '$212.19' },
-		{ label: '52W low', value: '$86.62' },
 		{ label: 'Sales/share', value: '7.10' }
 	],
 	yearRange: { low: 86.62, high: 212.19, currency: 'USD' }
@@ -50,7 +48,6 @@ describe('keyFigures', () => {
 
 	it('gives Pro the ratios in place of the locked row', () => {
 		const rows = keyFigures(vm({ basicFinancials: ratios }), true, 'en', en);
-		// The header shows the 52-week range.
 		expect(rows.slice(1, 3)).toEqual([
 			{ label: 'P/E ratio', value: '28.50' },
 			{ label: 'Net margin', value: '55.0%' }

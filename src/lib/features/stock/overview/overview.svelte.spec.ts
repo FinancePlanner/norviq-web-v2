@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page as browser } from 'vitest/browser';
+import { page as browser, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../../../routes/layout.css';
 
@@ -20,7 +20,8 @@ vi.mock('$app/state', () => ({
 
 const nav = vi.hoisted(() => ({
 	goto: vi.fn<() => Promise<void>>(),
-	invalidateAll: vi.fn<() => Promise<void>>()
+	invalidateAll: vi.fn<() => Promise<void>>(),
+	beforeNavigate: vi.fn<(leave: () => void) => void>()
 }));
 vi.mock('$app/navigation', () => nav);
 
@@ -61,6 +62,7 @@ beforeEach(async () => {
 	answers = { '/portfolio/ACME/quote': quote() };
 	nav.goto.mockReset();
 	nav.invalidateAll.mockReset();
+	nav.beforeNavigate.mockReset();
 	asked = [];
 	const real = window.fetch;
 	vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
@@ -245,7 +247,7 @@ describe('a stock that is not held', () => {
 		answers['/portfolio/watchlist'] = { type: 'success' };
 		const { getByRole } = open();
 		await getByRole('button', { name: 'Watch stock' }).click();
-		await expect.element(getByRole('status')).toHaveTextContent('Added to watchlist');
+		await expect.element(getByRole('status').getByText('Added to watchlist')).toBeVisible();
 		expect(asked).toContainEqual({ method: 'POST', url: '/portfolio/watchlist?/add' });
 	});
 });
@@ -341,22 +343,23 @@ describe('two portfolios with the same stock', () => {
 		expect(new FormData(form).get('portfolio')).toBe('p2');
 	});
 
-	it('comes back to the portfolio after a valuation is saved', async () => {
+	it('stays where it is, in its portfolio, after a valuation is saved', async () => {
 		const range = { bearLow: '1', bearHigh: '2', baseLow: '3', baseHigh: '4' };
 		const vm = { symbol: 'ACME', exists: true, ...range, bullLow: '5', bullHigh: '6' };
 		answers['/portfolio/ACME/valuation/edit'] = {
 			panel: 'form',
 			vm: { ...vm, rationale: '', targetDate: '' }
 		};
-		answers['/portfolio/ACME/valuation'] = { redirect: '/portfolio/acme' };
 		const page = open({ ...pro, portfolio: 'p2' });
 		await page.getByRole('button', { name: /valuation$/ }).click();
 		const form = () => document.querySelector<HTMLFormElement>('#valuation-edit-panel form');
 		await vi.waitFor(() => expect(form()).not.toBeNull());
+		expect(form()).toHaveAttribute('action', '/portfolio/ACME/valuation/edit');
+		// The same address takes the form.
+		answers['/portfolio/ACME/valuation/edit'] = { redirect: '/portfolio/acme' };
 		form()!.requestSubmit();
-		await vi.waitFor(() =>
-			expect(nav.goto).toHaveBeenCalledWith('/portfolio/acme?portfolio=p2', { invalidateAll: true })
-		);
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledOnce());
+		expect(nav.goto).not.toHaveBeenCalled();
 	});
 
 	it('keeps the portfolio on the ways to the page’s other tabs', () => {
@@ -364,8 +367,8 @@ describe('two portfolios with the same stock', () => {
 		const { all, unmount } = open({ portfolio: 'p2' });
 		const hrefs = all('a').map((a) => a.getAttribute('href')!);
 		const own = hrefs.filter((href) => /^\/portfolio\/acme/i.test(href));
-		expect(own.length).toBeGreaterThan(12);
-		for (const href of own) expect(href).toContain('portfolio=p2');
+		expect(own.length).toBeGreaterThan(8);
+		for (const href of own) expect(href).toMatch(/^[^#]*\?portfolio=p2/);
 		unmount();
 		const peers = [
 			{ symbol: 'PEER', selected: false },
@@ -660,6 +663,8 @@ describe('the dialog of the holding', () => {
 			await settle();
 			expect(isOpen()).toBe(false);
 			expect(nav.goto).not.toHaveBeenCalled();
+			// That it was saved is an answer: the site is there.
+			expect(asked.map((one) => one.url)).not.toContain('/robots.txt');
 			expect(alerts()).toEqual([]);
 		});
 
@@ -690,6 +695,120 @@ describe('the dialog of the holding', () => {
 		});
 	});
 
+	/** A sale that was sent, and its answer. */
+	async function sold(answer: () => unknown) {
+		answers[SELL] = { panel: 'sell', form: form('ACME') };
+		const page = open(held);
+		await sell(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		answers[SELL] = answer();
+		dialog().querySelector('form')!.requestSubmit();
+		return page;
+	}
+
+	describe('whether a change was saved is not known', () => {
+		const SITE = '/robots.txt';
+		const probes = () => asked.filter((a) => a.url === SITE);
+		beforeEach(() => {
+			answers[SITE] = {};
+		});
+		const maybe =
+			'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+		const alert = () => dialog().querySelector('[role="alert"]')?.textContent.trim();
+		const offline = () => Promise.reject(new TypeError('offline'));
+
+		it.each([
+			['the page gets no answer', offline],
+			['its server gets none', () => ({ panel: 'sell', form: form('ACME', { error: maybe }) })]
+		])('loads the page once the dialog is closed (%s)', async (_how, answer) => {
+			await sold(answer);
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			await settle();
+			expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+		});
+
+		it('tells of a form that was left first, and loads the page after that', async () => {
+			const slow = later<unknown>();
+			await sold(() => slow.promise);
+			await close();
+			slow.give({ panel: 'sell', form: form('ACME', { error: maybe }) });
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			await settle();
+			expect(isOpen()).toBe(false);
+		});
+
+		it.each([
+			['it was refused', () => undefined],
+			['a reason came', () => ({ panel: 'sell', form: form('ACME', { error: 'No.' }) })]
+		])('does not load it when %s', async (_how, answer) => {
+			await sold(answer);
+			await vi.waitFor(() => expect(alert()).toBeTruthy());
+			await close();
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			expect(probes()).toEqual([]);
+		});
+
+		// That load would fail, and take the page with it.
+		it.each([
+			['does not answer', offline],
+			['answers with an error', () => undefined]
+		])('keeps the page while the site %s', async (_how, site) => {
+			await sold(offline);
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			const answer = site();
+			// It is only asked for once the dialog is closed.
+			void answer?.catch(() => {});
+			answers[SITE] = answer;
+			expect(probes()).toEqual([]);
+			await close();
+			await vi.waitFor(() => expect(probes()).toEqual([{ method: 'HEAD', url: SITE }]));
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+		});
+
+		// The site answers late: what the person did by then comes first.
+		async function asking() {
+			const slow = later<unknown>();
+			const page = await sold(offline);
+			await vi.waitFor(() => expect(alert()).toBe(maybe));
+			answers[SITE] = slow.promise;
+			await close();
+			await vi.waitFor(() => expect(probes()).toHaveLength(1));
+			return { page, slow };
+		}
+
+		it('waits for the next form, and then asks again', async () => {
+			const { page, slow } = await asking();
+			answers[EDIT] = { panel: 'edit', form: form('ACME') };
+			editNotes(page);
+			await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+			slow.give({});
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+			answers[SITE] = {};
+			await close();
+			await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+			expect(probes()).toHaveLength(2);
+		});
+
+		// A load would stop the way there.
+		it('does not stop the way to another page', async () => {
+			const { slow } = await asking();
+			for (const [leave] of nav.beforeNavigate.mock.calls) leave();
+			slow.give({});
+			await settle();
+			expect(nav.invalidateAll).not.toHaveBeenCalled();
+		});
+	});
+
 	it('warns in Portuguese of a sale without an answer', async () => {
 		app.locale = 'pt-PT';
 		answers[SELL] = { panel: 'sell', form: form('ACME') };
@@ -707,6 +826,39 @@ describe('the dialog of the holding', () => {
 				'O Norviq não respondeu. Isto pode ter ficado guardado: verifique as suas posições antes de tentar novamente.'
 			)
 		);
+	});
+
+	it('waits no longer than the form of a valuation: to open one, and to save it', async () => {
+		const given: AbortController[] = [];
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+			given.push(new AbortController());
+			return given.at(-1)!.signal;
+		});
+		answers[EDIT] = { panel: 'edit', form: form('ACME') };
+		const page = open(held);
+		editNotes(page);
+		await vi.waitFor(() => expect(dialog().querySelector('form')).not.toBeNull());
+		expect(timeout.mock.calls).toEqual([[30_000]]);
+
+		// The change gets no answer until its time is up.
+		vi.mocked(window.fetch).mockImplementationOnce(
+			(_url, init) =>
+				new Promise((_resolve, reject) => {
+					const { signal } = init!;
+					signal!.addEventListener('abort', () => reject(signal!.reason as Error));
+				})
+		);
+		const notes = dialog().querySelector('textarea')!;
+		notes.value = 'typed';
+		dialog().querySelector('form')!.requestSubmit();
+		expect(timeout.mock.calls).toEqual([[30_000], [30_000]]);
+		given[1].abort(new DOMException('', 'TimeoutError'));
+		await vi.waitFor(() =>
+			expect(dialog().querySelector('[role="alert"]')?.textContent.trim()).toBe(
+				'No answer from Norviq. This may have been saved: check your holdings before you try again.'
+			)
+		);
+		expect(notes.isConnected && notes.value).toBe('typed');
 	});
 
 	it('says that a save failed, keeps what was typed and can try again', async () => {
@@ -946,12 +1098,7 @@ describe('the header', () => {
 	});
 
 	it('stands over every tab', () => {
-		const { one } = open(
-			{ activeTab: 'news', news: { hasData: false, articles: [] } },
-			{
-				series: null
-			}
-		);
+		const { one } = open({ activeTab: 'news' }, { series: null });
 		expect(one('h1').textContent.trim()).toBe('Acme Corp');
 	});
 });
@@ -1085,7 +1232,9 @@ describe('analysts, targets and value', () => {
 		await vi.waitFor(() =>
 			expect(asked.map((a) => a.url)).toContain('/portfolio/ACME/valuation/edit')
 		);
-		expect(card('Analysts')!.querySelector('a[href="/portfolio/ACME/sentiment"]')).not.toBeNull();
+		expect(
+			card('Analysts')!.querySelector('a[href="/portfolio/ACME/news#sentiment"]')
+		).not.toBeNull();
 	});
 
 	it('locks and sells nothing while the plan is unknown', () => {
@@ -1093,6 +1242,48 @@ describe('analysts, targets and value', () => {
 		expect(text()).not.toContain('See plans');
 		expect(card('Key figures')!.innerText).not.toContain('Pro');
 		expect(card('Analysts')).not.toBeNull();
+	});
+});
+
+describe('the actions of a section', () => {
+	/** What the head of a panel may say about everything in it. */
+	const shared = [
+		'font-weight: 600; color: var(--color-tint);',
+		'font-weight: 400; color: var(--muted-foreground);'
+	];
+	const colour = (token: string) => {
+		const probe = document.createElement('span');
+		probe.style.color = `var(${token})`;
+		document.body.appendChild(probe);
+		const value = getComputedStyle(probe).color;
+		probe.remove();
+		return value;
+	};
+
+	it.each(shared)('are ink and a link is gold, whatever the head says: %s', async (rule) => {
+		const style = document.createElement('style');
+		style.textContent = `.nq-panel-trailing { ${rule} }`;
+		document.head.appendChild(style);
+		try {
+			const { root, card } = open({ ...held, ...pro });
+			const edit = card('Your notes')!.querySelector('button')!;
+			const valuation = [...root.querySelectorAll('button')].find(
+				(button) => button.textContent === 'Edit valuation'
+			)!;
+			for (const button of [edit, valuation]) {
+				expect(getComputedStyle(button).color).toBe(colour('--foreground'));
+				expect(getComputedStyle(button).fontWeight).toBe('600');
+				expect(getComputedStyle(button).textDecorationLine).toBe('none');
+				await userEvent.hover(button);
+				expect(getComputedStyle(button).textDecorationLine).toBe('underline');
+				await userEvent.unhover(button);
+			}
+			const links = root.querySelectorAll('a.link-tint');
+			expect(links.length).toBeGreaterThan(0);
+			for (const link of links) expect(getComputedStyle(link).color).toBe(colour('--color-tint'));
+		} finally {
+			style.remove();
+		}
 	});
 });
 
@@ -1227,12 +1418,7 @@ describe('on a phone', () => {
 	});
 
 	it('scrolls the tabs inside their row, with the active one in view', async () => {
-		const { one } = open(
-			{ activeTab: 'news', news: { hasData: false, articles: [] } },
-			{
-				series: null
-			}
-		);
+		const { one } = open({ activeTab: 'news' }, { series: null });
 		const row = one('nav[aria-label="ACME sections"]');
 		expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
 		const active = row.querySelector<HTMLElement>('[aria-current="page"]')!;
@@ -1264,8 +1450,7 @@ describe('the toolbar', () => {
 	it('keeps the portfolio in the address on every tab, and still marks the open one', () => {
 		const { one } = open({
 			portfolio: 'p2',
-			activeTab: 'news',
-			news: { hasData: false, articles: [] }
+			activeTab: 'news'
 		});
 		const tabs = [...one('nav[aria-label="ACME sections"]').querySelectorAll('a')];
 		expect(tabs.length).toBeGreaterThan(5);

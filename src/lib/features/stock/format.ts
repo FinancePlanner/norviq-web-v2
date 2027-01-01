@@ -3,7 +3,7 @@
 // Go, the output not always: signed percents use the app locale and U+2212.
 // Shared by every tab under features/stock.
 
-import { formatCompactCurrency, formatCurrency, formatFloat, changeClass } from '#lib/format.js';
+import { formatFloat, changeClass } from '#lib/format.js';
 import { compactMoney, money, signedPercent, type AppLocale } from '#lib/money.js';
 import { shortDate } from '#lib/features/settings-admin/go-time.js';
 
@@ -19,18 +19,6 @@ export function labelTitle(s: string): string {
 export function formatOptionalNumber(value: Num): string {
 	if (value == null) return '-';
 	return formatFloat(value, 2);
-}
-
-/** formatOptionalCurrency: formatCurrency or "-". */
-export function formatOptionalCurrency(value: Num): string {
-	if (value == null) return '-';
-	return formatCurrency(value);
-}
-
-/** formatOptionalCompactCurrency: formatCompactCurrency or "-". */
-export function formatOptionalCompactCurrency(value: Num): string {
-	if (value == null) return '-';
-	return formatCompactCurrency(value);
 }
 
 /** money() or "-". */

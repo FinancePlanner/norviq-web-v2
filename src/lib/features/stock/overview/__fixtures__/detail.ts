@@ -83,10 +83,12 @@ const base = {
 		buckets: []
 	},
 	basicFinancials: { hasData: false, error: '', metrics: [], yearRange: null },
-	technicals: { present: false }
+	technicals: { present: false },
+	news: { hasData: false, articles: [] },
+	sentiment: { hasData: false }
 };
 
-/** A stock that is not held, on the free plan. The other tabs' models are left out. */
+/** A stock that is not held, on the free plan. Of the other tabs only News has a model. */
 export function detail(over: Partial<DetailViewModel> = {}): DetailViewModel {
 	return { ...base, ...over } as unknown as DetailViewModel;
 }

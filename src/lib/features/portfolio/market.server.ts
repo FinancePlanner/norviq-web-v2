@@ -1,7 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { APIError, apiFetch, apiJSON } from '#lib/server/api.js';
-import { formatFloat } from '#lib/format.js';
 import { buildSentimentBadge, type SentimentBadgeVM } from '#lib/components/norviq/sentiment.js';
 import { buildSentimentRollup, type SentimentRollupVM } from './sentiment.js';
 
@@ -261,10 +260,8 @@ export async function loadWatchlistSentimentRollup(
 	}
 }
 
-/** handlers.formatShares: whole numbers without decimals, else two. */
-export function formatShares(shares: number): string {
-	return formatFloat(shares, shares % 1 === 0 ? 0 : 2);
-}
+/** The API also sends the holding's currency, which the generated schema lacks. */
+export type HeldStock = StockListItem & { currency?: string | null };
 
 /** The largest page GET /v1/stocks gives. */
 const STOCKS_PAGE = 200;
@@ -277,7 +274,7 @@ const STOCKS_PAGE = 200;
 export async function* stockPages(
 	event: RequestEvent,
 	portfolioListId: string | undefined
-): AsyncGenerator<(StockListItem & { currency?: string | null })[]> {
+): AsyncGenerator<HeldStock[]> {
 	const read = new Set<string>();
 	let cursor: string | undefined;
 	do {
@@ -290,4 +287,21 @@ export async function* stockPages(
 		if (cursor && read.has(cursor)) throw new APIError(502, 'the holdings have no end');
 		if (cursor) read.add(cursor);
 	} while (cursor);
+}
+
+/**
+ * The holding of a stock in the portfolio the address names, null when it is not
+ * held; rejects when that is not known. As on Holdings, an address that names none,
+ * or something that is no id, means the default portfolio.
+ */
+export async function portfolioStock(
+	event: RequestEvent,
+	symbol: string,
+	rawPortfolio: string | null
+): Promise<HeldStock | null> {
+	for await (const stocks of stockPages(event, parseUUID(rawPortfolio) ?? undefined)) {
+		const held = stocks.find((i) => i.symbol.trim().toUpperCase() === symbol);
+		if (held) return held;
+	}
+	return null;
 }

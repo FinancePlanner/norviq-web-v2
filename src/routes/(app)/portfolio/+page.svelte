@@ -78,7 +78,7 @@
 	let addForm = $derived<AddPositionFormVM>(vm.addPosition);
 	// svelte-ignore state_referenced_locally
 	let addOpen = $state(data.vm.showAddPosition);
-	// One that was sent is not opened again: sent once more, it adds a second holding.
+	// One that was sent is not opened again: the next one starts empty.
 	let addDraft = $state.raw({});
 	let addSent = false;
 	function openAdd() {

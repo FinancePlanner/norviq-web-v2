@@ -192,7 +192,9 @@ export async function deletePosition(event: RequestEvent, id: string): Promise<R
 	}
 	if (res.networkError || (res.status !== 204 && res.status !== 200)) {
 		console.warn('delete stock failed', { stockID, status: res.status });
-		return new Response('Could not delete this position.', { status: 502 });
+		return new Response('Could not delete this position.', {
+			status: res.networkError ? 504 : 502
+		});
 	}
 	const range = normalizePortfolioTimeRange(event.url.searchParams.get('range'));
 	return redirectTo(portfolioRedirectURLForPortfolio(range, queryPortfolio(event)));
@@ -372,7 +374,7 @@ export async function deleteTargetAlert(event: RequestEvent, id: string): Promis
 	if (!targetID) return new Response('Invalid alert', { status: 400 });
 	const res = await rawCall(event, 'DELETE', `/v1/targets/${targetID}`);
 	if (res.networkError || (res.status !== 204 && res.status !== 200))
-		return new Response('Failed to remove alert', { status: 502 });
+		return new Response('Failed to remove alert', { status: res.networkError ? 504 : 502 });
 	// redirectPortfolio with the raw (un-normalized) range, as Go did.
 	const range = event.url.searchParams.get('range') ?? '';
 	return redirectTo(portfolioRedirectURLForPortfolio(range, queryPortfolio(event)));

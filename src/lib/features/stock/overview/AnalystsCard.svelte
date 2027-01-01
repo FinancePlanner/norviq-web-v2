@@ -47,7 +47,7 @@
 	<p class="links">
 		{#if locked}<a href="/settings/subscription" class="link-tint">{t('See plans')}</a>{/if}
 		<a
-			href={positionActionURL(`/portfolio/${vm.symbol}/sentiment`, '', vm.portfolio)}
+			href={positionActionURL(`/portfolio/${vm.symbol}/news`, '', vm.portfolio) + '#sentiment'}
 			class="link-tint">{t('Open sentiment feed')}</a
 		>
 	</p>

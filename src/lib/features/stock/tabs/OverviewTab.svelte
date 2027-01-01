@@ -19,7 +19,8 @@
 		quote,
 		series,
 		today,
-		onedit
+		onedit,
+		onvaluation
 	}: {
 		vm: DetailViewModel;
 		isPro: boolean;
@@ -28,6 +29,8 @@
 		today: string;
 		/** Opens the form the holding, and its notes, are edited in. */
 		onedit: () => void;
+		/** Opens the form of the user's own cases. */
+		onvaluation: () => void;
 	} = $props();
 
 	// An unknown holding has its card, which says so, where the position would be.
@@ -48,7 +51,7 @@
 	</div>
 	<div class="card-row more">
 		<AnalystsCard {vm} {locked} />
-		{#if targets}<TargetsCard {vm} {quote} {isPro} />{/if}
+		{#if targets}<TargetsCard {vm} {quote} {isPro} {onvaluation} />{/if}
 		<TerminalCard symbol={vm.symbol} />
 		<TechnicalsCard vm={vm.technicals} />
 		<PressureCard symbol={vm.symbol} />

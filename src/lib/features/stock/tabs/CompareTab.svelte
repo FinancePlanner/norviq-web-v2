@@ -7,8 +7,8 @@
 	import { wealthLine } from '#lib/charts/index.js';
 	import { comparisonHref, parseComparison } from '#lib/features/insights/markets/comparison.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { staggerOnMount } from '#lib/motion.js';
 	import type { CompareTabVM } from '../detail.js';
+	import TroubleNote from './TroubleNote.svelte';
 
 	let {
 		vm,
@@ -39,10 +39,7 @@
 <div class="mt-6 space-y-4">
 	{#if vm.peers.length > 0}
 		<SectionCard title={t('Compare with peer')}>
-			<div
-				class="stock-compare-peers mt-4 flex flex-wrap gap-2"
-				{@attach staggerOnMount(':scope > a', 20)}
-			>
+			<div class="stock-compare-peers mt-4 flex flex-wrap gap-2">
 				{#each vm.peers as peer (peer.symbol)}
 					<a
 						href={peerURL(peer.symbol)}
@@ -76,8 +73,8 @@
 						{#each vm.rows as row (row.label)}
 							<tr>
 								<td>{tLabel(row.label)}</td>
-								<td class="spring-pop" data-motion="spring">{row.primary}</td>
-								<td class="spring-pop" data-motion="spring">{row.peer}</td>
+								<td>{row.primary}</td>
+								<td>{row.peer}</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -90,6 +87,8 @@
 				</SecondaryButton>
 			{/if}
 		</SectionCard>
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
 		<SectionCard title={t('Compare')}>
 			<EmptyState

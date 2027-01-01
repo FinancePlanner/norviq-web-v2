@@ -2,13 +2,11 @@
 	// The stock page: toolbar and header over the active tab, and the page's dialogs.
 	import { invalidateAll } from '$app/navigation';
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { ChartPlaceholder, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
+	import { ProGateWrap } from '#lib/components/norviq/index.js';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
 	import { stockTabFeature } from '#lib/nav.js';
 	import { positionActionURL } from '#lib/features/portfolio/holdings/client.js';
 	import PositionDialog from '#lib/features/portfolio/holdings/PositionDialog.svelte';
-	import AnalysisTab from './analysis/AnalysisTab.svelte';
-	import ChartBuilderTab from './builder/ChartBuilderTab.svelte';
 	import CadenceTab from './cadence/CadenceTab.svelte';
 	import StockHeader from './StockHeader.svelte';
 	import type { PositionActionKind } from './PositionActionsMenu.svelte';
@@ -16,25 +14,26 @@
 	import { panels } from './panels.svelte.js';
 	import { PRICE_CURRENCY } from './figures.js';
 	import { labelTitle } from './format.js';
-	import ChartTab from './tabs/ChartTab.svelte';
+	import { leave, said } from './tabs/again.svelte.js';
 	import CompareTab from './tabs/CompareTab.svelte';
 	import EarningsTab from './tabs/EarningsTab.svelte';
-	import ForecastTab from './tabs/ForecastTab.svelte';
+	import FinancialsTab from './tabs/FinancialsTab.svelte';
 	import NewsTab from './tabs/NewsTab.svelte';
 	import OverviewTab from './tabs/OverviewTab.svelte';
 	import OwnershipTab from './tabs/OwnershipTab.svelte';
-	import SentimentTab from './tabs/SentimentTab.svelte';
-	import StatementsTab from './tabs/StatementsTab.svelte';
 	import TranscriptPanel from './tabs/TranscriptPanel.svelte';
-	import ValuationPanel from './tabs/ValuationPanel.svelte';
+	import ValuationDialog from './tabs/ValuationDialog.svelte';
+	import ValuationTab from './tabs/ValuationTab.svelte';
 	import type { PriceSeries } from './price-series.js';
 	import { firstQuote, holdingChanged, quoteKey } from './quote.js';
-	import type { DetailViewModel, QuoteVM } from './detail.js';
+	import type { DetailViewModel, ForecastTabVM, QuoteVM, SentimentTabVM } from './detail.js';
 
 	let {
 		vm,
 		isPro,
 		series,
+		forecast,
+		sentiment,
 		today,
 		shareURL
 	}: {
@@ -42,13 +41,24 @@
 		isPro: boolean;
 		/** The daily closes, streamed on Overview; null when there are none. */
 		series: Promise<PriceSeries | null> | PriceSeries | null;
+		/** Streamed on Valuation and on News; null elsewhere, and for a free account. */
+		forecast: Promise<ForecastTabVM> | ForecastTabVM | null;
+		sentiment: Promise<SentimentTabVM> | SentimentTabVM | null;
 		today: string;
 		/** The stock's public page; '' when it has none. */
 		shareURL: string;
 	} = $props();
 
+	// What was asked for and said on one tab is not of the next.
+	const place = $derived(vm.symbol + '/' + vm.activeTab);
+	$effect(() => {
+		void place;
+		return leave;
+	});
+
 	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
 	let position = $state<PositionDialog>();
+	let valuation = $state<ValuationDialog>();
 	const act = (kind: PositionActionKind) =>
 		position?.load(
 			positionActionURL(`/portfolio/positions/${vm.positionID}/${kind}`, '', vm.portfolio)
@@ -89,14 +99,10 @@
 
 	function tabFeatureName(tab: string): string {
 		switch (tab) {
-			case 'builder':
-				return t('Chart builder');
-			case 'statements':
+			case 'financials':
 				return t('Financial statements');
-			case 'analysis':
+			case 'valuation':
 				return t('Stock analysis');
-			case 'forecast':
-				return t('Forecast scenarios');
 			case 'compare':
 				return t('Compare stocks');
 			case 'earnings':
@@ -110,9 +116,7 @@
 </script>
 
 {#snippet tabContent()}
-	{#if vm.activeTab === 'chart'}
-		<ChartTab chart={vm.chart} />
-	{:else if vm.activeTab === 'cadence'}
+	{#if vm.activeTab === 'cadence'}
 		<CadenceTab
 			vm={vm.cadence}
 			symbol={vm.symbol}
@@ -120,32 +124,23 @@
 			isHeld={vm.hasPosition}
 			{isPro}
 		/>
-	{:else if vm.activeTab === 'builder'}
-		<ChartBuilderTab vm={vm.chartBuilder} symbol={vm.symbol} />
-	{:else if vm.activeTab === 'statements'}
-		<StatementsTab vm={vm.statements} />
-	{:else if vm.activeTab === 'analysis'}
-		<AnalysisTab vm={vm.analysis} symbol={vm.symbol} />
-	{:else if vm.activeTab === 'forecast'}
-		<ForecastTab vm={vm.forecast} />
+	{:else if vm.activeTab === 'financials'}
+		<FinancialsTab {vm} />
+	{:else if vm.activeTab === 'valuation'}
+		<ValuationTab {vm} {forecast} />
 	{:else if vm.activeTab === 'compare'}
 		<CompareTab vm={vm.compare} symbol={vm.symbol} portfolio={vm.portfolio} />
 	{:else if vm.activeTab === 'news'}
-		<NewsTab vm={vm.news} />
-	{:else if vm.activeTab === 'sentiment'}
-		<SentimentTab vm={vm.sentiment} />
+		<NewsTab vm={vm.news} symbol={vm.symbol} {sentiment} />
 	{:else if vm.activeTab === 'earnings'}
 		<EarningsTab {vm} />
 	{:else if vm.activeTab === 'ownership'}
 		<OwnershipTab vm={vm.ownership} />
-	{:else if vm.activeTab !== '' && vm.activeTab !== 'overview'}
-		<div class="mt-6">
-			<SectionCard title={tLabel(labelTitle(vm.activeTab))}><ChartPlaceholder /></SectionCard>
-		</div>
 	{/if}
 {/snippet}
 
 <div class="app-page-content vigil-deck-page stock-detail-page stock-modern-page">
+	<p class="sr-only" role="status">{said.text}</p>
 	<StockToolbar {vm} {isPro} {shareURL} onaction={act} />
 	{#if vm.hasLoadError}
 		<div class="stock-detail-error glass-card mt-6 p-6" role="alert">
@@ -165,9 +160,17 @@
 			{today}
 		/>
 		{#if overview}
-			<OverviewTab {vm} {isPro} {quote} series={closes} {today} onedit={() => act('edit')} />
-		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro}
-			<ProGateWrap {isPro} featureName={tabFeatureName(vm.activeTab)}
+			<OverviewTab
+				{vm}
+				{isPro}
+				{quote}
+				series={closes}
+				{today}
+				onedit={() => act('edit')}
+				onvaluation={() => valuation?.load(vm.symbol)}
+			/>
+		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro && !vm.billingUnknown}
+			<ProGateWrap isPro={false} featureName={tabFeatureName(vm.activeTab)}
 				>{@render tabContent()}</ProGateWrap
 			>
 		{:else}
@@ -186,9 +189,5 @@
 			<TranscriptPanel vm={panels.transcript} />
 		</dialog.Content>
 	</dialog.Dialog>
-	<dialog.Dialog id="valuation-action-dialog">
-		<dialog.Content class="glass-card vigil-modal-panel border-0 p-6 sm:max-w-2xl md:p-8">
-			<ValuationPanel result={panels.valuation} portfolio={vm.portfolio} />
-		</dialog.Content>
-	</dialog.Dialog>
+	<ValuationDialog bind:this={valuation} busy={dialog.isDialogOpen('position-action-dialog')} />
 </div>

@@ -15,6 +15,12 @@ import type { ChartBuilderTabVM } from './builder/types.js';
 import type { ChangeVM } from './figures.js';
 import type { ConsensusVM, StatementRowVM } from './types.js';
 
+/**
+ * Why a part of a tab has nothing to show: the API refused it to this account, or it
+ * did not load. '' when it loaded, with something in it or not.
+ */
+export type Trouble = '' | 'refused' | 'failed';
+
 export interface TargetRowVM {
 	scenario: string;
 	targetPrice: string;
@@ -31,19 +37,12 @@ export interface BasicFinancialsVM {
 	yearRange: { low: number; high: number; currency: string | null } | null;
 }
 
-/** ChartTabVM: Go held rendered chart HTML; v2 keeps the WealthLine inputs. */
-export interface ChartTabVM {
-	hasData: boolean;
-	error: string;
-	labels: string[];
-	values: number[];
-	/** The currency of the closes; null before they load. */
-	currency: string | null;
-}
-
 export interface StatementsTabVM {
 	hasData: boolean;
-	error: string;
+	/** Of all three, when none of them loaded. */
+	trouble: Trouble;
+	/** Of each on its own, beside those that did. */
+	troubles: { balanceSheet: Trouble; cashFlow: Trouble; ratios: Trouble };
 	balanceSheet: StatementRowVM[];
 	cashFlow: StatementRowVM[];
 	ratioRows: StatementRowVM[];
@@ -57,8 +56,7 @@ export interface ForecastYearVM {
 	revenue: string;
 	revenueGrowth: string;
 	eps: string;
-	sharePriceLow: string;
-	sharePriceHigh: string;
+	priceRange: string;
 }
 
 export interface ForecastScenarioVM {
@@ -68,10 +66,11 @@ export interface ForecastScenarioVM {
 
 export interface ForecastTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	scenarios: ForecastScenarioVM[];
 	/** WealthLine("stock-forecast-chart") inputs; null when Go had no chart. */
 	chart: { labels: string[]; values: number[] } | null;
-	/** The currency of the projected share prices; null without a forecast. */
+	/** The currency of the projected share prices; null when it is not known. */
 	currency: string | null;
 }
 
@@ -89,6 +88,7 @@ export interface CompareMetricVM {
 
 export interface CompareTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	peers: ComparePeerVM[];
 	selectedPeer: string;
 	rows: CompareMetricVM[];
@@ -101,11 +101,13 @@ export interface NewsArticleVM {
 	source: string;
 	symbol: string;
 	date: string;
+	dateISO: string;
 	url: string;
 }
 
 export interface NewsTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	articles: NewsArticleVM[];
 }
 
@@ -126,6 +128,7 @@ export interface SentimentPostVM {
 
 export interface SentimentTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	symbol: string;
 	aggregateLabel: string;
 	postCount: number;
@@ -136,8 +139,8 @@ export interface SentimentTabVM {
 	sourceLabel: string;
 	themes: SentimentThemeVM[];
 	summary: string;
-	/** SentimentHistoryLine("sentiment-history-chart") inputs; null when Go had no chart. */
-	history: { labels: string[]; points: number[] } | null;
+	/** The days (YYYY-MM-DD) and scores of the line; null when there are too few. */
+	history: { date: string; score: number }[] | null;
 }
 
 export interface EarningsEventVM {
@@ -155,6 +158,7 @@ export interface EarningsEventVM {
 
 export interface EarningsTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	error: string;
 	streakHeadline: string;
 	streakTone: string;
@@ -163,6 +167,7 @@ export interface EarningsTabVM {
 
 export interface OwnershipTabVM {
 	hasData: boolean;
+	trouble: Trouble;
 	insider: InsiderVM;
 	institutional: InstitutionalVM;
 	congress: CongressVM;
@@ -235,15 +240,12 @@ export interface DetailViewModel {
 	targets: TargetRowVM[];
 	consensus: ConsensusVM;
 	basicFinancials: BasicFinancialsVM;
-	chart: ChartTabVM;
 	chartBuilder: ChartBuilderTabVM;
 	statements: StatementsTabVM;
 	analysis: AnalysisTabVM;
-	forecast: ForecastTabVM;
 	compare: CompareTabVM;
 	news: NewsTabVM;
 	cadence: CadenceTabVM;
-	sentiment: SentimentTabVM;
 	earnings: EarningsTabVM;
 	earningsVisualizer: VisualizerVM | null;
 	ownership: OwnershipTabVM;
@@ -334,7 +336,7 @@ export interface ValuationFormVM {
 	targetDate: string;
 }
 
-/** What GET valuation/edit, POST valuation answer (the htmx swap / HX-Redirect). */
+/** What GET and POST valuation/edit answer (the htmx swap / HX-Redirect). */
 export type ValuationResult =
 	| { panel: 'form'; vm: ValuationFormVM }
 	| { panel: 'error'; message: string }

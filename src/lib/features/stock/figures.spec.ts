@@ -2,14 +2,15 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
 import { compactMoney, money } from '#lib/money.js';
-import { loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
+import { loadForecast, loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
 import {
 	changeOf,
 	countryName,
 	exchangeName,
 	marketCapText,
 	newestFirst,
-	priceCurrency
+	priceCurrency,
+	shareCountText
 } from './figures.js';
 import { loadStockDetailQuote } from './fragments.server.js';
 import type { QuoteVM } from './detail.js';
@@ -215,33 +216,6 @@ describe('stock page figures', () => {
 		for (const figures of await bothPaths('BRK.B')) {
 			expect(figures).toMatchObject({ currentPrice: '$650.50', positionValue: '$6,505.00' });
 		}
-	});
-
-	it('draws the price history and the projected prices in dollars', async () => {
-		api.responses.set('/v1/market/history', descending20);
-		api.responses.set('/v1/stocks/ASML/insights', {
-			projectionScenarios: [
-				{
-					kind: 'base',
-					years: [
-						{
-							year: 2027,
-							revenue: 1,
-							revenueGrowth: 0,
-							eps: 1,
-							sharePriceLow: 1,
-							sharePriceHigh: 2
-						}
-					]
-				}
-			]
-		});
-		const chart = await loadStockDetailViewModel(event, 'ASML', null, 'chart', '', '', true);
-		expect(chart.chart.currency).toBe('USD');
-		const forecast = await loadStockDetailViewModel(event, 'ASML', null, 'forecast', '', '', true);
-		expect(forecast.forecast.currency).toBe('USD');
-		// The profile card still names the company's own.
-		expect(forecast.currency).toBe('EUR');
 	});
 
 	it('refreshes without asking for the company profile', async () => {
@@ -486,25 +460,14 @@ describe('currency of the other figures', () => {
 			metric: { '52WeekHigh': 212.19, '52WeekLow': 86.62 }
 		});
 	};
-	const texts = (vm: Awaited<ReturnType<typeof load>>) => [
-		vm.targets[0].targetPrice,
-		vm.bullRange,
-		...vm.basicFinancials.metrics.map((row) => row.value)
-	];
+	const texts = (vm: Awaited<ReturnType<typeof load>>) => [vm.targets[0].targetPrice, vm.bullRange];
 
-	it('prints targets, valuation and the 52-week range in the currency of the price', async () => {
+	it('prints targets and valuation in the currency of the price', async () => {
 		priced('NVDA');
-		expect(texts(await load('NVDA', 'overview'))).toEqual([
-			'$1,234.50',
-			'$300.00 - $1,350.00',
-			'$212.19',
-			'$86.62'
-		]);
+		expect(texts(await load('NVDA', 'overview'))).toEqual(['$1,234.50', '$300.00 - $1,350.00']);
 		expect(texts(await load('NVDA', 'overview', pt))).toEqual([
 			money(1234.5, 'USD', 'pt-PT'),
-			`${money(300, 'USD', 'pt-PT')} - ${money(1350, 'USD', 'pt-PT')}`,
-			money(212.19, 'USD', 'pt-PT'),
-			money(86.62, 'USD', 'pt-PT')
+			`${money(300, 'USD', 'pt-PT')} - ${money(1350, 'USD', 'pt-PT')}`
 		]);
 	});
 
@@ -512,9 +475,7 @@ describe('currency of the other figures', () => {
 		priced('ASML.AS');
 		expect(texts(await load('ASML.AS', 'overview'))).toEqual([
 			money(1234.5, null, 'en'),
-			`300.00 - ${money(1350, null, 'en')}`,
-			money(212.19, null, 'en'),
-			money(86.62, null, 'en')
+			`300.00 - ${money(1350, null, 'en')}`
 		]);
 	});
 
@@ -532,7 +493,7 @@ describe('currency of the other figures', () => {
 	it('prints statements in the currency they were reported in', async () => {
 		const sheet = '/v1/market/balance-sheet-statement/TSM';
 		const totalAssets = async () =>
-			(await load('TSM', 'statements')).statements.balanceSheet[0].value;
+			(await load('TSM', 'financials')).statements.balanceSheet[0].value;
 		api.responses.set('/v1/market/profile/TSM', { currency: 'TWD' });
 		api.responses.set(sheet, [
 			{ date: '2025-12-31', symbol: 'TSM', reportedCurrency: 'EUR', totalAssets: 1500 }
@@ -541,7 +502,7 @@ describe('currency of the other figures', () => {
 			{ date: '2025-12-31', symbol: 'TSM', reportedCurrency: 'TWD', freeCashFlow: -5 }
 		]);
 		expect(await totalAssets()).toBe('€1,500.00');
-		const { cashFlow } = (await load('TSM', 'statements')).statements;
+		const { cashFlow } = (await load('TSM', 'financials')).statements;
 		expect(cashFlow.find((row) => row.label === 'Free cash flow')?.value).toBe(
 			money(-5, 'TWD', 'en')
 		);
@@ -551,6 +512,7 @@ describe('currency of the other figures', () => {
 		api.responses.set(sheet, [{ date: '2025-12-31', symbol: 'TSM', totalAssets: 1500 }]);
 		expect(await totalAssets()).toBe(money(1500, 'TWD', 'en'));
 		api.responses.delete('/v1/market/profile/TSM');
+		api.responses.delete('/v1/market/cash-flow-statement/TSM');
 		expect(await totalAssets()).toBe(money(1500, null, 'en'));
 	});
 
@@ -572,6 +534,189 @@ describe('currency of the other figures', () => {
 		expect(await dcf('AMAT', 'TSM')).toMatchObject({ primary: '$190.00', peer: unsigned.primary });
 		api.responses.set('/v1/market/profile/AMAT', refused(503));
 		expect(await dcf()).toMatchObject(unsigned);
+	});
+
+	// A US listing of a company that reports in dollars, one that reports in Taiwan
+	// dollars, one without a profile, and a listing in another currency.
+	const LISTINGS = [
+		['NVDA', 'USD', { price: 'USD', reports: 'USD', worked: 'USD' }],
+		['TSM', 'TWD', { price: 'USD', reports: 'TWD', worked: null }],
+		['AMD', undefined, { price: 'USD', reports: null, worked: null }],
+		['ASML.AS', 'EUR', { price: null, reports: 'EUR', worked: null }]
+	] as const;
+	const profile = (symbol: string, currency: string | undefined) => {
+		if (currency) api.responses.set(`/v1/market/profile/${symbol}`, { currency });
+	};
+
+	it.each(LISTINGS)('gives each figure of the analysis of %s its own (%s)', async (...listing) => {
+		const [symbol, reportsIn, { price, reports, worked }] = listing;
+		profile(symbol, reportsIn);
+		api.responses.set(`/v1/market/basic-financials/${symbol}`, {
+			metric: { '52WeekHigh': 212.19, '52WeekLow': 86.62, beta: 1.7 }
+		});
+		api.responses.set(`/v1/market/analysis/${symbol}`, {
+			symbol,
+			currentPrice: 100,
+			marketCap: 3e11,
+			sharesOutstanding: 5.19e9,
+			netDebt: -2e9,
+			dcfBearPrice: 80,
+			dcfBasePrice: 120,
+			dcfBullPrice: 160
+		});
+		api.responses.set(`/v1/market/ratios-ttm/${symbol}`, [
+			{ enterpriseValueTTM: 4e11, revenuePerShareTTM: 12.5 }
+		]);
+		api.responses.set(`/v1/market/analyst-estimates/${symbol}`, [
+			{ date: '2027-12-31', revenueAvg: 9e10, ebitdaAvg: 5e10, netIncomeAvg: 4e10, epsAvg: 7.5 }
+		]);
+		for (const at of [event, pt]) {
+			const { locale } = at.locals;
+			const { sections, estimates, dcfBand } = (await load(symbol, 'valuation', at)).analysis;
+			const metrics = sections.flatMap((section) => section.metrics);
+			const value = (label: string) => metrics.find((metric) => metric.label === label)?.value;
+			expect(value('Current price')).toBe(money(100, price, locale));
+			expect(value('Market cap')).toBe(compactMoney(3e11, price, locale));
+			expect(value('Shares outstanding')).toBe(shareCountText(5190, locale));
+			expect(value('Net debt')).toBe(compactMoney(-2e9, reports, locale));
+			expect(value('DCF base')).toBe(money(120, worked, locale));
+			expect(value('Enterprise value (TTM)')).toBe(compactMoney(4e11, worked, locale));
+			expect(value('Revenue / share (TTM)')).toBe(money(12.5, reports, locale));
+			expect(estimates).toMatchObject([
+				{
+					revenue: compactMoney(9e10, reports, locale),
+					ebitda: compactMoney(5e10, reports, locale),
+					netIncome: compactMoney(4e10, reports, locale)
+				}
+			]);
+			// Two currencies have no place on one line.
+			expect(dcfBand.hasData).toBe(worked !== null);
+			expect(dcfBand.baseLabel).toBe(worked ? money(120, worked, locale) : '');
+			// The header has the 52-week range.
+			expect(metrics.map((metric) => metric.label).join(' ')).not.toContain('52W');
+			expect(value('Beta')).toBeTruthy();
+		}
+	});
+
+	it.each(LISTINGS)('projects %s in dollars only when it reports in them', async (...listing) => {
+		const [symbol, reportsIn, { worked }] = listing;
+		const year = { year: 2027, revenueGrowth: 0.1, sharePriceLow: 90, sharePriceHigh: 1110 };
+		api.responses.set(`/v1/stocks/${symbol}/insights`, {
+			projectionScenarios: [{ kind: 'base', years: [{ ...year, revenue: 5e9, eps: 4 }] }]
+		});
+		const forecast = await loadForecast(event, symbol, Promise.resolve(reportsIn ?? ''));
+		expect(forecast.currency).toBe(worked);
+		expect(forecast.scenarios[0].years).toMatchObject([
+			{
+				revenue: compactMoney(5e9, worked, 'en'),
+				eps: money(4, worked, 'en'),
+				priceRange: worked ? '$90.00 - $1,110.00' : `90.00 - ${money(1110, null, 'en')}`
+			}
+		]);
+	});
+
+	it.each(LISTINGS)(
+		'prints the earnings of %s in the currency of its reports',
+		async (...listing) => {
+			const [symbol, reportsIn, { reports }] = listing;
+			profile(symbol, reportsIn);
+			api.responses.set(`/v1/market/earnings/${symbol}`, [
+				{ date: '2026-10-15', revenueActual: 9.9e11, hasTranscript: false }
+			]);
+			const income = `/v1/market/income-statement/${symbol}`;
+			const quarter = { date: '2026-09-30', revenue: 9.9e11, eps: 17.44 };
+			api.responses.set(income, [quarter]);
+			const { earnings, earningsVisualizer } = await load(symbol, 'earnings');
+			expect(earnings.events[0]).toMatchObject({
+				revenueActual: compactMoney(9.9e11, reports, 'en'),
+				revenueEstimated: '-'
+			});
+			expect(earningsVisualizer?.eps).toBe(money(17.44, reports, 'en'));
+			expect(earningsVisualizer?.revenue.value).toBe(compactMoney(9.9e11, reports, 'en'));
+			// A statement that names its currency knows better.
+			api.responses.set(income, [{ ...quarter, reportedCurrency: 'GBP' }]);
+			expect((await load(symbol, 'earnings')).earningsVisualizer?.eps).toBe('£17.44');
+		}
+	);
+
+	describe('without a profile', () => {
+		const SHEET = '/v1/market/balance-sheet-statement/NVDA';
+		const reportsIn = (reportedCurrency: string | undefined, symbol = 'NVDA') =>
+			api.responses.set(`/v1/market/balance-sheet-statement/${symbol}`, [
+				{ date: '2026-01-25', symbol, reportedCurrency, totalAssets: 1500 }
+			]);
+		beforeEach(() => api.responses.set('/v1/market/profile/NVDA', refused(503)));
+
+		it.each([
+			['USD', 'USD', 'USD'],
+			['TWD', 'TWD', null],
+			[undefined, null, null]
+		])(
+			'takes the currency of the analysis from a statement (%s)',
+			async (said, reports, worked) => {
+				reportsIn(said);
+				api.responses.set('/v1/market/analysis/NVDA', {
+					symbol: 'NVDA',
+					currentPrice: 100,
+					netDebt: -2e9,
+					dcfBearPrice: 80,
+					dcfBasePrice: 120,
+					dcfBullPrice: 160
+				});
+				const vm = await load('NVDA', 'valuation');
+				const metrics = vm.analysis.sections.flatMap((section) => section.metrics);
+				const value = (label: string) => metrics.find((metric) => metric.label === label)?.value;
+				expect(value('Net debt')).toBe(compactMoney(-2e9, reports, 'en'));
+				expect(value('DCF base')).toBe(money(120, worked, 'en'));
+				expect(vm.analysis.dcfBand.hasData).toBe(worked !== null);
+				// The forecast is told from here.
+				expect(vm.currency).toBe(reports ?? '');
+			}
+		);
+
+		it('takes none from a statement that did not load', async () => {
+			api.responses.set(SHEET, refused(503));
+			expect((await load('NVDA', 'valuation')).currency).toBe('');
+		});
+
+		it('does the same for each compared stock', async () => {
+			api.responses.set('/v1/market/profile/AMD', refused(503));
+			api.responses.set('/v1/market/compare', [
+				{ symbol: 'NVDA', dcfBasePrice: 190 },
+				{ symbol: 'AMD', dcfBasePrice: 90 }
+			]);
+			reportsIn('USD');
+			reportsIn('TWD', 'AMD');
+			const { rows } = (
+				await loadStockDetailViewModel(event, 'NVDA', null, 'compare', 'AMD', '', true)
+			).compare;
+			expect(rows.find((r) => r.label === 'DCF base')).toMatchObject({
+				primary: '$190.00',
+				peer: money(90, null, 'en')
+			});
+		});
+
+		it('takes that of the earnings from the income statement', async () => {
+			api.responses.set('/v1/market/earnings/NVDA', [
+				{ date: '2026-10-15', revenueActual: 9.9e11, hasTranscript: false }
+			]);
+			const income = '/v1/market/income-statement/NVDA';
+			const quarter = { date: '2026-09-30', revenue: 9.9e11 };
+			const revenue = async () => (await load('NVDA', 'earnings')).earnings.events[0].revenueActual;
+			api.responses.set(income, [{ ...quarter, reportedCurrency: 'TWD' }]);
+			expect(await revenue()).toBe(compactMoney(9.9e11, 'TWD', 'en'));
+			api.responses.set(income, [quarter]);
+			expect(await revenue()).toBe(compactMoney(9.9e11, null, 'en'));
+		});
+
+		it('takes that of a statement without one from another', async () => {
+			api.responses.set(SHEET, [{ date: '2026-01-25', symbol: 'NVDA', totalAssets: 1500 }]);
+			api.responses.set('/v1/market/cash-flow-statement/NVDA', [
+				{ date: '2026-01-25', symbol: 'NVDA', reportedCurrency: 'USD', freeCashFlow: 5 }
+			]);
+			const { statements } = await load('NVDA', 'financials');
+			expect(statements.balanceSheet[0].value).toBe('$1,500.00');
+		});
 	});
 
 	it('gives each compared stock its own currency', async () => {

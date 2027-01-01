@@ -5,17 +5,16 @@
 -->
 <script lang="ts">
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { EmptyState, SectionCard } from '#lib/components/norviq/index.js';
+	import { EmptyState } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import GrowthSparkline from '#lib/charts/GrowthSparkline.svelte';
 	import { formatFloat } from '#lib/format.js';
+	import TroubleNote from '../tabs/TroubleNote.svelte';
 	import type { ConsensusBucketVM } from '../types.js';
 	import { analysisScrollSpy } from './scroll-spy.js';
 	import type { AnalysisTabVM } from './types.js';
 
-	// symbol is part of the tab contract; the Go template never printed it.
-	// eslint-disable-next-line svelte/no-unused-props
-	let { vm }: { vm: AnalysisTabVM; symbol: string } = $props();
+	let { vm }: { vm: AnalysisTabVM } = $props();
 
 	const spy = $state({ active: '' });
 	const isActive = (id: string) => spy.active === id;
@@ -63,71 +62,70 @@
 
 <div class="fin-analysis mt-6">
 	{#if vm.hasData}
-		<vigil.CommandDeck class="is-2col">
-			{#if vm.kpis.length > 0}
-				<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5">
-					<p class="fin-analysis-eyebrow">{t('At a glance')}</p>
-					<div class="fin-analysis-kpi-grid mt-3">
-						{#each vm.kpis as kpi, i (i)}
-							<div class="fin-analysis-kpi">
-								<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
-								<p
-									class={cls('fin-analysis-kpi-value spring-pop', metricToneClass(kpi.tone))}
-									data-motion="spring"
-								>
-									{kpi.value}
+		{#if vm.kpis.length > 0 || vm.dcfBand.hasData}
+			<vigil.CommandDeck class={vm.kpis.length > 0 && vm.dcfBand.hasData ? 'is-2col' : ''}>
+				{#if vm.kpis.length > 0}
+					<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5" titleID="analysis-glance-title">
+						<vigil.PanelHeader id="analysis-glance-title" title={t('At a glance')} />
+						<div class="fin-analysis-kpi-grid">
+							{#each vm.kpis as kpi, i (i)}
+								<div class="fin-analysis-kpi">
+									<p class="fin-analysis-kpi-label">{tLabel(kpi.label)}</p>
+									<p class={cls('fin-analysis-kpi-value', metricToneClass(kpi.tone))}>
+										{kpi.value}
+									</p>
+								</div>
+							{/each}
+						</div>
+					</vigil.Panel>
+				{/if}
+				{#if vm.dcfBand.hasData}
+					{@const band = vm.dcfBand}
+					<vigil.Panel class="fin-analysis-dcf p-5 md:p-6" titleID="analysis-fair-value-title">
+						<vigil.PanelHeader id="analysis-fair-value-title" title={t('Fair value range')} />
+						<div class="flex flex-wrap items-end justify-between gap-3">
+							<div>
+								<p class="fin-analysis-dcf-current">
+									{tLabel(band.currentLabel)}
+								</p>
+								<p class="fin-analysis-dcf-sub mt-1">
+									{#if band.upsideLabel !== ''}{tLabel(
+											band.upsideLabel
+										)}{:else if band.downsideLabel !== ''}{tLabel(band.downsideLabel)}{/if}
 								</p>
 							</div>
-						{/each}
-					</div>
-				</vigil.Panel>
-			{/if}
-			{#if vm.dcfBand.hasData}
-				{@const band = vm.dcfBand}
-				<vigil.Panel class="fin-analysis-dcf p-5 md:p-6">
-					<div class="flex flex-wrap items-end justify-between gap-3">
-						<div>
-							<p class="fin-analysis-eyebrow">{t('Fair value range')}</p>
-							<p class="fin-analysis-dcf-current spring-pop mt-1" data-motion="spring">
-								{tLabel(band.currentLabel)}
-							</p>
-							<p class="fin-analysis-dcf-sub mt-1">
-								{#if band.upsideLabel !== ''}{tLabel(
-										band.upsideLabel
-									)}{:else if band.downsideLabel !== ''}{tLabel(band.downsideLabel)}{/if}
-							</p>
+							<div class="fin-analysis-dcf-legend text-right text-xs text-muted-foreground">
+								<p>{t('Bear %@', band.bearLabel)}</p>
+								<p>{t('Base %@', band.baseLabel)}</p>
+								<p>{t('Bull %@', band.bullLabel)}</p>
+							</div>
 						</div>
-						<div class="fin-analysis-dcf-legend text-right text-xs text-muted-foreground">
-							<p>{t('Bear %@', band.bearLabel)}</p>
-							<p>{t('Base %@', band.baseLabel)}</p>
-							<p>{t('Bull %@', band.bullLabel)}</p>
+						<div class="fin-dcf-track mt-5">
+							<div class="fin-dcf-gradient"></div>
+							<div
+								class="fin-dcf-marker"
+								style="left: {formatFloat(band.markerPct, 2)}%"
+								aria-hidden="true"
+							></div>
 						</div>
-					</div>
-					<div class="fin-dcf-track mt-5">
-						<div class="fin-dcf-gradient"></div>
 						<div
-							class="fin-dcf-marker"
-							style="left: {formatFloat(band.markerPct, 2)}%"
-							aria-hidden="true"
-						></div>
-					</div>
-					<div
-						class="fin-dcf-labels mt-2 flex justify-between text-[11px] font-semibold text-muted-foreground"
-					>
-						<span>{t('Bear')}</span>
-						<span>{t('Base')}</span>
-						<span>{t('Bull')}</span>
-					</div>
-				</vigil.Panel>
-			{/if}
-		</vigil.CommandDeck>
+							class="fin-dcf-labels mt-2 flex justify-between text-[11px] font-semibold text-muted-foreground"
+						>
+							<span>{t('Bear')}</span>
+							<span>{t('Base')}</span>
+							<span>{t('Bull')}</span>
+						</div>
+					</vigil.Panel>
+				{/if}
+			</vigil.CommandDeck>
+		{/if}
 		{#if vm.consensus.hasData}
 			{@const c = vm.consensus}
-			<vigil.Panel class="fin-analysis-consensus p-5 md:p-6">
+			<vigil.Panel class="fin-analysis-consensus p-5 md:p-6" titleID="analysis-consensus-title">
+				<vigil.PanelHeader id="analysis-consensus-title" title={t('Analyst consensus')} />
 				<div class="flex flex-wrap items-start justify-between gap-4">
 					<div>
-						<p class="fin-analysis-eyebrow">{t('Analyst consensus')}</p>
-						<div class="portfolio-metric-row mt-3">
+						<div class="portfolio-metric-row">
 							{@render analysisMetric(t('Rating'), c.consensus)}
 							{@render analysisMetric(t('Coverage'), String(c.totalRatings))}
 							{@render analysisMetric(t('Bullish'), c.bullishPct)}
@@ -250,20 +248,28 @@
 				</vigil.Panel>
 			{/if}
 		{/each}
+		{#if vm.trouble}
+			<TroubleNote
+				trouble={vm.trouble}
+				text={vm.trouble === 'refused'
+					? t('More figures are part of Norviq Pro, and your plan could not be confirmed.')
+					: t('Some of these figures did not load.')}
+			/>
+		{/if}
 		<p class="fin-analysis-footnote">
 			{t(
 				'Figures are trailing or consensus where labeled. Growth rates use fiscal-year comparisons.'
 			)}
 		</p>
+	{:else if vm.trouble}
+		<TroubleNote trouble={vm.trouble} />
 	{:else}
-		<SectionCard title={t('Analysis')}>
-			<EmptyState
-				title={t('Analysis unavailable')}
-				description={t(
-					'Fundamental metrics will populate when market data is available for this symbol.'
-				)}
-			/>
-		</SectionCard>
+		<EmptyState
+			title={t('Analysis unavailable')}
+			description={t(
+				'Fundamental metrics will populate when market data is available for this symbol.'
+			)}
+		/>
 	{/if}
 </div>
 

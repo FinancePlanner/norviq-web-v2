@@ -23,9 +23,6 @@ const TONES: Record<string, FigureRow['tone']> = {
 /** The ratios Pro always has a row for, with a dash when the answer lacks them. */
 const LEADING = ['P/E ratio', 'Net margin'];
 
-/** Shown in the page's header, not here. */
-const IN_HEADER = new Set(['52W high', '52W low']);
-
 function change(label: string, value: string, changeClass: string): FigureRow {
 	const tone = TONES[changeClass];
 	return { label, value: value || DASH, ...(tone && { tone }) };
@@ -53,7 +50,7 @@ export function keyFigures(
 		return [marketCap, ...returns, { label: t('P/E and margin'), value: '', locked: true }];
 	if (!isPro && !vm.basicFinancials.hasData) return [marketCap, ...returns];
 
-	const metrics = vm.basicFinancials.metrics.filter((m) => !IN_HEADER.has(m.label));
+	const { metrics } = vm.basicFinancials;
 	const row = ({ label, value }: FigureRow) => ({ label: translateLabel(locale, label), value });
 	return [
 		marketCap,

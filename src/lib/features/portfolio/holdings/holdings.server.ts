@@ -1,14 +1,13 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFetch, apiJSON } from '#lib/server/api.js';
-import { formatFloat, inputNumber } from '#lib/format.js';
+import { formatFloat, formatShares, inputNumber } from '#lib/format.js';
 import {
 	ENRICHMENT_TIMEOUT_MS,
 	fetchQuoteBatch,
 	type QuoteBatchResponse,
 	quoteRefreshStatusTime,
 	fetchSentimentBySymbol,
-	formatShares,
 	loadPortfolioSentimentRollup,
 	parseUUID,
 	quoteBySymbol,
@@ -918,7 +917,7 @@ export function createStockErrorMessage(res: RawResult): string {
 }
 
 export function updateStockErrorMessage(res: RawResult): string {
-	if (res.networkError) return failureSentence('edit', 'unanswered');
+	if (unanswered(res)) return failureSentence('edit', 'unanswered');
 	return (
 		pilotManagedReason(res.status, res.body) || `Failed to update position (HTTP ${res.status}).`
 	);
@@ -930,7 +929,7 @@ export function sellStockErrorMessage(res: RawResult): string {
 }
 
 export function createTargetErrorMessage(res: RawResult): string {
-	if (res.networkError) return 'Failed to save price alert. Check your connection and try again.';
+	if (unanswered(res)) return failureSentence('alert', 'unanswered');
 	if (res.status === 403) return 'Price alerts require a Pro subscription.';
 	return `Failed to save price alert (HTTP ${res.status}).`;
 }

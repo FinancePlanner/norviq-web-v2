@@ -25,6 +25,14 @@ export function priceCurrency(symbol: string): string | null {
 	return US_LISTING.test(symbol.trim().toUpperCase()) ? PRICE_CURRENCY : null;
 }
 
+/**
+ * The currency of a figure the API works out of a company's accounts: dollars when
+ * those are, else unknown, because some of its inputs are then in dollars all the same.
+ */
+export function workedOutIn(reports: string | null | undefined): string | null {
+	return reports === PRICE_CURRENCY ? PRICE_CURRENCY : null;
+}
+
 export interface Holding {
 	shares: number;
 	buyPrice: number;

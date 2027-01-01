@@ -4,16 +4,18 @@
 
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
+import { APIError, apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
 import {
 	fetchQuoteBatch,
-	formatShares,
-	quoteBySymbol
+	quoteBySymbol,
+	portfolioStock,
+	type HeldStock
 } from '#lib/features/portfolio/market.server.js';
-import { portfolioStock, type StockListItem } from './detail.server.js';
+import { formatShares } from '#lib/format.js';
 import { changeOf, knownPrice, priceCurrency, priceFigures } from './figures.js';
 import type { QuoteVM, TranscriptViewModel, ValuationFormVM, ValuationResult } from './detail.js';
 import { formValue } from '#lib/form-value.js';
+import { isUpgrade, PLAN_UNCONFIRMED } from './upgrade.js';
 
 type S = components['schemas'];
 const enc = encodeURIComponent;
@@ -41,7 +43,7 @@ export async function loadStockDetailQuote(
 		costBasis: '—'
 	};
 	if (symbol === '') return null;
-	let position: StockListItem | null;
+	let position: HeldStock | null;
 	try {
 		position = await portfolioStock(event, symbol, rawPortfolio);
 	} catch (err) {
@@ -96,8 +98,11 @@ export async function loadStockEarningsTranscript(
 			undefined,
 			{ query: { date } }
 		);
-	} catch {
-		resp = null;
+	} catch (err) {
+		if (isAPIError(err) && isUpgrade(err.code)) {
+			vm.error = PLAN_UNCONFIRMED;
+			return vm;
+		}
 	}
 	if (!resp) {
 		vm.error = 'Could not load this transcript.';
@@ -116,7 +121,7 @@ export async function loadStockEarningsTranscript(
 export async function loadValuationForm(
 	event: RequestEvent,
 	rawSymbol: string
-): Promise<ValuationFormVM> {
+): Promise<ValuationFormVM | null> {
 	const symbol = rawSymbol.trim().toUpperCase();
 	const vm: ValuationFormVM = {
 		symbol: symbol.toLowerCase(),
@@ -147,8 +152,9 @@ export async function loadValuationForm(
 			if (v.rationale != null) vm.rationale = v.rationale.trim();
 			if (v.targetDate) vm.targetDate = v.targetDate.slice(0, 10);
 		}
-	} catch {
-		// Go rendered the empty create form on any failure.
+	} catch (err) {
+		// There may be one: an empty form would offer to write over it.
+		if (!isAPIError(err) || err.status !== 404) return null;
 	}
 	return vm;
 }
@@ -212,8 +218,7 @@ export async function saveValuation(
 		create = !isAPIError(err) || err.status === 404;
 	}
 	try {
-		// Go checked only the transport error: a 4xx/5xx answer still redirected.
-		await apiFetch(
+		const res = await apiFetch(
 			event,
 			create ? 'POST' : 'PUT',
 			`/v1/stocks/symbol/${enc(symbol)}/valuation`,
@@ -222,6 +227,7 @@ export async function saveValuation(
 				headers: { 'Content-Type': 'application/json' }
 			}
 		);
+		if (!res.ok) throw new APIError(res.status, '');
 	} catch (err) {
 		console.warn('save stock valuation failed', symbol, err);
 		return {

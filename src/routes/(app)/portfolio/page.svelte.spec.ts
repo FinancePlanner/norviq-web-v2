@@ -21,7 +21,8 @@ vi.mock('$app/state', () => ({
 }));
 const nav = vi.hoisted(() => ({
 	goto: vi.fn<() => Promise<void>>(),
-	invalidateAll: vi.fn<() => Promise<void>>()
+	invalidateAll: vi.fn<() => Promise<void>>(),
+	beforeNavigate: () => {}
 }));
 vi.mock('$app/navigation', () => nav);
 
@@ -112,6 +113,7 @@ const good = {
 type Reply = (url: string, method: string) => Response | Promise<Response>;
 const server = {
 	get: null as Reply | null,
+	site: (() => new Response(null)) as Reply,
 	poll: (() => new Response(null, { status: 503 })) as Reply,
 	del: null as Reply | null
 };
@@ -121,6 +123,7 @@ beforeEach(() => {
 	app.url = 'http://x/portfolio?portfolio=p1';
 	app.locale = 'en';
 	server.get = null;
+	server.site = () => new Response(null);
 	server.poll = () => new Response(null, { status: 503 });
 	server.del = null;
 	nav.goto.mockReset();
@@ -131,6 +134,7 @@ beforeEach(() => {
 		vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
 			const method = init?.method ?? 'GET';
 			calls.push({ url, method });
+			if (method === 'HEAD') return server.site(url, method);
 			if (method === 'DELETE') {
 				if (!server.del) throw new TypeError('offline');
 				return server.del(url, method);
@@ -228,6 +232,12 @@ describe('the Holdings poll', () => {
 	});
 });
 
+const maybe =
+	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
+
+const gone =
+	'No answer from Norviq. This may have gone through: check your holdings before you try again.';
+
 describe('delete from the row menu', () => {
 	const remove = async () => {
 		vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -266,16 +276,43 @@ describe('delete from the row menu', () => {
 	});
 
 	it.each([
-		['a server error', () => new Response(null, { status: 502 })],
-		['no connection', null]
-	])('says so on %s', async (_, reply) => {
+		[
+			'a server error',
+			() => new Response(null, { status: 502 }),
+			"Couldn't delete the position. Try again.",
+			0
+		],
+		['no connection', null, gone, 1],
+		['a server without an answer', () => new Response(null, { status: 504 }), gone, 1]
+	])('says so on %s', async (_, reply, sentence, loads) => {
 		server.del = reply;
 		await mount();
 		await remove();
 		await vi.waitFor(() => expect(actionDialog().open).toBe(true));
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent("Couldn't delete the position. Try again.");
+		await expect.element(page.getByRole('alert')).toHaveTextContent(sentence);
+		// The holding may be gone: the page is loaded once that was read.
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		actionDialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(actionDialog().open).toBe(false));
+		await new Promise((done) => {
+			setTimeout(done, 60);
+		});
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(loads);
+	});
+
+	it('keeps the page, without a connection to load it again', async () => {
+		server.site = () => {
+			throw new TypeError('offline');
+		};
+		await mount();
+		await remove();
+		await vi.waitFor(() => expect(actionDialog().open).toBe(true));
+		actionDialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+		await vi.waitFor(() => expect(calls).toContainEqual({ url: '/robots.txt', method: 'HEAD' }));
+		await new Promise((done) => {
+			setTimeout(done, 60);
+		});
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
 	});
 
 	it('follows the redirect of a delete that worked', async () => {
@@ -477,7 +514,7 @@ describe('opening a second holding’s action', () => {
 	};
 	const action = () => document.querySelector<HTMLDialogElement>('#position-action-dialog dialog')!;
 
-	it('warns of a sale without an answer, which may have been booked', async () => {
+	it('warns of a sale without an answer, which may be saved', async () => {
 		const sale = { maxShares: '4', shares: '4', sellPrice: '10', sellDate: '2026-01-02' };
 		const form = { id: 'id-aaa', symbol: 'AAA', ...sale, error: '' };
 		server.get = () => Response.json({ panel: 'sell', form });
@@ -526,8 +563,6 @@ describe('a change whose form was left', () => {
 
 	const PUT = '/portfolio/positions/id-aaa';
 	const failed = 'Failed to update position. Check your connection and try again.';
-	const maybe =
-		'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 	const redirect = () => Response.json({ redirect: '/portfolio' });
 	const refused = () => new Response(null, { status: 500 });
 	const offline = () => Promise.reject(new TypeError('offline'));
@@ -721,7 +756,29 @@ describe('a change whose form was left', () => {
 		expect(new FormData(action().querySelector('form')!).get('category')).toBe('bond');
 	});
 
-	// Sent again, it would be a second holding.
+	it('loads the page once the add form without an answer is closed', async () => {
+		await mount(two);
+		await userEvent.click(page.getByRole('button', { name: 'Add position' }));
+		await vi.waitFor(() => expect(add().open).toBe(true));
+		for (const [name, value] of Object.entries({
+			symbol: 'NEW',
+			shares: '1',
+			buy_price: '2',
+			buy_date: '2026-01-02'
+		}))
+			add().querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;
+		add().querySelector('form')!.requestSubmit();
+		give(offline);
+		await vi.waitFor(() => expect(alerts()).toEqual([maybe]));
+		await settle();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
+		await close(add());
+		await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalledTimes(1));
+		await settle();
+		expect(nav.invalidateAll).toHaveBeenCalledTimes(1);
+	});
+
+	// What was sent is not offered again.
 	it('does not leave a saved holding in the add form', async () => {
 		const { rerender } = await mount(two);
 		const first = server.get!;
