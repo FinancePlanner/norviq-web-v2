@@ -3,11 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	cashBasisPoints,
+	cents,
 	diffSentiment,
 	errBadCapital,
 	errBadWeight,
 	isOverAllocated,
-	money,
 	parseSimulatorForm,
 	percent,
 	quantity,
@@ -24,6 +24,20 @@ function form(entries: [string, string][]): FormData {
 	for (const [k, v] of entries) fd.append(k, v);
 	return fd;
 }
+
+describe('simulator amounts', () => {
+	it.each([
+		[1.005, 1.0],
+		[1.025, 1.02],
+		[2.125, 2.12],
+		[-2.125, -2.12],
+		[-0.001, 0],
+		[0, 0],
+		[1234567890.125, 1234567890.12]
+	])('rounds %s ties to even, as the site did', (value, shown) => {
+		expect(cents(value)).toBe(shown);
+	});
+});
 
 describe('simulator draft', () => {
 	it('holds the unclaimed remainder as cash', () => {
@@ -47,10 +61,9 @@ describe('simulator draft', () => {
 		expect(diffSentiment({ currentBasisPoints: 1500, targetBasisPoints: 1500 })).toBe('');
 	});
 
-	it('renders basis points, money and quantities', () => {
+	it('renders basis points and quantities', () => {
 		expect(percent(3000)).toBe('30.00%');
 		expect(percent(50)).toBe('0.50%');
-		expect(money(257.5, 'usd')).toBe('USD 257.50');
 		expect(quantity(41)).toBe('41');
 		expect(quantity(0.12345)).toBe('0.1235');
 		expect(weightValue(0)).toBe('');

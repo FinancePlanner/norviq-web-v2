@@ -10,13 +10,13 @@
 	let { vm }: { vm: TaxPageViewModel } = $props();
 </script>
 
-<form method="POST" action="/tax?/profile" use:enhance={withSpinner()} class="glass-card p-6">
+<form method="POST" action="/tax?/profile" use:enhance={withSpinner()} class="glass-card">
 	<input type="hidden" name="jurisdiction" value={vm.jurisdiction} /><input
 		type="hidden"
 		name="taxYear"
 		value={vm.taxYear}
 	/>
-	<h2 class="text-xl font-semibold">{t('Tax profile')}</h2>
+	<h2 class="nq-panel-title">{t('Tax profile')}</h2>
 	{#if vm.jurisdiction === 'PT'}
 		<label class="field-label mt-4"
 			>{t('Securities taxation')}
@@ -38,7 +38,7 @@
 		</p>
 	{/if}
 	{#if vm.jurisdiction === 'DE'}
-		<div class="mt-4 rounded-lg border border-black/10 bg-warning/70 p-4">
+		<div class="mt-4 rounded-lg border border-warning/20 bg-warning/5 p-4">
 			<p class="text-sm font-semibold">{t('German capital income')}</p>
 			<div class="mt-3 grid gap-4 sm:grid-cols-2">
 				<Field
@@ -160,7 +160,7 @@
 			step="0.01"
 		/>
 	</div>
-	<h3 class="mt-6 font-semibold">{t('Account classification')}</h3>
+	<h3 class="nq-panel-title mt-6!">{t('Account classification')}</h3>
 	<div class="mt-3 space-y-3">
 		{#each vm.context.accounts as account (account.id)}
 			<div class="rounded-lg border border-current/10 p-4">
@@ -225,5 +225,5 @@
 			</div>
 		{/each}
 	</div>
-	<SubmitButton class="mt-5">{t('Save profile')}</SubmitButton>
+	<SubmitButton class="mt-4">{t('Save profile')}</SubmitButton>
 </form>
