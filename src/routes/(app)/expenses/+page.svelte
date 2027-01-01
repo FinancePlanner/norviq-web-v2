@@ -138,6 +138,7 @@
 		details?.querySelector('summary')?.focus({ preventScroll: true });
 	}
 
+	const fundError = $derived((form as { fundError?: string } | null)?.fundError ?? '');
 	const actionMessage = $derived((form as { message?: string } | null)?.message ?? '');
 </script>
 
@@ -272,7 +273,7 @@
 	</div>
 
 	<div class="budget-section budget-pair">
-		<InvestPanel {vm} onsetup={openSalary} />
+		<InvestPanel {vm} error={fundError} onsetup={openSalary} />
 		<TaxEstimate teaser={data.taxTeaser} />
 	</div>
 

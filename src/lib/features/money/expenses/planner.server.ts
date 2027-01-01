@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { APIError, apiFetch, apiJSON, isAPIError } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
+import type { Locale } from '#lib/i18n/index.js';
 import { intlLocale, money as formatMoney } from '#lib/money.js';
 import {
 	mergePillarKeys,
@@ -823,10 +824,10 @@ export async function loadPlannerViewModel(
 
 // ---- tax teaser (ExpensesTaxTeaser) ----
 
-function formatTaxMoney(v: TaxMoney | null | undefined): string {
+function formatTaxMoney(v: TaxMoney | null | undefined, locale: Locale): string {
 	if (!v) return '';
 	if (!(v.currency ?? '').trim() && v.amount === 0) return '';
-	return `${v.currency} ${formatFloat(v.amount, 2)}`;
+	return formatMoney(v.amount, v.currency, locale);
 }
 
 export async function loadTaxTeaser(
@@ -854,9 +855,9 @@ export async function loadTaxTeaser(
 		} else {
 			vm.hasData = true;
 			vm.estimatedDrag = dashboard.taxDrag
-				? formatTaxMoney(dashboard.taxDrag.projectedYearEndTax)
-				: formatTaxMoney(dashboard.summary?.embeddedUnrealizedLiability);
-			vm.netBenefit = formatTaxMoney(dashboard.summary?.estimatedNetBenefit);
+				? formatTaxMoney(dashboard.taxDrag.projectedYearEndTax, event.locals.locale)
+				: formatTaxMoney(dashboard.summary?.embeddedUnrealizedLiability, event.locals.locale);
+			vm.netBenefit = formatTaxMoney(dashboard.summary?.estimatedNetBenefit, event.locals.locale);
 			const count = dashboard.opportunities?.length ?? 0;
 			vm.optimization =
 				count === 0

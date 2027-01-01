@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What the month's plan has for investing, as a purchase of the chosen fund.
 	import { enhance } from '$app/forms';
+	import { tick, untrack } from 'svelte';
 	import { Field, SecondarySubmitButton } from '#lib/components/norviq/index.js';
 	import { withSpinner } from '#lib/components/norviq/form-loading.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -8,12 +9,22 @@
 	import HeadAction from './HeadAction.svelte';
 	import type { PlannerViewModel, SpendToUnitsVM } from './vm.js';
 
-	let { vm, onsetup }: { vm: PlannerViewModel; onsetup: () => void } = $props();
+	let {
+		vm,
+		error,
+		onsetup
+	}: {
+		vm: PlannerViewModel;
+		/** Why the last choice of a fund was refused. */
+		error: string;
+		onsetup: () => void;
+	} = $props();
 
 	const capacity = $derived(vm.capacity);
 	// A budget that the month has, or may have, is not to be set up.
 	const hasNone = $derived(!vm.hasSnapshot && !vm.budgetFailed);
-	let choosing = $state(false);
+	// Without scripts a refusal is a new page, with the form open again.
+	let choosing = $state(untrack(() => error !== ''));
 
 	// The backend's sentence. What it says is in the text below; any other one is shown.
 	const KNOWN_DISCLAIMER = 'Equivalent at last price. Not an order. Not financial advice.';
@@ -114,12 +125,18 @@
 		<form
 			id="expenses-dca-form"
 			hidden={!choosing}
-			class={['mt-3 items-end gap-2', choosing && 'flex']}
+			class={['mt-3 flex-wrap items-end gap-2', choosing && 'flex']}
 			method="POST"
 			action="?/dcaTicker"
-			use:enhance={withSpinner(() => async ({ update }) => {
+			use:enhance={withSpinner(({ formElement }) => async ({ result, update }) => {
 				await update();
+				if (result.type !== 'success') return;
 				choosing = false;
+				await tick();
+				formElement
+					.closest('section')
+					?.querySelector<HTMLElement>(`[aria-controls="${formElement.id}"]`)
+					?.focus();
 			})}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
@@ -132,9 +149,20 @@
 					class="tabular-nums"
 					maxlength={12}
 					autocomplete="off"
+					aria-invalid={error ? true : undefined}
+					aria-describedby={error ? 'expenses-dca-error' : undefined}
 				/>
 			</div>
 			<SecondarySubmitButton class="!w-auto shrink-0">{t('Set ticker')}</SecondarySubmitButton>
+			{#if error}
+				<p
+					id="expenses-dca-error"
+					class="basis-full text-footnote text-[var(--color-danger)]"
+					role="alert"
+				>
+					{tLabel(error)}
+				</p>
+			{/if}
 		</form>
 		{#if vm.drift?.hasSuggestions && vm.isPro}
 			<a

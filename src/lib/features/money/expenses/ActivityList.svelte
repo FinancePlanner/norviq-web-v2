@@ -17,6 +17,10 @@
 		vm.activityCut ? t('Search the latest %d', vm.activity.length) : t('Search spending log')
 	);
 	const pillars = $derived([...new Set(vm.pillars.map((p) => p.label))]);
+	// Another month can lack the chosen pillar.
+	$effect.pre(() => {
+		if (pillar && !pillars.includes(pillar)) pillar = '';
+	});
 	const rows = $derived(
 		vm.activity.filter(
 			(item) =>

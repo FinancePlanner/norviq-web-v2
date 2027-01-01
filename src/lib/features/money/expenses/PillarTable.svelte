@@ -52,7 +52,10 @@
 <section>
 	<vigil.PanelHeader title={t('Pillars')}>
 		{#snippet trailing()}
-			<HeadAction data-guide="budget-salary" onclick={onedit}>{t('Edit goals')}</HeadAction>
+			<!-- The question for the budget's currency sends people to an action of this name. -->
+			<HeadAction data-guide="budget-salary" onclick={onedit}
+				>{t('Edit salary and pillar targets')}</HeadAction
+			>
 		{/snippet}
 	</vigil.PanelHeader>
 

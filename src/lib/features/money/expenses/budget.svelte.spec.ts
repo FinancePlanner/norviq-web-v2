@@ -15,7 +15,7 @@ vi.mock('$app/state', () => ({
 	}
 }));
 const nav = vi.hoisted(() => ({
-	goto: () => Promise.resolve(),
+	goto: vi.fn<(href: string, options?: object) => Promise<void>>(() => Promise.resolve()),
 	invalidateAll: () => Promise.resolve(),
 	refreshAll: () => Promise.resolve(),
 	afterNavigate: () => {},
@@ -23,7 +23,32 @@ const nav = vi.hoisted(() => ({
 	preloadData: vi.fn<(href: string) => Promise<unknown>>(() => new Promise(() => {}))
 }));
 vi.mock('$app/navigation', () => nav);
-vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
+/** What a form is answered with. Without one a form is left alone, and nothing is ever sent. */
+type Answer = { type: string; status?: number; data?: unknown; location?: string };
+const forms = vi.hoisted(() => ({
+	answer: null as null | Answer,
+	sent: [] as [string, Record<string, unknown>][],
+	/** What the page does with the answer: SvelteKit's own update(). */
+	update: () => {}
+}));
+vi.mock('$app/forms', () => ({
+	// As SvelteKit's enhance: the callback before the request, and what it returns after the answer.
+	enhance: (form: HTMLFormElement, submit?: (input: object) => unknown) => {
+		const send = async (event: SubmitEvent) => {
+			const result = forms.answer;
+			if (!result) return;
+			event.preventDefault();
+			const formData = new FormData(form);
+			const input = { formElement: form, formData, action: new URL(form.action), cancel() {} };
+			const after = (await submit?.(input)) as undefined | ((answer: object) => unknown);
+			forms.sent.push([form.getAttribute('action')!, Object.fromEntries(formData)]);
+			const update = () => Promise.resolve(forms.update());
+			await (after ? after({ ...input, result, update }) : update());
+		};
+		form.addEventListener('submit', send);
+		return { destroy: () => form.removeEventListener('submit', send) };
+	}
+}));
 
 // oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
 import '#lib/i18n/register-pt-PT.js';
@@ -176,20 +201,13 @@ const vm = {
 };
 
 const pro = { household_partner: true, recurring_templates: true, receipt_scan: true };
+const dataOf = (over: object = {}, features: object = pro) => ({
+	vm: { ...vm, ...over },
+	features,
+	taxTeaser: Promise.resolve({ loadError: '', hasData: false })
+});
 const open = (over: object = {}, features: object = pro) =>
-	render(
-		BudgetPage as never,
-		{
-			props: {
-				data: {
-					vm: { ...vm, ...over },
-					features,
-					taxTeaser: Promise.resolve({ loadError: '', hasData: false })
-				},
-				form: null
-			}
-		} as never
-	);
+	render(BudgetPage as never, { props: { data: dataOf(over, features), form: null } } as never);
 
 const at = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 const named = (role: string, name: string) => page.getByRole(role, { name, exact: true });
@@ -202,6 +220,9 @@ const section = (title: string) =>
 beforeEach(async () => {
 	app.locale = 'en';
 	nav.preloadData.mockClear();
+	nav.goto.mockClear();
+	forms.answer = null;
+	forms.sent = [];
 	await page.viewport(1440, 900);
 });
 afterEach(async () => {
@@ -359,9 +380,11 @@ describe('the head', () => {
 		expect(nav.preloadData).not.toHaveBeenCalled();
 	});
 
-	it('marks one control for the guided start', () => {
+	it('names the salary in the one control that the guided start marks for it', () => {
 		open();
-		expect(document.querySelectorAll('[data-guide="budget-salary"]')).toHaveLength(1);
+		const marked = [...document.querySelectorAll('[data-guide="budget-salary"]')];
+		// The currency question sends people to an action of this name.
+		expect(marked.map((el) => el.textContent?.trim())).toEqual(['Edit salary and pillar targets']);
 	});
 });
 
@@ -396,6 +419,23 @@ describe('the actions of a row', () => {
 		expect(titles()).toEqual(['A very long name of a shop that sells everything']);
 	});
 
+	it('filters by all pillars again in a month that lacks the chosen one', async () => {
+		const screen = open();
+		const filter = named('combobox', 'Filter spending pillar');
+		await filter.selectOptions(LONG);
+		const other = {
+			pillars: vm.pillars.filter((p) => p.label !== LONG),
+			activity: vm.activity.filter((e) => e.pillar !== LONG)
+		};
+		await screen.rerender({ data: dataOf(other) } as never);
+		await expect.element(filter).toHaveDisplayValue('All pillars');
+		expect(section('Recent activity').querySelectorAll('li')).toHaveLength(2);
+		// A pillar that the next month has stays chosen.
+		await filter.selectOptions('Fun');
+		await screen.rerender({ data: dataOf() } as never);
+		await expect.element(filter).toHaveDisplayValue('Fun');
+	});
+
 	it('says that the search looks at the latest ones only', () => {
 		open({ activityCut: true });
 		expect(at('input[type="search"]').getAttribute('placeholder')).toBe('Search the latest 3');
@@ -421,6 +461,170 @@ describe('the categories', () => {
 		expect(sent).toHaveBeenCalledWith('c-Dog');
 		document.removeEventListener('submit', submitted);
 		ask.mockRestore();
+	});
+});
+
+describe('every section', () => {
+	/** The sections from the top, each with its links and buttons, those of its rows apart. */
+	const sections = () =>
+		[...document.querySelectorAll('.app-page-content section')].map((s) => [
+			s.querySelector('h2')?.textContent?.trim(),
+			[...s.querySelectorAll('a, button')]
+				.filter((el) => !el.closest('li, tbody, dd'))
+				.map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim())
+		]);
+	const head = () =>
+		[...document.querySelectorAll('.budget-header a, .budget-header button')]
+			.filter((el) => !el.closest('dialog'))
+			.map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim());
+
+	const top = [
+		['Spent this month', []],
+		['Pillars', ['Edit salary and pillar targets']]
+	];
+	const lower = [
+		['Tax estimate', ['Set up tax profile']],
+		['Categories', ['Add category']],
+		['Recurring', ['Add recurring']],
+		['Alerts', ['Edit Alerts']]
+	];
+	const settings = ['Budget settings', ['Save alert policy', 'Save current targets']];
+	const full = [
+		...top,
+		['Recent activity', ['All activity']],
+		['Plan items', ['Add item', 'Bulk edit']],
+		['Invest what is left', ['Change fund', 'Set ticker']],
+		...lower,
+		['Monthly surplus', []],
+		['Suggestions', []],
+		settings
+	];
+
+	it('of a full month is there with its action', async () => {
+		open({ hasPartner: false, partnerName: '' });
+		await expect.poll(sections).toEqual(full);
+		expect(head()).toEqual(['Previous month', 'Next month', 'More actions', 'Record spend']);
+	});
+
+	it('of a month with a partner is there, and the partner', async () => {
+		open();
+		await expect
+			.poll(sections)
+			.toEqual([...full, ['Household partner', ['Edit Household partner']]]);
+	});
+
+	it('of an empty month is there with what starts it', async () => {
+		open({
+			hasPartner: false,
+			activity: [],
+			planItems: [],
+			categories: [],
+			recurring: [],
+			suggestions: [],
+			capacity: null,
+			hasSnapshot: false,
+			alertPolicy: null,
+			drift: null
+		});
+		await expect
+			.poll(sections)
+			.toEqual([
+				...top,
+				['Recent activity', []],
+				['Plan items', ['Add item']],
+				['Invest what is left', ['Set up budget']],
+				...lower.filter(([title]) => title !== 'Alerts'),
+				['Suggestions', []]
+			]);
+	});
+
+	it('of a budget without targets is there with what starts it', async () => {
+		open({ hasPartner: false, drift: { ...vm.drift, hasTargets: false, categories: [] } });
+		await expect
+			.poll(sections)
+			.toEqual(full.map((s) => (s[0] === 'Monthly surplus' ? [s[0], ['Add a target']] : s)));
+	});
+});
+
+describe('the answer to a form', () => {
+	const change = named('button', 'Change fund');
+	const refusal = {
+		type: 'failure',
+		status: 400,
+		data: { fundError: 'Choose a ticker like VWCE or IWDA.' }
+	};
+
+	it('closes the fund form when the fund is set, and goes back to its button', async () => {
+		const screen = open();
+		forms.answer = { type: 'success', status: 200, data: { ok: true } };
+		forms.update = () =>
+			void screen.rerender({
+				data: dataOf({ capacity: { ...vm.capacity, symbol: 'IWDA' } }),
+				form: { ok: true }
+			} as never);
+		await change.click();
+		await named('textbox', 'DCA ticker').fill('IWDA');
+		await named('button', 'Set ticker').click();
+		await expect.element(change).toHaveFocus();
+		await expect.element(change).toHaveAttribute('aria-expanded', 'false');
+		expect(box(at('#expenses-dca-form')).height).toBe(0);
+		expect(forms.sent).toEqual([['?/dcaTicker', { month: '2027-01', symbol: 'IWDA' }]]);
+		expect(section('Invest what is left').textContent).toContain('would go to IWDA');
+	});
+
+	it('leaves the fund form open with the reason when the fund is refused', async () => {
+		const screen = open();
+		forms.answer = refusal;
+		forms.update = () => void screen.rerender({ form: refusal.data } as never);
+		await change.click();
+		await named('textbox', 'DCA ticker').fill('NOPE');
+		await named('button', 'Set ticker').click();
+		const field = named('textbox', 'DCA ticker');
+		await expect.element(field).toHaveAccessibleDescription('Choose a ticker like VWCE or IWDA.');
+		await expect.element(field).toHaveValue('NOPE');
+		await expect.element(change).toHaveAttribute('aria-expanded', 'true');
+		// Said beside the field, and not at the top of the page as well.
+		expect(document.querySelectorAll('.app-page-content [role="alert"]')).toHaveLength(1);
+	});
+
+	const categoryForm = { monthQuery: '2027-01', name: '', pillar: '', error: '' };
+	const dialog = () => at('#expense-action-panel').closest('dialog')!;
+	const openCategory = async () => {
+		nav.preloadData.mockResolvedValueOnce({
+			type: 'loaded',
+			status: 200,
+			data: { vm: categoryForm }
+		});
+		open();
+		await named('button', 'Add category').click();
+		await named('textbox', 'Name').fill('Dog');
+	};
+
+	it('closes the dialog and reads the page again when a category is saved', async () => {
+		await openCategory();
+		forms.answer = { type: 'redirect', status: 303, location: '/expenses?month=2027-01' };
+		await named('button', 'Save category').click();
+		await expect
+			.poll(() => nav.goto.mock.calls)
+			.toEqual([['/expenses?month=2027-01', { refreshAll: true }]]);
+		expect(forms.sent).toEqual([
+			['/expenses/category', { month: '2027-01', name: 'Dog', pillar: '' }]
+		]);
+		await expect.poll(() => dialog().open).toBe(false);
+	});
+
+	it('keeps the dialog and what was typed, with the reason, when it is refused', async () => {
+		await openCategory();
+		forms.answer = {
+			type: 'failure',
+			status: 400,
+			data: { vm: { ...categoryForm, name: 'Dog', error: 'Could not save category.' } }
+		};
+		await named('button', 'Save category').click();
+		await expect.element(page.getByText('Could not save category.')).toBeVisible();
+		await expect.element(named('textbox', 'Name')).toHaveValue('Dog');
+		expect(dialog().open).toBe(true);
+		expect(nav.goto).not.toHaveBeenCalled();
 	});
 });
 

@@ -8,8 +8,12 @@ vi.mock('$app/state', () => state);
 vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
 vi.mock('#lib/server/env.js', () => ({ config: () => ({ backendURL: 'http://api.test' }) }));
 
-import { loadPlannerViewModel } from '#lib/features/money/expenses/planner.server.js';
+import {
+	loadPlannerViewModel,
+	loadTaxTeaser
+} from '#lib/features/money/expenses/planner.server.js';
 import type { PlannerViewModel } from '#lib/features/money/expenses/vm.js';
+import { actions } from './+page.server.js';
 import BudgetPage from './+page.svelte';
 
 // What the Budget page says for months the backend answers differently about:
@@ -120,17 +124,14 @@ beforeEach(() => {
 	});
 });
 
-const load = (isPro = true, month = '2026-11') =>
-	loadPlannerViewModel(
-		{
-			url: new URL('https://norviq.test/expenses'),
-			request: new Request('https://norviq.test/expenses'),
-			locals: { locale: state.page.data.locale, session: { accessToken: 't' } },
-			getClientAddress: () => '192.0.2.1'
-		} as never,
-		month,
-		isPro
-	);
+const event = (init?: RequestInit) =>
+	({
+		url: new URL('https://norviq.test/expenses'),
+		request: new Request('https://norviq.test/expenses', init),
+		locals: { locale: state.page.data.locale, session: { accessToken: 't' } },
+		getClientAddress: () => '192.0.2.1'
+	}) as never;
+const load = (isPro = true, month = '2026-11') => loadPlannerViewModel(event(), month, isPro);
 
 const html = (vm: PlannerViewModel) =>
 	render(
@@ -340,14 +341,16 @@ describe('the first visit of a new month', () => {
 });
 
 describe('the sum of a month without a report', () => {
-	// Ninety expenses of 1.00 on each of these days; the backend's pages cut through a day.
-	const pages = { size: 50, days: ['2026-11-03', '2026-11-02', '2026-11-01'] };
+	// Expenses of 1.00, as many on each day; the backend's pages cut through a day.
 	let perDay: number;
+	let days: string[];
+	const firstDays = (n: number) =>
+		Array.from({ length: n }, (_, i) => `2026-11-${String(n - i).padStart(2, '0')}`);
 	/** As the backend does it: newest first, a page, and then only days before the last one of it. */
 	const list = (query: URLSearchParams) => {
-		const limit = Number(query.get('limit') ?? pages.size);
+		const limit = Number(query.get('limit') ?? 50);
 		const before = query.get('cursor') ?? '9999';
-		const rows = pages.days
+		const rows = days
 			.flatMap((day) =>
 				Array.from({ length: perDay }, (_, i) =>
 					expense({ id: `${day} ${i}`, amount: 1, occurredOn: day })
@@ -365,6 +368,7 @@ describe('the sum of a month without a report', () => {
 
 	beforeEach(() => {
 		perDay = 90;
+		days = firstDays(3);
 		answers['/v1/budget/snapshots?month'] = [];
 		answers['/v1/reports/expenses'] = [];
 		answers['/v1/expenses'] = list;
@@ -375,7 +379,7 @@ describe('the sum of a month without a report', () => {
 		expect(vm.spentTotal).toBe('€270.00');
 		expect(vm.pillars.find((p) => p.key === 'fun')?.spent).toBe('€270.00');
 		expect(vm.activity).toHaveLength(12);
-		expect(lists()).toBeLessThanOrEqual(3);
+		expect(lists()).toBe(3);
 	});
 
 	it('asks once when the first page has them all', async () => {
@@ -385,16 +389,18 @@ describe('the sum of a month without a report', () => {
 	});
 
 	it.each([
-		['a month with too many', 900],
-		['a day that fills more than a page', 260]
-	])('gives no sum for %s, and says why', async (_, n) => {
-		perDay = n;
+		['a month with too many', 30, 60, 5],
+		// Asking on would bring the same page again.
+		['a day that fills more than a page', 3, 260, 3]
+	])('gives no sum for %s, and says why', async (_, n, each, requests) => {
+		days = firstDays(n);
+		perDay = each;
 		const page = await shown();
 		expect(page).toContain('Spent this month —');
 		expect(page).toContain('There are more expenses in November 2026 than this page can add up.');
 		expect(page).not.toContain('Could not load');
 		expect(page).not.toMatch(/€\d+\.00 spent/);
-		expect(lists()).toBeLessThanOrEqual(5);
+		expect(lists()).toBe(requests);
 		state.page.data.locale = 'pt-PT';
 		expect(await shown()).toContain(
 			'Há mais despesas em novembro de 2026 do que esta página consegue somar.'
@@ -471,6 +477,7 @@ describe('the reports of the free plan are used up', () => {
 	});
 
 	it.each([
+		['a plan without any reports', refused('report_generations')],
 		['another feature of a plan', refused('reports')],
 		['a feature with a limit of its own', refused('csv_imports', 1)],
 		['a missing right', Response.json({ error: true, reason: 'scope' }, { status: 403 })]
@@ -638,6 +645,11 @@ describe('spending against the plan', () => {
 		const page = await shown();
 		expect(page).toContain('of €2,050.00 planned');
 		expect(page).toContain('Net salary €4,000.00');
+		// The salary is no plan, and the spending is not measured against it.
+		expect(page).not.toContain('of €4,000.00 planned');
+		expect(page).not.toContain('Planned €4,000.00');
+		expect(page).not.toContain('49% used');
+		expect(page).toContain('95% used');
 	});
 });
 
@@ -1078,6 +1090,67 @@ it('says that the monthly surplus leaves out what is invested', async () => {
 	);
 	state.page.data.locale = 'pt-PT';
 	expect(await shown()).toContain('Gastos face às suas metas, sem o que planeia investir.');
+});
+
+describe('another fund', () => {
+	const choose = (symbol: string) => {
+		const body = new FormData();
+		body.set('symbol', symbol);
+		return actions.dcaTicker(event({ method: 'POST', body }));
+	};
+
+	it('is set when the backend takes it', async () => {
+		answers['/v1/budget/dca-capacity'] = { symbol: 'IWDA' };
+		expect(await choose('IWDA')).toEqual({ ok: true });
+	});
+
+	it.each([
+		['a ticker the backend does not take', 'NOT A TICKER', 400],
+		['an empty field', '', 400]
+	])('is not set by %s', async (_, symbol, status) => {
+		answers['/v1/budget/dca-capacity'] = Response.json(
+			{ error: true, reason: 'Choose a ticker like VWCE or IWDA.' },
+			{ status: 400 }
+		);
+		expect(await choose(symbol)).toMatchObject({
+			status,
+			data: { fundError: 'Choose a ticker like VWCE or IWDA.' }
+		});
+	});
+
+	it('is not set by a backend that fails', async () => {
+		answers['/v1/budget/dca-capacity'] = FAILS;
+		expect(await choose('IWDA')).toMatchObject({
+			status: 502,
+			data: { fundError: 'Could not change the fund. Try again.' }
+		});
+	});
+});
+
+it('prints the tax estimate as the other amounts', async () => {
+	const money = (amount: number, currency = 'EUR') => ({ amount, currency });
+	answers['/v1/tax/dashboard'] = {
+		profileComplete: true,
+		taxDrag: { projectedYearEndTax: money(1234.5) },
+		summary: { embeddedUnrealizedLiability: money(1), estimatedNetBenefit: money(-20) },
+		opportunities: []
+	};
+	expect(await loadTaxTeaser(event(), null, null)).toMatchObject({
+		estimatedDrag: '€1,234.50',
+		netBenefit: '−€20.00'
+	});
+	state.page.data.locale = 'pt-PT';
+	expect(await loadTaxTeaser(event(), null, null)).toMatchObject({
+		estimatedDrag: '1234,50\u00a0€'
+	});
+	answers['/v1/tax/dashboard'] = {
+		profileComplete: true,
+		summary: { embeddedUnrealizedLiability: money(0, ''), estimatedNetBenefit: money(0, '') }
+	};
+	expect(await loadTaxTeaser(event(), null, null)).toMatchObject({
+		estimatedDrag: '',
+		netBenefit: ''
+	});
 });
 
 describe('a free and a Pro account', () => {
