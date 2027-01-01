@@ -368,7 +368,27 @@ export function mapBudgetTracking(
 	return { available: rows.length > 0, rows };
 }
 
-function mapSavingsRate(overview: Overview | null, fmt: ReportsFmt): SavingsRateCardVM {
+/**
+ * The cash flow with the person's share of each month's spending, as the Spending card
+ * counts it and worked out the way the server does. A month without a summary stays as it came.
+ */
+function ownCashFlow(overview: Overview): Overview['cashFlow'] {
+	const { months } = ownMonths(overview);
+	return overview.cashFlow.map((point) => {
+		const month = months.find((m) => m.monthStart === point.monthStart);
+		if (!month) return point;
+		const net = month.salary - month.actual;
+		return {
+			...point,
+			income: month.salary,
+			expenses: month.actual,
+			net,
+			savingsRate: month.salary > 0 ? (net / month.salary) * 100 : 0
+		};
+	});
+}
+
+export function mapSavingsRate(overview: Overview | null, fmt: ReportsFmt): SavingsRateCardVM {
 	const vm: SavingsRateCardVM = {
 		available: false,
 		latestRate: '',
@@ -377,7 +397,7 @@ function mapSavingsRate(overview: Overview | null, fmt: ReportsFmt): SavingsRate
 		chart: null
 	};
 	if (!overview || !overview.cashFlow?.length) return vm;
-	const window = lastTwelveByMonth(overview.cashFlow);
+	const window = lastTwelveByMonth(ownCashFlow(overview));
 	const labels = window.map((r) => monthLabel(r.monthStart));
 	const values = window.map((r) => Math.max(0, r.savingsRate));
 	if (labels.length === 0) return vm;
@@ -429,7 +449,7 @@ export function mapCashFlow(overview: Overview | null, fmt: ReportsFmt): CashFlo
 		chart: null
 	};
 	if (!overview || !overview.cashFlow?.length) return vm;
-	const window = lastTwelveByMonth(overview.cashFlow);
+	const window = lastTwelveByMonth(ownCashFlow(overview));
 	const labels = window.map((r) => monthLabel(r.monthStart));
 	const values = window.map((r) => r.net);
 	const latest = window[window.length - 1];
