@@ -75,10 +75,7 @@
 				placeholder="you@example.com"
 				value={vm.email}
 			/>
-			<div
-				class="space-y-4 border-t pt-4"
-				style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-			>
+			<div class="space-y-4 border-t border-border pt-4">
 				<p class="field-label">{t('Change password')}</p>
 				<VaultTextField
 					label={t('Current password')}
@@ -119,10 +116,7 @@
 			{#if vm.connectedAccountsError !== ''}
 				<p class="mt-2 text-sm text-[var(--color-danger)]">{tLabel(vm.connectedAccountsError)}</p>
 			{/if}
-			<div
-				class="mt-4 divide-y"
-				style="border-color: color-mix(in srgb, currentColor 10%, transparent);"
-			>
+			<div class="mt-4 divide-y divide-border">
 				{#each vm.connectedAccounts as account (account.provider)}
 					<div class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
 						<div>

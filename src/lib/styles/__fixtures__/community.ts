@@ -363,7 +363,10 @@ export const editProfile = {
 		email: 'ana@example.com',
 		successMessage: '',
 		errorMessage: '',
-		connectedAccounts: [{ provider: 'google', label: 'Google', connected: false, email: '' }],
+		connectedAccounts: [
+			{ provider: 'apple', label: 'Apple', connected: false, email: '' },
+			{ provider: 'google', label: 'Google', connected: false, email: '' }
+		],
 		connectedAccountsError: ''
 	}
 };

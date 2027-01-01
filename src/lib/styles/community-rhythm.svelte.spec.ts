@@ -20,6 +20,7 @@ import { SegmentedControl } from '#lib/components/norviq/index.js';
 import { PanelHeader } from '#lib/components/norviq/vigil/index.js';
 import { LONG } from './__fixtures__/community';
 import { pages } from './__fixtures__/community-pages';
+import { inkLines } from './ink-lines';
 
 const { innerWidth, innerHeight } = window;
 const realFetch = window.fetch.bind(window);
@@ -387,6 +388,13 @@ describe('fields and their buttons', () => {
 			expect(between(a, width < 760 ? b : c)).toBe(pad(width));
 			document.body.innerHTML = '';
 		}
+	});
+});
+
+describe('lines', () => {
+	it.each(Object.keys(pages))('%s draws none in the colour of its text', async (name) => {
+		await show(1440, name);
+		expect(inkLines()).toEqual([]);
 	});
 });
 
