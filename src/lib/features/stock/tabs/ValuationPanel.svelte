@@ -41,7 +41,7 @@
 				value={lowVal}
 				placeholder={t('Low')}
 				required
-				step="0.01"
+				step="any"
 				min="0"
 				aria-label={t('%@ low', label)}
 			/>
@@ -51,7 +51,7 @@
 				value={highVal}
 				placeholder={t('High')}
 				required
-				step="0.01"
+				step="any"
 				min="0"
 				aria-label={t('%@ high', label)}
 			/>
