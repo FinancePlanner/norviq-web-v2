@@ -45,7 +45,7 @@
 			{#each data.boards as board (board.slug)}
 				<a
 					href={'/boards/' + board.slug}
-					class="-mx-(--card-pad) block px-(--card-pad) py-3 wrap-anywhere first:pt-0 last:pb-0 hover:bg-black/5 dark:hover:bg-white/5"
+					class="card-line block wrap-anywhere hover:bg-black/5 dark:hover:bg-white/5"
 					data-board-card
 				>
 					<div class="flex items-baseline justify-between gap-3">

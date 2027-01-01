@@ -38,7 +38,7 @@
 				<a
 					href={row.link}
 					class={[
-						'-mx-(--card-pad) block px-(--card-pad) py-3 wrap-anywhere first:pt-0 last:pb-0 hover:bg-black/5 dark:hover:bg-white/5',
+						'card-line block wrap-anywhere hover:bg-black/5 dark:hover:bg-white/5',
 						row.unread && 'bg-[color-mix(in_srgb,var(--color-tint)_8%,transparent)]'
 					]}
 					data-activity-row

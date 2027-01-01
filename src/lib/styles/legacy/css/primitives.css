@@ -24,6 +24,21 @@
 	}
 }
 
+/* A row of a list that is itself the card: it reaches the card's edges, so the
+   card's padding is the only one. */
+.card-line {
+	margin-inline: calc(-1 * var(--card-pad));
+	padding: var(--space-3) var(--card-pad);
+}
+
+.card-line:first-child {
+	padding-top: 0;
+}
+
+.card-line:last-child {
+	padding-bottom: 0;
+}
+
 /* ---------- Hero ---------- */
 
 .nq-hero {

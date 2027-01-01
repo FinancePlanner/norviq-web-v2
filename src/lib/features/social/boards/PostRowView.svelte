@@ -23,7 +23,7 @@
 </script>
 
 <article
-	class="-mx-(--card-pad) flex gap-3 px-(--card-pad) py-3 first:pt-0 last:pb-0"
+	class="card-line flex gap-3"
 	id={'post-' + post.id}
 	data-post-row
 >
@@ -57,13 +57,13 @@
 					data-ai-badge>AI</span
 				>
 			{/if}
-			<span class="font-medium text-[var(--color-tint)]">{post.author}</span>
+			<span class="font-medium text-tint">{post.author}</span>
 			<span>{tLabel(post.age)}</span>
 			<a href={postURL(post)} class="hover:underline">
 				{tLabel(commentLabel(post.comments))}
 			</a>
 			{#if post.newComments > 0}
-				<a href={postURL(post)} class="font-medium text-[var(--color-tint)]"
+				<a href={postURL(post)} class="font-medium text-tint"
 					>{t('%@ new', post.newComments)}</a
 				>
 			{/if}

@@ -11,7 +11,7 @@
 
 <a
 	href={group.href}
-	class="-mx-(--card-pad) flex items-center gap-3 px-(--card-pad) py-3 first:pt-0 last:pb-0 hover:bg-black/5 dark:hover:bg-white/5"
+	class="card-line flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/5"
 	data-group-row
 >
 	<GroupTile {group} size="size-11 text-xl" />
