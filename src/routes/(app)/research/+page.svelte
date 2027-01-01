@@ -39,18 +39,18 @@
 			name="symbol"
 			value={vm.filterSymbol}
 			placeholder={t('Filter symbol')}
-			class="min-w-[140px]"
+			class="min-h-11 min-w-[140px]"
 			aria-label={t('Filter by symbol')}
 		/>
-		<SecondarySubmitButton class="px-4">{t('Filter')}</SecondarySubmitButton>
+		<SecondarySubmitButton class="min-h-11 px-4">{t('Filter')}</SecondarySubmitButton>
 		{#if vm.filterSymbol}
-			<a href="/research" class="btn-secondary px-4">{t('Clear')}</a>
+			<a href="/research" class="btn-secondary min-h-11 px-4">{t('Clear')}</a>
 		{/if}
 	</form>
-	<div class="vigil-command-split mt-6">
+	<div class="vigil-command-split mt-6 flex flex-col gap-(--card-pad)">
 		<div class="vigil-command-split-main">
-			<section class="space-y-3" aria-label={t('Saved memos')}>
-				<h2 class="font-semibold">{t('Saved memos')}</h2>
+			<section class="flex flex-col gap-(--card-pad)" aria-label={t('Saved memos')}>
+				<h2 class="nq-panel-title">{t('Saved memos')}</h2>
 				{#if vm.savedMemos.length === 0}
 					<EmptyStateInline
 						title={t('No saved memos')}
@@ -63,19 +63,19 @@
 				{/if}
 				{#each vm.savedMemos as memo (memo.id)}
 					<article class="glass-card dash-panel p-5">
-						<MetaLine
-							class="text-xs font-bold text-muted-foreground"
-							items={[memo.symbol, memo.createdAt]}
-						/>
-						<h3 class="mt-1 font-semibold">
+						<h3 class="nq-panel-title">
 							<a href={'/research/memos/' + memo.id}>{memo.title}</a>
 						</h3>
+						<MetaLine
+							class="mt-1 text-xs font-bold text-muted-foreground"
+							items={[memo.symbol, memo.createdAt]}
+						/>
 						<p class="mt-2 text-sm text-muted-foreground">{tLabel(memo.verdict)}</p>
 					</article>
 				{/each}
 			</section>
-			<h2 class="mt-6 font-semibold">{t('Notes')}</h2>
-			<div class="vigil-dense-list mt-3 space-y-4">
+			<h2 class="nq-panel-title mt-2!">{t('Notes')}</h2>
+			<div class="vigil-dense-list gap-(--card-pad)!">
 				{#if vm.notes.length === 0}
 					<EmptyState
 						title={t('No research notes yet')}
@@ -86,8 +86,8 @@
 					<article class="glass-card dash-panel p-6">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div>
-								<p class="text-xs font-bold text-muted-foreground">{note.symbol}</p>
-								<h2 class="mt-1 text-lg font-semibold">{note.title}</h2>
+								<h2 class="nq-panel-title">{note.title}</h2>
+								<p class="mt-1 text-xs font-bold text-muted-foreground">{note.symbol}</p>
 							</div>
 							<form
 								method="POST"
@@ -119,8 +119,13 @@
 		</div>
 		<vigil.CommandSplitAside>
 			<vigil.Panel class="p-6">
-				<form class="space-y-4" method="POST" action="/research" use:enhance={withSpinner()}>
-					<h2 class="font-semibold">{t('New note')}</h2>
+				<form
+					class="flex flex-col gap-4"
+					method="POST"
+					action="/research"
+					use:enhance={withSpinner()}
+				>
+					<h2 class="nq-panel-title">{t('New note')}</h2>
 					<VaultTextField
 						label={t('Symbol')}
 						name="symbol"

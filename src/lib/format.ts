@@ -81,6 +81,9 @@ export function formatFloat(v: number, prec: number): string {
 /** fmt.Sprintf("%.Nf", v). */
 export const sprintfFixed = formatFloat;
 
+/** A share count: whole numbers without decimals, else two. */
+export const formatShares = (shares: number) => formatFloat(shares, shares % 1 === 0 ? 0 : 2);
+
 // ---------------------------------------------------------------------------
 // internal/format
 
@@ -370,12 +373,4 @@ export function formatCompactCurrency(value: number): string {
 	if (value >= 1_000_000_000) return '$' + formatFloat(value / 1_000_000_000, 2) + 'B';
 	if (value >= 1_000_000) return '$' + formatFloat(value / 1_000_000, 2) + 'M';
 	return formatCurrency(value);
-}
-
-/** handlers.formatMoney (economy_data.go): symbol (USD/EUR/BRL, else "CODE ") and a whole number, no separators. */
-export function formatMoney(value: number, currencyCode: string): string {
-	const symbol =
-		({ USD: '$', EUR: '€', BRL: 'R$' } as Record<string, string>)[currencyCode] ||
-		currencyCode + ' ';
-	return symbol + formatFloat(value, 0);
 }

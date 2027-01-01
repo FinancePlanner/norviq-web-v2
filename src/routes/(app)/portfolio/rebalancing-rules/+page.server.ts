@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad, RequestEvent } from './$types';
 import { requireFeature } from '#lib/server/guards.js';
 import { Feature } from '#lib/billing.js';
 import { safeRedirect } from '#lib/helpers.js';
+import { socialTimezone } from '#lib/features/settings-admin/social/social.server.js';
 import {
 	formString,
 	parseOptionalFloat,
@@ -29,7 +30,7 @@ const gate = (event: RequestEvent) =>
 
 export const load: PageServerLoad = async (event) => {
 	await gate(event);
-	return { vm: await loadRulesVM(event) };
+	return { vm: await loadRulesVM(event), timezone: socialTimezone(event) };
 };
 
 const CADENCES = new Set(['disabled', 'monthly', 'quarterly', 'semiannual', 'annual']);

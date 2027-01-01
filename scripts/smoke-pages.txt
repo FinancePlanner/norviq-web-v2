@@ -119,5 +119,6 @@
 /terminal
 /terms
 /xp
-/portfolio/AAPL/chart
-/portfolio/brk.b/chart
+/portfolio/AAPL
+/portfolio/AAPL/news
+/portfolio/brk.b

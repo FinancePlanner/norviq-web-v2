@@ -36,11 +36,11 @@
 		{/if}
 	</div>
 	{#if vm.errorMessage !== ''}
-		<div class="mt-6">
+		<div>
 			<EmptyState title={tLabel(vm.errorMessage)} description={t('Try again in a minute.')} />
 		</div>
 	{:else}
-		<vigil.Panel class="mt-6 p-4 md:p-5">
+		<vigil.Panel class="p-4 md:p-5">
 			<vigil.RangeControl
 				ranges={vm.ranges}
 				active={vm.range}
@@ -56,7 +56,7 @@
 			{/if}
 		</vigil.Panel>
 		{#if vm.stats.length > 0}
-			<vigil.Panel class="mt-6 p-5 md:p-6">
+			<vigil.Panel class="p-5 md:p-6">
 				<dl class="grid grid-cols-2 gap-4 md:grid-cols-3">
 					{#each vm.stats as stat (stat.label)}
 						<div>

@@ -77,7 +77,7 @@
 	<SectionTabs activePath="/friends" />
 	<ToastBanner message={data.notice ? t(data.notice) : ''} />
 	<FormErrorBanner message={tLabel(data.errorMessage)} />
-	<vigil.Panel class="mt-4" titleID="friend-search-title">
+	<vigil.Panel titleID="friend-search-title">
 		<vigil.PanelHeader
 			id="friend-search-title"
 			title={t('Add friend')}
@@ -120,7 +120,7 @@
 		{/if}
 	</vigil.Panel>
 	{#if data.requests.incoming.length > 0}
-		<vigil.Panel class="mt-6" titleID="friend-requests-title">
+		<vigil.Panel titleID="friend-requests-title">
 			<vigil.PanelHeader id="friend-requests-title" title={t('Requests')} />
 			<vigil.InsetList class="friend-requests-list">
 				{#each data.requests.incoming as request (request.id)}
@@ -146,7 +146,7 @@
 			</vigil.InsetList>
 		</vigil.Panel>
 	{/if}
-	<vigil.Panel class="mt-6" titleID="friends-list-title">
+	<vigil.Panel titleID="friends-list-title">
 		<vigil.PanelHeader id="friends-list-title" title={t('Friends')} />
 		{#if data.friends.length === 0}
 			<EmptyStateInline
@@ -170,7 +170,7 @@
 		{/if}
 	</vigil.Panel>
 	{#if data.requests.outgoing.length > 0}
-		<vigil.Panel class="mt-6" titleID="friend-sent-title">
+		<vigil.Panel titleID="friend-sent-title">
 			<vigil.PanelHeader id="friend-sent-title" title={t('Sent')} />
 			<vigil.InsetList class="friend-sent-list">
 				{#each data.requests.outgoing as request (request.id)}
@@ -189,7 +189,7 @@
 			</vigil.InsetList>
 		</vigil.Panel>
 	{/if}
-	<nav class="mt-6 flex flex-wrap gap-4 text-subhead" aria-label={t('Friend settings')}>
+	<nav class="flex flex-wrap gap-4 text-subhead" aria-label={t('Friend settings')}>
 		<a href="/settings/friends-privacy" class="link-tint font-semibold">{t('Privacy')}</a>
 		<a href="/settings/blocked" class="link-tint font-semibold">{t('Blocked people')}</a>
 	</nav>

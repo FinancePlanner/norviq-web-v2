@@ -19,7 +19,7 @@
 		</thead>
 		<tbody>
 			{#each vm.trades as trade, i (i)}
-				<tr class="border-t">
+				<tr class="border-t border-border">
 					<td class="py-2">{trade.politician}</td>
 					<td class="py-2">{tLabel(trade.chamber)}</td>
 					<td class="py-2">{tLabel(trade.type)}</td>

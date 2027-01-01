@@ -31,7 +31,7 @@
 		<form
 			method="post"
 			action={'/boards/' + data.board.slug + '/submit'}
-			class="glass-card dash-panel max-w-2xl space-y-4 p-6"
+			class="glass-card dash-panel max-w-2xl space-y-4"
 			use:enhance={withSpinner(
 				() =>
 					async ({ update }) =>
@@ -63,7 +63,7 @@
 				description={t('Up to 5, comma separated.')}
 			/>
 			<div class="flex gap-3">
-				<SubmitButton>{t('Post')}</SubmitButton>
+				<SubmitButton class="h-auto">{t('Post')}</SubmitButton>
 				<a href={'/boards/' + data.board.slug} class="btn-secondary px-4">{t('Cancel')}</a>
 			</div>
 		</form>

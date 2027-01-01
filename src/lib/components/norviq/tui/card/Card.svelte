@@ -12,7 +12,10 @@
 </script>
 
 <div
-	class={cn('w-full rounded-lg border bg-card text-card-foreground shadow-xs', className)}
+	class={cn(
+		'w-full rounded-lg border border-border bg-card text-card-foreground shadow-xs',
+		className
+	)}
 	{...rest}
 >
 	{@render children?.()}

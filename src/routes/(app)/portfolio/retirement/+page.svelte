@@ -74,15 +74,12 @@
 	<div class="app-page-content vigil-canvas-page retirement-planner portfolio-modern-page">
 		<vigil.ModernPageHeader title={t('Retirement plan')} />
 		{#if data.errorMessage}
-			<div
-				class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
-				role="alert"
-			>
+			<div class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm" role="alert">
 				{tLabel(data.errorMessage)}
 			</div>
 		{/if}
 		{#if data.items.length === 0}
-			<div class="mt-6">
+			<div>
 				<EmptyState
 					title={t('No portfolio yet')}
 					description={t('Create a portfolio first, then plan the retirement it should fund.')}
@@ -91,12 +88,12 @@
 				/>
 			</div>
 		{:else}
-			<section class="glass-card mt-6 p-5 md:p-6">
-				<h2 class="text-lg font-semibold">{t('Choose a portfolio')}</h2>
-				<p class="mt-1 text-sm text-muted-foreground">
-					{t('Pick the portfolio to plan retirement for.')}
-				</p>
-				<div class="mt-5 grid gap-3 sm:grid-cols-2">
+			<section class="glass-card">
+				<vigil.PanelHeader
+					title={t('Choose a portfolio')}
+					desc={t('Pick the portfolio to plan retirement for.')}
+				/>
+				<div class="grid gap-3 sm:grid-cols-2">
 					{#each data.items as item (item.id)}
 						<a
 							class="rounded-lg border border-current/10 bg-current/5 px-4 py-4 font-medium transition hover:border-[var(--color-tint)]"
@@ -138,22 +135,19 @@
 		/>
 		{#if vm.notice}
 			<div
-				class="mt-5 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
+				class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm"
 				role="status"
 			>
 				{tLabel(vm.notice)}
 			</div>
 		{/if}
 		{#if vm.error}
-			<div
-				class="mt-5 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm"
-				role="alert"
-			>
+			<div class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm" role="alert">
 				{tLabel(vm.error)}
 			</div>
 		{/if}
 		<div
-			class="mt-5 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
+			class="rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3 text-footnote"
 			role="note"
 		>
 			{t(
@@ -163,7 +157,7 @@
 		</div>
 		{#if vm.projection}
 			{@const p = vm.projection}
-			<vigil.Panel class="mt-6 p-5 md:p-6" titleID="readiness-title">
+			<vigil.Panel titleID="readiness-title">
 				<div class="flex flex-wrap items-end justify-between gap-4">
 					<div>
 						<p class="text-sm text-muted-foreground">{t('Estimated readiness')}</p>
@@ -173,7 +167,7 @@
 					</div>
 					<p class="text-sm text-muted-foreground">{t('Rule set %@', p.ruleVersion)}</p>
 				</div>
-				<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+				<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 					{@render retirementMetric(
 						t('At retirement'),
 						money(p.currency, p.summary.medianValueAtRetirement)
@@ -199,7 +193,7 @@
 		<form
 			method="post"
 			action={'/portfolio/retirement?portfolio=' + vm.portfolio.id}
-			class="vigil-command-split mt-6"
+			class="vigil-command-split grid gap-4"
 			use:enhance={withSpinner(() => async ({ result, update }) => {
 				await update({ reset: false });
 				// hx-swap "show:top showTarget:window"
@@ -207,9 +201,9 @@
 			})}
 		>
 			<div class="vigil-command-split-main">
-				<vigil.Panel class="p-5 md:p-6">
-					<h2 class="text-lg font-semibold">{t('Timeline and income')}</h2>
-					<div class="mt-5 grid grid-cols-2 gap-4">
+				<vigil.Panel>
+					<vigil.PanelHeader title={t('Timeline and income')} />
+					<div class="grid grid-cols-2 gap-4">
 						{@render retirementInput(
 							t('Current age'),
 							'currentAge',
@@ -281,9 +275,9 @@
 				</vigil.Panel>
 			</div>
 			<vigil.CommandSplitAside>
-				<vigil.Panel class="p-5 md:p-6">
-					<h2 class="text-lg font-semibold">{t('Portfolio assumptions')}</h2>
-					<div class="mt-5 grid grid-cols-2 gap-4">
+				<vigil.Panel>
+					<vigil.PanelHeader title={t('Portfolio assumptions')} />
+					<div class="grid grid-cols-2 gap-4">
 						{@render retirementInput(
 							t('Current balance'),
 							'balance',
@@ -333,12 +327,12 @@
 							'0.01'
 						)}
 					</div>
-					<p class="mt-5 text-xs leading-relaxed text-muted-foreground">
+					<p class="mt-4 text-xs leading-relaxed text-muted-foreground">
 						{t(
 							'You enter public pension amounts yourself. Norviq never changes your assumptions without asking.'
 						)}
 					</p>
-					<div class="mt-6 flex flex-wrap gap-3">
+					<div class="mt-4 flex flex-wrap gap-3">
 						<NativeButton type="submit" class="btn-secondary" name="intent" value="save"
 							>{t('Save plan')}</NativeButton
 						>

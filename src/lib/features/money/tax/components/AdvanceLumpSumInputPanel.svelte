@@ -1,6 +1,7 @@
 <script lang="ts">
 	// tax.advanceLumpSumInputPanel (DE, POST /tax/funds/annual-inputs → /tax?/fundAnnualInputs).
-	import { t } from '#lib/i18n/context.svelte.js';
+	import { locale, t } from '#lib/i18n/context.svelte.js';
+	import { civilDateLabel } from '#lib/as-of.js';
 	import { enhance } from '$app/forms';
 	import {
 		CheckboxField,
@@ -14,7 +15,6 @@
 		fundLotGroups,
 		goSprint,
 		instrumentOptions,
-		isoDate,
 		profileValue
 	} from '../helpers.js';
 	import type { TaxPageViewModel } from '../types.js';
@@ -24,15 +24,15 @@
 	const groups = $derived(fundLotGroups(vm));
 </script>
 
-<section class="glass-card mt-6 p-6">
-	<h2 class="text-xl font-semibold">{t('Annual fund values (Germany, InvStG §18)')}</h2>
+<section class="glass-card">
+	<h2 class="nq-panel-title">{t('Annual fund values (Germany, InvStG §18)')}</h2>
 	<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 		{t(
 			"Provide complete year values from the fund or broker statement. Allocated amounts reduce each corresponding lot's disposal basis as those units are sold."
 		)}
 	</p>
 	{#if groups.length > 0}
-		<div class="mt-5 space-y-4">
+		<div class="mt-4 space-y-4">
 			{#each groups as group (group.accountID + ':' + group.instrumentID)}
 				<form
 					method="POST"
@@ -68,7 +68,7 @@
 									name="lot_id"
 									label={t('Use lot')}
 									value={lot.id}
-									description={t('Opened %@', isoDate(lot.openedAt))}
+									description={t('Opened %@', civilDateLabel(lot.openedAt, locale()))}
 									wrapperClass="field-label"
 								/>
 								<Field

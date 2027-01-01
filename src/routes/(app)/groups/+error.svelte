@@ -29,7 +29,7 @@
 {:else if banned}
 	<div class="app-page-content vigil-document-page boards-page">
 		<vigil.ModernPageHeader title={t('Boards')} />
-		<p class="glass-card dash-panel max-w-xl p-6 text-sm">
+		<p class="glass-card dash-panel max-w-xl text-sm">
 			{t(
 				'Your access to Norviq Boards has been removed. The rest of Norviq works as usual. If you think this is a mistake, write to us from Settings → Feedback.'
 			)}

@@ -16,7 +16,7 @@
 	title={tLabel(data.label)}
 	subtitle={tLabel(data.question)}
 >
-	<div class="flex flex-col gap-8">
+	<div class="flex flex-col gap-6">
 		{#each data.sections as section (section.title)}
 			<vigil.Section title={tLabel(section.title)}>
 				<DestinationRows items={section.items} />

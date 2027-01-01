@@ -12,7 +12,7 @@
 </svelte:head>
 
 <vigil.DocumentPage pageClass="more-page" title={t('More')}>
-	<div class="flex flex-col gap-8">
+	<div class="flex flex-col gap-6">
 		{#each data.sections as section (section.title)}
 			<vigil.Section title={tLabel(section.title)}>
 				{#snippet action()}

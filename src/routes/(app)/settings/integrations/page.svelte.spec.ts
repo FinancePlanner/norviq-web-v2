@@ -85,6 +85,19 @@ describe('Settings > Integrations IBKR section', () => {
 		expect(document.querySelector('form[action="?/ibkrDisconnect"]') !== null).toBe(shown);
 	});
 
+	it('has no gap between the levels of its titles', () => {
+		render(Page, {
+			props: { data: { vm: vmWith(emptyIBKRVM()) }, form: null, params: {} } as never
+		});
+		const levels = [...document.querySelectorAll('h1, h2, h3, h4')].map((h) => h.localName);
+		expect(levels).toEqual(['h1', 'h2', 'h2']);
+		const title = document.querySelector('h2')!;
+		expect(title.textContent).toBe('AI assistants');
+		const style = getComputedStyle(title);
+		// As large as the title of any other card in Settings.
+		expect([style.fontSize, style.fontWeight]).toEqual(['17px', '600']);
+	});
+
 	it('describes importing holdings, not syncing', async () => {
 		render(Page, {
 			props: { data: { vm: vmWith(emptyIBKRVM()) }, form: null, params: {} } as never

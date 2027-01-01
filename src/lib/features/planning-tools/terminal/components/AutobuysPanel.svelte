@@ -38,7 +38,7 @@
 </script>
 
 <div id="terminal-autobuys">
-	<vigil.Panel class="space-y-4 p-5" titleID="terminal-autobuys-title">
+	<vigil.Panel class="space-y-4" titleID="terminal-autobuys-title">
 		<vigil.PanelHeader
 			id="terminal-autobuys-title"
 			title={t('Autobuys')}

@@ -3,6 +3,7 @@ import { apiJSON } from '#lib/server/api.js';
 import { requireFeature } from '#lib/server/guards.js';
 import { Feature } from '#lib/billing.js';
 import { safeRedirect } from '#lib/helpers.js';
+import { socialTimezone } from '#lib/features/settings-admin/social/social.server.js';
 import {
 	formString,
 	portfolioAPIErrorMessage
@@ -28,7 +29,7 @@ const gate = (event: RequestEvent) =>
 
 export const load: PageServerLoad = async (event) => {
 	await gate(event);
-	return { vm: await loadRebalancingViewModel(event) };
+	return { vm: await loadRebalancingViewModel(event), timezone: socialTimezone(event) };
 };
 
 const portfolioParam = (event: RequestEvent) =>

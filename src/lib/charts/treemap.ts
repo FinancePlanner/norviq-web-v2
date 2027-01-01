@@ -143,8 +143,12 @@ export function marketHeatmapWithOptions(
 				type: 'treemap',
 				roam: false,
 				nodeClick: 'zoomToNode',
-				width: '100%',
-				height: '100%',
+				// ECharts 6 insets a treemap on all four sides and adds a given size to
+				// that, so the map left its box. The path above is 22px high.
+				left: 0,
+				right: 0,
+				top: 30,
+				bottom: 0,
 				breadcrumb: { show: true, top: 0 },
 				label: {
 					show: true,

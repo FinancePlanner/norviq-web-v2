@@ -44,9 +44,9 @@
 		title={t('Import from broker')}
 		subtitle={t('Pick your broker and portfolio, then choose how to bring your holdings in.')}
 	/>
-	<vigil.Panel class="p-5 md:p-6" titleID="import-broker-title">
-		<h2 id="import-broker-title" class="text-lg font-semibold">{t('Broker')}</h2>
-		<div class="mt-3 flex flex-wrap gap-2">
+	<vigil.Panel titleID="import-broker-title">
+		<vigil.PanelHeader id="import-broker-title" title={t('Broker')} />
+		<div class="flex flex-wrap gap-2">
 			{#each BROKERS as b (b.id)}
 				<button
 					type="button"
@@ -61,7 +61,7 @@
 				id="import-portfolio"
 				name="portfolio_list_id"
 				label={t('Portfolio')}
-				wrapperClass="mt-5 max-w-sm space-y-2"
+				wrapperClass="mt-4 max-w-sm space-y-2"
 				options={portfolioOptions}
 				bind:value={portfolioId}
 			/>
@@ -69,9 +69,9 @@
 	</vigil.Panel>
 
 	{#if broker}
-		<vigil.Panel class="mt-6 p-5 md:p-6" titleID="import-guide-title">
-			<h2 id="import-guide-title" class="text-lg font-semibold">{broker.name}</h2>
-			<div class="mt-3 flex flex-wrap gap-2">
+		<vigil.Panel titleID="import-guide-title">
+			<vigil.PanelHeader id="import-guide-title" title={broker.name} />
+			<div class="flex flex-wrap gap-2">
 				{#each broker.methods as m (m)}
 					<button
 						type="button"
@@ -90,7 +90,7 @@
 					<p class="text-sm">{screenshotGuide(broker)}</p>
 				{/if}
 			</div>
-			<div class="mt-5 flex flex-wrap gap-2">
+			<div class="mt-4 flex flex-wrap gap-2">
 				{#each broker.methods as m (m)}
 					<a class="btn-secondary" href={methodHref(m, listId)}>{tLabel(METHOD_LABELS[m])}</a>
 				{/each}

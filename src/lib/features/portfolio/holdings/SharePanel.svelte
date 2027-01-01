@@ -36,7 +36,7 @@
 	}
 </script>
 
-<section id="share-panel" class="rounded-[var(--radius)] border p-4">
+<section id="share-panel" class="rounded-[var(--radius)] border border-border p-4">
 	<h2 class="font-medium">{t('Share')}</h2>
 	<p class="text-sm text-muted-foreground">
 		{t('People with the link see weights and returns only — never amounts.')}
@@ -54,7 +54,7 @@
 		</div>
 	{:else}
 		<p
-			class="mt-3 rounded-[var(--radius-control)] border px-3 py-2 text-sm break-all select-all"
+			class="mt-3 rounded-[var(--radius-control)] border border-border px-3 py-2 text-sm break-all select-all"
 			data-share-url
 		>
 			{vm.url}
@@ -72,7 +72,7 @@
 		</div>
 	{/if}
 	{#if vm.others.length > 0}
-		<div class="mt-4 border-t pt-3" data-share-others>
+		<div class="mt-4 border-t border-border pt-3" data-share-others>
 			<p class="text-sm text-muted-foreground">{t('Also shared')}</p>
 			{#each vm.others as other (other.scope)}
 				<div class="mt-2 flex items-center justify-between gap-3">

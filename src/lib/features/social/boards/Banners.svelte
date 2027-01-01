@@ -11,29 +11,29 @@
 </script>
 
 {#if notice}
-	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
+	<p class="rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
 		{tLabel(notice)}
 	</p>
 {/if}
 {#if errorText}
 	<p
-		class="mb-4 rounded-lg border border-[var(--color-danger)] px-4 py-3 text-sm text-[var(--color-danger)]"
+		class="rounded-lg border border-[var(--color-danger)] px-4 py-3 text-sm text-[var(--color-danger)]"
 		role="alert"
 	>
 		{tLabel(errorText)}
 	</p>
 {/if}
 {#if viewer.mutedUntil}
-	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
+	<p class="rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
 		{t("You're muted %@. You can still read, report and block.", viewer.mutedUntil)}
 	</p>
 {:else if viewer.needsUsername}
-	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
+	<p class="rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
 		{t('Pick a username in')} <a class="underline" href="/settings/profile">{t('Edit Profile')}</a>
 		{t('to post.')}
 	</p>
 {:else if viewer.needsSetup}
-	<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
+	<p class="rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="note">
 		<a class="underline" href="/boards/guidelines">{t('Read the community guidelines')}</a>
 		{t('to start posting.')}
 	</p>

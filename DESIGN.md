@@ -250,6 +250,7 @@ Every signed-in page follows one spacing rule. The allowed steps are 4, 8, 12, 1
 | Inside a card: title to content, between groups, between lines         | 12, 16, 8px                                                                                                                     |
 | Card title                                                             | `vigil.PanelHeader`: title on the left, one control on the right. No other `h2` style in a card                                 |
 | Cards side by side (`.card-row`)                                       | Same height and top edge; one column below 1024px                                                                               |
+| A list that is itself the card (`.card-line`)                          | Each row reaches the card’s edges and takes its padding, 12px above and below. The card gives up its own at that end            |
 | A few figures that need no card (`.figure-strip`)                      | Between two hairlines. On a phone one line each, label left and figure right; one row from 640px                                |
 | The one control of a section’s title in Money (`HeadAction`)           | A link in the tint colour, or a button that opens a form. A 44px touch height that pushes the title no further from its content |
 | Numbers                                                                | Right-aligned and tabular; label above or to the left, never mixed in one card                                                  |
@@ -373,7 +374,7 @@ The canonical set from spec § 6.1. A page uses the canonical component; a row m
 | Section (a rule, not a card)      | `vigil.Section` (hairline, title, action)                       | canonical                                                                             |
 | Card (actionable object only)     | `vigil.Panel`                                                   | canonical                                                                             |
 | MoneyText / DeltaText             | `vigil.MoneyText`, `vigil.DeltaText`, on `src/lib/money.ts`     | canonical; `vigil.HeroDelta` is legacy, absorbed by `DeltaText` in P4                 |
-| MetricTile                        | `vigil.Metric`                                                  | canonical; `StatPill`, `HeroMetric` and `InsightKPIStrip` are legacy (P4/P5)          |
+| MetricTile                        | `vigil.Metric`                                                  | canonical; `StatPill` and `InsightKPIStrip` are legacy (P4/P5)                        |
 | DataTable                         | `vigil.DataTable`                                               | canonical; `tui/table` is legacy (P4/P5)                                              |
 | RangeControl                      | `vigil.RangeControl`                                            | canonical                                                                             |
 | SegmentedControl                  | `SegmentedControl`                                              | canonical (the existing component, kept)                                              |
