@@ -245,6 +245,19 @@ describe('stock page figures', () => {
 		for (const figures of await bothPaths()) expect(figures?.changePercent).toBe('—');
 	});
 
+	it.each([{}, { changePercent: null }])('shows a dash for a quote with %j', async (change) => {
+		api.responses.set('/v1/market/details', {
+			symbol: 'ASML',
+			company: 'ASML',
+			latestPrice: 650.5,
+			...change
+		});
+		const vm = await loadStockDetailViewModel(event, 'ASML', 'overview', '', '', false);
+		expect(vm.currentPrice).toBe('$650.50');
+		expect(vm.changePercent).toBe('—');
+		expect(vm.changeClass).toBe(emptyDetailViewModel('ASML', '').changeClass);
+	});
+
 	it('leaves an unchanged day uncoloured', () => {
 		const vm = { ...emptyDetailViewModel('ASML', ''), changePercent: '0.00%' };
 		const dayChange = (changeClass: string) =>

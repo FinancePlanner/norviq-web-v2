@@ -302,8 +302,13 @@ export async function loadStockDetailViewModel(
 	await loadStockOverviewMarketDepth(event, vm);
 
 	if (market) {
-		vm.changePercent = signedPercent(market.changePercent / 100, locale, 2);
-		vm.changeClass = changeClass(market.changePercent);
+		// Left out when the provider sent no change: a dash, not "+0.00%".
+		if (market.changePercent == null) {
+			vm.changePercent = '—';
+		} else {
+			vm.changePercent = signedPercent(market.changePercent / 100, locale, 2);
+			vm.changeClass = changeClass(market.changePercent);
+		}
 		if (vm.companyName === '' && market.company !== '') vm.companyName = market.company;
 		const cur = market.latestPrice;
 		for (const row of targetRows) {
