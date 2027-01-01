@@ -191,8 +191,9 @@ function applyHeader(
 	const company = (details.company ?? '').trim();
 	if (company && vm.companyName === vm.symbol) vm.companyName = company;
 	if (details.latestPrice) vm.price = '$' + formatFloat(details.latestPrice, 2);
-	vm.changePct = formatSignedPercent(details.changePercent ?? 0);
-	vm.changeTone = changeClass(details.changePercent ?? 0);
+	if (details.changePercent == null) return;
+	vm.changePct = formatSignedPercent(details.changePercent);
+	vm.changeTone = changeClass(details.changePercent);
 }
 
 function applySparkline(vm: StockVM, history: HistoryResponse | null) {
