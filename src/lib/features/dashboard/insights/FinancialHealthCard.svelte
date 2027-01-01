@@ -22,6 +22,7 @@
 		<div
 			class={'health-gauge health-ring-' + health.tone}
 			style={gaugeStyle}
+			role="img"
 			aria-label={t('%@ out of 100', health.scoreText)}
 		>
 			<div class="health-gauge-arc" aria-hidden="true"></div>

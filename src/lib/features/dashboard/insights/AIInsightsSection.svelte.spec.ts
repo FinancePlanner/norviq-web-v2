@@ -31,6 +31,15 @@ beforeEach(() => {
 });
 
 describe('the AI insights', () => {
+	it('do not say that they load under the lock of a free account', async () => {
+		render(AIInsightsSection, { isPro: false, ai: null });
+		await expect.element(page.getByText('Pro feature')).toBeVisible();
+		expect(document.body.textContent).not.toContain('Loading insights');
+		const label = getComputedStyle(document.querySelector('.pro-gate-eyebrow')!);
+		expect(label.opacity).toBe('1');
+		expect(label.color).toBe(getComputedStyle(document.querySelector('.pro-gate-terms')!).color);
+	});
+
 	it('give their cards the whole width of the section', async () => {
 		await page.viewport(1440, 900);
 		render(AIInsightsSection, { isPro: true, ai });

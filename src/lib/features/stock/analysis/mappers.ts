@@ -389,7 +389,7 @@ function mapFinancialGrowthSparklines(rows: FinancialGrowthResponse[]): GrowthSp
 		for (const row of sorted) {
 			const raw = value(row);
 			if (raw == null) continue;
-			points.push({ label: dateYear(row.date), value: normalizeGrowthPercent(raw) });
+			points.push({ label: dateYear(row.date), value: raw * 100 });
 		}
 		if (points.length < 2) continue;
 
@@ -466,18 +466,13 @@ function appendAnalysisMetric(rows: AnalysisMetricVM[], field: Field, page: Page
 
 function appendGrowthMetric(rows: AnalysisMetricVM[], label: string, value: Num) {
 	if (value == null) return;
-	const normalized = normalizeGrowthPercent(value);
+	const percent = value * 100;
 	rows.push({
 		label,
-		value: formatSignedPercent(normalized),
+		value: formatSignedPercent(percent),
 		hint: '',
-		tone: growthTone(normalized)
+		tone: growthTone(percent)
 	});
-}
-
-function normalizeGrowthPercent(value: number): number {
-	if (value > -1 && value < 1 && value !== 0) return value * 100;
-	return value;
 }
 
 function formatAnalysisMetric(

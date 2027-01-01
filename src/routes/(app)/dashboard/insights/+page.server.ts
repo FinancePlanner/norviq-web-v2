@@ -25,8 +25,7 @@ export const load: PageServerLoad = async (event) => {
 
 	// DashboardAIInsightsPartial: isPro, unless the billing context is known,
 	// in which case the ai_insights feature decides (RequireFeature too). When
-	// it is unavailable Go answered 402 and htmx left "Loading insights…" in
-	// place; the page does the same by never starting the fetch.
+	// it is unavailable nothing is fetched: a free account sees the lock.
 	const aiAvailable = billingUnknown ? isPro : !!features[Feature.AIInsights];
 	const ai = isPro && aiAvailable ? loadAIInsights(event) : null;
 
