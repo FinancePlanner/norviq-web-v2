@@ -213,7 +213,7 @@
 						<span class="min-w-0 text-subhead">
 							<span class="block font-semibold"
 								>{t(
-									'Retail sentiment: %@, %@',
+									'News sentiment: %@, %@',
 									tLabel(sentiment.badge.label),
 									sentiment.badge.scoreLabel ?? ''
 								)}</span

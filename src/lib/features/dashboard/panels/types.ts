@@ -51,7 +51,7 @@ export interface WhyMovedChipVM {
 	changePct: number;
 	change: string;
 	sentimentLabel: string;
-	postCount: number;
+	headlineCount: string;
 }
 
 export interface WhyMovedIndexVM {

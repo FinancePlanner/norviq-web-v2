@@ -113,12 +113,6 @@ export async function loadStockEarningsTranscript(
 	return vm;
 }
 
-/** formatFloatInput (stock_valuation.go). */
-function formatFloatInput(v: number): string {
-	const s = formatShares(v).replace(/0+$/, '').replace(/\.+$/, '');
-	return s === '' ? '0' : s;
-}
-
 export async function loadValuationForm(
 	event: RequestEvent,
 	rawSymbol: string
@@ -144,12 +138,12 @@ export async function loadValuationForm(
 		);
 		if (v) {
 			vm.exists = true;
-			vm.bearLow = formatFloatInput(v.bearCase.low);
-			vm.bearHigh = formatFloatInput(v.bearCase.high);
-			vm.baseLow = formatFloatInput(v.baseCase.low);
-			vm.baseHigh = formatFloatInput(v.baseCase.high);
-			vm.bullLow = formatFloatInput(v.bullCase.low);
-			vm.bullHigh = formatFloatInput(v.bullCase.high);
+			vm.bearLow = String(v.bearCase.low);
+			vm.bearHigh = String(v.bearCase.high);
+			vm.baseLow = String(v.baseCase.low);
+			vm.baseHigh = String(v.baseCase.high);
+			vm.bullLow = String(v.bullCase.low);
+			vm.bullHigh = String(v.bullCase.high);
 			if (v.rationale != null) vm.rationale = v.rationale.trim();
 			if (v.targetDate) vm.targetDate = v.targetDate.slice(0, 10);
 		}
