@@ -173,6 +173,23 @@ it('lets the keyboard scroll a table, under the table’s name', async () => {
 	expect(box.element().querySelector('table')).not.toBeNull();
 });
 
+it('leaves a link’s focus ring whole inside the box, which clips', async () => {
+	const { screen } = await open(three);
+	const box = screen.getByRole('region', { name: 'Below', exact: true }).element();
+	// The page's ring is a 2px line, 2px away from the link.
+	const ring = 4;
+	const edge = box.getBoundingClientRect();
+	for (const link of box.querySelectorAll('tbody tr:last-child th a')) {
+		const { left, bottom } = link.getBoundingClientRect();
+		expect(left - edge.left).toBeGreaterThanOrEqual(ring);
+		expect(edge.bottom - bottom).toBeGreaterThanOrEqual(ring);
+	}
+	// A property of that name here would take the ring's colour away.
+	expect(getComputedStyle(box).getPropertyValue('--ring')).toBe(
+		getComputedStyle(document.documentElement).getPropertyValue('--ring')
+	);
+});
+
 it('draws a short history over its own share of six months', async () => {
 	const half = Array.from({ length: 21 }, (_, i) => 100 + i);
 	const whole = Array.from({ length: 42 }, (_, i) => 100 + i);

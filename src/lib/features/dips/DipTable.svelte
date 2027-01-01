@@ -105,7 +105,10 @@
 	.scroller {
 		/* Holds the screen-reader texts, which are positioned, inside the box. */
 		position: relative;
-		margin-top: 0.5rem;
+		/* The box clips, so the outer cells keep room for a link's focus ring; the
+		   margins take it back, and the texts stay in line with the title. */
+		--edge: 0.25rem;
+		margin: 0.5rem calc(-1 * var(--edge)) calc(-1 * var(--edge));
 		overflow-x: auto;
 		container-type: inline-size;
 		/* A shadow at the right edge while there is more to scroll to: the first layer
@@ -164,14 +167,14 @@
 		position: sticky;
 		left: 0;
 		z-index: 1;
-		padding-left: 0;
+		padding-left: var(--edge);
 		background: var(--color-card-bg);
 	}
 	tr > :last-child {
-		padding-right: 0;
+		padding-right: var(--edge);
 	}
 	tbody tr:last-child > * {
-		padding-bottom: 0;
+		padding-bottom: var(--edge);
 		border-bottom: 0;
 	}
 	.figure {
