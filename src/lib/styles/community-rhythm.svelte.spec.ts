@@ -171,6 +171,26 @@ describe('under a title', () => {
 	});
 });
 
+describe('rows with buttons', () => {
+	it('gives a long name room, with the buttons under it on a phone', async () => {
+		for (const width of [320, 390]) {
+			await show(width, 'friends');
+			for (const body of all('.nq-row-body'))
+				expect(rect(body).width, `${width}`).toBeGreaterThanOrEqual(128);
+			cleanup();
+		}
+	});
+
+	it('keeps a bank’s state on one line beside a long name', async () => {
+		for (const width of [320, 390]) {
+			await show(width, 'banks');
+			const state = byText('#bank-connections li span', 'Active');
+			expect(rect(state).height, `${width}`).toBeLessThan(24);
+			cleanup();
+		}
+	});
+});
+
 describe('one padding per card', () => {
 	const rows = [
 		['boards', '[data-board-card] p'],

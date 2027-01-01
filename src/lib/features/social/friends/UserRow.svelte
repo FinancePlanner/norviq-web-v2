@@ -11,7 +11,7 @@
 
 <li class="nq-row flex-wrap">
 	<span class="nq-row-icon text-subhead font-semibold" aria-hidden="true">{initials(user)}</span>
-	<div class="nq-row-body basis-32 wrap-anywhere">
+	<div class="nq-row-body basis-32! wrap-anywhere">
 		<a class="nq-row-title block truncate" href={'/friends/u/' + user.id}>{userTitle(user)}</a>
 		{#if subtitle}
 			<p class="nq-row-subtitle">{tLabel(subtitle)}</p>

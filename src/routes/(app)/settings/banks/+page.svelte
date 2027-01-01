@@ -89,7 +89,7 @@
 								<div class="flex items-center justify-between gap-3">
 									<span class="min-w-0 font-medium">{c.institution}</span>
 									<span
-										class="rounded-full bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] px-2 py-0.5 text-xs"
+										class="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] px-2 py-0.5 text-xs"
 										>{tLabel(c.statusLabel)}</span
 									>
 								</div>
