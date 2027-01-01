@@ -55,6 +55,8 @@ export interface StockVM {
 	metaDescription: string;
 	canonicalURL: string;
 	ogImageURL: string;
+	/** The API refused or dropped calls this page needs: reload it soon. */
+	incomplete: boolean;
 }
 
 // ---- backend shapes (follow the Go client, not schema.d.ts) ----
