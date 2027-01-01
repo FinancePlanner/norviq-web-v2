@@ -1,6 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+
+const state = vi.hoisted(() => ({ page: { data: { locale: 'en' } } }));
+vi.mock('$app/state', () => state);
+
+// oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
+import '#lib/i18n/register-pt-PT.js';
 import { MuseChat } from '../muse.svelte.js';
 import { QUOTA_EXHAUSTED, UPGRADE_REQUIRED } from '../stream.js';
 import Workspace from './Workspace.svelte';
@@ -27,7 +33,10 @@ function pick(input: HTMLInputElement) {
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	state.page.data.locale = 'en';
+});
 
 test('a free account sees what is left', async () => {
 	show(LEFT);
@@ -66,4 +75,17 @@ test('a used-up month keeps the question, links to the plans and refreshes the c
 	await expect.element(plans).toBeVisible();
 	await expect.element(box).toHaveValue('How am I doing?');
 	expect(settled).toHaveBeenCalledTimes(1);
+});
+
+test.each(['en', 'pt-PT'])('a file dropped on the message is attached (%s)', async (locale) => {
+	state.page.data.locale = locale;
+	show('');
+	const dataTransfer = new DataTransfer();
+	dataTransfer.items.add(new File(['a,b'], 'trades.csv', { type: 'text/csv' }));
+	const over = new DragEvent('dragover', { dataTransfer, bubbles: true, cancelable: true });
+	const box = page.getByRole('textbox').element();
+	box.dispatchEvent(over);
+	expect(over.defaultPrevented).toBe(true);
+	box.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+	await expect.element(page.getByText('trades.csv')).toBeVisible();
 });
