@@ -416,7 +416,7 @@ Below 1024px, toasts own the top of the viewport and the Q button owns the botto
 
 | Viewport      | Rule                                                                                                                                                                                                              |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Below 1024px  | Toasts sit at the top, just below the top bar (`--app-topbar-height`, plus the notch inset). Q is bottom-right, above the tab bar by `--float-offset`.                                                            |
+| Below 1024px  | Toasts sit at the top, just below the top bar (`--app-topbar-height`, plus the notch inset). Q is bottom-right, above the tab bar by `--float-offset`. The page ends with room for it, so it covers no control.   |
 | 1024px and up | The desktop top bar (`--app-desktop-topbar-height`) holds Q. Toasts sit top-right, 0.75rem below that bar and 1.5rem from the right edge. The Q card opens top-right, 0.5rem below the bar. No floating Q button. |
 
 `--float-offset` (0.5rem), `--app-topbar-height` and `--app-desktop-topbar-height` (4.25rem) are defined in `src/lib/styles/legacy/theme.css`; a new floating control uses them and does not invent its own offsets.
