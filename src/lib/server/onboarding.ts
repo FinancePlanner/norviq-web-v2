@@ -31,7 +31,8 @@ interface StoredAnswers {
 	updatedAt?: string;
 }
 
-const BEFORE_FIRST_STEP = new Set(['', 'questionnaire', 'welcome', 'paywall']);
+/** The steps past the questions and Free or Pro. */
+const LATER_STEPS = new Set(['import', 'budget', 'done']);
 export const QUESTIONS_PATH = '/onboarding/questionnaire';
 export const PLANS_PATH = '/onboarding/paywall';
 
@@ -42,15 +43,22 @@ export const PLANS_PATH = '/onboarding/paywall';
 export function funnelPath(event: RequestEvent, step: string | null): string {
 	if (requiresQuestionnaire(event)) return QUESTIONS_PATH;
 	if (requiresPaywall(event)) return PLANS_PATH;
-	if (step === 'import' || step === 'budget' || step === 'done') return '/onboarding/' + step;
+	if (step && LATER_STEPS.has(step)) return '/onboarding/' + step;
 	return '/onboarding';
 }
 
 /** Same-origin relative path from ?next= / form next, or ''. */
 export function safeNextPath(next: string | null | undefined): string {
 	const v = (next ?? '').trim();
-	if (!v || !v.startsWith('/') || v.startsWith('//') || v.includes('\\')) return '';
+	// A browser drops a tab or a line break, and "/<tab>/host" is then another site.
+	if (!v.startsWith('/') || v.startsWith('//') || /[\\\p{Cc}]/u.test(v)) return '';
 	return v;
+}
+
+/** Onboarding finds its own way, so none of its pages is one to come back to after it. */
+export function isOnboardingPage(path: string): boolean {
+	const { pathname } = new URL(path, 'http://norviq');
+	return pathname === '/onboarding' || pathname.startsWith('/onboarding/');
 }
 
 /** The stored answers, 'none', or null when they could not be read. */
@@ -103,9 +111,13 @@ export async function resumeStep(
 		}
 		await s.set(OnboardingKey.FunnelResumedSent, true);
 	}
-	if (await questionsOpen(event, step)) {
+	if (LATER_STEPS.has(step)) {
+		// Passed on another device. What is still open here is from before.
+		if (requiresQuestionnaire(event) || requiresPaywall(event))
+			await s.remove(OnboardingKey.QuestionnaireRequired, OnboardingKey.PaywallRequired);
+	} else if (await questionsOpen(event, step)) {
 		await s.set(OnboardingKey.QuestionnaireRequired, true);
-	} else if (BEFORE_FIRST_STEP.has(step) && !s.get(OnboardingKey.PaywallComplete)) {
+	} else if (!s.get(OnboardingKey.PaywallComplete)) {
 		s.data.flags[OnboardingKey.PaywallComplete] = false;
 		await s.set(OnboardingKey.PaywallRequired, true);
 	}
@@ -138,13 +150,19 @@ export async function resume(event: RequestEvent): Promise<string | null> {
 export function requiresQuestionnaire(event: RequestEvent): boolean {
 	const s = event.locals.session;
 	return (
-		!!s.get(OnboardingKey.QuestionnaireRequired) && !s.get(OnboardingKey.QuestionnaireComplete)
+		!s.get(OnboardingKey.Complete) &&
+		!!s.get(OnboardingKey.QuestionnaireRequired) &&
+		!s.get(OnboardingKey.QuestionnaireComplete)
 	);
 }
 
 export function requiresPaywall(event: RequestEvent): boolean {
 	const s = event.locals.session;
-	return !!s.get(OnboardingKey.PaywallRequired) && !s.get(OnboardingKey.PaywallComplete);
+	return (
+		!s.get(OnboardingKey.Complete) &&
+		!!s.get(OnboardingKey.PaywallRequired) &&
+		!s.get(OnboardingKey.PaywallComplete)
+	);
 }
 
 /** Where to send a reader who just signed in (gate.go PostAuthRedirect). */
@@ -157,6 +175,7 @@ export async function postAuthRedirect(
 	if (next.split(/[?#]/)[0] === '/oauth/consent') return next;
 	const path = await resume(event);
 	if (!path) return next || '/dashboard';
-	if (next) await event.locals.session.set(OnboardingKey.PendingNext, next);
+	if (next && !isOnboardingPage(next))
+		await event.locals.session.set(OnboardingKey.PendingNext, next);
 	return path;
 }

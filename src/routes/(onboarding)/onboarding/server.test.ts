@@ -2,6 +2,7 @@ import { isHttpError, isRedirect, type Cookies, type RequestEvent } from '@svelt
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { passkeyFinish } from '#lib/features/auth-onboarding/passkey.server.js';
 import { mfaVerify } from '#lib/features/auth-onboarding/mfa.server.js';
+import { safeNextPath } from '#lib/server/onboarding.js';
 import { Session, type SessionData } from '#lib/server/session.js';
 import { handle } from '../../../hooks.server.js';
 import { actions as login } from '../../(guest)/login/+page.server.js';
@@ -42,6 +43,7 @@ const BUDGET = '/onboarding/budget';
 const DONE = '/onboarding/done';
 const GOALS = '/goals/setup';
 const TODAY = '/dashboard';
+const JOIN = '/groups/join/abc';
 
 // Typed loosely: each handler wants the event of its own route.
 type Handler = (event: never) => unknown;
@@ -70,7 +72,7 @@ const ROUTES: Record<string, { id: string; get?: Handler; post?: Handler }> = {
 	'/onboarding/complete': { id: '/(onboarding)/onboarding/complete', post: complete },
 	[TODAY]: { id: '/(app)/dashboard', get: app },
 	[GOALS]: { id: '/(app)/goals/setup', get: app },
-	'/groups/join/abc': { id: '/(app)/groups/join/[code]', get: app }
+	[JOIN]: { id: '/(app)/groups/join/[code]', get: app }
 };
 
 type Step = 'questionnaire' | 'paywall' | 'welcome' | 'import' | 'budget' | 'done' | null;
@@ -79,6 +81,8 @@ type Stored = { goal?: string; painPoints?: string[] };
 let account: { step: Step; finished: boolean; answers: Stored | null };
 /** "METHOD path" that answers 500. */
 let broken: Set<string>;
+/** "METHOD path" that the API does not have. */
+let missing: Set<string>;
 let calls: string[];
 /** What was written, in the order the API took it. */
 let writes: unknown[];
@@ -136,6 +140,7 @@ function respond(call: string, body: unknown): unknown {
 beforeEach(() => {
 	account = { step: null, finished: false, answers: null };
 	broken = new Set();
+	missing = new Set();
 	calls = [];
 	writes = [];
 	jar = new Map();
@@ -146,6 +151,7 @@ beforeEach(() => {
 		const { pathname } = new URL(whole?.url ?? (input as URL));
 		const call = `${whole?.method ?? init!.method} ${pathname}`;
 		calls.push(call);
+		if (missing.has(call)) return Promise.resolve(Response.json({}, { status: 404 }));
 		if (broken.has(call)) return Promise.resolve(Response.json({}, { status: 500 }));
 		const body = init?.body ? JSON.parse(init.body as string) : undefined;
 		return Promise.resolve(Response.json(respond(call, body)));
@@ -346,9 +352,35 @@ describe('/onboarding is only a way through', () => {
 		}
 	);
 
+	test.each<[Step, string]>([
+		['import', IMPORT],
+		['budget', BUDGET],
+		['done', DONE]
+	])('someone who went on to %s on the phone does not start again', async (step, page) => {
+		for (const marks of ['has the questions open', 'is done with the questions']) {
+			account.step = step;
+			await signedIn(SESSIONS[marks]);
+			expect(await pageAt(TODAY)).toBe(page);
+			expect(account.step).toBe(step);
+			// Neither are they shown from here on.
+			expect(await pageAt(PLANS)).toBe(page);
+			expect(await pageAt(QUESTIONS)).toBe(page);
+		}
+	});
+
+	test('a mark that was left behind shows nothing to someone who is finished', async () => {
+		account.finished = true;
+		for (const marks of ['has the questions open', 'is done with the questions'])
+			for (const address of [QUESTIONS, PLANS, IMPORT, START]) {
+				await signedIn({ ...SESSIONS[marks], onboardingComplete: true });
+				expect(await pageAt(address)).toBe(TODAY);
+			}
+		expect(writes).toEqual([]);
+	});
+
 	test('someone who is finished goes to the page that was set aside', async () => {
-		await signedIn({ onboardingComplete: true, onboardingPendingNext: '/groups/join/abc' });
-		expect(await pageAt(START)).toBe('/groups/join/abc');
+		await signedIn({ onboardingComplete: true, onboardingPendingNext: JOIN });
+		expect(await pageAt(START)).toBe(JOIN);
 		expect(await pageAt(START)).toBe(TODAY);
 	});
 
@@ -356,7 +388,7 @@ describe('/onboarding is only a way through', () => {
 		await signedIn({
 			...SESSIONS['is past Free or Pro'],
 			onboardingQuestionnaireGoal: 'save_for_something',
-			onboardingPendingNext: '/groups/join/abc'
+			onboardingPendingNext: JOIN
 		});
 		account.step = 'paywall';
 		expect(await walk(START)).toMatchObject({ path: [START, GOALS] });
@@ -378,8 +410,125 @@ describe('/onboarding is only a way through', () => {
 	});
 });
 
-describe('redirects always end on a page', () => {
-	const STEPS: [Step | 'finished' | 'unreadable'][] = [
+describe('redirects always end on the right page', () => {
+	type State = Step | 'finished' | 'missing' | 'unreadable';
+	interface Case {
+		step: State;
+		marks: string;
+		stored: Stored | null | 'unreadable';
+		goal: string;
+		canWrite: boolean;
+		/** Whether the session can be saved. */
+		kept: boolean;
+		aside: string;
+	}
+	const ANSWERED: Case['stored'][] = [
+		{ goal: 'save_for_something' },
+		{ goal: 'control_spending' },
+		{ painPoints: ['manual_tracking'] },
+		null,
+		'unreadable'
+	];
+	const ASIDE = ['', START, BUDGET, PLANS, JOIN];
+	const PRESSED: Record<string, [string, Record<string, string>]> = {
+		'go on free': [`${PLANS}/continue`, {}],
+		skip: ['/onboarding/skip', { step: 'questions' }],
+		'go to Today': ['/onboarding/complete', {}]
+	};
+	const LOGIN = `/login?next=${GOALS}`;
+	const ABOUT = `${QUESTIONS}?step=about`;
+	const ENTRIES = ['/', LOGIN, TODAY, GOALS, START, QUESTIONS, ABOUT, PLANS, IMPORT, BUDGET, DONE];
+	const UNAVAILABLE = '503';
+
+	/** What a session without the questions is after Free or Pro. */
+	const LATER: Record<string, string> = {
+		'does not know yet': 'was only asked about Free or Pro',
+		'was only asked about Free or Pro': 'was only asked about Free or Pro',
+		'is past Free or Pro': 'is past Free or Pro'
+	};
+
+	/** Written from the rules, not from the code. */
+	function destination(c: Case, entry: string): string {
+		const { step, marks, kept, canWrite } = c;
+		const finished = step === 'finished' || step === 'missing';
+		const home = c.aside === JOIN ? JOIN : TODAY;
+		const stored = c.stored === 'unreadable' ? null : c.stored;
+		const open = marks === 'has the questions open';
+		const plansNext = marks === 'is done with the questions' || marks === 'skipped the questions';
+		const past = marks === 'is past Free or Pro' || marks === 'was only asked about Free or Pro';
+		const questionsUnknown = !open && !plansNext && marks !== 'is past Free or Pro';
+
+		const firstStep = (goal?: string) => {
+			if (goal === 'save_for_something') return canWrite || kept ? GOALS : DONE;
+			return goal === 'control_spending' ? BUDGET : IMPORT;
+		};
+		/** Of someone who is not finished. */
+		const place = () => {
+			if (step === 'import' || step === 'budget' || step === 'done') return `/onboarding/${step}`;
+			if (open) return QUESTIONS;
+			if (plansNext) return PLANS;
+			if (step === 'unreadable' && !(past && kept)) return UNAVAILABLE;
+			if (questionsUnknown && (step === null || step === 'questionnaire')) return QUESTIONS;
+			if (questionsUnknown && step === 'welcome')
+				return stored ? firstStep(stored.goal) : QUESTIONS;
+			if (step === 'paywall' && !past) return PLANS;
+			return firstStep(c.goal || stored?.goal);
+		};
+		const inApp = (page: string) => (finished ? page : place());
+		/** After onboarding was finished, as far as it could be written down. */
+		const afterFinish = (page: string) =>
+			kept || (canWrite && step !== 'unreadable') ? page : inApp(page);
+
+		switch (entry) {
+			case '/':
+			case TODAY:
+				return inApp(TODAY);
+			case LOGIN:
+			case GOALS:
+				return inApp(GOALS);
+			case DONE:
+				return DONE;
+			case START:
+				return inApp(home);
+			case QUESTIONS:
+			case ABOUT:
+				return open ? QUESTIONS : inApp(home);
+			case PLANS:
+				if (open) return QUESTIONS;
+				return plansNext ? PLANS : inApp(home);
+			case IMPORT:
+			case BUDGET:
+				if (finished) return home;
+				return [QUESTIONS, PLANS].find((page) => page === place()) ?? entry;
+			case 'skip':
+				if (open) return kept ? PLANS : QUESTIONS;
+				return destination(c, PLANS);
+			case 'go to Today':
+				return afterFinish(home);
+			default: {
+				if (open) return QUESTIONS;
+				if (marks === 'skipped the questions') return afterFinish(home);
+				const page = firstStep(c.goal || stored?.goal);
+				if (page === GOALS) return afterFinish(GOALS);
+				if (page === DONE || !kept) return destination(c, page);
+				return destination({ ...c, marks: plansNext ? 'is past Free or Pro' : LATER[marks] }, page);
+			}
+		}
+	}
+	function* cases(step: State): Generator<Case> {
+		for (const marks of Object.keys(SESSIONS))
+			for (const stored of ANSWERED)
+				for (const [goal, asides] of [
+					['', ASIDE],
+					['save_for_something', ['']]
+				] as const)
+					for (const canWrite of [true, false])
+						for (const kept of [true, false])
+							for (const aside of asides)
+								yield { step, marks, stored, goal, canWrite, kept, aside };
+	}
+
+	test.each<[State]>([
 		[null],
 		['questionnaire'],
 		['paywall'],
@@ -388,56 +537,43 @@ describe('redirects always end on a page', () => {
 		['budget'],
 		['done'],
 		['finished'],
+		['missing'],
 		['unreadable']
-	];
-	const ANSWERED: Record<string, Stored | null | 'unreadable'> = {
-		saving: { goal: 'save_for_something' },
-		spending: { goal: 'control_spending' },
-		investing: { goal: 'track_portfolio' },
-		'no goal': { painPoints: ['manual_tracking'] },
-		nothing: null,
-		unreadable: 'unreadable'
-	};
-	const ENTRIES = ['/', '/login?next=/goals/setup', TODAY, GOALS, START, QUESTIONS, PLANS];
-	ENTRIES.push(`${QUESTIONS}?step=about`, IMPORT, BUDGET, DONE);
-	const PRESSED: [string, Record<string, string>][] = [
-		[`${PLANS}/continue`, {}],
-		['/onboarding/skip', { step: 'questions' }]
-	];
-
-	test.each(STEPS)(
+	])(
 		'server at %s',
 		async (step) => {
 			const lost: string[] = [];
-			for (const [marks, flags] of Object.entries(SESSIONS))
-				for (const [said, stored] of Object.entries(ANSWERED))
-					for (const inSession of ['', 'save_for_something'])
-						for (const canWrite of [true, false])
-							// 30: the token is due and the refresh fails, so nothing can be kept in the session.
-							for (const expiresIn of [900, 30])
-								for (const entry of [...ENTRIES, ...PRESSED]) {
-									account = {
-										step: step === 'finished' || step === 'unreadable' ? 'paywall' : step,
-										finished: step === 'finished',
-										answers: stored === 'unreadable' ? null : stored
-									};
-									broken = new Set(['POST /v1/auth/refresh']);
-									if (step === 'unreadable') broken.add(PROGRESS);
-									if (stored === 'unreadable') broken.add(ANSWERS);
-									if (!canWrite) broken.add(WRITE);
-									await signedIn(
-										inSession ? { ...flags, onboardingQuestionnaireGoal: inSession } : flags,
-										expiresIn
-									);
-									const { path, status } = await walk(
-										typeof entry === 'string' ? entry : (await request(...entry)).to
-									);
-									if (path.length > 4 || (status && step !== 'unreadable'))
-										lost.push(
-											`${marks}, answers: ${said}, goal: ${inSession}, writes: ${canWrite}, ` +
-												`${expiresIn} s: ${path.join(' > ')} ${status ?? ''}`
-										);
-								}
+			for (const c of cases(step))
+				for (const entry of [...ENTRIES, ...Object.keys(PRESSED)]) {
+					const noStep = step === 'finished' || step === 'missing' || step === 'unreadable';
+					account = {
+						step: noStep ? 'paywall' : step,
+						finished: step === 'finished',
+						answers: c.stored === 'unreadable' ? null : c.stored
+					};
+					missing = new Set(step === 'missing' ? [PROGRESS] : []);
+					broken = new Set(['POST /v1/auth/refresh']);
+					if (step === 'unreadable') broken.add(PROGRESS);
+					if (c.stored === 'unreadable') broken.add(ANSWERS);
+					if (!c.canWrite) broken.add(WRITE);
+					await signedIn(
+						{
+							...SESSIONS[c.marks],
+							...(c.goal && { onboardingQuestionnaireGoal: c.goal }),
+							...(c.aside && { onboardingPendingNext: c.aside })
+						},
+						// 30: the token is due and the refresh fails, so the session is not saved.
+						c.kept ? 900 : 30
+					);
+					const { path, page, status } = await walk(
+						entry in PRESSED ? (await request(...PRESSED[entry])).to : entry
+					);
+					const end = status ? String(status) : page.split('?')[0];
+					if (path.length > 4 || end !== destination(c, entry))
+						lost.push(
+							`${entry}: ${path.join(' > ')} ${end}, not ${destination(c, entry)}, ${JSON.stringify(c)}`
+						);
+				}
 			expect(lost).toEqual([]);
 		},
 		60_000
@@ -488,11 +624,11 @@ describe('signing in', () => {
 		['a password', () => send('/login', { email: 'ana@example.com', password: 'secret' })]
 	])('with %s a new account gets the questions', async (_name, enter) => {
 		await before(
-			{ ...oauthFlow, onboardingPendingNext: '/groups/join/abc' },
+			{ ...oauthFlow, onboardingPendingNext: JOIN },
 			{ challengeId: ONE_ID, maskedDestination: 'a***', resendAvailableIn: 30 }
 		);
 		expect(await enter()).toBe(QUESTIONS);
-		expect(await flag('onboardingPendingNext')).toBe('/groups/join/abc');
+		expect(await flag('onboardingPendingNext')).toBe(JOIN);
 	});
 
 	test('a new account with an email takes nothing over from another one', async () => {
@@ -507,7 +643,7 @@ describe('signing in', () => {
 			password: 'Secret-123',
 			confirmPassword: 'Secret-123',
 			dateOfBirth: '1990-01-01',
-			next: '/groups/join/abc'
+			next: JOIN
 		};
 		const { to } = await request('/signup', form);
 		expect(to).toBe('/login?next=%2Fgroups%2Fjoin%2Fabc&registered=1');
@@ -516,15 +652,48 @@ describe('signing in', () => {
 
 	test('a finished account goes where it wanted to', async () => {
 		account.finished = true;
-		const form = { email: 'ana@example.com', password: 'secret', next: '/groups/join/abc' };
-		expect(await send('/login', form)).toBe('/groups/join/abc');
+		const form = { email: 'ana@example.com', password: 'secret', next: JOIN };
+		expect(await send('/login', form)).toBe(JOIN);
 	});
 
+	const password = { email: 'ana@example.com', password: 'secret' };
+
+	test.each([START, `${START}?a=b`, DONE, BUDGET, PLANS, `${IMPORT}/csv`, '/x/../onboarding/done'])(
+		'%s is not a page to come back to after onboarding',
+		async (next) => {
+			expect(await send('/login', { ...password, next })).toBe(QUESTIONS);
+			expect(await flag('onboardingPendingNext')).toBeUndefined();
+			expect(await send('/onboarding/complete')).toBe(TODAY);
+
+			// A session from before.
+			account.finished = false;
+			await signedIn({ onboardingPendingNext: next });
+			expect(await send('/onboarding/complete')).toBe(TODAY);
+		}
+	);
+
+	test.each([`${IMPORT}/csv?provider=generic`, `${IMPORT}/manual`, '/onboardings'])(
+		'%s is where a finished account goes',
+		async (next) => {
+			account.finished = true;
+			expect((await request('/login', { ...password, next })).to).toBe(next);
+		}
+	);
+
+	test.each(['/\t/evil.example', '/a\nb', '/a\u0000', '/a\u007f', '//evil.example', '/\\evil'])(
+		'%j is not followed',
+		async (next) => {
+			expect(safeNextPath(next)).toBe('');
+			account.finished = true;
+			expect((await request('/login', { ...password, next })).to).toBe(TODAY);
+		}
+	);
+
 	test('a page set aside waits until the questions are over', async () => {
-		const form = { email: 'ana@example.com', password: 'secret', next: '/groups/join/abc' };
+		const form = { email: 'ana@example.com', password: 'secret', next: JOIN };
 		expect(await send('/login', form)).toBe(QUESTIONS);
 		expect(await send('/onboarding/skip', { step: 'questions' })).toBe(PLANS);
-		expect(await send(`${PLANS}/continue`)).toBe('/groups/join/abc');
+		expect(await send(`${PLANS}/continue`)).toBe(JOIN);
 	});
 
 	describe('to allow another app in', () => {
@@ -583,7 +752,7 @@ describe('after Free or Pro', () => {
 		['the server takes it', false],
 		['the write fails', true]
 	])('save_for_something is finished before its page opens: %s', async (_name, fails) => {
-		await atPlans('save_for_something', { onboardingPendingNext: '/groups/join/abc' });
+		await atPlans('save_for_something', { onboardingPendingNext: JOIN });
 		if (fails) broken.add(WRITE);
 		expect(await goOn()).toBe(GOALS);
 		expect(calls).toEqual([WRITE]);
@@ -650,7 +819,7 @@ describe('after Free or Pro', () => {
 		['import', IMPORT],
 		['budget', BUDGET]
 	])('leaving out the step %s ends at the last page', async (step, page) => {
-		await atPlans('control_spending', { onboardingPendingNext: '/groups/join/abc' });
+		await atPlans('control_spending', { onboardingPendingNext: JOIN });
 		await goOn();
 		expect(await pageAt(page)).toBe(page);
 
@@ -659,16 +828,16 @@ describe('after Free or Pro', () => {
 		expect(await flag('posthogCaptureProps')).toBe(`{"via":"skip_${step}"}`);
 		expect(account.finished).toBe(true);
 		expect(await walk(DONE)).toMatchObject({ path: [DONE] });
-		expect(await send('/onboarding/complete')).toBe('/groups/join/abc');
+		expect(await send('/onboarding/complete')).toBe(JOIN);
 	});
 
 	test('holdings typed in by hand end at the last page, and the page set aside follows', async () => {
-		await atPlans('track_portfolio', { onboardingPendingNext: '/groups/join/abc' });
+		await atPlans('track_portfolio', { onboardingPendingNext: JOIN });
 		await goOn();
 		const row = { row_0_symbol: 'AAPL', row_0_shares: '1', row_0_buy_price: '10' };
 		expect((await request(`${IMPORT}/manual`, row)).to).toBe(FROM_HOLDINGS);
 		expect(await walk(FROM_HOLDINGS)).toMatchObject({ path: [FROM_HOLDINGS] });
-		expect(await send('/onboarding/complete')).toBe('/groups/join/abc');
+		expect(await send('/onboarding/complete')).toBe(JOIN);
 		expect(account.finished).toBe(true);
 	});
 });

@@ -9,10 +9,12 @@ import {
 	PLANS_PATH,
 	QUESTIONS_PATH,
 	funnelPath,
+	isOnboardingPage,
 	readAnswers,
 	requiresQuestionnaire,
 	resume,
-	resumeStep
+	resumeStep,
+	safeNextPath
 } from '#lib/server/onboarding.js';
 import { firstStepPath } from './flow.js';
 
@@ -205,10 +207,12 @@ export async function saveOnboardingAnswers(
  * (popped once), or the dashboard.
  */
 export async function afterOnboardingPath(event: RequestEvent): Promise<string> {
-	const next = event.locals.session.getString(OnboardingKey.PendingNext) ?? '';
-	if (next) await event.locals.session.remove(OnboardingKey.PendingNext);
-	if (next.startsWith('/') && !next.startsWith('//')) return next;
-	return '/dashboard';
+	const { session } = event.locals;
+	const next = safeNextPath(session.getString(OnboardingKey.PendingNext));
+	if (session.get(OnboardingKey.PendingNext)) await session.remove(OnboardingKey.PendingNext);
+	// An older session may hold an onboarding page. If this one cannot be saved, it would come back
+	// here forever.
+	return next && !isOnboardingPage(next) ? next : '/dashboard';
 }
 
 /** The answer to the first question, also when it was given on another device. */

@@ -10,7 +10,13 @@
 
 	let { data }: PageProps = $props();
 	const vm = $derived(data.vm);
+
+	// A second press would reach the server after onboarding is over, and lose the first step.
+	let goingOn = $state(false);
 </script>
+
+<!-- The browser's Back can show the page as it was left. -->
+<svelte:window onpageshow={() => (goingOn = false)} />
 
 <svelte:head><title>{t('Norviq Pro')} - Norviq</title></svelte:head>
 
@@ -69,9 +75,15 @@
 				>
 			{/if}
 		{/if}
-		<form method="POST" action="/onboarding/paywall/continue" class="mt-6 text-center">
+		<form
+			method="POST"
+			action="/onboarding/paywall/continue"
+			class="mt-6 text-center"
+			onsubmit={() => (goingOn = true)}
+		>
 			<NativeButton
 				type="submit"
+				disabled={goingOn}
 				class="onboarding-skip-link text-sm text-muted-foreground hover:opacity-100"
 				>{t('Continue with limited Norviq')}</NativeButton
 			>
