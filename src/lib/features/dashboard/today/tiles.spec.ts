@@ -80,6 +80,8 @@ describe('GoalsTile', () => {
 		expect(out).toContain('House');
 		expect(out).toContain('Car');
 		expect(out.match(/goal-behind/g)).toHaveLength(1);
+		expect(out).toMatch(/<a[^>]*href="\/goals\/g1"[^>]*>House</);
+		expect(out).toMatch(/<a[^>]*href="\/goals\/g2"[^>]*>Car</);
 	});
 
 	it('prints the 0–1 fraction as a whole percent', () => {
