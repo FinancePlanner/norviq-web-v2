@@ -21,7 +21,7 @@
 	import OverviewTab from './tabs/OverviewTab.svelte';
 	import OwnershipTab from './tabs/OwnershipTab.svelte';
 	import TranscriptPanel from './tabs/TranscriptPanel.svelte';
-	import ValuationPanel from './tabs/ValuationPanel.svelte';
+	import ValuationDialog from './tabs/ValuationDialog.svelte';
 	import ValuationTab from './tabs/ValuationTab.svelte';
 	import type { PriceSeries } from './price-series.js';
 	import { firstQuote, holdingChanged, quoteKey } from './quote.js';
@@ -50,6 +50,7 @@
 
 	const overview = $derived(vm.activeTab === '' || vm.activeTab === 'overview');
 	let position = $state<PositionDialog>();
+	let valuation = $state<ValuationDialog>();
 	const act = (kind: PositionActionKind) =>
 		position?.load(
 			positionActionURL(`/portfolio/positions/${vm.positionID}/${kind}`, '', vm.portfolio)
@@ -150,7 +151,15 @@
 			{today}
 		/>
 		{#if overview}
-			<OverviewTab {vm} {isPro} {quote} series={closes} {today} onedit={() => act('edit')} />
+			<OverviewTab
+				{vm}
+				{isPro}
+				{quote}
+				series={closes}
+				{today}
+				onedit={() => act('edit')}
+				onvaluation={() => valuation?.load(vm.symbol)}
+			/>
 		{:else if stockTabFeature(vm.activeTab) !== '' && !isPro && !vm.billingUnknown}
 			<ProGateWrap isPro={false} featureName={tabFeatureName(vm.activeTab)}
 				>{@render tabContent()}</ProGateWrap
@@ -171,9 +180,5 @@
 			<TranscriptPanel vm={panels.transcript} />
 		</dialog.Content>
 	</dialog.Dialog>
-	<dialog.Dialog id="valuation-action-dialog">
-		<dialog.Content class="glass-card vigil-modal-panel border-0 p-6 sm:max-w-2xl md:p-8">
-			<ValuationPanel result={panels.valuation} />
-		</dialog.Content>
-	</dialog.Dialog>
+	<ValuationDialog bind:this={valuation} busy={dialog.isDialogOpen('position-action-dialog')} />
 </div>

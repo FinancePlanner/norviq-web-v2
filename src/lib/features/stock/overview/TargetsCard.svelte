@@ -5,11 +5,21 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { signedPercent } from '#lib/money.js';
 	import type { DetailViewModel, QuoteVM } from '../detail.js';
-	import { openValuation } from '../panels.svelte.js';
 	import FigureRows from './FigureRows.svelte';
 	import { targetScale } from './target-scale.js';
 
-	let { vm, quote, isPro }: { vm: DetailViewModel; quote: QuoteVM; isPro: boolean } = $props();
+	let {
+		vm,
+		quote,
+		isPro,
+		onvaluation
+	}: {
+		vm: DetailViewModel;
+		quote: QuoteVM;
+		isPro: boolean;
+		/** Opens the form of the user's own cases. */
+		onvaluation: () => void;
+	} = $props();
 
 	const scale = $derived(targetScale(vm.targets, quote.price));
 	const targets = $derived(
@@ -37,7 +47,7 @@
 	<vigil.PanelHeader id="stock-targets-title" title={t('Targets and value')}>
 		{#snippet trailing()}
 			{#if isPro}
-				<NativeButton class="link-tint" onclick={() => openValuation(vm.symbol)}
+				<NativeButton class="link-tint" onclick={onvaluation}
 					>{vm.hasValuation ? t('Edit valuation') : t('Add valuation')}</NativeButton
 				>
 			{/if}

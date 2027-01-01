@@ -5109,6 +5109,8 @@
 	"Couldn't delete the position. Try again.": "Não foi possível eliminar a posição. Tente novamente.",
 	"No answer from Norviq. This may have been saved: check your holdings before you try again.": "O Norviq não respondeu. Isto pode ter ficado guardado: verifique as suas posições antes de tentar novamente.",
 	"Not refreshing: figures from %@": "Sem atualização: valores das %@",
+	"No answer from Norviq. The valuation of %@ may have been saved: open it to check before you try again.": "O Norviq não respondeu. A avaliação de %@ pode ter ficado guardada: abra-a para verificar antes de tentar novamente.",
+	"The valuation of %@ was not saved. Open it and try again.": "A avaliação de %@ não foi guardada. Abra-a e tente novamente.",
 	"Couldn't load the form. Try again.": "Não foi possível carregar o formulário. Tente novamente.",
 	"Refreshing again": "Atualização retomada",
 	"vs previous close": "face ao fecho anterior",

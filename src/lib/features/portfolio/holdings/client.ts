@@ -28,12 +28,23 @@ export function failureSentence(change: Change, result: PositionActionResult | F
 	return result === 'unanswered' && twice ? NO_ANSWER : REFUSED[change];
 }
 
-export async function positionAction(
+export const positionAction = (
 	url: string,
-	method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
+	method: Method = 'GET',
 	form?: HTMLFormElement
-): Promise<PositionActionResult | Failure> {
+): Promise<PositionActionResult | Failure> => request<PositionActionResult>(url, method, form);
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+/** Asks for a form, or sends one. Given a `limit` in ms, it waits no longer for the answer. */
+export async function request<T>(
+	url: string,
+	method: Method = 'GET',
+	form?: HTMLFormElement,
+	limit?: number
+): Promise<T | Failure> {
 	const init: RequestInit = { method, headers: { accept: 'application/json' } };
+	if (limit) init.signal = AbortSignal.timeout(limit);
 	if (form) {
 		// htmx sent non-multipart forms url-encoded.
 		const body = new URLSearchParams();
@@ -46,7 +57,7 @@ export async function positionAction(
 	try {
 		const res = await fetch(url, init);
 		if (!res.ok) return 'refused';
-		return await res.json<PositionActionResult>();
+		return await res.json<T>();
 	} catch {
 		return 'unanswered';
 	} finally {
