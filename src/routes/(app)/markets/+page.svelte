@@ -1,7 +1,8 @@
 <script lang="ts">
 	// markets.Page + markets.Overview (the /markets/overview fragment).
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { readableDates } from '#lib/readable-dates.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { ConnectAgentPill, EmptyState, SkeletonBlock } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
@@ -36,7 +37,7 @@
 
 {#snippet moversTable(title: string, movers: MoverVM[], positive: boolean)}
 	<vigil.Panel class="p-5 md:p-6">
-		<h2 class="text-lg font-semibold">{title}</h2>
+		<h2 class="nq-panel-title">{title}</h2>
 		{#if movers.length === 0}
 			<p class="mt-4 text-sm text-muted-foreground">{t('No data right now.')}</p>
 		{:else}
@@ -56,7 +57,7 @@
 									>{mover.symbol}</a
 								>
 							</td>
-							<td class="max-w-[12rem] truncate text-muted-foreground">{mover.name}</td>
+							<td class="w-full max-w-0 truncate text-muted-foreground">{mover.name}</td>
 							<td class="vigil-mono text-right tabular-nums">{mover.price}</td>
 							<td
 								class={[
@@ -76,7 +77,7 @@
 {#snippet overview(vm: OverviewVM)}
 	{@const heatmap = marketHeatmap('markets_heatmap', vm.heatmapTiles)}
 	{#if vm.indices.length > 0}
-		<vigil.CommandDeck class="is-2col mt-6">
+		<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
 			{#each vm.indices as index, i (i)}
 				<vigil.Panel class="p-4">
 					<p class="text-footnote font-semibold text-muted-foreground">
@@ -103,7 +104,7 @@
 		<vigil.Panel class="mt-6 p-4 md:p-5" titleID="markets-heatmap-title">
 			<div class="flex items-start justify-between gap-3 px-1">
 				<div>
-					<h2 id="markets-heatmap-title" class="text-lg font-semibold">{t('Heat-map')}</h2>
+					<h2 id="markets-heatmap-title" class="nq-panel-title">{t('Heat-map')}</h2>
 					<p class="text-footnote text-muted-foreground">
 						{t('Top 150 companies. Size shows market cap, color shows today’s change.')}
 					</p>
@@ -115,7 +116,7 @@
 			</div>
 		</vigil.Panel>
 	{/if}
-	<vigil.CommandDeck class="is-2col mt-6">
+	<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
 		{@render moversTable(t('Top gainers'), vm.gainers, true)}
 		{@render moversTable(t('Top losers'), vm.losers, false)}
 	</vigil.CommandDeck>
@@ -129,7 +130,9 @@
 		</div>
 	{/if}
 	{#if vm.asOf}
-		<p class="mt-4 text-xs text-muted-foreground">{t('As of %@', vm.asOf)}</p>
+		<p class="mt-4 text-xs text-muted-foreground">
+			{t('As of %@', readableDates(vm.asOf, locale()))}
+		</p>
 	{/if}
 	{#if vm.indices.length === 0 && !heatmap && vm.gainers.length === 0 && vm.losers.length === 0}
 		<div class="mt-6">
@@ -182,7 +185,7 @@
 	<div id="markets-headlines" class="mt-6">
 		{#await data.headlines}
 			<section class="glass-card p-5 md:p-6" aria-hidden="true">
-				<h2 class="text-lg font-semibold">{t('Headlines')}</h2>
+				<h2 class="nq-panel-title">{t('Headlines')}</h2>
 				<div class="mt-4 space-y-3">
 					<SkeletonBlock heightClass="h-10 rounded-xl" />
 					<SkeletonBlock heightClass="h-10 rounded-xl" />

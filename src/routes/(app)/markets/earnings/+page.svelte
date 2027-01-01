@@ -63,14 +63,14 @@
 	{:else if vm.rowCount === 0}
 		<p class="mt-4 text-sm text-muted-foreground">{tLabel(earningsEmptyMessage(vm))}</p>
 	{/if}
-	<div class="markets-earnings-week mt-6 grid gap-4 md:grid-cols-5">
+	<div class="markets-earnings-week mt-6 grid gap-(--card-pad) md:grid-cols-5">
 		{#each vm.days as day (day.isoDate)}
 			<section
 				class={['markets-earnings-day glass-card p-4', day.isToday && 'markets-earnings-day-today']}
 				aria-label={day.label + ' ' + day.dateLabel}
 			>
 				<header class="flex items-baseline justify-between gap-2">
-					<h2 class="text-sm font-semibold">{tLabel(day.label)}</h2>
+					<h2 class="nq-panel-title">{tLabel(day.label)}</h2>
 					<time class="text-xs text-muted-foreground" datetime={day.isoDate}
 						>{tLabel(day.dateLabel)}</time
 					>

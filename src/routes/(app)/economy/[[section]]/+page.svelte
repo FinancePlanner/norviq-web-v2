@@ -1,7 +1,8 @@
 <script lang="ts">
 	// economy.Page(vm) — internal/pages/economy/page.templ. Strings are English
 	// literals because the Go templ has no i18n.T calls (pt-PT shows English there too).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { readableDates } from '#lib/readable-dates.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SegmentedControl from '#lib/components/norviq/SegmentedControl.svelte';
@@ -35,7 +36,7 @@
 		title={tLabel(pageTitle(vm.section))}
 		subtitle={tLabel(pageSubtitle(vm.section))}
 	/>
-	<div>
+	<div class="[&_a]:whitespace-nowrap [&>nav]:flex-wrap">
 		<SegmentedControl
 			items={sectionTabs(vm.countryQuery)}
 			activePath={sectionActivePath(vm.section, vm.countryQuery)}
@@ -93,9 +94,9 @@
 					<MetaLine
 						class="mt-2 text-xs text-muted-foreground"
 						items={[
-							t('As of %@', vm.asOf),
+							t('As of %@', readableDates(vm.asOf, locale())),
 							vm.source,
-							vm.updatedAt && t('Updated %@', vm.updatedAt)
+							vm.updatedAt && t('Updated %@', readableDates(vm.updatedAt, locale()))
 						]}
 					/>
 				{/if}
@@ -105,9 +106,9 @@
 </div>
 
 {#snippet inflationBody()}
-	<vigil.CommandDeck class="is-3col mt-6">
+	<vigil.CommandDeck class="is-3col mt-6 gap-(--card-pad)!">
 		<vigil.Panel class="rounded-lg p-6" titleID="inflation-headline">
-			<p class="command-metric-label">{t('Headline inflation')}</p>
+			<h3 id="inflation-headline" class="nq-panel-title">{t('Headline inflation')}</h3>
 			<p class="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
 				{tLabel(vm.headline.nowValue)}
 			</p>
@@ -125,7 +126,9 @@
 						<p class="mt-1 text-muted-foreground">{tLabel(vm.nextPrint.daysRemaining)}</p>
 					{/if}
 					{#if vm.nextPrint.date}
-						<p class="text-muted-foreground">{tLabel(vm.nextPrint.date)}</p>
+						<p class="text-muted-foreground">
+							{readableDates(tLabel(vm.nextPrint.date), locale())}
+						</p>
 					{/if}
 					{#if vm.nextPrint.forecast || vm.nextPrint.consensus}
 						<p class="mt-1 text-muted-foreground">
@@ -190,8 +193,9 @@
 					></polyline>
 				</svg>
 				<div class="mt-2 flex justify-between text-xs text-muted-foreground">
-					<span>{tLabel(vm.trend.startLabel)}</span><span>{t('Low %@', vm.trend.minLabel)}</span
-					><span>{tLabel(vm.trend.endLabel)}</span>
+					<span>{readableDates(tLabel(vm.trend.startLabel), locale())}</span><span
+						>{t('Low %@', vm.trend.minLabel)}</span
+					><span>{readableDates(tLabel(vm.trend.endLabel), locale())}</span>
 				</div>
 			</div>
 		</vigil.Panel>
@@ -243,9 +247,9 @@
 
 {#snippet personalInflationBody()}
 	<section class="glass-card mt-6 p-6">
-		<p class="text-footnote font-semibold text-muted-foreground">
+		<h2 class="nq-panel-title">
 			{t('Your spending-weighted rate')}
-		</p>
+		</h2>
 		{#if vm.personal.hasRate}
 			<p class="mt-3 text-5xl font-semibold tracking-tight text-[var(--color-tint)]">
 				{vm.personal.rate}
@@ -280,7 +284,7 @@
 	</section>
 	<section class="glass-card mt-6 p-6">
 		<div class="flex items-center justify-between">
-			<h2 class="font-semibold">{t('Expense coverage')}</h2>
+			<h2 class="nq-panel-title">{t('Expense coverage')}</h2>
 			<span class="font-semibold tabular-nums">{tLabel(vm.personal.coverage)}</span>
 		</div>
 		<progress
@@ -364,7 +368,7 @@
 	<section class="glass-card mt-6 p-6">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
-				<p class="text-footnote font-semibold text-muted-foreground">{vm.institution}</p>
+				<h2 class="nq-panel-title">{vm.institution}</h2>
 				<MetaLine
 					class="mt-2 text-sm text-muted-foreground"
 					items={[
@@ -382,7 +386,7 @@
 		</div>
 		{#if vm.hasMeeting}
 			<div class="mt-5 rounded-lg border border-current/10 px-4 py-3">
-				<p class="font-semibold">{tLabel(vm.meeting.label)}</p>
+				<p class="font-semibold">{readableDates(tLabel(vm.meeting.label), locale())}</p>
 				{#if vm.meeting.daysRemaining}
 					<p class="mt-1 text-sm text-muted-foreground">{tLabel(vm.meeting.daysRemaining)}</p>
 				{/if}
@@ -403,7 +407,7 @@
 {/snippet}
 
 {#snippet indicatorGrid()}
-	<vigil.CommandDeck class="is-2col mt-6">
+	<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
 		{#each vm.indicators as ind, i (i)}
 			<!-- Go passes the label as the panel's titleID (aria-labelledby); kept as-is. -->
 			<vigil.Panel class="rounded-lg p-5" titleID={ind.label}>
@@ -414,7 +418,7 @@
 						<p class="mt-1 text-sm text-muted-foreground">{tLabel(ind.detail)}</p>
 					{/if}
 					{#if ind.asOf}
-						<p class="mt-2 text-xs opacity-45">{tLabel(ind.asOf)}</p>
+						<p class="mt-2 text-xs opacity-45">{readableDates(tLabel(ind.asOf), locale())}</p>
 					{/if}
 				{:else}
 					<p class="mt-2 text-sm font-semibold text-muted-foreground">{t('Not covered')}</p>
