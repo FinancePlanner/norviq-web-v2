@@ -567,7 +567,7 @@ async function loadStockDetailTabData(
 	if (stockTabFeature(tab) !== '' && !isPro) {
 		// Not asked for: a lock is over it.
 		if (!vm.billingUnknown) return;
-		// Ownership waits until the plan is known.
+		// Ownership is not asked for.
 		if (tab === 'ownership') {
 			vm.ownership.trouble = 'refused';
 			return;
