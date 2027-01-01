@@ -461,6 +461,26 @@ describe('the sum of a month without a report', () => {
 		expect(lists()).toBe(3);
 	});
 
+	it('sends a cursor that is no date back unchanged, and gets past a full day', async () => {
+		perDay = 260;
+		const sent: string[] = [];
+		answers['/v1/expenses'] = (query: URLSearchParams) => {
+			const cursor = query.get('cursor');
+			if (cursor) sent.push(cursor);
+			const from = Number(cursor?.replace('after-', '') ?? 0);
+			const to = from + Number(query.get('limit') ?? 50);
+			const rows = Array.from({ length: perDay }, (_, i) =>
+				expense({ id: `e${i}`, amount: 1, occurredOn: '2026-11-03' })
+			);
+			return Response.json(
+				rows.slice(from, to),
+				to < perDay ? { headers: { 'x-next-cursor': `after-${to}` } } : {}
+			);
+		};
+		expect((await load()).spentTotal).toBe('€260.00');
+		expect(sent).toEqual(['after-50', 'after-250']);
+	});
+
 	it('asks once when the first page has them all', async () => {
 		perDay = 10;
 		expect((await load()).spentTotal).toBe('€30.00');

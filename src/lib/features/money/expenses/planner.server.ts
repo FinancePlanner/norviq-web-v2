@@ -439,7 +439,7 @@ export const getPartner = (event: RequestEvent) =>
 
 interface ExpensePage {
 	rows: ExpenseRow[];
-	/** The backend has more: the time of the last of these rows. */
+	/** The backend has more: where it goes on. */
 	next: string | null;
 }
 
@@ -460,6 +460,14 @@ const FULL_PAGE = 200;
 /** How many of them are read after the first answer to add up a month. */
 const SUM_PAGES = 4;
 
+/**
+ * What to ask the next page with. The older backend answers with the time of the last
+ * row and goes on before it, and expenses have a day only: the rest of that day would
+ * be left out. So the day is read again in full. Any other cursor goes back unchanged.
+ */
+const nextCursor = (next: string) =>
+	/^\d{4}-\d{2}-\d{2}T/.test(next) ? new Date(Date.parse(next) + 1).toISOString() : next;
+
 /** All expenses of a month whose first page is known; null when there are too many to read. */
 async function readAllExpenses(
 	event: RequestEvent,
@@ -469,14 +477,15 @@ async function readAllExpenses(
 	const rows = new Map(first.rows.map((row) => [row.id, row]));
 	let next = first.next;
 	for (let page = 0; next && page < SUM_PAGES; page++) {
-		// The backend goes on before the time of the last row, and expenses have a day
-		// only: the rest of that day would be left out. So the day is read again in full.
-		const cursor = new Date(Date.parse(next) + 1).toISOString();
-		const more = await readExpenses(event, { ...query, limit: FULL_PAGE, cursor });
+		const more = await readExpenses(event, {
+			...query,
+			limit: FULL_PAGE,
+			cursor: nextCursor(next)
+		});
 		const known = rows.size;
 		for (const row of more.rows) rows.set(row.id, row);
 		next = more.next;
-		// One day fills the page: there is no way past it.
+		// One day fills the page: with a time there is no way past it.
 		if (rows.size === known) break;
 	}
 	return next ? null : [...rows.values()];
