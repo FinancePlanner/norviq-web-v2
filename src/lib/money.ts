@@ -47,18 +47,23 @@ function currencyCode(currency: string | null | undefined): string | null {
 }
 
 type Sign = 'auto' | 'exceptZero';
+type Shape = 'cents' | 'whole' | 'compact';
 
 function format(
 	value: number,
 	currency: string | null | undefined,
 	locale: AppLocale,
 	signDisplay: Sign,
-	compact: boolean
+	kind: Shape
 ): string {
 	const code = currencyCode(currency);
-	const shape: Intl.NumberFormatOptions = compact
-		? { notation: 'compact', maximumFractionDigits: 2 }
-		: {};
+	const whole = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
+	const shape: Intl.NumberFormatOptions =
+		kind === 'compact'
+			? { notation: 'compact', maximumFractionDigits: 2 }
+			: kind === 'whole'
+				? whole
+				: {};
 	if (code) {
 		const f = formatter(locale, { style: 'currency', currency: code, signDisplay, ...shape });
 		return normalise(f.format(value));
@@ -66,7 +71,7 @@ function format(
 	const f = formatter(locale, {
 		style: 'decimal',
 		signDisplay,
-		...(compact ? shape : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+		...(kind === 'cents' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : shape)
 	});
 	return normalise(f.format(value)) + MISSING_CURRENCY;
 }
@@ -77,7 +82,18 @@ export function money(
 	currency: string | null | undefined,
 	locale: AppLocale
 ): string {
-	return format(value, currency, locale, 'auto', false);
+	return format(value, currency, locale, 'auto', 'cents');
+}
+
+/** No decimals: "€5,000", "514 €". */
+export function wholeMoney(
+	value: number,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string {
+	// Otherwise -0.4 prints as "−€0".
+	const shown = Math.abs(value) < 0.5 ? 0 : value;
+	return format(shown, currency, locale, 'auto', 'whole');
 }
 
 /** A delta: "+€13,480.10", "−$168.78", and zero unsigned. */
@@ -86,7 +102,7 @@ export function signedMoney(
 	currency: string | null | undefined,
 	locale: AppLocale
 ): string {
-	return format(value, currency, locale, 'exceptZero', false);
+	return format(value, currency, locale, 'exceptZero', 'cents');
 }
 
 /** Tiles and axes only, never tables: "€1.24M", "48,43 mil US$". */
@@ -95,7 +111,7 @@ export function compactMoney(
 	currency: string | null | undefined,
 	locale: AppLocale
 ): string {
-	return format(value, currency, locale, 'auto', true);
+	return format(value, currency, locale, 'auto', 'compact');
 }
 
 /**
