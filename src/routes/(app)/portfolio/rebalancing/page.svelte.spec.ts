@@ -157,16 +157,18 @@ describe('Rebalancing', () => {
 		show();
 		await expect.element(page.getByRole('textbox', { name: 'Group name' })).toBeVisible();
 		const measure = document.createElement('canvas').getContext('2d')!;
-		const cut = [...document.querySelectorAll('[aria-labelledby="policy-title"] select')]
-			.filter((select): select is HTMLSelectElement => {
-				const field = select as HTMLSelectElement;
-				const style = getComputedStyle(field);
+		const selects = Array.from(
+			document.querySelectorAll('[aria-labelledby="policy-title"] select')
+		) as unknown as HTMLSelectElement[];
+		const cut = selects
+			.filter((field) => {
+				const style = getComputedStyle(field as unknown as HTMLElement);
 				measure.font = style.font;
 				const room =
 					field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
 				return measure.measureText(field.selectedOptions[0].text).width > room;
 			})
-			.map((select) => (select as HTMLSelectElement).selectedOptions[0].text);
+			.map((field) => field.selectedOptions[0].text);
 		expect(cut).toEqual([]);
 	});
 

@@ -79,7 +79,7 @@ describe('the Period page', () => {
 			<section class="why-moved-strip glass-card">b</section>
 			<div class="overview-dashboard-grid"><div>c</div></div>
 		</section>`;
-		document.body.append(host);
+		document.body.appendChild(host);
 		expect(below('.cc-pulse-grid', '.why-moved-strip')).toBe(24);
 		expect(below('.why-moved-strip', '.overview-dashboard-grid')).toBe(24);
 		host.remove();

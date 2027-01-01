@@ -42,7 +42,8 @@ describe('the AI insights', () => {
 		await page.viewport(width, 900);
 		render(AIInsightsSection, { isPro: true, ai });
 		await expect.element(page.getByText('At a glance')).toBeVisible();
-		const left = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
+		const left = (selector: string) =>
+			document.querySelector(selector)!.getBoundingClientRect().left;
 		const section = left('.ai-insights-section') + 1; // its border
 		expect(Math.round(left('#ai-insights-heading') - section)).toBe(pad);
 		expect(Math.round(left('.ai-insight-card') - section)).toBe(pad);
