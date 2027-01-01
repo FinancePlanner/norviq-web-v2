@@ -2,7 +2,7 @@
 	// markets.Page + markets.Overview (the /markets/overview fragment).
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { readableDates } from '#lib/readable-dates.js';
+	import { readableDates } from '#lib/as-of.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { ConnectAgentPill, EmptyState, SkeletonBlock } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';

@@ -2,7 +2,7 @@
 	// /research/memos/{id} (internal/pages/research/memo.templ MemoPage). Every
 	// figure in the mark block comes from the server; sections are escaped prose.
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { readableDates } from '#lib/readable-dates.js';
+	import { readableDates } from '#lib/as-of.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SecondarySubmitButton from '#lib/components/norviq/SecondarySubmitButton.svelte';
 	import AIConsentPage from '#lib/components/norviq/AIConsentPage.svelte';

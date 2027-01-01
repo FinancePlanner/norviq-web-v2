@@ -8,16 +8,16 @@ const app = vi.hoisted(() => ({
 }));
 vi.mock('$app/state', () => app);
 vi.mock('$app/navigation', () => ({
-	goto: vi.fn(),
-	preloadData: vi.fn(),
-	invalidate: vi.fn(),
-	invalidateAll: vi.fn(),
-	afterNavigate: vi.fn(),
-	beforeNavigate: vi.fn(),
-	onNavigate: vi.fn(),
-	replaceState: vi.fn(),
-	pushState: vi.fn(),
-	refreshAll: vi.fn()
+	goto: vi.fn<() => void>(),
+	preloadData: vi.fn<() => void>(),
+	invalidate: vi.fn<() => void>(),
+	invalidateAll: vi.fn<() => void>(),
+	afterNavigate: vi.fn<() => void>(),
+	beforeNavigate: vi.fn<() => void>(),
+	onNavigate: vi.fn<() => void>(),
+	replaceState: vi.fn<() => void>(),
+	pushState: vi.fn<() => void>(),
+	refreshAll: vi.fn<() => void>()
 }));
 const query = vi.hoisted(() => ({ data: undefined as unknown, isError: false }));
 vi.mock('@tanstack/svelte-query', () => ({ createQuery: () => query }));
@@ -47,7 +47,10 @@ afterEach(async () => {
 	await page.viewport(innerWidth, innerHeight);
 });
 
-const settle = () => new Promise((done) => setTimeout(done, 60));
+const settle = () =>
+	new Promise((done) => {
+		setTimeout(done, 60);
+	});
 /** The app shell takes 16px at each side on a phone, and the sidebar on a desktop. */
 async function show(width: number, component: unknown, props: Record<string, unknown>) {
 	await page.viewport(width, 900);
@@ -313,7 +316,9 @@ describe('cards', () => {
 		const card = cardOf('Net worth');
 		await userEvent.hover(card);
 		await settle();
-		await new Promise((done) => setTimeout(done, 400));
+		await new Promise((done) => {
+			setTimeout(done, 400);
+		});
 		expect(new DOMMatrixReadOnly(getComputedStyle(card).transform).m42).toBe(0);
 		expect(all('.spring-pop')).toEqual([]);
 		// The figure is the figure, from the first frame.
@@ -321,7 +326,9 @@ describe('cards', () => {
 		await page.getByRole('button', { name: 'Customize' }).click();
 		const row = one('.reports-customize-row');
 		await userEvent.hover(row);
-		await new Promise((done) => setTimeout(done, 400));
+		await new Promise((done) => {
+			setTimeout(done, 400);
+		});
 		expect(new DOMMatrixReadOnly(getComputedStyle(row).transform).m42).toBe(0);
 	});
 });

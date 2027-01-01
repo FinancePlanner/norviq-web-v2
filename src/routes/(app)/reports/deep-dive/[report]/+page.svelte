@@ -1,7 +1,7 @@
 <script lang="ts">
 	// reports.DeepDiveReportPage
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { readableDates } from '#lib/readable-dates.js';
+	import { readableDates } from '#lib/as-of.js';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { EmptyState } from '#lib/components/norviq/index.js';

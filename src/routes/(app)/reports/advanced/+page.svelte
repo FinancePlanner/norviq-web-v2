@@ -1,7 +1,7 @@
 <script lang="ts">
 	// reports.AdvancedPage
 	import { locale, t as tr, tLabel } from '#lib/i18n/context.svelte.js';
-	import { readableDates } from '#lib/readable-dates.js';
+	import { readableDates } from '#lib/as-of.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';

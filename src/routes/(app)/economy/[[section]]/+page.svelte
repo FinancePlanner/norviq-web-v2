@@ -2,7 +2,7 @@
 	// economy.Page(vm) — internal/pages/economy/page.templ. Strings are English
 	// literals because the Go templ has no i18n.T calls (pt-PT shows English there too).
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
-	import { readableDates } from '#lib/readable-dates.js';
+	import { readableDates } from '#lib/as-of.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import SegmentedControl from '#lib/components/norviq/SegmentedControl.svelte';
