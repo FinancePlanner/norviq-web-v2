@@ -68,3 +68,20 @@ describe('two columns on a phone', () => {
 		expect(below('.financial-health-panel', '.recent-spend-panel')).toBe(16);
 	});
 });
+
+describe('the Period page', () => {
+	it('keeps its three blocks one section gap apart', async () => {
+		await page.viewport(1440, 900);
+		const host = document.createElement('div');
+		host.className = 'command-center-page';
+		host.innerHTML = `<section class="cc-rail">
+			<div class="cc-pulse-grid"><div>a</div></div>
+			<section class="why-moved-strip glass-card">b</section>
+			<div class="overview-dashboard-grid"><div>c</div></div>
+		</section>`;
+		document.body.append(host);
+		expect(below('.cc-pulse-grid', '.why-moved-strip')).toBe(24);
+		expect(below('.why-moved-strip', '.overview-dashboard-grid')).toBe(24);
+		host.remove();
+	});
+});

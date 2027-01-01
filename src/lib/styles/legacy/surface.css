@@ -585,8 +585,12 @@
 .command-center-page .cc-rail {
 	display: flex;
 	flex-direction: column;
-	gap: var(--gap);
+	gap: var(--space-6);
 	margin-bottom: var(--gap);
+}
+
+html .command-center-page .cc-rail > * {
+	margin-block: 0;
 }
 
 /* Range control — links, not buttons, so the window stays in the URL. */
