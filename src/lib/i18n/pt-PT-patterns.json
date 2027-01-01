@@ -166,6 +166,8 @@
 	"%d minutes": "%d minutos",
 	"%d min ago": "há %d min",
 	"%@, %d headlines": "%@, %d notícias",
+	"The expenses of this month are in %@. Enter your pay in %@ too.": "As despesas deste mês estão em %@. Introduza também o seu salário em %@.",
+	"Enter an amount like %@.": "Introduza um montante como %@.",
 	"Line %@: %@": "Linha %@: %@",
 	"Column %@": "Coluna %@",
 	"%d active": "%d ativas",

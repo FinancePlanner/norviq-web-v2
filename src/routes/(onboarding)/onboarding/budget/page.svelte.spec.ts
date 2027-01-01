@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import '../../../layout.css';
 import type { BudgetAnswer } from '#lib/features/auth-onboarding/onboarding/budget.server.js';
 import portuguese from '#lib/i18n/pt-PT.json';
+import sentences from '#lib/i18n/pt-PT-patterns.json';
 import Page from './+page.svelte';
 import type { PageProps } from './$types';
 
@@ -159,6 +160,23 @@ describe('the split', () => {
 		expect(container.textContent).not.toMatch(/€865|NaN/);
 	});
 
+	test('a pay with its own sign is split too', async () => {
+		await show('split', answer({ pay: '2600 EUR', shares: FULL }));
+		await expect.element(page.getByText('€1,300', { exact: true })).toBeVisible();
+	});
+
+	test('once all of it is split, the amounts add up to it', async () => {
+		const third = { fundamentals: '33.3', futureYou: '33.3', fun: '33.3' };
+		await show('split', answer({ shares: third }));
+		await expect.element(page.getByRole('status')).toHaveTextContent('All of your €2,600');
+		const amounts = ['Fundamentals', 'Future you', 'Fun'].map((name) => {
+			const input = share(name).element();
+			const [, , amount] = input.getAttribute('aria-describedby')!.split(' ');
+			return document.getElementById(amount)!.textContent;
+		});
+		expect(amounts).toEqual(['€868.40', '€865.80', '€865.80']);
+	});
+
 	test('the total is said after a pause, not with every key', async () => {
 		await show('split', answer({ shares: { ...FULL, fun: '' } }));
 		const status = page.getByRole('status');
@@ -223,9 +241,26 @@ describe('the split', () => {
 		await expect.element(share('Fun')).toHaveValue('20');
 	});
 
-	test('without a pay there is nothing to split', async () => {
+	test('without a pay there is nothing to split, and typing one does not skip ahead', async () => {
 		await show('split');
-		await expect.element(pay()).toHaveValue('');
+		await pay().click();
+		await press('2600');
+		await expect.element(pay()).toHaveValue('2600');
+		expect(sent).toEqual([]);
+		await press('{Enter}');
+		expect(sent).toMatchObject([{ fields: { at: 'pay', pay: '2600' } }]);
+	});
+
+	test('the amounts stay in their row', async () => {
+		app.page.data.locale = 'pt-PT';
+		await page.viewport(390, 844);
+		const third = { fundamentals: '33,3', futureYou: '33,3', fun: '33,3' };
+		const { container } = await show('split', answer({ currency: 'USD', shares: third }));
+		for (const row of container.querySelectorAll('li')) {
+			const amount = row.querySelector('.share small')!;
+			expect(amount.textContent).toContain('US$');
+			expect(amount.scrollWidth).toBeLessThanOrEqual(amount.clientWidth);
+		}
 	});
 
 	test.each([
@@ -263,6 +298,17 @@ test('after a refusal the page stays and the field has the focus', async () => {
 	expect(await answers[1]('success')).toMatchObject({ navigate: true });
 });
 
+test('the heading of the split has the focus, also when the address was already its own', async () => {
+	const screen = await show('split');
+	await pay().fill('2600');
+	await next().click();
+	await screen.rerender({ form: answer({ pay: '2600' }) });
+	await answers[0]('success');
+	await expect
+		.element(page.getByRole('heading', { level: 1, name: 'How do you want to split it?' }))
+		.toHaveFocus();
+});
+
 test('every target is 44 pixels, and nothing is wider than a small phone', async () => {
 	await page.viewport(320, 700);
 	for (const form of [null, answer({ pay: '999,999,999.99', shares: FULL, wrong: 'split' })]) {
@@ -281,11 +327,17 @@ test('every target is 44 pixels, and nothing is wider than a small phone', async
 
 test('everything is in Portuguese', async () => {
 	app.page.data.locale = 'pt-PT';
-	const known = new Set(Object.values(portuguese));
+	const known = new Set([...Object.values(portuguese), ...Object.values(sentences)]);
 	const problem = 'Could not check whether this month already has a budget. Try again.';
 	for (const form of [
 		null,
 		answer({ screen: 'pay', problem }),
+		answer({ screen: 'pay', wrong: 'pay', problem: 'Enter an amount like 2600.' }),
+		answer({
+			screen: 'pay',
+			wrong: 'pay',
+			problem: 'The expenses of this month are in USD. Enter your pay in USD too.'
+		}),
 		answer({ shares: FULL }),
 		answer({ shares: { ...FULL, fun: '19' }, wrong: 'split' }),
 		answer({ shares: { ...FULL, fun: '21' }, wrong: 'split' }),
@@ -303,7 +355,8 @@ test('everything is in Portuguese', async () => {
 			(text) =>
 				/\p{L}{2}/u.test(text) &&
 				!known.has(text) &&
-				!known.has(text.replace(/\d[\d\s,]*[€%]/, '%@'))
+				!known.has(text.replace(/\d[\d\s,]*[€%]/, '%@')) &&
+				!known.has(text.replaceAll(/2600|USD/g, '%@'))
 		);
 		expect(unknown).toEqual([]);
 		await screen.unmount();

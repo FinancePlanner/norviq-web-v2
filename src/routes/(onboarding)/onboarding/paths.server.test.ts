@@ -1,6 +1,8 @@
 import { isActionFailure, isRedirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { translator } from '#lib/i18n/index.js';
+import { parseExpensesMonth } from '#lib/features/money/expenses/month.js';
+import { defaultPillarCards } from '#lib/features/money/expenses/planner.server.js';
+import { translator, type Locale } from '#lib/i18n/index.js';
 import { Session, type SessionData } from '#lib/server/session.js';
 import { actions as budgetActions, load as openBudget } from './budget/+page.server.js';
 import { POST as complete } from './complete/+server.js';
@@ -66,7 +68,8 @@ function usual(call: string, body: unknown): unknown {
 		case 'GET /v1/budget/snapshots':
 			return month ? [month] : [];
 		case 'POST /v1/budget/snapshots':
-			month = body as Snapshot;
+			// Parts that are not sent are gone, and the rest of what is not sent stays.
+			month = { ...month, ...(body as Snapshot) };
 			return month;
 		case 'GET /v1/users':
 			return profile('GBP');
@@ -140,7 +143,12 @@ async function reported() {
 type Handler = (event: never) => unknown;
 type Form = Record<string, string> | FormData;
 /** Where it sends the reader, or what it answers. */
-async function run(handler: Handler, address: string, form?: Form): Promise<unknown> {
+async function run(
+	handler: Handler,
+	address: string,
+	form?: Form,
+	locale: Locale = 'en'
+): Promise<unknown> {
 	const url = new URL(address, 'http://x');
 	const event = {
 		url,
@@ -150,7 +158,7 @@ async function run(handler: Handler, address: string, form?: Form): Promise<unkn
 			body: form instanceof FormData ? form : form ? new URLSearchParams(form) : undefined
 		}),
 		cookies,
-		locals: { session: await session(), locale: 'en', t: translator('en') },
+		locals: { session: await session(), locale, t: translator(locale) },
 		getClientAddress: () => '192.0.2.1'
 	} as unknown as RequestEvent;
 	try {
@@ -160,6 +168,16 @@ async function run(handler: Handler, address: string, form?: Form): Promise<unkn
 		throw thrown;
 	}
 }
+/** What each part of the month comes to on the page of the expenses. */
+const inExpenses = () =>
+	defaultPillarCards(
+		parseExpensesMonth(''),
+		month!.netSalary,
+		month!.targetShares,
+		{},
+		{},
+		String
+	).map(({ target }) => Number(target));
 const made = (call: string) => calls.filter((one) => one.call === call);
 const leave = (form: Form = {}) => run(complete, '/onboarding/complete', form);
 
@@ -235,16 +253,34 @@ describe('the budget', () => {
 		expect(calls).toEqual([]);
 	});
 
-	test.each(['', '0', 'a lot', '-5'])('%j is not a pay', async (pay) => {
+	const MISSING = 'Enter your monthly take-home pay.';
+	const UNREADABLE = 'Enter an amount like 2,600.';
+	test.each([
+		['', MISSING],
+		['0', MISSING],
+		['a lot', UNREADABLE],
+		['-5', UNREADABLE],
+		['$2600', UNREADABLE]
+	])('%j is not a pay', async (pay, problem) => {
 		for (const at of ['pay', 'split']) {
 			const said = await go('split', { at, pay, currency: 'EUR' });
 			expect(isActionFailure(said)).toBe(true);
 			expect(said).toMatchObject({
 				status: 422,
-				data: { screen: 'pay', pay, wrong: 'pay', problem: 'Enter your monthly take-home pay.' }
+				data: { screen: 'pay', pay, wrong: 'pay', problem }
 			});
 		}
 		expect(made('POST /v1/budget/snapshots')).toEqual([]);
+	});
+
+	test('the example is an amount as the reader writes one', async () => {
+		const said = await run(
+			budgetActions.default,
+			`${BUDGET}?step=split`,
+			{ at: 'pay', pay: 'a lot', currency: 'EUR' },
+			'pt-PT'
+		);
+		expect(said).toMatchObject({ data: { problem: 'Enter an amount like 2600.' } });
 	});
 
 	test.each<[Record<string, string>]>([
@@ -265,13 +301,15 @@ describe('the budget', () => {
 		expect(account.finished).toBe(false);
 	});
 
-	test('a third three times is all of it, and what is left at 0 is not stored', async () => {
+	test('a third three times is all of it', async () => {
 		const third = { share_fundamentals: '33,3', share_futureYou: '33.3', share_fun: '33.3' };
 		expect(await save(third)).toBe(RESULT);
-		month = null;
-		await save({ share_fundamentals: '80', share_futureYou: '20', share_fun: '0' });
-		expect(month).toMatchObject({ targetShares: { fundamentals: 0.8, futureYou: 0.2 } });
-		expect(month!.targetShares).not.toHaveProperty('fun');
+	});
+
+	test.each(['0', ''])('a part at %j is stored as 0, and the expenses show that', async (fun) => {
+		await save({ share_fundamentals: '80', share_futureYou: '20', share_fun: fun });
+		expect(month!.targetShares).toEqual({ fundamentals: 0.8, futureYou: 0.2, fun: 0 });
+		expect(inExpenses()).toEqual([2080, 520, 0]);
 	});
 
 	describe('the currency', () => {
@@ -325,20 +363,76 @@ describe('the budget', () => {
 			expect(made('GET /v1/budget/snapshots')[0].query).toBe('?year=2027&month=1');
 		});
 
-		test('without a pay is not one: the API makes it for a first expense', async () => {
-			month = {
-				netSalary: 0,
-				targetShares: { fundamentals: 0.5, futureYou: 0.2, fun: 0.3 },
-				currencyCode: 'EUR'
-			};
+		test('is not stored as a step that is still open', async () => {
+			month = phone();
+			await open();
+			expect(made('PATCH /v1/onboarding').map(({ body }) => body)).toEqual([
+				{ funnelCompleted: true }
+			]);
+		});
+
+		const made50 = { fundamentals: 0.5, futureYou: 0.2, fun: 0.3 };
+		test.each<[string, Snapshot['targetShares']]>([
+			['the parts that the API makes for a first expense', made50],
+			['none, which reads the same', {}],
+			['the same as percentages', { fundamentals: 50, futureYou: 20, fun: 30 }]
+		])('is not one without a pay and with %s', async (_name, targetShares) => {
+			month = { netSalary: 0, targetShares, currencyCode: 'EUR' };
 			expect(await open()).toMatchObject({ screen: 'pay' });
 			expect(await save()).toBe(RESULT);
 			expect(month).toMatchObject({ netSalary: 2600 });
 		});
 
-		test('with pillars of its own is one, also without a pay', async () => {
-			month = { netSalary: 0, targetShares: { travel: 1 }, currencyCode: 'EUR' };
+		test.each<[string, Snapshot['targetShares']]>([
+			['another split', { fundamentals: 0.6, futureYou: 0.2, fun: 0.2 }],
+			['a part left out', { fundamentals: 0.7, futureYou: 0.3, fun: 0 }],
+			['parts of its own', { travel: 1 }],
+			['a part besides the usual', { ...made50, travel: 0 }]
+		])('is one with %s, also without a pay', async (_name, targetShares) => {
+			month = { netSalary: 0, targetShares, currencyCode: 'EUR' };
 			expect(await open()).toBe(RESULT);
+			expect(await save()).toBe(RESULT);
+			expect(month).toMatchObject({ netSalary: 0, targetShares });
+			expect(made('POST /v1/budget/snapshots')).toEqual([]);
+		});
+
+		describe('only for its expenses, in another currency', () => {
+			beforeEach(async () => {
+				await marks({ onboardingCurrency: 'EUR' });
+				month = { netSalary: 0, targetShares: made50, currencyCode: 'USD' };
+			});
+
+			test('is asked for, shown and stored in that one', async () => {
+				expect(await open()).toMatchObject({ screen: 'pay', currency: 'USD' });
+				expect(await go('split', { at: 'pay', pay: '2600', currency: 'USD' })).toMatchObject({
+					screen: 'split',
+					currency: 'USD'
+				});
+				expect(await save({ currency: 'USD' })).toBe(RESULT);
+				expect(month).toMatchObject({ netSalary: 2600, currencyCode: 'USD' });
+			});
+
+			test.each(['pay', 'split'])(
+				'asks again at the %s, when another currency was shown',
+				async (at) => {
+					expect(await save({ at })).toMatchObject({
+						status: 409,
+						data: {
+							screen: 'pay',
+							pay: '2,600',
+							currency: 'USD',
+							shares: { fun: '20' },
+							wrong: 'pay',
+							problem: 'The expenses of this month are in USD. Enter your pay in USD too.'
+						}
+					});
+					expect(month).toMatchObject({ netSalary: 0, currencyCode: 'USD' });
+				}
+			);
+
+			test('reads what was typed in the currency that was shown', async () => {
+				expect(await save({ pay: '€2600' })).toMatchObject({ status: 409 });
+			});
 		});
 	});
 
@@ -348,6 +442,7 @@ describe('the budget', () => {
 			async (said) => {
 				says['GET /v1/budget/snapshots'] = said;
 				expect(await open()).toMatchObject({ screen: 'pay' });
+				expect(made('PATCH /v1/onboarding')).toEqual([]);
 				const problem = 'Could not check whether this month already has a budget. Try again.';
 				expect(await go('split', { at: 'pay', pay: '2600', currency: 'EUR' })).toMatchObject({
 					status: 502,
@@ -582,14 +677,37 @@ describe('the result', () => {
 	test('of a budget with parts of its own says that there are others', async () => {
 		month = budget({ fundamentals: 0.5, fun: 0.2, travel: 0.3 });
 		expect(await show('budget')).toMatchObject({ budget: { fun: 520, others: true } });
+	});
+
+	test.each<[string, Record<string, number>]>([
+		['whole', { fundamentals: 0.8, futureYou: 0.2, fun: 0 }],
+		['missing parts', { fundamentals: 0.6, futureYou: 0.4 }],
+		['no parts', {}],
+		['percentages', { fundamentals: 50, futureYou: 30, fun: 20 }],
+		['other capitals', { Fundamentals: 0.5, futureyou: 0.25, FUN: 0.25 }]
+	])('of a budget says the same as the expenses: %s', async (_name, targetShares) => {
+		month = budget(targetShares);
+		const { fundamentals, futureYou, fun, others } = (
+			(await show('budget')) as { budget: Record<string, number> }
+		).budget;
+		expect([fundamentals, futureYou, fun]).toEqual(inExpenses());
+		expect(others).toBe(false);
+	});
+
+	test('of a budget without a pay has no figures', async () => {
 		month = budget({ travel: 1 }, 0);
 		expect(await show('budget')).toMatchObject({ kind: 'budget', budget: null });
 	});
 
-	test('of a budget that is not there, or cannot be read', async () => {
+	test('of a budget that is not there, or cannot be read, claims none', async () => {
 		expect(await show('budget')).toMatchObject({ kind: '', budget: null });
 		says['GET /v1/budget/snapshots'] = new Error('down');
-		expect(await show('budget')).toMatchObject({ kind: 'budget', budget: null });
+		account.goal = 'track_portfolio';
+		expect(await show('budget')).toMatchObject({
+			kind: '',
+			budget: null,
+			next: ['goal', 'holding']
+		});
 	});
 
 	test.each(['', 'goals', 'toString'])('from %j has no figures', async (from) => {

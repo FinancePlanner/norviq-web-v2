@@ -6,7 +6,17 @@ import { isCurrencyCode } from '#lib/features/money/expenses/currencies.server.j
 import { monthStartDate, parseExpensesMonth } from '#lib/features/money/expenses/month.js';
 import { getSnapshot } from '#lib/features/money/expenses/planner.server.js';
 import type { BudgetSnapshot } from '#lib/features/money/expenses/types.js';
-import { PILLARS, readPay, readShare, splitOf, type BudgetStep, type Pillar } from './budget.js';
+import { BUDGET_PILLARS, normalizeShares, shareOrDefault } from '#lib/features/money/pillars.js';
+import { intlLocale } from '#lib/money.js';
+import {
+	PILLARS,
+	readAmount,
+	readPay,
+	readShare,
+	splitOf,
+	type BudgetStep,
+	type Pillar
+} from './budget.js';
 import { startCurrency } from './currency.server.js';
 import { CALL_TIMEOUT_MS, completeOnboarding } from './onboarding.server.js';
 
@@ -28,21 +38,44 @@ export async function budgetCurrency(event: RequestEvent): Promise<string> {
 	return chosen || (await startCurrency(event)).currency;
 }
 
-/** The budget of this month, null without one. Throws when it cannot be looked up. */
-export async function monthBudget(event: RequestEvent): Promise<BudgetSnapshot | null> {
-	const signal = AbortSignal.timeout(CALL_TIMEOUT_MS);
-	const budget = await getSnapshot(event, parseExpensesMonth(''), signal);
-	if (!budget) return null;
-	// A first expense makes the API add a month without a pay. Nobody set that one.
-	const own = Object.keys(budget.targetShares ?? {}).some(
-		(key) => !PILLARS.some((pillar) => pillar === key)
-	);
-	return budget.netSalary > 0 || own ? budget : null;
+/** What a pay is split into, read as the rest of the app reads it. */
+export function partsOf({ targetShares }: BudgetSnapshot) {
+	const shares = normalizeShares(targetShares);
+	const known = new Set(BUDGET_PILLARS.map(({ key }) => key.toLowerCase()));
+	return {
+		shares: Object.fromEntries(
+			BUDGET_PILLARS.map((pillar) => [pillar.key, shareOrDefault(shares, pillar)])
+		) as Record<Pillar, number>,
+		usual: BUDGET_PILLARS.every((one) => shareOrDefault(shares, one) === one.defaultShare),
+		/** It has parts besides these three. */
+		others: Object.keys(shares ?? {}).some((key) => !known.has(key.trim().toLowerCase()))
+	};
 }
 
-/** The POST would replace it, so it is the result. */
-export async function showExisting(event: RequestEvent): Promise<void> {
-	if (!(await monthBudget(event))) return;
+/**
+ * The budget of this month, and the currency of a month that has none but has expenses. Throws when
+ * it cannot be looked up.
+ */
+export async function monthBudget(
+	event: RequestEvent
+): Promise<{ budget: BudgetSnapshot | null; spentIn: string }> {
+	const signal = AbortSignal.timeout(CALL_TIMEOUT_MS);
+	const month = await getSnapshot(event, parseExpensesMonth(''), signal);
+	if (!month) return { budget: null, spentIn: '' };
+	// For a first expense the API adds a month without a pay and with the usual parts. With any
+	// others somebody set it.
+	const { usual, others } = partsOf(month);
+	if (month.netSalary > 0 || !usual || others) return { budget: month, spentIn: '' };
+	return { budget: null, spentIn: month.currencyCode?.trim() || '' };
+}
+
+/**
+ * A budget of this month is the result: the POST would replace it. Without one this returns the
+ * currency of the expenses in it, which nothing converts.
+ */
+export async function showExisting(event: RequestEvent): Promise<string> {
+	const { budget, spentIn } = await monthBudget(event);
+	if (!budget) return spentIn;
 	await completeOnboarding(event, 'budget');
 	redirect(303, RESULT);
 }
@@ -59,23 +92,30 @@ export async function answerBudget(event: RequestEvent, to: BudgetStep, form: Fo
 	};
 	const answer = (
 		screen: BudgetStep,
-		more: Pick<BudgetAnswer, 'wrong' | 'problem'> = {}
+		more: Partial<Pick<BudgetAnswer, 'wrong' | 'problem' | 'currency'>> = {}
 	): BudgetAnswer => ({ ...typed, screen, ...more });
 	const again = (status: number, ...what: Parameters<typeof answer>) =>
 		fail(status, answer(...what));
 
 	if (to === 'pay') return answer('pay');
-	const pay = readPay(typed.pay);
-	if (pay === null)
-		return again(422, 'pay', { wrong: 'pay', problem: 'Enter your monthly take-home pay.' });
+	const pay = readPay(typed.pay, typed.currency);
+	if (pay === null) {
+		const missing = !typed.pay.trim() || readAmount(typed.pay, typed.currency) === 0;
+		const example = new Intl.NumberFormat(intlLocale(event.locals.locale)).format(2600);
+		return again(422, 'pay', {
+			wrong: 'pay',
+			problem: missing ? 'Enter your monthly take-home pay.' : `Enter an amount like ${example}.`
+		});
+	}
 
 	const saves = formValue(form, 'at') === 'split';
 	const shares = PILLARS.map((pillar) => readShare(typed.shares[pillar]));
 	// The page says what is wrong with it, from what was typed.
 	if (saves && splitOf(shares).kind !== 'done') return again(422, 'split', { wrong: 'split' });
 
+	let spentIn: string;
 	try {
-		await showExisting(event);
+		spentIn = await showExisting(event);
 	} catch (err) {
 		if (isRedirect(err)) throw err;
 		console.warn('onboarding: look up the budget', err);
@@ -83,15 +123,21 @@ export async function answerBudget(event: RequestEvent, to: BudgetStep, form: Fo
 			problem: 'Could not check whether this month already has a budget. Try again.'
 		});
 	}
+	if (spentIn && spentIn !== typed.currency)
+		return again(409, 'pay', {
+			currency: spentIn,
+			wrong: 'pay',
+			problem: `The expenses of this month are in ${spentIn}. Enter your pay in ${spentIn} too.`
+		});
 	if (!saves) return answer('split');
 
 	try {
 		await apiJSON(event, 'POST', '/v1/budget/snapshots', {
 			monthStart: monthStartDate(parseExpensesMonth('')),
 			netSalary: pay,
-			// A fraction of the pay each. Nothing is stored for what was left at 0.
+			// A fraction of the pay each, also 0: a part that is missing counts as its usual share.
 			targetShares: Object.fromEntries(
-				PILLARS.flatMap((pillar, i) => (shares[i] ? [[pillar, shares[i] / 100]] : []))
+				PILLARS.map((pillar, i) => [pillar, (shares[i] ?? 0) / 100])
 			),
 			currencyCode: typed.currency
 		});

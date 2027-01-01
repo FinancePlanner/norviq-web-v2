@@ -171,3 +171,26 @@ export function currencyUnit(
 		first: parts[0].type === 'currency'
 	};
 }
+
+/** Every way a reader may write a currency: "USD", "US$", "$". */
+export function currencySigns(currency: string): string[] {
+	const code = currencyCode(currency);
+	if (!code) return [];
+	const signs = new Set([code]);
+	for (const locale of ['en', 'pt-PT'] as const)
+		for (const currencyDisplay of ['symbol', 'narrowSymbol'] as const) {
+			const f = formatter(locale, { style: 'currency', currency: code, currencyDisplay });
+			signs.add(f.formatToParts(1).find(({ type }) => type === 'currency')?.value ?? code);
+		}
+	return [...signs];
+}
+
+/** How many decimals amounts in a currency have: 2 for euros, 0 for yen. */
+export function currencyDigits(currency: string): number {
+	const code = currencyCode(currency);
+	if (!code) return 2;
+	return (
+		formatter('en', { style: 'currency', currency: code }).resolvedOptions()
+			.maximumFractionDigits ?? 2
+	);
+}

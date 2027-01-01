@@ -19,17 +19,17 @@ export const load: PageServerLoad = async (event) => {
 	// An answer to a post brings its own.
 	if (event.request.method !== 'GET') return { screen: step, currency: '' };
 	await guardInProgress(event);
-	// When it cannot be looked up, the answer to the form says so.
-	const existing = showExisting(event).catch((err: unknown) => {
-		if (isRedirect(err)) throw err;
-		console.warn('onboarding: look up the budget', err);
-	});
-	const [currency] = await Promise.all([
+	const [currency, spentIn] = await Promise.all([
 		budgetCurrency(event),
-		existing,
-		step === 'pay' && recordFunnelStep(event, 'budget')
+		// When it cannot be looked up, the answer to the form says so.
+		showExisting(event).catch((err: unknown) => {
+			if (isRedirect(err)) throw err;
+			console.warn('onboarding: look up the budget', err);
+			return null;
+		})
 	]);
-	return { screen: step, currency };
+	if (step === 'pay' && spentIn !== null) await recordFunnelStep(event, 'budget');
+	return { screen: step, currency: spentIn || currency };
 };
 
 export const actions: Actions = {

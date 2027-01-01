@@ -22,9 +22,12 @@
 		untrack(() => ({ fundamentals: '', futureYou: '', fun: '', ...form?.shares }))
 	);
 	const currency = $derived(form?.currency || data.currency);
-	const amount = $derived(readPay(pay));
-	const asked = $derived(form?.screen ?? data.screen);
-	const screen = $derived(asked === 'split' && amount !== null ? 'split' : 'pay');
+	const amount = $derived(readPay(pay, currency));
+	// Without a pay there is nothing to split. Typing one does not go there, only an answer does.
+	const screen = $derived.by(() => {
+		const asked = (form ?? data).screen;
+		return asked === 'split' && untrack(() => amount) !== null ? 'split' : 'pay';
+	});
 
 	/** The answer whose problem is no longer about what is in the fields. */
 	let settled = $state.raw<typeof form>();
@@ -35,9 +38,10 @@
 	const send = sendOnce(async ({ result, update }) => {
 		const refused = result.type === 'failure';
 		await update({ reset: false, refreshAll: false, navigate: !refused });
-		if (!refused) return;
 		await tick();
-		document.querySelector<HTMLElement>('form [aria-invalid]')?.focus();
+		// From the pay to the split the address may stay the same, and then nothing else does this.
+		const target = refused ? 'form [aria-invalid]' : result.type === 'success' && 'h1';
+		if (target) document.querySelector<HTMLElement>(target)?.focus();
 	});
 	const changed = () => (settled = form);
 

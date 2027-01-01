@@ -12,7 +12,9 @@
 
 	const title = $derived(
 		data.kind === 'budget'
-			? t('Your budget is set.')
+			? data.budget
+				? t('Your budget is set.')
+				: t('You already have a budget for this month.')
 			: data.kind === ''
 				? t("You're ready")
 				: data.holdings

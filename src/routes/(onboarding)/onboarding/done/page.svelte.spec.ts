@@ -104,9 +104,9 @@ describe('a budget', () => {
 		expect(text()).not.toContain('Fundamentals');
 	});
 
-	test('without figures is set', async () => {
+	test('without figures is there', async () => {
 		await show({ kind: 'budget' });
-		await expect.element(heading('Your budget is set.')).toBeVisible();
+		await expect.element(heading('You already have a budget for this month.')).toBeVisible();
 		expect(text()).not.toMatch(/\d/);
 	});
 });
@@ -162,7 +162,8 @@ test('everything is in Portuguese', async () => {
 		holdings(4),
 		budget(),
 		budget({ fun: 0 }),
-		budget({ others: true })
+		budget({ others: true }),
+		data({ kind: 'budget' })
 	]) {
 		const { container, unmount } = await show(shown);
 		const found = [document.title.replace(/ - Norviq$/, '')];

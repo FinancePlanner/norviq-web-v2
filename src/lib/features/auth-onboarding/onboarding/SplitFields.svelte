@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
 	import { exactMoney, plainPercent } from '#lib/money.js';
-	import { PILLARS, readShare, splitOf, type Pillar } from './budget.js';
+	import { PILLARS, amountsOf, readShare, splitOf, type Pillar } from './budget.js';
 
 	interface Props {
 		pay: number;
@@ -23,6 +23,7 @@
 	const cash = (value: number) => exactMoney(value, currency, locale());
 
 	const read = $derived(PILLARS.map((pillar) => readShare(shares[pillar])));
+	const amounts = $derived(amountsOf(pay, read, currency));
 	const total = $derived.by(() => {
 		const { kind, percent } = splitOf(read);
 		const share = plainPercent(percent, locale());
@@ -61,7 +62,7 @@
 					/>
 					<span id={i === 0 ? `${id}-unit` : undefined}>%</span>
 				</span>
-				<small id="{id}-{pillar}-amount">{read[i] ? cash((pay * read[i]) / 100) : ''}</small>
+				<small id="{id}-{pillar}-amount">{read[i] ? cash(amounts[i] ?? 0) : ''}</small>
 			</div>
 		</li>
 	{/each}
@@ -108,6 +109,7 @@
 		line-height: var(--text-subhead--line-height);
 	}
 	.share {
+		flex: none;
 		text-align: end;
 	}
 	.share > span {
