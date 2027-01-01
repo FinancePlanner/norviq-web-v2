@@ -151,7 +151,9 @@
 							{#each vm.holdings as row (row.id)}
 								<vigil.ListRow title={row.symbol} subtitle={row.name}>
 									{#snippet trailing()}
-										<div class="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
+										<div
+											class="flex items-center gap-3 max-[359px]:flex-col max-[359px]:items-end max-[359px]:gap-2"
+										>
 											<div class="text-right">
 												<p class="nq-row-value">{row.quantity}</p>
 												<p class="nq-row-caption">{t('Avg %@', row.avgCost)}</p>

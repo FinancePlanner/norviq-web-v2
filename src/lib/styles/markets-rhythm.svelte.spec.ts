@@ -376,6 +376,30 @@ describe('titles', () => {
 	});
 });
 
+describe('around the titles of research', () => {
+	it('keeps the sections apart and the new note form off its title', async () => {
+		for (const width of [390, 1440]) {
+			await open('research', width);
+			const above = heading('Notes').previousElementSibling!;
+			expect(Math.round(rect(heading('Notes')).top - rect(above).bottom), `${width}`).toBe(24);
+			const title = heading('New note');
+			const first = title.nextElementSibling!;
+			expect(Math.round(rect(first).top - rect(title).bottom), `${width}`).toBe(16);
+			cleanup();
+		}
+	});
+});
+
+describe('a crypto holding', () => {
+	it('stays one line where there is room for it', async () => {
+		app.page.data.locale = 'pt-PT';
+		await open('crypto portfolio', 390);
+		const amount = one('.nq-row-value'),
+			button = one('.nq-row button');
+		expect(rect(button).left).toBeGreaterThanOrEqual(rect(amount).right);
+	});
+});
+
 describe('dates', () => {
 	const iso = /\d{4}-\d{2}-\d{2}/;
 

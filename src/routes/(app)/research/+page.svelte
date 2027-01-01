@@ -74,8 +74,8 @@
 					</article>
 				{/each}
 			</section>
-			<h2 class="nq-panel-title mt-6">{t('Notes')}</h2>
-			<div class="vigil-dense-list mt-3 gap-(--card-pad)!">
+			<h2 class="nq-panel-title mt-2!">{t('Notes')}</h2>
+			<div class="vigil-dense-list gap-(--card-pad)!">
 				{#if vm.notes.length === 0}
 					<EmptyState
 						title={t('No research notes yet')}
@@ -119,7 +119,12 @@
 		</div>
 		<vigil.CommandSplitAside>
 			<vigil.Panel class="p-6">
-				<form class="space-y-4" method="POST" action="/research" use:enhance={withSpinner()}>
+				<form
+					class="flex flex-col gap-4"
+					method="POST"
+					action="/research"
+					use:enhance={withSpinner()}
+				>
 					<h2 class="nq-panel-title">{t('New note')}</h2>
 					<VaultTextField
 						label={t('Symbol')}
