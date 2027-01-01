@@ -38,7 +38,7 @@
 		</p>
 	{/if}
 	{#if vm.jurisdiction === 'DE'}
-		<div class="mt-4 rounded-lg border border-black/10 bg-warning/70 p-4">
+		<div class="mt-4 rounded-lg border border-warning/20 bg-warning/5 p-4">
 			<p class="text-sm font-semibold">{t('German capital income')}</p>
 			<div class="mt-3 grid gap-4 sm:grid-cols-2">
 				<Field

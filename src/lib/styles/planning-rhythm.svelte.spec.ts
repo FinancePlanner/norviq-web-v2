@@ -134,11 +134,13 @@ describe('scenario planning', () => {
 	});
 
 	it('keeps the recent runs clear of the form above them', async () => {
-		await show(390, Scenarios, props);
-		const form = cardOf('Build a stress test');
-		expect(Math.round(rect(heading('Recent runs')).top - rect(form).bottom)).toBeGreaterThanOrEqual(
-			16
-		);
+		for (const width of [390, 800]) {
+			await show(width, Scenarios, props);
+			const form = cardOf('Build a stress test');
+			const room = rect(heading('Recent runs')).top - rect(form).bottom;
+			expect(Math.round(room), `${width}`).toBeGreaterThanOrEqual(16);
+			cleanup();
+		}
 	});
 
 	it('gives every card title one size', async () => {
@@ -257,7 +259,7 @@ describe('the tax pages', () => {
 	});
 
 	it('writes amounts in their own money and dates as dates', async () => {
-		await show(390, Tax, tax('DE'));
+		await show(390, Tax, { data: { vm: f.taxVM('DE') }, form: null });
 		expect(text()).toContain('$12,345.60');
 		expect(text()).toContain('$2,345.70 projected this year');
 		expect(text()).toContain('30 Nov 2026');
@@ -283,6 +285,42 @@ describe('the tax pages', () => {
 		expect(text()).not.toContain('0.00 EUR');
 		expect(byText('*', 'Tax withheld abroad').parentElement!.textContent).toContain('—');
 		expect(all('td').map((td) => td.textContent?.trim())).toContain('4 Mar 2026');
+	});
+});
+
+describe('the German fields of the tax profile', () => {
+	/** Contrast of an element's text against everything painted behind it. */
+	const contrast = (el: Element) => {
+		const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+		const paint = (colour: string) => {
+			canvas.fillStyle = colour;
+			canvas.fillRect(0, 0, 1, 1);
+		};
+		const luminance = () => {
+			const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => {
+				const c = v / 255;
+				return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		};
+		const chain: Element[] = [];
+		for (let up: Element | null = el; up; up = up.parentElement) chain.unshift(up);
+		paint(getComputedStyle(document.body).backgroundColor);
+		for (const node of chain) paint(getComputedStyle(node).backgroundColor);
+		const behind = luminance();
+		paint(getComputedStyle(el).color);
+		const ink = luminance();
+		return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05);
+	};
+
+	it.each(['light', 'dark'])('can be read in %s', async (theme) => {
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		await show(390, Tax, { data: { vm: f.taxVM('DE') }, form: null });
+		const box = byText('p', 'German capital income').parentElement!;
+		for (const el of all('p, label', box)) {
+			expect(contrast(el), el.textContent!.trim()).toBeGreaterThanOrEqual(4.5);
+		}
+		document.documentElement.classList.remove('dark');
 	});
 });
 
