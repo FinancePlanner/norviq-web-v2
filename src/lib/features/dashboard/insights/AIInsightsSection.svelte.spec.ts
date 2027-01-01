@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../../../routes/layout.css';
 import AIInsightsSection from './AIInsightsSection.svelte';
 
-vi.mock('$app/state', () => ({ page: { data: { locale: 'en' } } }));
+const app = vi.hoisted(() => ({ page: { data: { locale: 'en' } } }));
+vi.mock('$app/state', () => app);
 
 const { innerWidth, innerHeight } = window;
 afterEach(async () => {
@@ -23,6 +24,10 @@ const ai = Promise.resolve({
 	cards: [card('At a glance'), card('Where your money went'), card('Summary')],
 	consentRequired: false,
 	next: ''
+});
+
+beforeEach(() => {
+	app.page.data.locale = 'en';
 });
 
 describe('the AI insights', () => {
@@ -56,5 +61,35 @@ describe('the AI insights', () => {
 		await expect.element(plans).toBeInTheDocument();
 		const section = document.querySelector('.ai-insights-section')!.getBoundingClientRect();
 		expect(plans.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(section.bottom);
+	});
+
+	it.each([
+		['en', 320],
+		['en', 390],
+		['pt-PT', 320],
+		['pt-PT', 390]
+	])('hold the whole lock card in %s at %ipx', async (language, width) => {
+		app.page.data.locale = language;
+		await page.viewport(width, 900);
+		render(AIInsightsSection, { isPro: false, ai: null });
+		await expect.poll(() => document.querySelector('.pro-gate-card')).toBeTruthy();
+		const section = document.querySelector('.ai-insights-section')!.getBoundingClientRect();
+		const card = document.querySelector('.pro-gate-card')!;
+		const box = card.getBoundingClientRect();
+		expect(box.top).toBeGreaterThanOrEqual(section.top);
+		expect(box.bottom).toBeLessThanOrEqual(section.bottom);
+		expect(card.scrollHeight).toBeLessThanOrEqual(card.clientHeight);
+	});
+
+	it('give the consent question the same width as the cards', async () => {
+		await page.viewport(1440, 900);
+		render(AIInsightsSection, {
+			isPro: true,
+			ai: Promise.resolve({ cards: [], consentRequired: true, next: '/dashboard/insights' })
+		});
+		await expect.element(page.getByRole('button', { name: 'Allow' })).toBeVisible();
+		const grid = document.querySelector('#ai-insights-grid')!.getBoundingClientRect();
+		const card = document.querySelector('#ai-consent-card')!.getBoundingClientRect();
+		expect(Math.round(card.width)).toBe(Math.round(grid.width));
 	});
 });

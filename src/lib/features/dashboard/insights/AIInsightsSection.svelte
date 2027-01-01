@@ -26,7 +26,9 @@
 				{@render loading()}
 			{:then result}
 				{#if result.consentRequired}
-					<AIConsentCard next={result.next} dismissible />
+					<div class="col-span-full">
+						<AIConsentCard next={result.next} dismissible />
+					</div>
 				{:else if result.cards.length === 0}
 					<p class="ai-console-loading">
 						{t('No insights yet. They appear once you have holdings or expenses recorded.')}
