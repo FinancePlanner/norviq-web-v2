@@ -219,6 +219,15 @@
 .nq-panel-trailing {
 	flex-shrink: 0;
 	font-size: var(--label-size-sm);
+	color: var(--muted-foreground);
+}
+
+/* Gold marks what can be opened; a button stays ink and plain text stays muted. */
+.nq-panel-trailing :where(a:not([data-nq-btn])) {
 	font-weight: 600;
 	color: var(--color-tint);
+}
+
+.nq-panel-trailing :where([data-nq-btn]) {
+	color: var(--foreground);
 }
