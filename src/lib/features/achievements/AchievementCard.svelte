@@ -15,6 +15,7 @@
 
 	let { card }: { card: CardViewModel } = $props();
 
+	const title = $derived(isHidden(card) ? '???' : tLabel(card.title));
 	const tierAria = (pip: TierPip) =>
 		t(tierLabelID(pip.tier)) + ', ' + (pip.earned ? t('earned') : t('not yet earned'));
 	// templUI progress: indicator width = value / max (max <= 0 → 100), clamped.
@@ -31,12 +32,12 @@
 		</span>
 		<div class="min-w-0 flex-1 wrap-anywhere">
 			{#if isHidden(card)}
-				<h3 class="text-body font-semibold">???</h3>
+				<h3 class="text-body font-semibold">{title}</h3>
 				<p class="mt-1 text-subhead text-muted-foreground">
 					{t('A hidden achievement. Keep exploring to find it.')}
 				</p>
 			{:else}
-				<h3 class="text-body font-semibold">{tLabel(card.title)}</h3>
+				<h3 class="text-body font-semibold">{title}</h3>
 				<p class="mt-1 text-subhead text-muted-foreground">{tLabel(card.description)}</p>
 			{/if}
 		</div>
@@ -57,9 +58,11 @@
 		<div class="mt-3">
 			<div
 				class="w-full"
+				aria-label={title}
 				aria-valuemin="0"
 				aria-valuemax={card.target}
 				aria-valuenow={card.current}
+				aria-valuetext={t('%@ of %@', card.current, card.target)}
 				role="progressbar"
 			>
 				<div class="w-full overflow-hidden rounded-full bg-secondary">
