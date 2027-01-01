@@ -12,4 +12,12 @@
 	<meta name="description" content="Your Norviq financial dashboard." />
 </svelte:head>
 
-<DetailPage vm={data.vm} isPro={data.isPro} />
+<DetailPage
+	vm={data.vm}
+	isPro={data.isPro}
+	series={data.series}
+	forecast={data.forecast}
+	sentiment={data.sentiment}
+	today={data.today}
+	shareURL={data.shareURL}
+/>

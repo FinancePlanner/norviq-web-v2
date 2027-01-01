@@ -78,19 +78,17 @@ function applyFeatureLocks(items: StockTab[], locked: FeatureLocked): StockTab[]
 	}));
 }
 
-const stockTabFeatures: Record<string, string> = {
-	builder: Feature.ValuationCases,
-	statements: Feature.MarketFundamentals,
-	ownership: Feature.MarketFundamentals,
-	analysis: Feature.MarketFundamentals,
-	forecast: Feature.ValuationCases,
-	compare: Feature.PeerComparison,
-	sentiment: Feature.AIInsights,
-	earnings: Feature.EarningsText
-};
+const stockTabFeatures = new Map<string, string>([
+	['financials', Feature.MarketFundamentals],
+	['valuation', Feature.MarketFundamentals],
+	['earnings', Feature.EarningsText],
+	['ownership', Feature.MarketFundamentals],
+	['compare', Feature.PeerComparison]
+]);
 
+/** The feature that locks a whole tab. News has none: the lock is on its sentiment. */
 export function stockTabFeature(tab: string): string {
-	return stockTabFeatures[tab.trim().toLowerCase()] ?? '';
+	return stockTabFeatures.get(tab.trim().toLowerCase()) ?? '';
 }
 
 export function stockDetailTabs(symbol: string, locked: FeatureLocked = null): StockTab[] {
@@ -102,38 +100,44 @@ export function stockDetailTabs(symbol: string, locked: FeatureLocked = null): S
 	});
 	return applyFeatureLocks(
 		[
-			tab('Chart', 'chart'),
 			tab('Overview', ''),
 			// Not in stockTabFeatures: Month is free, and the server locks the Pro timeframes one by one.
 			tab('Cadence', 'cadence'),
-			tab('Builder', 'builder'),
-			tab('Statements', 'statements'),
-			tab('Analysis', 'analysis'),
-			tab('Forecast', 'forecast'),
-			tab('Compare', 'compare'),
-			tab('News', 'news'),
-			tab('Sentiment', 'sentiment'),
+			tab('Financials', 'financials'),
+			tab('Valuation', 'valuation'),
 			tab('Earnings', 'earnings'),
-			tab('Ownership', 'ownership')
+			tab('News', 'news'),
+			tab('Ownership', 'ownership'),
+			tab('Compare', 'compare')
 		],
 		locked
 	);
 }
 
 const validStockTabs = new Set([
-	'chart',
 	'overview',
 	'cadence',
-	'builder',
-	'statements',
-	'analysis',
-	'forecast',
-	'compare',
-	'news',
-	'sentiment',
+	'financials',
+	'valuation',
 	'earnings',
-	'ownership'
+	'news',
+	'ownership',
+	'compare'
 ]);
+
+/** Where each tab that is no more has gone: the tab, and the place on it. */
+const oldStockTabs = new Map([
+	['chart', { tab: '', hash: '' }],
+	['builder', { tab: 'financials', hash: '#charts' }],
+	['statements', { tab: 'financials', hash: '#statements' }],
+	['analysis', { tab: 'valuation', hash: '#analysis' }],
+	['forecast', { tab: 'valuation', hash: '#forecast' }],
+	['sentiment', { tab: 'news', hash: '#sentiment' }]
+]);
+
+export const oldStockTab = (tab: string): { tab: string; hash: string } | null =>
+	oldStockTabs.get(tab.trim().toLowerCase()) ?? null;
+
 const validReportTabs = new Set(['overview', 'portfolio', 'spending', 'trends']);
 const validSettingsSections = new Set([
 	'profile',

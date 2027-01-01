@@ -297,15 +297,6 @@ output,
   filter: saturate(1);
 }
 
-.scrub-word {
-  opacity: 0.18;
-  transition: opacity 260ms var(--ease-standard);
-}
-
-.scrub-word.is-visible {
-  opacity: 1;
-}
-
 /* --- Assistant (Watch III) — token-driven, works in all 4 theme combos ---- */
 
 .assistant-page {
@@ -1329,7 +1320,7 @@ html .muse-composer textarea:focus-visible {
 }
 
 .pressure-bar-hot {
-  background: var(--color-tint);
+  background: var(--foreground);
 }
 
 .pressure-bar-mid {
@@ -3349,28 +3340,6 @@ html.dark .health-gauge-arc {
   @apply min-h-[28px];
 }
 
-.portfolio-row-menu-panel {
-  @apply fixed z-50 min-w-[168px] overflow-hidden rounded p-1 shadow-lg;
-  background: var(--color-card-bg);
-  border: 1px solid var(--border);
-  /* Scale in from the trigger corner when x-show flips display; exit stays
-     instant — these menus open dozens of times a day */
-  transform-origin: top right;
-  transition:
-    opacity 150ms var(--ease-decelerate),
-    transform 150ms var(--ease-decelerate);
-}
-@starting-style {
-  .portfolio-row-menu-panel {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-.portfolio-row-menu-item {
-  @apply block w-full rounded px-3 py-2 text-left text-sm font-medium transition hover:brightness-[1.05];
-}
-
 .watchlist-table-header,
 .watchlist-table-row {
   grid-template-columns: minmax(5rem, 1fr) 72px repeat(7, minmax(4.5rem, auto)) minmax(3rem, auto) auto auto;
@@ -3379,12 +3348,6 @@ html.dark .health-gauge-arc {
 
 .watchlist-table {
   overflow-x: auto;
-}
-
-.portfolio-row-avatar {
-  @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-subhead font-semibold;
-  background: color-mix(in srgb, var(--color-tint) 14%, transparent);
-  color: var(--color-tint);
 }
 
 .portfolio-row-value {
@@ -3466,108 +3429,6 @@ html.dark .health-gauge-arc {
   @apply pb-6;
 }
 
-.stock-detail-toolbar {
-  @apply mb-4 flex flex-wrap items-center justify-between gap-3;
-}
-
-.stock-hero-card {
-  @apply relative overflow-hidden;
-}
-
-.stock-subnav-wrap {
-  @apply min-w-0;
-}
-
-.stock-hero-symbol {
-  @apply text-2xl font-semibold md:text-3xl;
-  letter-spacing: -0.02em;
-}
-
-.stock-hero-company {
-  @apply mt-1 text-sm;
-  color: var(--muted-foreground);
-}
-
-.stock-hero-meta,
-.stock-hero-position {
-  @apply mt-1 text-xs tabular-nums;
-  color: var(--muted-foreground);
-}
-
-.stock-hero-change {
-  @apply shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums;
-}
-
-.stock-change-positive {
-  background: color-mix(in srgb, var(--color-success) 16%, transparent);
-  color: var(--color-success);
-}
-
-.stock-change-negative {
-  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-  color: var(--color-danger);
-}
-
-.stock-change-neutral {
-  @apply opacity-60;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-
-.stock-section-title {
-  @apply text-sm font-bold opacity-50;
-}
-
-.stock-detail-grid {
-  @apply grid gap-4 sm:grid-cols-2;
-}
-
-.stock-detail-grid dt {
-  @apply text-xs font-bold opacity-45;
-}
-
-.stock-detail-grid dd {
-  @apply mt-1 text-base font-semibold;
-}
-
-.stock-notes-label {
-  @apply text-xs font-bold opacity-45;
-}
-
-.stock-notes-body {
-  @apply mt-2 text-sm leading-relaxed opacity-80;
-}
-
-.stock-target-row {
-  @apply flex items-center justify-between gap-4 rounded-2xl px-4 py-3;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-
-.stock-target-scenario {
-  @apply text-sm font-semibold;
-}
-
-.stock-target-date {
-  @apply mt-0.5 text-xs opacity-60;
-}
-
-.stock-target-price {
-  @apply text-base font-bold;
-}
-
-.stock-detail-actions {
-  @apply relative;
-}
-
-.stock-detail-actions-btn {
-  @apply rounded-full px-4 py-2 text-sm font-semibold transition;
-  color: var(--color-tint);
-  background: color-mix(in srgb, var(--color-tint) 12%, transparent);
-}
-
-.stock-detail-actions-panel {
-  @apply fixed z-50 min-w-[10rem];
-}
-
 .stock-pro-badge {
   @apply ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold;
   background: color-mix(in srgb, var(--color-tint) 20%, transparent);
@@ -3581,80 +3442,6 @@ html.dark .health-gauge-arc {
 
 .stock-statement-period {
   @apply text-xs font-semibold opacity-50;
-}
-
-/* Stronger Target Scenario Visuals */
-.stock-target-list {
-  @apply space-y-2;
-}
-
-.stock-target-row {
-  @apply flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 transition-[border-color,background-color,box-shadow];
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--color-card-bg) 98%, transparent);
-}
-.stock-target-main {
-  @apply min-w-0 flex-1;
-}
-
-.stock-target-badge {
-  @apply inline-flex items-center rounded-full px-2.5 py-px text-[10px] font-bold;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.target-bear .stock-target-badge {
-  color: var(--color-danger);
-}
-.target-base .stock-target-badge {
-  color: var(--color-tint);
-}
-.target-bull .stock-target-badge {
-  color: var(--color-success);
-}
-
-.stock-target-date {
-  @apply text-[10px] opacity-50;
-}
-
-.stock-target-price {
-  @apply text-xl font-semibold tabular-nums;
-}
-
-.stock-target-delta-badge {
-  @apply inline-block rounded px-2 py-px text-xs font-bold tabular-nums;
-}
-.delta-positive {
-  background: color-mix(in srgb, var(--color-success) 16%, transparent);
-  color: var(--color-success);
-}
-.delta-negative {
-  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-  color: var(--color-danger);
-}
-.delta-neutral {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  color: var(--muted-foreground);
-}
-
-.stock-target-visual {
-  @apply w-16;
-}
-
-.target-bar {
-  @apply h-1.5 w-full overflow-hidden rounded-full;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.target-bar-fill {
-  @apply h-full rounded-full transition-[width] duration-500;
-  background: currentColor;
-}
-.target-bear .target-bar-fill {
-  background: var(--color-danger);
-}
-.target-base .target-bar-fill {
-  background: var(--color-tint);
-}
-.target-bull .target-bar-fill {
-  background: var(--color-success);
 }
 
 .stock-statement-table {
@@ -3709,16 +3496,51 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-footnote {
-  @apply px-1 text-[11px] leading-relaxed opacity-40;
+  @apply px-1 text-[11px] leading-relaxed;
+  color: var(--muted-foreground);
 }
 
-.fin-analysis-eyebrow {
-  @apply text-[10px] font-bold opacity-45;
+/* As many columns as there are figures, up to --columns; four stand two by two. The
+ * cells of a last row that is not full share it. */
+.fin-analysis-kpi-grid,
+.fin-analysis-metric-grid {
+  @apply flex flex-wrap gap-px overflow-hidden rounded-2xl;
+}
+
+.fin-analysis-kpi-grid > *,
+.fin-analysis-metric-grid > * {
+  @apply min-w-0;
+  flex: 1 1 calc(100% / var(--columns) - 1px);
 }
 
 .fin-analysis-kpi-grid {
-  @apply grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/8 md:grid-cols-3 xl:grid-cols-6;
+  @apply border border-white/8;
+  --columns: 2;
   background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.fin-analysis-metric-grid {
+  @apply border border-white/6;
+  --columns: 1;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+@media (min-width: 640px) {
+  .fin-analysis-metric-grid {
+    --columns: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .fin-analysis-kpi-grid:not(:has(> :nth-child(4):last-child)) {
+    --columns: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .fin-analysis-metric-grid:not(:has(> :nth-child(4):last-child)) {
+    --columns: 3;
+  }
 }
 
 .fin-analysis-kpi {
@@ -3731,7 +3553,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-kpi-label {
-  @apply text-[10px] font-bold opacity-45;
+  @apply text-[10px] font-bold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-kpi-value {
@@ -3743,7 +3566,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-dcf-sub {
-  @apply text-sm opacity-65;
+  @apply text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-dcf-track {
@@ -3778,20 +3602,24 @@ html.dark .health-gauge-arc {
 }
 
 .fin-analysis-nav-link {
-  @apply inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold opacity-55 transition hover:bg-white/4 hover:opacity-100;
-  color: var(--color-tint);
+  @apply inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition hover:bg-white/4;
+  color: var(--muted-foreground);
+}
+
+.fin-analysis-nav-link:hover,
+.fin-analysis-nav-link.is-active {
+  color: var(--foreground);
 }
 
 .fin-analysis-nav-link.is-active {
-  @apply opacity-100;
   background: color-mix(in srgb, var(--color-tint) 14%, transparent);
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--color-tint) 22%, transparent);
 }
 
 .fin-analysis-nav-count {
-  @apply rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums opacity-70;
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  @apply rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .fin-consensus-bar-wrap {
@@ -3820,7 +3648,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-consensus-legend {
-  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold opacity-55;
+  @apply flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-consensus-legend-item {
@@ -3849,7 +3678,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-label {
-  @apply text-xs font-semibold opacity-70;
+  @apply text-xs font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-growth-sparkline-latest {
@@ -3867,7 +3697,8 @@ html.dark .health-gauge-arc {
 }
 
 .fin-growth-sparkline-years {
-  @apply mt-1 flex justify-between text-[10px] font-semibold opacity-40;
+  @apply mt-1 flex justify-between text-[10px] font-semibold;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-section-head {
@@ -4026,16 +3857,6 @@ html.dark .health-gauge-arc {
 }
 html.dark .card-hover:hover {
   box-shadow: none;
-}
-
-.card-hero {
-  position: relative;
-}
-.card-hero::after {
-  display: none;
-}
-html.dark .card-hero::after {
-  display: none;
 }
 
 /* Row / list item hover state */
@@ -4271,12 +4092,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-section-sub {
-  @apply mt-1 text-sm opacity-60;
-}
-
-.fin-analysis-metric-grid {
-  @apply grid gap-px overflow-hidden rounded-2xl border border-white/6 sm:grid-cols-2 xl:grid-cols-3;
-  background: color-mix(in srgb, currentColor 5%, transparent);
+  @apply mt-1 text-sm;
+  color: var(--muted-foreground);
 }
 
 .fin-analysis-metric {
@@ -4289,7 +4106,8 @@ html.dark .pro-badge {
 }
 
 .fin-analysis-metric-hint {
-  @apply mt-1 text-[11px] opacity-45;
+  @apply mt-1 text-[11px];
+  color: var(--muted-foreground);
 }
 
 .fin-tone-positive {
@@ -6564,8 +6382,7 @@ html.dark .pines-search-results {
   box-shadow: var(--panel-shadow-lg);
 }
 
-.portfolio-page-toolbar,
-.stock-detail-toolbar {
+.portfolio-page-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;

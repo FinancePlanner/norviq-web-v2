@@ -1,11 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiJSON } from '#lib/server/api.js';
-import { formatCompactCurrency, formatFloat } from '#lib/format.js';
+import { formatFloat } from '#lib/format.js';
+import { compactMoney, money, type AppLocale } from '#lib/money.js';
 import { emptyVisualizer, type FlowMetricVM, type VisualizerVM } from './types.js';
 
 // Port of handlers/earnings_visualizer_data.go (LoadEarningsVisualizerViewModel).
-// `auth: 'public'` covers the Go call made without a session editor.
 
 type IncomeStatement = components['schemas']['IncomeStatementResponse'];
 type Num = number | null | undefined;
@@ -23,12 +23,13 @@ function dateLabel(raw: string): string {
 	return `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}`;
 }
 
+/** `reportsIn` is the currency for a statement that names none, '' when it is not known. */
 export async function loadEarningsVisualizerViewModel(
 	event: RequestEvent,
 	symbolRaw: string,
 	filing: string,
 	action: string,
-	auth: 'session' | 'public' = 'session'
+	reportsIn = ''
 ): Promise<VisualizerVM> {
 	const symbol = symbolRaw.trim().toUpperCase();
 	const vm: VisualizerVM = {
@@ -47,10 +48,7 @@ export async function loadEarningsVisualizerViewModel(
 			'GET',
 			`/v1/market/income-statement/${encodeURIComponent(symbol)}`,
 			undefined,
-			{
-				query: { limit: 4, period: 'quarter' },
-				auth
-			}
+			{ query: { limit: 4, period: 'quarter' } }
 		);
 	} catch {
 		statements = null;
@@ -76,10 +74,15 @@ export async function loadEarningsVisualizerViewModel(
 			selected: value === vm.filing
 		});
 	}
-	return mapIncomeStatementVisualizer(selected, vm);
+	vm.currency = selected.reportedCurrency?.trim() || reportsIn;
+	return mapIncomeStatementVisualizer(selected, vm, event.locals.locale);
 }
 
-export function mapIncomeStatementVisualizer(row: IncomeStatement, vm: VisualizerVM): VisualizerVM {
+function mapIncomeStatementVisualizer(
+	row: IncomeStatement,
+	vm: VisualizerVM,
+	locale: AppLocale
+): VisualizerVM {
 	const revenue = row.revenue ?? 0;
 	if (revenue <= 0) {
 		vm.error = 'This filing does not include revenue data.';
@@ -98,41 +101,39 @@ export function mapIncomeStatementVisualizer(row: IncomeStatement, vm: Visualize
 	const tax = row.incomeTaxExpense;
 	const other = firstNonZero(row.totalOtherIncomeExpensesNet, diff(operatingIncome, netIncome));
 
+	const { currency } = vm;
 	vm.hasData = true;
-	vm.currency = row.reportedCurrency?.trim() || 'USD';
 	vm.filingLabel = incomeStatementFilingLabel(row);
-	if (row.eps !== undefined && row.eps !== null) vm.eps = '$' + formatFloat(row.eps, 2);
+	if (row.eps !== undefined && row.eps !== null) vm.eps = money(row.eps, currency, locale);
 
-	vm.revenue = flowMetric('Revenue', row.revenue, '', 'source', revenue);
+	const flowMetric = (label: string, value: Num, subtext: string, tone: string) =>
+		flowMetricOf(label, value, subtext, tone, revenue, (v) => compactMoney(v, currency, locale));
+	vm.revenue = flowMetric('Revenue', row.revenue, '', 'source');
 	vm.grossProfit = flowMetric(
 		'Gross profit',
 		grossProfit,
 		marginText(grossProfit, revenue),
-		'positive',
-		revenue
+		'positive'
 	);
 	vm.costOfRevenue = flowMetric(
 		'Cost of revenue',
 		costOfRevenue,
 		marginText(costOfRevenue, revenue),
-		'negative',
-		revenue
+		'negative'
 	);
 	vm.operatingIncome = flowMetric(
 		'Operating income',
 		operatingIncome,
 		marginText(operatingIncome, revenue),
-		'positive',
-		revenue
+		'positive'
 	);
 	vm.operatingExpenses = flowMetric(
 		'Operating expenses',
 		operatingExpenses,
 		marginText(operatingExpenses, revenue),
-		'negative',
-		revenue
+		'negative'
 	);
-	vm.researchDev = flowMetric('R&D', row.researchAndDevelopmentExpenses, '', 'negative', revenue);
+	vm.researchDev = flowMetric('R&D', row.researchAndDevelopmentExpenses, '', 'negative');
 	vm.sga = flowMetric(
 		'SG&A',
 		firstNonZero(
@@ -141,27 +142,26 @@ export function mapIncomeStatementVisualizer(row: IncomeStatement, vm: Visualize
 			row.sellingAndMarketingExpenses
 		),
 		'',
-		'negative',
-		revenue
+		'negative'
 	);
-	vm.tax = flowMetric('Tax', tax, marginText(tax, revenue), 'negative', revenue);
-	vm.other = flowMetric('Other', other, marginText(other, revenue), 'neutral', revenue);
+	vm.tax = flowMetric('Tax', tax, marginText(tax, revenue), 'negative');
+	vm.other = flowMetric('Other', other, marginText(other, revenue), 'neutral');
 	vm.netIncome = flowMetric(
 		'Net income',
 		netIncome,
 		marginText(netIncome, revenue),
-		'positive-strong',
-		revenue
+		'positive-strong'
 	);
 	return vm;
 }
 
-function flowMetric(
+function flowMetricOf(
 	label: string,
 	value: Num,
 	subtext: string,
 	tone: string,
-	maxValue: number
+	maxValue: number,
+	text: (value: number) => string
 ): FlowMetricVM {
 	if (value === null || value === undefined || Math.abs(value) < 0.000001) {
 		return { label, value: '', subtext: '', tone, widthPercent: '', visible: false };
@@ -170,7 +170,7 @@ function flowMetric(
 	const height = 56 + Math.min(180, pct * 220);
 	return {
 		label,
-		value: formatCompactCurrency(Math.abs(value)),
+		value: text(Math.abs(value)),
 		subtext,
 		tone,
 		widthPercent: formatFloat(height, 0) + 'px',

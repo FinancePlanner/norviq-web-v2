@@ -1,15 +1,12 @@
 import type { RequestHandler } from './$types';
-import { Feature, isPro } from '#lib/billing.js';
-import { requireFeature } from '#lib/server/guards.js';
-import { loadBillingContext } from '#lib/server/app-context.js';
+import { Feature } from '#lib/billing.js';
+import { refuseWithoutFeature } from '#lib/server/guards.js';
 import { loadStockEarningsTranscript } from '#lib/features/stock/fragments.server.js';
 
 // GET /portfolio/{symbol}/earnings/transcript?date= — StockEarningsTranscript
-// (r.With(requireEarningsText), then its own isPro check). Answers the panel
-// data for the transcript dialog.
+// (r.With(requireEarningsText)). Answers the panel data for the transcript dialog.
 export const GET: RequestHandler = async (event) => {
-	await requireFeature(event, Feature.EarningsText, 'Earnings');
-	if (!isPro(await loadBillingContext(event))) return new Response('Pro required', { status: 403 });
+	await refuseWithoutFeature(event, Feature.EarningsText, 'Earnings');
 	const vm = await loadStockEarningsTranscript(
 		event,
 		event.params.symbol,
