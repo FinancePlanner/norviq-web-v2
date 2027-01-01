@@ -166,6 +166,7 @@ describe('destination model (DS 2.0 P3)', () => {
 		['/tools', 'tools', 'planning'],
 		['/cadence', 'cadence', 'wealth'],
 		['/cadence/share', 'cadence', 'wealth'],
+		['/dip-finder', 'dip-finder', 'wealth'],
 		['/planning/grow', 'grow', 'planning'],
 		['/admin/community', 'boards', 'community']
 	])('deep path %s resolves to %s in %s', (path, dest, domain) => {
