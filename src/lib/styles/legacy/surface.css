@@ -589,7 +589,8 @@
 	margin-bottom: var(--gap);
 }
 
-html .command-center-page .cc-rail > * {
+html .command-center-page .cc-rail > *,
+html .command-center-page .cc-rail .why-moved-strip {
 	margin-block: 0;
 }
 

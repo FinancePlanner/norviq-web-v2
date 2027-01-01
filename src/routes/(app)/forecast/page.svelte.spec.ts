@@ -25,9 +25,19 @@ describe('Net worth forecast', () => {
 		const vm = { error: '', portfolios: [], editing: null, defaults: null, forecasts: [], run };
 		render(Page, { props: { data: { vm }, form: null, params: {} } } as never);
 		await expect.element(page.getByText('Latest projection')).toBeVisible();
-		const room = [...document.querySelectorAll('tbody td + td')].map((cell) =>
-			parseFloat(getComputedStyle(cell as unknown as HTMLElement).paddingLeft)
+		// From where one figure ends to where the next one starts.
+		const text = (cell: Element) => {
+			const range = document.createRange();
+			range.selectNodeContents(cell);
+			return range.getBoundingClientRect();
+		};
+		const rows = Array.from(document.querySelectorAll('tr')) as unknown as HTMLTableRowElement[];
+		const room = rows.flatMap((row) =>
+			Array.from(row.cells as unknown as Iterable<Element>)
+				.slice(1)
+				.map((cell, i) => text(cell).left - text(row.cells[i] as unknown as Element).right)
 		);
+		expect(room.length).toBeGreaterThan(5);
 		expect(Math.min(...room)).toBeGreaterThanOrEqual(12);
 	});
 });
