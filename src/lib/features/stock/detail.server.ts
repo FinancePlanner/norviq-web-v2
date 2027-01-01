@@ -16,7 +16,7 @@ import { stockTabFeature } from '#lib/nav.js';
 import {
 	buildSentimentBadge,
 	sentimentBadgeClass,
-	sentimentPostCountLabel
+	headlineCountLabel
 } from '#lib/components/norviq/sentiment.js';
 import { priceChartTab } from './price-chart.js';
 import {
@@ -591,7 +591,7 @@ async function attachDailySentiment(event: RequestEvent, tab: SentimentTabVM) {
 				label: theme.label,
 				stance: theme.stance,
 				stanceCSS: sentimentBadgeClass(theme.stance),
-				evidence: sentimentPostCountLabel(theme.evidenceCount)
+				evidence: headlineCountLabel(theme.evidenceCount)
 			});
 		}
 	}

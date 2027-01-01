@@ -280,10 +280,10 @@
 			{@render vigilStation(
 				'Intelligence',
 				'Q reads the signals.',
-				'An AI assistant grounded in your data, live ticker sentiment, macro indicators, and MCP integrations that bring Norviq to the tools you already use.',
+				'An AI assistant grounded in your data, news sentiment, macro indicators, and MCP integrations that bring Norviq to the tools you already use.',
 				[
 					['AI assistant', 'Ask about your portfolio and spending. Answers come from your data.'],
-					['Sentiment insights', 'Live social sentiment on the tickers you track.'],
+					['Sentiment insights', 'News sentiment on the tickers you track, updated daily.'],
 					['Macro data', 'Inflation nowcasts and fed-watch from FRED, Eurostat, and IBGE.'],
 					['MCP integrations', 'Connect Claude or any MCP client to your Norviq workspace.']
 				],

@@ -1,4 +1,4 @@
-// components/sentiment_badge.go — retail-sentiment presentation helpers.
+// components/sentiment_badge.go — news-sentiment presentation helpers.
 
 export interface SentimentBadgeVM {
 	hasReading: boolean;
@@ -34,8 +34,8 @@ export function sentimentNoDataClass(): string {
 	return 'bg-transparent text-muted-foreground border border-dashed border-border';
 }
 
-export function sentimentPostCountLabel(count: number): string {
-	return count === 1 ? '1 post' : `${count} posts`;
+export function headlineCountLabel(count: number): string {
+	return count === 1 ? '1 headline' : `${count} headlines`;
 }
 
 /** Go fmt "%+.0f" of score*100. */
@@ -54,15 +54,15 @@ export function buildSentimentBadge(
 	if (score === null || score === undefined) {
 		return {
 			hasReading: false,
-			label: 'No chatter',
-			tooltip: 'No retail posts found for this symbol in the current window.'
+			label: 'No headlines',
+			tooltip: 'No headlines found for this symbol in the current window.'
 		};
 	}
 	const vm: SentimentBadgeVM = {
 		hasReading: true,
 		label: sentimentBadgeText(label),
 		scoreLabel: formatSentimentScore(score),
-		postLabel: sentimentPostCountLabel(postCount)
+		postLabel: headlineCountLabel(postCount)
 	};
 	vm.tooltip = `${vm.label}, ${vm.postLabel}`;
 	if (delta !== null && delta !== undefined && Math.abs(delta) >= 0.01) {
