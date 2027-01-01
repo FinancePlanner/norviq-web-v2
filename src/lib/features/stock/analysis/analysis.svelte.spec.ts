@@ -79,6 +79,14 @@ describe('the figures of the analysis', () => {
 	});
 });
 
+it('leaves no gap over the ratings when nothing stands there', async () => {
+	await page.viewport(1440, 900);
+	const consensus = { ...emptyAnalysisTab().consensus, hasData: true, consensus: 'Buy' };
+	await render(AnalysisTab, { vm: { ...tab([1], 0), consensus } });
+	const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+	expect(top('.fin-analysis-consensus')).toBeCloseTo(top('.fin-analysis'), 0);
+});
+
 /** The contrast of an element's text with what is painted behind it, opacity included. */
 function contrast(element: Element): number {
 	const canvas = document.createElement('canvas');
