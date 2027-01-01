@@ -2,7 +2,6 @@
 	// Port of settings.IntegrationsPage (integrations.templ).
 	import { enhance } from '$app/forms';
 	import {
-		CardHeader,
 		CollapsibleSection,
 		CSVImportFormatHint,
 		EmptyState,
@@ -61,12 +60,12 @@
 			</div>
 		{/if}
 		<section class="glass-card mcp-engine-room">
-			<CardHeader
-				title={t('AI assistants')}
-				desc={t(
+			<h2 class="text-body font-semibold">{t('AI assistants')}</h2>
+			<p class="mt-0.5 text-footnote text-muted-foreground">
+				{t(
 					'Let Claude, Cursor, ChatGPT or another assistant use your Norviq data. Your assistant bills you for its own usage.'
 				)}
-			/>
+			</p>
 			<div class="mcp-engine-layout mt-5">
 				{#if !vm.mcp.needsPro}
 					<div>
