@@ -59,6 +59,18 @@ const between = (a: Element, b: Element) => {
 /** 16px on a phone, 20px from 768px: the padding inside a card, and the room between two. */
 const cardGap = (width: number) => (width < 768 ? 16 : 20);
 const sideways = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
+const columnRoom = (table: Element) =>
+	Math.min(
+		...all('tr', table).flatMap((row) => {
+			const words = all('th, td', row).map((cell) => {
+				const range = document.createRange();
+				range.selectNodeContents(cell);
+				return range.getBoundingClientRect();
+			});
+			return words.slice(1).map((box, i) => Math.round(box.left - words[i].right));
+		})
+	);
 /** Elements that stick out of their card, outside a box that scrolls on its own. */
 function stickingOut(): string[] {
 	const found: string[] = [];
@@ -260,18 +272,6 @@ describe('the tax pages', () => {
 	});
 
 	/** The least room between the words of two columns, in any row. */
-	const columnRoom = (table: Element) =>
-		Math.min(
-			...all('tr', table).flatMap((row) => {
-				const words = all('th, td', row).map((cell) => {
-					const range = document.createRange();
-					range.selectNodeContents(cell);
-					return range.getBoundingClientRect();
-				});
-				return words.slice(1).map((box, i) => Math.round(box.left - words[i].right));
-			})
-		);
-
 	it('keeps table columns apart, and the short tables whole on a phone', async () => {
 		for (const width of WIDTHS) {
 			await show(width, Tax, tax('ES'));
@@ -543,34 +543,62 @@ describe('a narrow phone, in Portuguese', () => {
 		}
 	});
 
-	it('shows every column of an action plan without scrolling sideways', async () => {
+	/** The words of the table that a line break falls inside. */
+	const brokenWords = () =>
+		all('th, td', one('table')).flatMap((cell) => {
+			const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+			const found: string[] = [];
+			for (let node = walker.nextNode() as Text; node; node = walker.nextNode() as Text)
+				for (const word of node.data.matchAll(/[^ \t\n]+/g)) {
+					const range = document.createRange();
+					range.setStart(node, word.index);
+					range.setEnd(node, word.index + word[0].length);
+					if (range.getClientRects().length > 1) found.push(word[0]);
+				}
+			return found;
+		});
+
+	const reachable = (box: HTMLElement) => {
+		expect(box.getAttribute('tabindex')).toBe('0');
+		expect(box.getAttribute('role')).toBe('region');
+		expect(box.getAttribute('aria-label')).toBeTruthy();
+		box.focus();
+		expect(document.activeElement).toBe(box);
+	};
+
+	it('never breaks a number of an action plan', async () => {
 		app.page.data.locale = 'pt-PT';
-		const large = {
+		const legs = [
+			[1234.5, 'planned'],
+			[12345.6, 'completed'],
+			[123456.78, 'cancelled']
+		].map(([amount, status]) => ({
 			...f.actionPlan.legs[0],
-			symbol: 'BRK.B.MX',
-			notional: { amount: 12345678.9, currency: 'USD' }
-		};
-		for (const width of [360, 390])
-			for (const legs of [f.actionPlan.legs, [large]]) {
-				await show(width, ActionPlan, { plan: { ...f.actionPlan, legs } });
-				const box = one('table').parentElement!;
-				expect(box.scrollWidth - box.clientWidth, `${width}`).toBe(0);
-				expect(stickingOut()).toEqual([]);
-				// An ordinary value may take two lines, but no word is broken.
-				const broken = all('td')
-					.flatMap((cell) => {
-						const node = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode() as Text;
-						return [...node.data.matchAll(/[^ ]+/g)].map((word) => {
-							const range = document.createRange();
-							range.setStart(node, word.index);
-							range.setEnd(node, word.index + word[0].length);
-							return { word: word[0], parts: range.getClientRects().length };
-						});
-					})
-					.filter(({ parts }) => legs[0] !== large && parts > 1);
-				expect(broken, `${width}`).toEqual([]);
-				cleanup();
-			}
+			id: String(status),
+			status: String(status),
+			notional: { amount: Number(amount), currency: 'USD' }
+		}));
+		for (const width of [360, 390]) {
+			await show(width, ActionPlan, { plan: { ...f.actionPlan, legs } });
+			expect(brokenWords(), `${width}`).toEqual([]);
+			expect(columnRoom(one('table'))).toBeGreaterThanOrEqual(8);
+			expect(sideways()).toBeLessThanOrEqual(0);
+			reachable(one('table').parentElement!);
+			cleanup();
+		}
+	});
+
+	it('keeps the dates of the filing pack on one line', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [360, 390]) {
+			await show(width, Filing, { data: { vm: f.filingVM } });
+			const dates = all('td').filter((cell) => /\d{4}\s*$/.test(cell.textContent ?? ''));
+			expect(dates.length).toBeGreaterThan(0);
+			expect(dates.map(lines), `${width}`).toEqual(dates.map(() => 1));
+			expect(sideways()).toBeLessThanOrEqual(0);
+			reachable(one('table').parentElement!);
+			cleanup();
+		}
 	});
 });
 

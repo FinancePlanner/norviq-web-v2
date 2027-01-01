@@ -17,8 +17,8 @@
 	let { data } = $props();
 	const vm = $derived(data.vm);
 	/** A cell that is only a date reads as one; every other cell is the backend's text. */
-	const readable = (cell: string) =>
-		/^\d{4}-\d{2}-\d{2}$/.test(cell) ? civilDateLabel(cell, locale()) : cell;
+	const isDate = (cell: string) => /^\d{4}-\d{2}-\d{2}$/.test(cell);
+	const readable = (cell: string) => (isDate(cell) ? civilDateLabel(cell, locale()) : cell);
 </script>
 
 <svelte:head>
@@ -135,7 +135,13 @@
 				{#if section.rows.length === 0}
 					<p class="mt-2 text-sm text-muted-foreground">{t('No rows.')}</p>
 				{:else}
-					<div class="mt-3 overflow-x-auto">
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<div
+						class="mt-3 overflow-x-auto"
+						tabindex="0"
+						role="region"
+						aria-label={tLabel(section.title)}
+					>
 						<table class="w-full text-sm">
 							<thead>
 								<tr>
@@ -150,7 +156,7 @@
 								{#each section.rows as row, i (i)}
 									<tr class="border-t border-border">
 										{#each row as cell, j (j)}
-											<td class="px-2 py-1 tabular-nums">
+											<td class={['px-2 py-1 tabular-nums', isDate(cell) && 'whitespace-nowrap']}>
 												{readable(cell)}
 											</td>
 										{/each}

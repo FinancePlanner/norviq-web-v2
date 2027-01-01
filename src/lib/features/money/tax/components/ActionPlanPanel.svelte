@@ -20,7 +20,9 @@
 		>
 	</div>
 	{#if plan.legs}
-		<div class="mt-4 overflow-x-auto">
+		<!-- Focusable so a keyboard can scroll it: a number is never broken to fit. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="mt-4 overflow-x-auto" tabindex="0" role="region" aria-label={t('Action plan')}>
 			<table class="w-full text-left text-xs sm:text-sm [&_:is(td,th):not(:last-child)]:pr-2">
 				<thead
 					><tr class="border-b border-current/10"
@@ -33,7 +35,7 @@
 					{#each plan.legs as leg (leg.id)}
 						<tr class="border-b border-current/5"
 							><td class="py-3">{tLabel(leg.side)}</td><td>{leg.symbol}</td><td
-								class="wrap-anywhere">{money(leg.notional, locale()).replace(/\s(?=\D+$)/, ' ')}</td
+								>{money(leg.notional, locale()).replace(/\s(?=\D+$)/, ' ')}</td
 							><td>{leg.lotIds.length}</td><td>{tLabel(leg.status)}</td></tr
 						>
 					{/each}
