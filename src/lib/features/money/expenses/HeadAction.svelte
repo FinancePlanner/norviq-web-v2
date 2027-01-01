@@ -26,8 +26,13 @@
 		gap: var(--space-2);
 		margin-block: -0.75rem;
 		font-size: var(--label-size);
+		font-weight: 600;
 		text-align: right;
+		color: var(--foreground);
 		cursor: pointer;
+	}
+	a.head-action {
+		color: var(--color-tint);
 	}
 	@media (max-width: 359px) {
 		.head-action {
