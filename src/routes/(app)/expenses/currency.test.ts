@@ -150,7 +150,7 @@ const planner = (sign: string) => [
 	`Spent this month ${sign}1,950.50`,
 	`of ${sign}2,050.00 planned`,
 	`${sign}4,000.00`,
-	`Goal ${sign}800.00 Planned ${sign}800.00 Actual ${sign}950.50 Left −${sign}150.50`,
+	`Dining, travel, hobbies ${sign}800.00 ${sign}800.00 ${sign}950.50 ${sign}150.50 over`,
 	// The drift panel shows amounts without a minus sign; the percentage has it.
 	`${sign}99.50 (-4.9%)`,
 	`Rent Fundamentals ${sign}1,250.00`,

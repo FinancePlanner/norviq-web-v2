@@ -361,3 +361,237 @@ describe('spending without a plan item', () => {
 		expect(await shown()).toContain('Groceries Fora do plano');
 	});
 });
+
+describe('the figures under the spending', () => {
+	it('sums the goals of the table, and takes the spending off', async () => {
+		const vm = await load();
+		expect(vm).toMatchObject({
+			goalsTotal: '€4,000.00',
+			leftOfGoals: '€2,049.50',
+			overGoals: false
+		});
+		expect(text(vm)).toContain(
+			'Net salary €4,000.00 Goals €4,000.00 Planned €2,050.00 Left of goals €2,049.50'
+		);
+	});
+
+	it('leaves out the part of the salary that has no goal', async () => {
+		answers['/v1/budget/snapshots?month'] = [
+			{ ...snapshot, targetShares: { fundamentals: 0.5, futureYou: 0, fun: 0.2 } }
+		];
+		expect(await load()).toMatchObject({ goalsTotal: '€2,800.00', leftOfGoals: '€849.50' });
+	});
+
+	it('adds goals that were rounded to the cent', async () => {
+		answers['/v1/budget/snapshots?month'] = [
+			{
+				...snapshot,
+				netSalary: 1000.01,
+				targetShares: { fundamentals: 1 / 3, futureYou: 1 / 3, fun: 1 / 3 }
+			}
+		];
+		const vm = await load();
+		expect(vm.pillars.map((p) => p.target)).toEqual(['€333.34', '€333.34', '€333.34']);
+		expect(vm.goalsTotal).toBe('€1,000.02');
+	});
+
+	it('says by how much the goals are exceeded, in words', async () => {
+		answers['/v1/reports/expenses'] = [{ ...report, actual: 4100.25 }];
+		expect(await shown()).toContain('Left of goals €100.25 over');
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('Resta dos objetivos 100,25 € acima');
+	});
+
+	it('shows dashes without a goal, and nothing left that is not known', async () => {
+		answers['/v1/reports/expenses'] = FAILS;
+		expect(await shown()).toContain('Goals €4,000.00 Planned — Left of goals —');
+		answers['/v1/budget/snapshots?month'] = [];
+		answers['/v1/reports/expenses'] = [];
+		expect(await shown()).toContain('Net salary — Goals — Planned — Left of goals —');
+	});
+});
+
+describe('the table of pillars', () => {
+	const custom = 'casa-de-férias-da-família-em-tavira';
+	beforeEach(() => {
+		answers['/v1/budget/snapshots?month'] = [
+			{
+				...snapshot,
+				targetShares: { fundamentals: 0.5, futureYou: 0.3, fun: 0.1, [custom]: 0.1, gifts: 0 }
+			}
+		];
+		answers['/v1/reports/expenses'] = [
+			{
+				...report,
+				pillarPlans: { fundamentals: 1250, fun: 800 },
+				pillarActuals: { fundamentals: 1700, fun: 950.5, [custom]: 40, gifts: 15 }
+			}
+		];
+	});
+
+	it('tells the share of each goal that is spent, above 100 over the goal', async () => {
+		const { pillars } = await load();
+		const by = (key: string) => pillars.find((p) => p.key === key);
+		expect(by('fundamentals')).toMatchObject({ spentShare: 85, overspent: false });
+		expect(by('fun')).toMatchObject({ spentShare: 238, overspent: true, left: '€550.50' });
+		expect(by(custom)).toMatchObject({ spentShare: 10, isCustom: true });
+		expect(by('gifts')).toMatchObject({ spentShare: null, target: '', left: '', spent: '€15.00' });
+	});
+
+	it('says it in words, also in Portuguese', async () => {
+		expect(await shown()).toContain('€400.00 €800.00 €950.50 €550.50 over');
+		state.page.data.locale = 'pt-PT';
+		const page = await shown();
+		for (const part of ['Pilares', '550,50 € acima', 'Sem objetivo definido', '15,00 € gastos'])
+			expect(page).toContain(part);
+	});
+});
+
+describe('the latest expenses', () => {
+	const many = (n: number) =>
+		Array.from({ length: n }, (_, i) => expense({ id: 'e' + i, title: 'Expense ' + i }));
+
+	it('says how many of the month it lists and searches', async () => {
+		answers['/v1/expenses'] = many(13);
+		expect(await shown()).toContain('The latest 12 of the month');
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('As últimas 12 do mês');
+	});
+
+	it('does not say it when it lists all of them', async () => {
+		answers['/v1/expenses'] = many(12);
+		expect(await shown()).not.toContain('The latest');
+	});
+
+	it('says that they could not be loaded, not that there are none', async () => {
+		answers['/v1/expenses'] = FAILS;
+		const page = await shown();
+		expect(page).toContain('Could not load recent activity.');
+		expect(page).not.toContain('Nothing logged');
+	});
+
+	it('says that there are none', async () => {
+		answers['/v1/expenses'] = [];
+		const page = await shown();
+		expect(page).toContain('Nothing logged in November 2026.');
+		expect(page).not.toContain('All activity');
+	});
+});
+
+describe('what is left to invest', () => {
+	const capacity = {
+		symbol: 'VWCE',
+		currencyCode: 'EUR',
+		surplusAmount: 620,
+		surplusUnits: 5.158,
+		price: 120.2,
+		priceCurrency: 'EUR',
+		quoteStale: false,
+		disclaimer: 'Equivalent at last price. Not an order. Not financial advice.',
+		categories: [{ title: 'Dining', overspendAmount: 30, units: 0.25 }]
+	};
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00Z') });
+		answers['/v1/budget/dca-capacity'] = capacity;
+		return () => vi.useRealTimers();
+	});
+
+	it('is one sentence with the fund, and the units at the last price', async () => {
+		const page = await shown();
+		expect(page).toContain(
+			'€620.00 would go to VWCE this month. Not an order, not financial advice. Equivalent at last price: 5.16 VWCE at €120.20.'
+		);
+		expect(page).toContain('Dining : €30.00 over plan, 0.25 VWCE not bought');
+		expect(page).not.toContain('Not financial advice.');
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain(
+			'620,00 € iriam para VWCE este mês. Não é uma ordem nem aconselhamento financeiro. Equivalente ao último preço: 5,16 VWCE a 120,20 €.'
+		);
+	});
+
+	it('gives no units for a fund priced in another currency, and says when the price is old', async () => {
+		answers['/v1/budget/dca-capacity'] = { ...capacity, priceCurrency: 'USD', quoteStale: true };
+		const page = await shown();
+		expect(page).toContain('Last price: $120.20. The quote may be stale.');
+		expect(page).toContain('Dining : €30.00 over plan');
+		expect(page).not.toContain('5.16');
+		expect(page).not.toContain('not bought');
+	});
+
+	it('names the present month when the page shows another one', async () => {
+		const page = text(await load(true, '2026-10'));
+		expect(page).toContain('€620.00 would go to VWCE in November 2026.');
+		state.page.data.locale = 'pt-PT';
+		expect(text(await load(true, '2026-10'))).toContain('iriam para VWCE em novembro de 2026.');
+	});
+
+	it('names no amount when nothing is left', async () => {
+		answers['/v1/budget/dca-capacity'] = { ...capacity, surplusAmount: 0, categories: [] };
+		expect(await shown()).toContain("Whatever you don't spend this month can go to VWCE.");
+	});
+
+	it('shows a disclaimer that says something else', async () => {
+		answers['/v1/budget/dca-capacity'] = { ...capacity, disclaimer: 'Another notice.' };
+		expect(await shown()).toContain('Another notice.');
+	});
+
+	it('asks for a budget when there is nothing to go by', async () => {
+		answers['/v1/budget/dca-capacity'] = FAILS;
+		const page = await shown();
+		expect(page).toContain('Set up budget');
+		expect(page).not.toContain('Change fund');
+	});
+});
+
+describe('a free and a Pro account', () => {
+	beforeEach(() => {
+		answers[`/v1/budget/snapshots/${id}/drift`] = {
+			snapshotId: id,
+			revision: 1,
+			currencyCode: 'EUR',
+			totalLevel: 'red',
+			totalTarget: 100,
+			totalActual: 130,
+			totalDriftAmount: 30,
+			totalDriftPercent: 30,
+			lostInvestmentCapital: 30,
+			investmentContributionTarget: 0,
+			categories: [
+				{
+					id: 'i1',
+					title: 'Dining',
+					targetAmount: 100,
+					actualAmount: 130,
+					driftAmount: 30,
+					driftPercent: 30,
+					level: 'red',
+					allocationKind: 'expense',
+					reallocationEligible: true,
+					suggestedCut: 30
+				}
+			]
+		};
+		answers['/v1/expenses/partner'] = { displayName: 'Partner name' };
+	});
+
+	it('offers Pro what it paid for', async () => {
+		const page = await shown(true);
+		for (const part of ['Bulk edit', 'Budget templates', 'Commit for next month', 'Partner name'])
+			expect(page).toContain(part);
+		expect(page).not.toContain('Unlock simulator');
+	});
+
+	it('shows a free account the same sections, with what Pro adds marked', async () => {
+		const page = await shown(false);
+		for (const part of [
+			'Household partner Pro',
+			'Add recurring Pro',
+			'Upgrade to Pro to save recurring expense templates',
+			'Unlock simulator',
+			'Drift alert policy'
+		])
+			expect(page).toContain(part);
+		for (const part of ['Bulk edit', 'Budget templates', 'Commit for next month', 'Partner name'])
+			expect(page).not.toContain(part);
+	});
+});

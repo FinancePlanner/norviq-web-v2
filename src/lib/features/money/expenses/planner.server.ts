@@ -1,13 +1,13 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { apiJSON } from '#lib/server/api.js';
 import { formatCurrency, formatFloat, formatWithCommas, goRound } from '#lib/format.js';
-import { money as formatMoney, type AppLocale } from '#lib/money.js';
+import { intlLocale, money as formatMoney } from '#lib/money.js';
 import {
 	mergePillarKeys,
 	normalizeShares,
-	pillarIcon,
 	pillarLabel,
 	pillarValue,
+	resolvePillar,
 	resolvePillars,
 	shareOrDefault,
 	type PillarMap
@@ -173,12 +173,6 @@ function listedFigures(rows: ExpenseRow[], hasPartner: boolean): MonthFigures {
 	return { planned: 0, spent, plans: null, actuals, own };
 }
 
-function pillarProgressState(pct: number): string {
-	if (pct > 100) return 'over';
-	if (pct > 80) return 'warning';
-	return 'on-track';
-}
-
 export function defaultPillarCards(
 	month: Month,
 	netSalary: number,
@@ -190,41 +184,31 @@ export function defaultPillarCards(
 	const shares = normalizeShares(targetShares);
 	const defs = resolvePillars(...mergePillarKeys(shares, plans, actuals));
 	return defs.map((p) => {
-		const planned = pillarValue(plans, p.key);
-		const spent = pillarValue(actuals, p.key);
-		const target = netSalary * shareOrDefault(shares, p);
-		const card: VM.PillarCardVM = {
+		const spent = cents(pillarValue(actuals, p.key));
+		const target = cents(netSalary * shareOrDefault(shares, p));
+		const hasTarget = target > 0;
+		const known = hasTarget && !!actuals;
+		return {
 			key: p.key,
 			label: p.label,
 			hint: p.hint,
-			icon: p.icon,
 			colorVar: p.colorVar,
 			isCustom: p.isCustom,
-			target: target > 0 ? money(target) : '',
-			planned: plans ? money(planned) : '',
-			spent: actuals ? money(spent) : '',
-			left: '',
-			overspent: false,
-			progressPct: 0,
-			progressLabel: '',
-			progressState: '',
-			hasTarget: false,
+			targetCents: target,
+			target: hasTarget ? money(target / 100) : '',
+			planned: plans ? money(pillarValue(plans, p.key)) : '',
+			spent: actuals ? money(spent / 100) : '',
+			left: known ? money(Math.abs(target - spent) / 100) : '',
+			overspent: known && spent > target,
+			spentShare: known ? goRound((spent / target) * 100) : null,
+			hasTarget,
 			detailURL: categoryURL(p.key, month)
 		};
-		if (target > 0) {
-			card.hasTarget = true;
-			if (!actuals) return card;
-			const left = target - spent;
-			card.left = money(left);
-			card.overspent = left < 0;
-			const raw = (spent / target) * 100;
-			card.progressPct = clampPercent(raw);
-			card.progressLabel = `${formatFloat(raw, 0)}% of goal`;
-			card.progressState = pillarProgressState(raw);
-		}
-		return card;
 	});
 }
+
+/** How many expenses the page lists, and so how many its search looks through. */
+const LATEST = 12;
 
 export function mapExpenseActivity(rows: ExpenseRow[], money: Money): VM.ActivityItemVM[] {
 	// Go's selection sort: newest first, ties keep a deterministic but
@@ -236,14 +220,13 @@ export function mapExpenseActivity(rows: ExpenseRow[], money: Money): VM.Activit
 				[sorted[i], sorted[j]] = [sorted[j], sorted[i]];
 		}
 	}
-	return sorted.slice(0, 12).map((row) => ({
+	return sorted.slice(0, LATEST).map((row) => ({
 		id: row.id,
 		day: row.occurredOn,
 		title: row.title,
 		amount: money(0 - row.amount),
 		date: formatDateShort(row.occurredOn, 'Jan 2'),
-		pillar: pillarLabel(row.pillar),
-		icon: pillarIcon(row.pillar)
+		pillar: pillarLabel(row.pillar)
 	}));
 }
 
@@ -252,6 +235,7 @@ export function mapCategoryRows(categories: ExpenseCategory[]): VM.CategoryRowVM
 		id: c.id,
 		name: c.name,
 		pillarLabel: c.pillar && c.pillar.trim() ? pillarLabel(c.pillar) : 'All pillars',
+		colorVar: c.pillar && c.pillar.trim() ? resolvePillar(c.pillar).colorVar : '',
 		isDefault: c.isDefault,
 		canDelete: !c.isDefault
 	}));
@@ -301,10 +285,6 @@ function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.Budge
 		investmentTarget: size(value.investmentContributionTarget),
 		surplusReady: size(surplus),
 		hasTargets: value.totalTarget > 0,
-		deployPct:
-			value.investmentContributionTarget > 0
-				? Math.min(100, (surplus / value.investmentContributionTarget) * 100)
-				: 0,
 		categories: [],
 		hasSuggestions: false
 	};
@@ -333,34 +313,33 @@ function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.Budge
 	return vm;
 }
 
+/** `units` prints a number of shares. `month` names the month of the figures, unless it is the one shown. */
 export function mapSpendToUnits(
 	value: SpendToUnitsCapacity | null,
-	moneyIn: MoneyIn
+	moneyIn: MoneyIn,
+	units: (v: number) => string,
+	month: string
 ): VM.SpendToUnitsVM | null {
 	if (!value || !value.symbol) return null;
 	const ccy = value.currencyCode;
-	let hero = moneyIn(value.surplusAmount, ccy) + ' leftover';
-	if (value.surplusUnits != null) {
-		hero = `${moneyIn(value.surplusAmount, ccy)} → ${formatFloat(value.surplusUnits, 2)} ${value.symbol}`;
-	}
-	let priceLine = 'This month in ' + value.symbol;
-	if (value.price != null) {
-		const pc = value.priceCurrency ? value.priceCurrency : ccy;
-		priceLine = `at last ${pc} ${moneyIn(value.price, pc)}`;
-		if (value.quoteStale) priceLine += ', quote may be stale';
-	}
+	const priceCurrency = value.priceCurrency || ccy;
+	// The backend divides the amount by the price without converting it, so the
+	// units of a fund that is priced in another currency are not right.
+	const unitsOf = (v: number | null | undefined) =>
+		v != null && v > 0 && priceCurrency.toUpperCase() === ccy.toUpperCase() ? units(v) : '';
 	return {
 		symbol: value.symbol,
-		hero,
-		priceLine,
+		month,
+		surplus: moneyIn(value.surplusAmount, ccy),
+		hasSurplus: value.surplusAmount > 0,
+		units: unitsOf(value.surplusUnits),
+		price: value.price != null ? moneyIn(value.price, priceCurrency) : '',
+		quoteStale: value.price != null && value.quoteStale,
 		disclaimer: value.disclaimer,
-		quoteStale: value.quoteStale,
 		overspend: (value.categories ?? []).map((row) => ({
 			title: row.title,
-			line:
-				row.units != null
-					? `${moneyIn(row.overspendAmount, ccy)} → ${formatFloat(row.units, 2)} ${value.symbol} not bought`
-					: moneyIn(row.overspendAmount, ccy) + ' over plan'
+			amount: moneyIn(row.overspendAmount, ccy),
+			units: unitsOf(row.units)
 		}))
 	};
 }
@@ -441,6 +420,7 @@ export async function loadPlannerViewModel(
 	isPro: boolean
 ): Promise<VM.PlannerViewModel> {
 	const month = parseExpensesMonth(monthRaw);
+	const now = parseExpensesMonth(null);
 	const vm: VM.PlannerViewModel = {
 		hasLoadError: false,
 		errorMessage: '',
@@ -461,8 +441,12 @@ export async function loadPlannerViewModel(
 		ownShare: false,
 		spentPct: 0,
 		overPlan: '',
+		goalsTotal: '',
+		leftOfGoals: '',
+		overGoals: false,
 		pillars: [],
 		activity: [],
+		activityCut: false,
 		suggestions: [],
 		suggestionsError: '',
 		planItems: [],
@@ -592,8 +576,7 @@ export async function loadPlannerViewModel(
 		(budgetRes.ok
 			? await soft('latest budget fetch failed', getLatestSnapshot(event), null)
 			: null);
-	const moneyIn: MoneyIn = (value, currency) =>
-		formatMoney(value, currency, event.locals.locale as AppLocale);
+	const moneyIn: MoneyIn = (value, currency) => formatMoney(value, currency, event.locals.locale);
 	const money: Money = (value) => moneyIn(value, currencyOf?.currencyCode);
 
 	if (snapshot) {
@@ -614,7 +597,13 @@ export async function loadPlannerViewModel(
 			apiJSON<SpendToUnitsCapacity>(event, 'GET', '/v1/budget/dca-capacity'),
 			null
 		),
-		moneyIn
+		moneyIn,
+		(v) =>
+			new Intl.NumberFormat(intlLocale(event.locals.locale), { maximumFractionDigits: 2 }).format(
+				v
+			),
+		// It answers for the present month, whichever one the page shows.
+		vm.monthQuery === monthQueryString(now) ? '' : monthLabel(now)
 	);
 	if (discipline) {
 		vm.discipline = {
@@ -670,7 +659,18 @@ export async function loadPlannerViewModel(
 		figures?.actuals,
 		money
 	);
+	// The sum of the goals in the table, so that the two agree to the cent.
+	const goalCents = vm.pillars.reduce((sum, p) => sum + p.targetCents, 0);
+	if (goalCents > 0) {
+		vm.goalsTotal = money(goalCents / 100);
+		if (figures) {
+			const left = goalCents - cents(figures.spent);
+			vm.leftOfGoals = money(Math.abs(left) / 100);
+			vm.overGoals = left < 0;
+		}
+	}
 	vm.activity = mapExpenseActivity(expenseRows, money);
+	vm.activityCut = expenseRows.length > LATEST;
 
 	// The answer has the items of every month.
 	for (const item of planItemsRes.ok ? (planItemsRes.value ?? []) : []) {

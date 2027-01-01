@@ -30,8 +30,15 @@ export interface PlannerViewModel {
 	spentPct: number;
 	/** By how much the spending exceeds the plan; empty when it does not. */
 	overPlan: string;
+	/** The sum of the pillars' goals, and that minus the spending; empty without a goal. */
+	goalsTotal: string;
+	leftOfGoals: string;
+	/** The spending is above the goals: `leftOfGoals` is then by how much. */
+	overGoals: boolean;
 	pillars: PillarCardVM[];
 	activity: ActivityItemVM[];
+	/** The month has more expenses than the list. */
+	activityCut: boolean;
 	suggestions: SuggestionVM[];
 	suggestionsError: string;
 	planItems: PlanItemVM[];
@@ -65,7 +72,6 @@ export interface BudgetDriftVM {
 	surplusReady: string;
 	/** False when no spending targets are set: every figure would read $0.00. */
 	hasTargets: boolean;
-	deployPct: number;
 	categories: CategoryDriftVM[];
 	hasSuggestions: boolean;
 }
@@ -88,11 +94,16 @@ export interface CategoryDriftVM {
 
 export interface SpendToUnitsVM {
 	symbol: string;
-	hero: string;
-	priceLine: string;
-	disclaimer: string;
+	/** The month the figures are of ("January 2027"), when it is not the one shown. */
+	month: string;
+	surplus: string;
+	hasSurplus: boolean;
+	/** Empty when unknown. */
+	units: string;
+	price: string;
 	quoteStale: boolean;
-	overspend: { title: string; line: string }[];
+	disclaimer: string;
+	overspend: { title: string; amount: string; units: string }[];
 }
 
 export interface BudgetDisciplineVM {
@@ -112,18 +123,18 @@ export interface PillarCardVM {
 	key: string;
 	label: string;
 	hint: string;
-	icon: string;
 	colorVar: string;
 	isCustom: boolean;
+	targetCents: number;
 	/** An amount that does not exist, or could not be loaded, is empty. */
 	target: string;
 	planned: string;
 	spent: string;
+	/** What is left of the goal; by how much it is exceeded when `overspent`. */
 	left: string;
 	overspent: boolean;
-	progressPct: number;
-	progressLabel: string;
-	progressState: string;
+	/** Whole percent of the goal that is spent, above 100 over it. */
+	spentShare: number | null;
 	hasTarget: boolean;
 	detailURL: string;
 }
@@ -136,7 +147,6 @@ export interface ActivityItemVM {
 	amount: string;
 	date: string;
 	pillar: string;
-	icon: string;
 }
 
 export interface SuggestionVM {
@@ -163,6 +173,8 @@ export interface CategoryRowVM {
 	id: string;
 	name: string;
 	pillarLabel: string;
+	/** The pillar's color; empty for a category of all pillars. */
+	colorVar: string;
 	isDefault: boolean;
 	canDelete: boolean;
 }
@@ -343,3 +355,19 @@ export const destinationGoalOptions = (
 	{ value: '', label: 'No linked goal' },
 	...goals.map((g) => ({ value: g.id, label: g.name, attrs: { 'data-portfolio': g.portfolioID } }))
 ];
+
+/** One line per pillar, in the order of the pillars; the categories of all pillars come last. */
+export function categoriesByPillar(
+	rows: CategoryRowVM[]
+): { pillar: string; rows: CategoryRowVM[] }[] {
+	const lines = new Map<string, CategoryRowVM[]>();
+	for (const row of rows) lines.set(row.pillarLabel, [...(lines.get(row.pillarLabel) ?? []), row]);
+	const rank = ([pillar, [first]]: [string, CategoryRowVM[]]) => {
+		if (first.colorVar === '') return BUDGET_PILLARS.length + 1;
+		const known = BUDGET_PILLARS.findIndex((p) => p.label === pillar);
+		return known < 0 ? BUDGET_PILLARS.length : known;
+	};
+	return [...lines]
+		.toSorted((a, b) => rank(a) - rank(b) || (a[0] < b[0] ? -1 : 1))
+		.map(([pillar, of]) => ({ pillar, rows: of }));
+}
