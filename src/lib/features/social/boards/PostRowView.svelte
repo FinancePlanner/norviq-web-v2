@@ -53,13 +53,15 @@
 					data-ai-badge>AI</span
 				>
 			{/if}
-			<span class="font-medium text-tint">{post.author}</span>
+			<span class="font-medium text-foreground">{post.author}</span>
 			<span>{tLabel(post.age)}</span>
 			<a href={postURL(post)} class="hover:underline">
 				{tLabel(commentLabel(post.comments))}
 			</a>
 			{#if post.newComments > 0}
-				<a href={postURL(post)} class="font-medium text-tint">{t('%@ new', post.newComments)}</a>
+				<a href={postURL(post)} class="font-medium text-foreground"
+					>{t('%@ new', post.newComments)}</a
+				>
 			{/if}
 		</div>
 	</div>

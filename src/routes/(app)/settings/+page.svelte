@@ -144,7 +144,7 @@
 				</div>
 			</div>
 		{:else if vm.profileError !== ''}
-			<div class="glass-card mt-6 p-6" role="alert">
+			<div class="glass-card mt-6" role="alert">
 				<p class="text-sm text-muted-foreground">{tLabel(vm.profileError)}</p>
 			</div>
 		{/if}

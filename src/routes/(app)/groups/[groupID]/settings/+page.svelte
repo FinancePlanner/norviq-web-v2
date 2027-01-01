@@ -145,7 +145,7 @@
 				<form
 					method="post"
 					action={base + '/channels'}
-					class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+					class="mt-4 flex flex-col items-start gap-3"
 				>
 					<Field
 						name="name"
@@ -153,7 +153,7 @@
 						placeholder={t('earnings')}
 						required
 						description={t('Lowercase letters, numbers and dashes.')}
-						wrapperClass="flex-1"
+						wrapperClass="w-full"
 					/>
 					<SubmitButton class="px-5">{t('Add')}</SubmitButton>
 				</form>

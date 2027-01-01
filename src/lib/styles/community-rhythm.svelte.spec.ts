@@ -16,6 +16,8 @@ const app = vi.hoisted(() => ({
 }));
 vi.mock('$app/state', () => app);
 
+import { PanelHeader } from '#lib/components/norviq/vigil/index.js';
+import { LONG } from './__fixtures__/community';
 import { pages } from './__fixtures__/community-pages';
 
 const { innerWidth, innerHeight } = window;
@@ -39,7 +41,7 @@ const all = <T extends Element = HTMLElement>(
 	selector: string,
 	within: Element | Document = document
 ) => [...within.querySelectorAll<T & HTMLElement>(selector)];
-const one = (selector: string) => all(selector)[0];
+const one = (selector: string, within: Element | Document = document) => all(selector, within)[0];
 const rect = (el: Element) => el.getBoundingClientRect();
 const textBox = (el: Node) => {
 	const range = document.createRange();
@@ -175,7 +177,7 @@ describe('rows with buttons', () => {
 	it('gives a long name room, with the buttons under it on a phone', async () => {
 		for (const width of [320, 390]) {
 			await show(width, 'friends');
-			for (const body of all('.nq-row-body'))
+			for (const body of all('.nq-row-body').filter((el) => el.textContent!.includes(LONG)))
 				expect(rect(body).width, `${width}`).toBeGreaterThanOrEqual(128);
 			cleanup();
 		}
@@ -342,30 +344,129 @@ describe('fields and their buttons', () => {
 });
 
 describe('titles', () => {
+	const look = (el: Element) => {
+		const { fontSize, fontWeight, fontFamily, lineHeight } = getComputedStyle(el);
+		return { fontSize, fontWeight, fontFamily, lineHeight };
+	};
+	/** What the shared panel header gives its title, read on the same screen. */
+	async function panelTitle() {
+		await page.viewport(1440, 900);
+		render(PanelHeader, { id: 'reference', title: 'Reference' });
+		const found = look(heading('Reference'));
+		cleanup();
+		return found;
+	}
+
 	it.each([
 		['admin', ['Mute or ban', 'Open reports']],
 		['groupSettings', ['Notifications', 'Details', 'Leave']],
 		['export', ['New export', 'Recent exports']],
 		['notifications', ['Upcoming earnings']],
 		['banks', ['Connected banks']]
-	])('%s writes its card titles the same way', async (name, titles) => {
+	])('%s writes its card titles as the shared panel header does', async (name, titles) => {
+		const shared = await panelTitle();
 		await show(1440, name);
-		for (const title of titles)
-			expect(heading(title).classList.contains('nq-panel-title'), title).toBe(true);
+		for (const title of titles) expect(look(heading(title)), title).toEqual(shared);
 	});
 
-	it.each([['appearance', 'Appearance']])(
-		'%s writes a card’s only name as its title',
-		async (name, title) => {
-			await show(1440, name);
-			expect(byText('.glass-card p', title).classList.contains('nq-panel-title')).toBe(true);
-		}
-	);
+	it('writes a card’s only name the same way', async () => {
+		const shared = await panelTitle();
+		await show(1440, 'appearance');
+		expect(look(byText('.glass-card p', 'Appearance'))).toEqual(shared);
+	});
 
 	it('puts a notification’s kind under its title, not over it', async () => {
 		await show(390, 'notifications');
 		const article = one('article');
 		const kind = byText('article p', 'earnings');
 		expect(rect(kind).top).toBeGreaterThanOrEqual(rect(all('h2', article)[0]).bottom);
+	});
+});
+
+describe('a short name', () => {
+	it('keeps the request buttons on its line', async () => {
+		await show(390, 'shortRequests');
+		const row = one('.friend-requests-list .nq-row');
+		expect(rect(one('.nq-row-trailing', row)).top).toBeLessThan(
+			rect(one('.nq-row-body', row)).bottom
+		);
+	});
+});
+
+describe('a friendship note beside a panel title', () => {
+	it.each([
+		['profileFriends', 'Friends'],
+		['profileRequested', 'Requested']
+	])('%s is not written in gold', async (name, note) => {
+		for (const theme of ['light', 'dark']) {
+			document.documentElement.classList.toggle('dark', theme === 'dark');
+			document.documentElement.setAttribute('data-theme', theme);
+			await show(390, name);
+			const muted = document.body.appendChild(document.createElement('span'));
+			muted.className = 'text-muted-foreground';
+			expect(getComputedStyle(byText('[id^="friend-action-"] span', note)).color).toBe(
+				getComputedStyle(muted).color
+			);
+			muted.remove();
+			cleanup();
+		}
+	});
+});
+
+describe('the new channel row', () => {
+	it('puts its button under the field and the note, not beside the note', async () => {
+		for (const width of [640, 1440]) {
+			await show(width, 'groupSettings');
+			const form = one('form[action$="/channels"]');
+			const item = rect(form.firstElementChild!);
+			expect(rect(one('button', form)).top, `${width}`).toBeGreaterThanOrEqual(item.bottom);
+			cleanup();
+		}
+	});
+});
+
+describe('the leaderboard tabs', () => {
+	it('stay inside the page in Portuguese', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [320, 390]) {
+			await show(width, 'leaderboard');
+			for (const tabs of all('.segmented-control')) {
+				expect(tabs.scrollWidth, `${width}`).toBeLessThanOrEqual(tabs.clientWidth);
+				expect(rect(tabs).right, `${width}`).toBeLessThanOrEqual(width - 16);
+			}
+			cleanup();
+		}
+	});
+});
+
+describe('a bank transaction to review', () => {
+	it('keeps its pillar and buttons inside the row in Portuguese', async () => {
+		app.page.data.locale = 'pt-PT';
+		for (const width of [320, 390]) {
+			await show(width, 'banksReview');
+			const form = one('form[action="?/import"]');
+			const row = rect(form.closest('li')!);
+			for (const control of all('select, button', form)) {
+				expect(rect(control).right, `${width} ${control.textContent}`).toBeLessThanOrEqual(
+					row.right - 16
+				);
+				expect(control.scrollWidth).toBeLessThanOrEqual(control.clientWidth);
+			}
+			cleanup();
+		}
+	});
+});
+
+describe('names and counts in a row', () => {
+	it.each([
+		['board', () => byText('[data-post-row] span', 'norviq')],
+		['board', () => byText('[data-post-row] a', '2 new')],
+		['post', () => byText('[data-comment] span', 'norviq')]
+	])('%s writes them in ink, keeping gold for actions and the selected place', async (name, el) => {
+		await show(390, name);
+		const ink = document.body.appendChild(document.createElement('span'));
+		ink.className = 'text-foreground';
+		expect(getComputedStyle(el()).color).toBe(getComputedStyle(ink).color);
+		ink.remove();
 	});
 });

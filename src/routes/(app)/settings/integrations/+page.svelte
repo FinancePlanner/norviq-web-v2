@@ -198,7 +198,9 @@
 				<div class="mt-4 flex flex-wrap items-center gap-3">
 					<span class="settings-status-pill">{tLabel(vm.ibkr.statusLabel)}</span>
 					{#if vm.ibkr.displayName !== ''}
-						<span class="text-sm text-muted-foreground">{vm.ibkr.displayName}</span>
+						<span class="min-w-0 text-sm wrap-anywhere text-muted-foreground"
+							>{vm.ibkr.displayName}</span
+						>
 					{/if}
 				</div>
 				{#if vm.ibkr.statusDetail !== ''}

@@ -26,7 +26,26 @@ import EditProfile from '../../../routes/(app)/settings/profile/+page.svelte';
 import ApiAccess from '../../../routes/(app)/settings/api-access/+page.svelte';
 import About from '../../../routes/(app)/settings/about/+page.svelte';
 
+import SearchResults from '#lib/features/social/friends/SearchResults.svelte';
+import XCallback from '../../../routes/(app)/friends/x/callback/+page.svelte';
+import FacebookCallback from '../../../routes/(app)/friends/facebook/callback/+page.svelte';
+import GroupChat from '#lib/features/social/groups/GroupChat.svelte';
+
 export const pages = {
+	banksReview: [Banks, { data: f.banksReview }],
+	tokenList: [ApiAccess, { data: f.tokenList, form: null }],
+	linked: [Integrations, { data: f.linked, form: null }],
+	linking: [Integrations, { data: f.linking, form: null }],
+	shortRequests: [Friends, { data: f.shortRequests }],
+	shortInvitation: [GroupsHome, f.shortInvitation],
+	profileFriends: [Profile, { data: f.profileOf('friends') }],
+	profileRequested: [Profile, { data: f.profileOf('outgoing_pending') }],
+	profileAsks: [Profile, { data: f.profileOf('incoming_pending') }],
+	profileNew: [Profile, { data: f.profileOf('none') }],
+	search: [SearchResults, f.search],
+	xCallback: [XCallback, { data: f.xMatches }],
+	facebookCallback: [FacebookCallback, { data: f.facebookMatches }],
+	chat: [GroupChat, f.chat],
 	boards: [Boards, { data: f.boards, form: null }],
 	board: [Board, { data: f.boardDetail }],
 	activity: [Activity, { data: f.activity }],

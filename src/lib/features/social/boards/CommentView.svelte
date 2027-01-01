@@ -31,7 +31,7 @@
 		{#if comment.deleted}
 			<span>{t('[deleted]')}</span>
 		{:else}
-			<span class="font-medium text-tint">{comment.author}</span>
+			<span class="font-medium text-foreground">{comment.author}</span>
 		{/if}
 		<span>{tLabel(comment.age)}</span>
 	</p>

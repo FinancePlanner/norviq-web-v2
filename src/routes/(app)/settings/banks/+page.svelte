@@ -139,10 +139,10 @@
 				{:else}
 					<ul class="space-y-3">
 						{#each vm.suggestions as t (t.id)}
-							<li class="rounded-xl border border-[var(--border)] p-4">
-								<div class="flex items-center justify-between">
-									<span class="font-medium">{t.title}</span>
-									<span class="vigil-mono font-semibold tabular-nums">{t.amount}</span>
+							<li class="rounded-xl border border-[var(--border)] p-4 wrap-anywhere">
+								<div class="flex items-center justify-between gap-3">
+									<span class="min-w-0 font-medium">{t.title}</span>
+									<span class="vigil-mono shrink-0 font-semibold tabular-nums">{t.amount}</span>
 								</div>
 								<p class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
 									<span>{tLabel(t.date)}</span>
@@ -154,7 +154,7 @@
 									{/if}
 								</p>
 								<form
-									class="mt-3 flex items-center gap-2"
+									class="mt-3 flex flex-wrap items-center gap-2"
 									method="POST"
 									action="?/import"
 									use:enhance={withSpinner()}
@@ -167,14 +167,14 @@
 										aria-label={tr('Budget pillar')}
 										options={pillarSelectOptions}
 									/>
-									<SubmitButton class="!w-auto px-3 py-1.5 text-sm"
+									<SubmitButton class="h-[42px] !w-auto px-3 text-sm"
 										>{tr('Add as expense')}</SubmitButton
 									>
 									<button
 										type="submit"
 										formaction="?/dismiss"
 										formnovalidate
-										class="px-3 py-1.5 text-sm text-danger hover:text-danger"
+										class="h-[42px] px-3 text-sm text-danger hover:text-danger"
 										>{tr('Dismiss')}</button
 									>
 								</form>

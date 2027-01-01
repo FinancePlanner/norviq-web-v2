@@ -362,3 +362,141 @@ export const apiAccess = {
 	successMessage: '',
 	errorMessage: ''
 };
+
+export const banksReview = {
+	vm: {
+		...banks.vm,
+		suggestions: [
+			{
+				id: 't1',
+				title: LONG,
+				amount: '€1,234.56',
+				date: '29 Oct 2026',
+				pending: true,
+				possibleDuplicate: true
+			}
+		]
+	}
+};
+export const tokenList = {
+	...apiAccess,
+	newToken: '',
+	tokens: [
+		{
+			id: 'k1',
+			name: LONG,
+			scopes: ['portfolio:read', 'expenses:read'],
+			created: '29 Oct 2026',
+			expires: 'Never',
+			lastUsed: '2h'
+		}
+	]
+};
+const telegram = {
+	available: true,
+	connected: false,
+	botUsername: 'example_bot',
+	connectedAt: '29 Oct 2026',
+	lastSeenAt: '',
+	code: '',
+	codeExpiresIn: '',
+	deepLink: '',
+	alerts: [],
+	loadError: false
+};
+export const linked = {
+	vm: {
+		...integrations.vm,
+		ibkr: {
+			status: 'connected',
+			statusLabel: 'Connected',
+			displayName: LONG,
+			statusDetail: 'Last synced today.'
+		},
+		telegram: {
+			...telegram,
+			connected: true,
+			alerts: [{ kind: 'price', label: 'Price alerts', enabled: true, quietHours: '22:00-08:00' }]
+		}
+	}
+};
+export const linking = { vm: { ...integrations.vm, telegram } };
+
+export const shortRequests = {
+	...friends,
+	requests: {
+		incoming: [{ id: 'r1', from: user('u1', 'rui'), to: user('me', 'ana'), createdAt: '' }],
+		outgoing: []
+	}
+};
+export const shortInvitation = {
+	...groupsHome,
+	invitations: [{ id: 'i1', group: group('g3', 'Income'), inviter: 'rui' }]
+};
+export const profileOf = (friendshipStatus: string) => ({
+	...profile,
+	profile: { ...profile.profile, user: { ...profile.profile.user, friendshipStatus } }
+});
+export const search = {
+	vm: {
+		query: 'su',
+		errorMessage: '',
+		users: ['none', 'incoming_pending'].map((friendshipStatus, i) => ({
+			...user(`s${i}`, LONG),
+			friendshipStatus
+		}))
+	}
+};
+export const xMatches = {
+	matches: { matches: [{ user: user('u4', LONG) }], totalFollowingScanned: 40 },
+	errorMessage: ''
+};
+export const facebookMatches = {
+	matches: { matches: [{ user: user('u4', LONG) }], friendsGranted: 40 },
+	errorMessage: ''
+};
+export const chat = {
+	vm: {
+		groupId: 'g1',
+		groupName: LONG,
+		emoji: '',
+		ticker: 'SCHD',
+		channelId: 'c1',
+		channels: [{ id: 'c1', name: 'general', href: '/groups/g1/c/c1', unread: 2, active: true }],
+		canInvite: true,
+		canManage: true,
+		channelName: 'general',
+		channelTopic: LONG,
+		rail: [
+			{ id: 'g1', name: LONG, emoji: '', href: '/groups/g1', unread: 2, muted: false, active: true }
+		],
+		invitations: 1,
+		messages: [
+			{
+				id: 'm1',
+				seq: 1,
+				clientId: 'x1',
+				author: LONG,
+				initial: 'S',
+				time: '10:00',
+				stamp: '2026-10-29T10:00:00Z',
+				segments: [{ text: LONG }],
+				deleted: false,
+				continued: false,
+				dayLabel: '29 Oct',
+				newDivider: false,
+				own: false,
+				canDelete: true,
+				canReport: true
+			}
+		],
+		oldestSeq: 1,
+		lastSeq: 1,
+		hasMoreBefore: false,
+		canPost: true,
+		canModerate: true,
+		postBlocked: '',
+		notice: '',
+		error: ''
+	}
+};
