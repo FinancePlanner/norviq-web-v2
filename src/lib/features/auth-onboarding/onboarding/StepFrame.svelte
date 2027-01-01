@@ -7,7 +7,7 @@
 
 	interface Props {
 		title: string;
-		lead: string;
+		lead?: string;
 		/** 1 to 4. Without it there is no bar, and without a way back either it is the opening screen. */
 		part?: number;
 		/** Where Back leads. */
@@ -60,7 +60,7 @@
 	{@render picture?.()}
 	<div>
 		<h1 {id} tabindex="-1" bind:this={heading}>{title}</h1>
-		<p>{lead}</p>
+		{#if lead}<p>{lead}</p>{/if}
 	</div>
 	{@render children(id)}
 </div>

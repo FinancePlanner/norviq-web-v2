@@ -287,13 +287,15 @@ describe('where the gate sends someone this browser does not know yet', () => {
 	])('%s', async (_name, step, stored, expected) => {
 		account = { step, finished: false, answers: stored };
 		expect(await pageAt(TODAY)).toBe(expected);
-		// The answers are asked for only when the step does not say enough, and once.
-		expect(calls.filter((call) => call === ANSWERS)).toHaveLength(step === 'welcome' ? 1 : 0);
+		// The answers are asked for only when the step does not say enough, and once. The last page
+		// needs the goal for what it offers.
+		const asks = step === 'welcome' || step === 'done';
+		expect(calls.filter((call) => call === ANSWERS)).toHaveLength(asks ? 1 : 0);
 		expect(writes).not.toContainEqual({ funnelStep: 'welcome' });
 
 		calls = [];
 		await pageAt(TODAY);
-		expect(calls).not.toContain(ANSWERS);
+		expect(calls.includes(ANSWERS)).toBe(step === 'done');
 	});
 
 	test('the old welcome and the answers cannot be read: the questions, and nothing is lost', async () => {
@@ -435,7 +437,8 @@ describe('redirects always end on the right page', () => {
 	const PRESSED: Record<string, [string, Record<string, string>]> = {
 		'go on free': [`${PLANS}/continue`, {}],
 		skip: ['/onboarding/skip', { step: 'questions' }],
-		'go to Today': ['/onboarding/complete', {}]
+		'go to Today': ['/onboarding/complete', {}],
+		'set a goal': ['/onboarding/complete', { to: GOALS }]
 	};
 	const LOGIN = `/login?next=${GOALS}`;
 	const ABOUT = `${QUESTIONS}?step=about`;
@@ -507,6 +510,9 @@ describe('redirects always end on the right page', () => {
 				return destination(c, PLANS);
 			case 'go to Today':
 				return afterFinish(home);
+			case 'set a goal':
+				// It forgets the page set aside, unless the session cannot.
+				return afterFinish(GOALS);
 			default: {
 				if (open) return QUESTIONS;
 				if (marks === 'skipped the questions') return afterFinish(home);

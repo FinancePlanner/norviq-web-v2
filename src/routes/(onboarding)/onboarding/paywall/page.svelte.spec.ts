@@ -24,7 +24,7 @@ afterEach(() => document.removeEventListener('submit', record));
 
 test('going on free is sent once', async () => {
 	const vm = { revenueCatAPIKey: '', appUserId: '', canWebCheckout: false, appStoreURL: '' };
-	const data = { step: 0, vm: { ...vm, planOptions: [] } } as unknown as PageProps['data'];
+	const data = { roomy: true, vm: { ...vm, planOptions: [] } } as unknown as PageProps['data'];
 	render(Page, { data, form: null, params: {} });
 	const button = page.getByRole('button', { name: 'Continue with limited Norviq' });
 	await expect.element(button).toBeEnabled();

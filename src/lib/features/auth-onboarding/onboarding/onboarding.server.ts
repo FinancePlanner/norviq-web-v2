@@ -203,17 +203,20 @@ export async function saveOnboardingAnswers(
 
 // --- funnel guard ------------------------------------------------------------
 
-/**
- * afterOnboardingPath: the next path sign-in set aside for onboarding
- * (popped once), or the dashboard.
- */
-export async function afterOnboardingPath(event: RequestEvent): Promise<string> {
-	const { session } = event.locals;
-	const next = safeNextPath(session.getString(OnboardingKey.PendingNext));
-	if (session.get(OnboardingKey.PendingNext)) await session.remove(OnboardingKey.PendingNext);
+/** The page that sign-in set aside for onboarding, '' without one. */
+export function pageSetAside({ locals }: RequestEvent): string {
+	const next = safeNextPath(locals.session.getString(OnboardingKey.PendingNext));
 	// An older session may hold an onboarding page. If this one cannot be saved, it would come back
 	// here forever.
-	return next && !isOnboardingPage(next) ? next : '/dashboard';
+	return next && !isOnboardingPage(next) ? next : '';
+}
+
+/** Where onboarding leads, `to` before the page set aside. That one is forgotten either way. */
+export async function afterOnboardingPath(event: RequestEvent, to = ''): Promise<string> {
+	const { session } = event.locals;
+	const next = to || pageSetAside(event);
+	if (session.get(OnboardingKey.PendingNext)) await session.remove(OnboardingKey.PendingNext);
+	return next || '/dashboard';
 }
 
 /** The answer to the first question, also when it was given on another device. */

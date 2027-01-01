@@ -16,5 +16,5 @@ export const load: PageServerLoad = async (event) => {
 	// A session that cannot be saved never knows, so the server is asked before sending anyone away.
 	if (!requiresPaywall(event) && (await resume(event)) !== PLANS_PATH) redirect(303, '/onboarding');
 	await recordFunnelStep(event, 'paywall');
-	return { step: 0, vm: await loadPaywallVM(event) };
+	return { roomy: true, vm: await loadPaywallVM(event) };
 };

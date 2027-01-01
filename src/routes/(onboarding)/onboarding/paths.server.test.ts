@@ -7,6 +7,7 @@ import { POST as complete } from './complete/+server.js';
 import { actions as holdingsActions, load as openHoldings } from './import/+page.server.js';
 import { actions as csvActions, load as openCSV } from './import/csv/+page.server.js';
 import { actions as typedActions, load as openTyped } from './import/manual/+page.server.js';
+import { load as openResult } from './done/+page.server.js';
 import { POST as skip } from './skip/+server.js';
 
 // The first step and its end: the real pages and session, over a backend that remembers.
@@ -503,4 +504,151 @@ describe('the holdings', () => {
 		expect(await run(openCSV, `${IMPORT}/csv`)).toMatchObject({ open: true });
 		expect(await run(openTyped, `${IMPORT}/manual`)).toMatchObject({ open: true });
 	});
+});
+
+describe('the result', () => {
+	const show = (from = '') => run(openResult, DONE + (from && `?from=${from}`));
+	const SUMMARY = 'GET /v1/portfolio/summary';
+	const stock = (symbol: string, currency = 'USD') => ({ symbol, value: 120, currency });
+	const summary = (more: object = {}) => ({
+		baseCurrency: 'USD',
+		totalValue: 9000,
+		totalCost: 8420.5,
+		unrealizedPnl: 579.5,
+		realizedPnl: 0,
+		cashBalance: 0,
+		allocation: [stock('AAPL'), stock('MSFT')],
+		...more
+	});
+	const SAVED = { kind: 'holdings', holdings: null };
+
+	test('of holdings is what was paid, in how many', async () => {
+		says[SUMMARY] = summary();
+		expect(await show('holdings')).toMatchObject({
+			kind: 'holdings',
+			holdings: { cost: 8420.5, currency: 'USD', count: 2 }
+		});
+		// The API answers in the currency of the browser for who never chose one.
+		expect(made(SUMMARY)[0].language).toBe('en-US');
+	});
+
+	test('cash is no holding, and nothing that was paid for', async () => {
+		const allocation = [stock('AAPL'), stock('CASH')];
+		says[SUMMARY] = summary({ allocation, cashBalance: 120 });
+		expect(await show('holdings')).toMatchObject({ holdings: { count: 1, cost: 8420.5 } });
+	});
+
+	test.each<[string, unknown]>([
+		['several currencies', summary({ allocation: [stock('AAPL'), stock('SAP', 'EUR')] })],
+		['a cost that was converted', summary({ allocation: [stock('SAP', 'EUR')] })],
+		['pence', summary({ baseCurrency: 'GBP', allocation: [stock('VOD', 'GBp')] })],
+		['a holding left out of the sum', summary({ unpriced: ['MSFT'] })],
+		['a missing rate', summary({ fxMissing: ['SEK'] })],
+		['no cost at all', summary({ totalCost: 0 })],
+		['an answer that is not one', {}],
+		['a refusal', Response.json({}, { status: 500 })],
+		['no answer', new Error('down')]
+	])('of holdings has no figure with %s', async (_name, said) => {
+		says[SUMMARY] = said;
+		expect(await show('holdings')).toMatchObject(SAVED);
+	});
+
+	test('without a holding it is not about holdings', async () => {
+		says[SUMMARY] = summary({ allocation: [], totalCost: 0 });
+		expect(await show('holdings')).toMatchObject({ kind: '', holdings: null });
+	});
+
+	const budget = (targetShares: Record<string, number>, netSalary = 2600) => ({
+		netSalary,
+		targetShares,
+		currencyCode: 'CHF'
+	});
+
+	test('of a budget is this month, as it is stored', async () => {
+		month = budget({ fundamentals: 0.5, futureYou: 0.3, fun: 0.2 });
+		expect(await show('budget')).toMatchObject({
+			kind: 'budget',
+			budget: {
+				pay: 2600,
+				currency: 'CHF',
+				fundamentals: 1300,
+				futureYou: 780,
+				fun: 520,
+				others: false
+			}
+		});
+	});
+
+	test('of a budget with parts of its own says that there are others', async () => {
+		month = budget({ fundamentals: 0.5, fun: 0.2, travel: 0.3 });
+		expect(await show('budget')).toMatchObject({ budget: { fun: 520, others: true } });
+		month = budget({ travel: 1 }, 0);
+		expect(await show('budget')).toMatchObject({ kind: 'budget', budget: null });
+	});
+
+	test('of a budget that is not there, or cannot be read', async () => {
+		expect(await show('budget')).toMatchObject({ kind: '', budget: null });
+		says['GET /v1/budget/snapshots'] = new Error('down');
+		expect(await show('budget')).toMatchObject({ kind: 'budget', budget: null });
+	});
+
+	test.each(['', 'goals', 'toString'])('from %j has no figures', async (from) => {
+		expect(await show(from)).toMatchObject({ kind: '', holdings: null, budget: null });
+		expect(calls.map(({ call }) => call)).not.toContain(SUMMARY);
+	});
+
+	test('opening it finishes nothing and reports nothing', async () => {
+		for (const from of ['', 'holdings', 'budget']) await show(from);
+		expect(account.finished).toBe(false);
+		expect(made('PATCH /v1/onboarding')).toEqual([]);
+		expect(await reported()).toEqual([undefined, undefined]);
+	});
+
+	describe('what may come next', () => {
+		test.each<[string, string, string[]]>([
+			['budget', 'control_spending', ['goal', 'holding']],
+			['holdings', 'build_wealth', ['goal', 'budget']],
+			['holdings', 'track_portfolio', ['budget', 'goal']],
+			['', 'control_spending', ['goal', 'holding']],
+			['', 'build_wealth', ['goal', 'budget']],
+			['', 'replace_spreadsheets', ['budget', 'goal']],
+			['', '', ['budget', 'goal']]
+		])('from %j, for %j', async (from, goal, next) => {
+			account.goal = goal;
+			if (from === 'holdings') says[SUMMARY] = summary();
+			if (from === 'budget') month = budget({ fun: 1 });
+			expect(await show(from)).toMatchObject({ next });
+		});
+	});
+
+	test.each([
+		[undefined, false],
+		[JOIN, true],
+		['/onboarding/import', false]
+	])('with %j set aside', async (aside, waits) => {
+		await marks({ onboardingPendingNext: aside });
+		expect(await show()).toMatchObject({ waits });
+		// Looking does not use it up.
+		expect(await flag('onboardingPendingNext')).toBe(aside);
+	});
+
+	test.each(['/goals/setup', '/expenses', '/portfolio'])(
+		'%s is followed, and the page set aside is forgotten',
+		async (to) => {
+			await marks({ onboardingPendingNext: JOIN });
+			expect(await leave({ to })).toBe(to);
+			expect(account.finished).toBe(true);
+			expect(await flag('onboardingPendingNext')).toBeUndefined();
+			expect(await reported()).toEqual(['onboarding_completed', '{"via":"complete"}']);
+		}
+	);
+
+	test.each(['', '/settings', '/portfolio/x', '/portfolio?a=b', '//evil.example', '/expenses '])(
+		'%j is not followed',
+		async (to) => {
+			await marks({ onboardingPendingNext: JOIN });
+			expect(await leave({ to })).toBe(JOIN);
+			expect(await leave({ to })).toBe(TODAY);
+		}
+	);
 });

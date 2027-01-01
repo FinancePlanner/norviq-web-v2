@@ -1,15 +1,14 @@
 <script lang="ts">
-	// templates.OnboardingLayout: topbar (logo + log out), progress bar when
-	// step > 0, then the page. A page without a step draws its own bar and sets its own space.
+	// templates.OnboardingLayout: topbar (logo + log out), then the page. A page draws its own bar and
+	// sets its own space, or is `roomy`.
 	// <meta name="robots" content="noindex"> is onboarding.MetaTags(); the <title> comes from each
 	// page.
 	import { t } from '#lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 	import BrandLogo from '#lib/components/norviq/BrandLogo.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
-	import ProgressBar from './ProgressBar.svelte';
 
-	let { step, children }: { step?: number; children?: Snippet } = $props();
+	let { roomy = false, children }: { roomy?: boolean; children?: Snippet } = $props();
 
 	// <body class="onboarding-body">
 	$effect(() => {
@@ -23,7 +22,7 @@
 </svelte:head>
 
 <div class="mesh-bg fixed inset-0 -z-10" aria-hidden="true"></div>
-<div class="onboarding-shell" class:plain={step === undefined}>
+<div class="onboarding-shell" class:plain={!roomy}>
 	<header class="onboarding-topbar">
 		<a href="/dashboard" class="logo flex items-center gap-2" aria-label="Norviq">
 			<BrandLogo variant="icon" />
@@ -34,14 +33,9 @@
 	</header>
 	<div
 		id="main-content"
-		class={['onboarding-content mx-auto w-full max-w-3xl px-4', step !== undefined && 'py-8']}
+		class={['onboarding-content mx-auto w-full max-w-3xl px-4', roomy && 'pt-16 pb-8']}
 	>
-		{#if step}
-			<ProgressBar activeStep={step} />
-		{/if}
-		<div class={[step !== undefined && 'mt-8']}>
-			{@render children?.()}
-		</div>
+		{@render children?.()}
 	</div>
 </div>
 

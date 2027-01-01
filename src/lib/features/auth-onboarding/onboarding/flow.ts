@@ -49,3 +49,11 @@ export function firstStepPath(
 /** The ways to add holdings. */
 export const HOLDINGS_WAYS = ['csv', 'manual', 'later'] as const;
 export type HoldingsWay = (typeof HOLDINGS_WAYS)[number];
+
+/** What the last page offers, and where that is. */
+export const NEXT_PATHS = {
+	goal: '/goals/setup',
+	budget: '/expenses',
+	holding: '/portfolio'
+} as const;
+export type NextThing = keyof typeof NEXT_PATHS;

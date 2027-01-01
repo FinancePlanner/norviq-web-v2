@@ -54,9 +54,9 @@ registered outside every group in Go, so it is ungrouped here.
 - [x] `POST /onboarding/import/manual` → default action (`action=add_row` / `continue`)
 - [x] `GET /onboarding/budget` → `(onboarding)/onboarding/budget`
 - [x] `POST /onboarding/budget` → default action (`?step=` is the screen it leads to)
-- [x] `GET /onboarding/done` → `(onboarding)/onboarding/done`
+- [x] `GET /onboarding/done` → `(onboarding)/onboarding/done` (`?from=holdings|budget` shows that result)
 - [x] `POST /onboarding/skip` → `(onboarding)/onboarding/skip/+server.ts` (posted from several pages)
-- [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts`
+- [x] `POST /onboarding/complete` → `(onboarding)/onboarding/complete/+server.ts` (`to` is one of the links of the last page)
 
 ## Guided start (app group)
 
