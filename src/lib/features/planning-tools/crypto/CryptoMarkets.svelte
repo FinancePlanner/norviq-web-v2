@@ -224,7 +224,7 @@
 			{:else}
 				{#if heatmap}
 					<vigil.Panel class="mt-4 p-4 md:p-5" titleID="crypto-heatmap-title">
-						<div class="flex items-end justify-between gap-3 px-1">
+						<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 px-1">
 							<h2 id="crypto-heatmap-title" class="nq-panel-title">{t('Heat-map')}</h2>
 							<span class="text-footnote text-muted-foreground"
 								>{t('Size shows market cap, color shows the %@ change.', vm.timeframeLabel)}</span

@@ -407,6 +407,15 @@ describe('a crypto holding', () => {
 	});
 });
 
+describe('the crypto heat-map title', () => {
+	it('is not squeezed into a column by its note on a phone', async () => {
+		app.page.data.locale = 'pt-PT';
+		await open('crypto markets', 390);
+		const title = one('#crypto-heatmap-title');
+		expect(rect(title).height).toBeLessThan(2 * parseFloat(getComputedStyle(title).lineHeight));
+	});
+});
+
 describe('dates', () => {
 	const iso = /\d{4}-\d{2}-\d{2}/;
 
