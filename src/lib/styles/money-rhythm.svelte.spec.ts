@@ -8,6 +8,7 @@ const app = vi.hoisted(() => ({
 }));
 vi.mock('$app/state', () => app);
 
+import ImportSummaryPanel from '#lib/features/money/import/ImportSummaryPanel.svelte';
 import PlanItemPanel from '#lib/features/money/expenses/panels/PlanItemPanel.svelte';
 import { LONG, MONEY_PAGES, PLAN_ITEM } from './__fixtures__/money';
 
@@ -71,6 +72,31 @@ function outside(): string[] {
 			found.push(node.textContent.trim().slice(0, 30));
 	}
 	expect(measured, 'texts measured').toBeGreaterThan(3);
+	return found;
+}
+/** What a field shows of its own accord and has no room for: each choice, a number, a hint. */
+function cutInFields(): string[] {
+	const pen = document.createElement('canvas').getContext('2d')!;
+	const found: string[] = [];
+	for (const el of all('.app-page-content :is(select, input:not([type="hidden"]))')) {
+		if (!(el instanceof HTMLSelectElement || el instanceof HTMLInputElement)) continue;
+		const css = getComputedStyle(el as Element);
+		pen.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+		pen.letterSpacing = css.letterSpacing === 'normal' ? '0px' : css.letterSpacing;
+		const isNumber = el.type === 'number';
+		// The browser keeps room for the two small arrows of a number.
+		const room =
+			el.clientWidth -
+			parseFloat(css.paddingLeft) -
+			parseFloat(css.paddingRight) -
+			(isNumber ? 15 : 0);
+		const texts =
+			el instanceof HTMLSelectElement
+				? [...el.options].map((option) => option.text)
+				: [el.placeholder, isNumber ? el.value : ''];
+		for (const text of texts)
+			if (pen.measureText(text).width > room) found.push(`${el.name}: ${text}`);
+	}
 	return found;
 }
 /** Two texts that lie on each other. */
@@ -164,6 +190,30 @@ describe('sections', () => {
 });
 
 describe('the tables of an import', () => {
+	it('can be scrolled with the keyboard, and have the name of their title', async () => {
+		for (const width of [390, 1440]) {
+			await show(width, 'importReview');
+			const boxes = all('#review-form table').map((table) => table.parentElement!);
+			const names = ['Where do these belong?', 'Columns', 'Rows'];
+			expect(boxes.length).toBe(names.length);
+			for (const [i, box] of boxes.entries()) {
+				expect(getComputedStyle(box).overflowX).toBe('auto');
+				await expect.element(page.getByRole('region', { name: names[i] })).toBe(box);
+				expect(box.tabIndex).toBe(0);
+				box.focus({ focusVisible: true });
+				expect(document.activeElement).toBe(box);
+				const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(box);
+				expect(outlineStyle).not.toBe('none');
+				const ring = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+				expect(rect(box).left).toBeGreaterThanOrEqual(ring);
+				expect(document.documentElement.clientWidth - rect(box).right).toBeGreaterThanOrEqual(ring);
+				for (let up = box.parentElement; up && up !== document.body; up = up.parentElement)
+					expect(getComputedStyle(up).overflowX, up.className).toBe('visible');
+			}
+			cleanup();
+		}
+	});
+
 	it('show the whole focus ring of what is in them', async () => {
 		for (const width of [390, 1440]) {
 			await show(width, 'importReview');
@@ -185,7 +235,29 @@ describe('the tables of an import', () => {
 	});
 });
 
+it('keeps the months of a finished import apart', async () => {
+	await page.viewport(390, 900);
+	const months = ['2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+	render(ImportSummaryPanel, {
+		vm: { imported: 31, skipped: 0, failed: 0, createdCategories: [], months }
+	});
+	const links = all('a[href*="month="]').map(rect);
+	expect(links.length).toBe(months.length);
+	for (const [i, b] of links.slice(1).entries())
+		expect(Math.max(b.left - links[i].right, b.top - links[i].bottom)).toBeGreaterThanOrEqual(8);
+});
+
 describe('the bulk editor', () => {
+	it.each(['en', 'pt-PT'])('shows in full what is in its fields (%s)', async (locale) => {
+		app.page.data.locale = locale;
+		for (const width of [320, 360, 390, 640, 768, 1024, 1440]) {
+			await show(width, 'bulk');
+			expect(all('form :is(select, input[type="number"])').length).toBe(8);
+			expect(cutInFields(), `${width}`).toEqual([]);
+			cleanup();
+		}
+	});
+
 	it('has the same field of every item at the same place', async () => {
 		for (const width of [768, 1440]) {
 			await show(width, 'bulk');
@@ -269,6 +341,8 @@ describe('an expense of a pillar', () => {
 			const actions = all('a, button', row);
 			expect(actions.length).toBe(2);
 			for (const el of actions) expect(rect(el).height).toBeGreaterThanOrEqual(44);
+			const amount = textBox(one('.tabular-nums', row));
+			expect(textBox(actions[1]).right, `${width}`).toBeCloseTo(amount.right, 0);
 			cleanup();
 		}
 	});

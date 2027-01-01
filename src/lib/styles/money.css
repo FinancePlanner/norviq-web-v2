@@ -151,7 +151,8 @@
    name keeps its room. */
 .expense-actions {
 	display: flex;
-	width: 100%;
+	/* The words end under the amount, and their own room past it. */
+	width: calc(100% + 0.5rem);
 	justify-content: flex-end;
 	margin: 0 -0.5rem -0.5rem 0;
 }

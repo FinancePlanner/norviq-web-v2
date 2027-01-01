@@ -19,8 +19,10 @@
 	{#if vm.createdCategories.length > 0}
 		<p class="text-subhead text-muted-foreground">{t('New categories were created for you.')}</p>
 	{/if}
-	{#each vm.months as month (month)}
-		<a class="btn-secondary" href={'/expenses?month=' + month}>{tLabel(month)}</a>
-	{/each}
+	<div class="flex flex-wrap gap-2">
+		{#each vm.months as month (month)}
+			<a class="btn-secondary" href={'/expenses?month=' + month}>{tLabel(month)}</a>
+		{/each}
+	</div>
 	<PrimaryButton href="/expenses" fullWidth>{t('Back to expenses')}</PrimaryButton>
 </section>

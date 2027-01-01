@@ -97,13 +97,20 @@
 		</section>
 	{/if}
 
+	<!-- The tables scroll sideways in themselves, by keyboard too. -->
 	{#if vm.categories.length > 0}
 		<section class="money-section">
-			<vigil.PanelHeader title={t('Where do these belong?')} />
+			<vigil.PanelHeader id="import-pillars-title" title={t('Where do these belong?')} />
 			<p class="mb-3 text-subhead text-muted-foreground">
 				{t('We do not guess a pillar. Rows without one stay out of the import.')}
 			</p>
-			<div class="expenses-plan-table-wrap">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				class="expenses-plan-table-wrap"
+				role="region"
+				aria-labelledby="import-pillars-title"
+				tabindex="0"
+			>
 				<table class="expenses-plan-table">
 					<thead>
 						<tr><th>{t('From your sheet')}</th><th>{t('Pillar')}</th></tr>
@@ -155,8 +162,14 @@
 	{/if}
 
 	<section class="money-section">
-		<vigil.PanelHeader title={t('Columns')} />
-		<div class="expenses-plan-table-wrap">
+		<vigil.PanelHeader id="import-columns-title" title={t('Columns')} />
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="expenses-plan-table-wrap"
+			role="region"
+			aria-labelledby="import-columns-title"
+			tabindex="0"
+		>
 			<table class="expenses-plan-table">
 				<thead>
 					<tr><th>{t('Column')}</th><th>{t('Example')}</th><th>{t('Import as')}</th></tr>
@@ -191,6 +204,7 @@
 
 	<section class="money-section">
 		<vigil.PanelHeader
+			id="import-rows-title"
 			title={vm.truncated ? t('First %@ of %@ rows', vm.rows.length, vm.totalRows) : t('Rows')}
 		/>
 		{#if vm.rows.length === 0}
@@ -198,7 +212,13 @@
 				{t('Nothing to import')}. {t('We could not read any expense rows from that sheet.')}
 			</p>
 		{:else}
-			<div class="expenses-plan-table-wrap">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				class="expenses-plan-table-wrap"
+				role="region"
+				aria-labelledby="import-rows-title"
+				tabindex="0"
+			>
 				<table class="expenses-plan-table">
 					<thead>
 						<tr

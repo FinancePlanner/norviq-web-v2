@@ -44,12 +44,15 @@
 		</section>
 	{:else}
 		<div class="money-pair">
-			<form method="post" action="/expenses/bulk">
+			<form method="post" action="/expenses/bulk" class="@container">
 				<input type="hidden" name="snapshot_id" value={data.drift.snapshotID} />
 				<input type="hidden" name="revision" value={String(data.drift.revision)} />
 				<input type="hidden" name="month" value={data.monthQuery} />
 				{#each data.planItems as item (item.id)}
-					<div class="grid grid-cols-2 items-end gap-3 border-t border-border py-4 md:grid-cols-4">
+					<!-- By the room in the form, which the text beside it takes some of. -->
+					<div
+						class="grid items-end gap-3 border-t border-border py-4 @min-[20rem]:grid-cols-2 @min-[40rem]:grid-cols-4"
+					>
 						<div class="col-span-full">
 							<p class="font-semibold wrap-anywhere">{item.title}</p>
 							<p class="text-footnote text-muted-foreground">{item.pillar}</p>
