@@ -29,6 +29,14 @@
 		text-align: right;
 		cursor: pointer;
 	}
+	@media (max-width: 359px) {
+		.head-action {
+			max-width: 9.75rem;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 0 var(--space-2);
+		}
+	}
 	.head-action:hover {
 		text-decoration: underline;
 	}

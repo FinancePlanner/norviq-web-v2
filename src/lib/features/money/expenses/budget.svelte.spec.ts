@@ -279,6 +279,21 @@ describe('the page at each width', () => {
 		}
 	});
 
+	it('keeps the title of a section clear of its action at 320, with the Pro mark too', async () => {
+		app.locale = 'pt-PT';
+		await page.viewport(320, 800);
+		document.body.style.paddingInline = '16px';
+		open({ isPro: false });
+		const actions = [...document.querySelectorAll('.head-action')];
+		expect(actions.length).toBeGreaterThan(5);
+		for (const action of actions) {
+			const title = action.closest('section')!.querySelector('h2')!;
+			const words = document.createRange();
+			words.selectNodeContents(title);
+			expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(box(action).left);
+		}
+	});
+
 	it('has activity and plan side by side from 1024px, one under the other below', async () => {
 		open();
 		const places = () => [box(section('Recent activity')), box(section('Plan items'))];
