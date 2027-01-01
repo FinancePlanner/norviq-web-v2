@@ -13,7 +13,7 @@
 <GroupsMeta title={t('%@ - Norviq', data.group.name)} />
 <div class="app-page-content vigil-document-page groups-preview-page">
 	<Notices error={tLabel(data.error)} />
-	<section class="glass-card dash-panel p-6 text-center" data-group-preview>
+	<section class="glass-card dash-panel text-center wrap-anywhere" data-group-preview>
 		<GroupTile group={data.group} size="mx-auto size-16 text-3xl" />
 		<h1 class="mt-4 text-xl font-semibold">{data.group.name}</h1>
 		{#if data.group.ticker}

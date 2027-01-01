@@ -20,17 +20,17 @@
 		subtitle={t('Replies to you and upvotes on your posts.')}
 	/>
 	{#if data.notice}
-		<p class="mb-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
+		<p class="rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm" role="status">
 			{tLabel(data.notice)}
 		</p>
 	{/if}
-	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+	<div class="grid grid-cols-1 gap-(--card-pad) lg:grid-cols-[minmax(0,1fr)_18rem]">
 		<section
 			class="glass-card dash-panel divide-y divide-[var(--color-border)]"
 			aria-label={t('Activity')}
 		>
 			{#if data.rows.length === 0}
-				<p class="p-6 text-sm text-muted-foreground">
+				<p class="text-sm text-muted-foreground">
 					{t('Nothing yet. Replies and upvotes on your posts show up here.')}
 				</p>
 			{/if}
@@ -38,7 +38,7 @@
 				<a
 					href={row.link}
 					class={[
-						'block p-4 hover:bg-black/5 dark:hover:bg-white/5',
+						'-mx-(--card-pad) block px-(--card-pad) py-3 wrap-anywhere first:pt-0 last:pb-0 hover:bg-black/5 dark:hover:bg-white/5',
 						row.unread && 'bg-[color-mix(in_srgb,var(--color-tint)_8%,transparent)]'
 					]}
 					data-activity-row
@@ -62,7 +62,7 @@
 				</a>
 			{/each}
 			{#if data.next}
-				<div class="p-4">
+				<div class="pt-3">
 					<a class="btn-secondary px-4" href={'/boards/activity?cursor=' + data.next}
 						>{t('Older')}</a
 					>
@@ -70,8 +70,8 @@
 			{/if}
 		</section>
 		<aside>
-			<section class="glass-card dash-panel p-5">
-				<h2 class="text-base font-semibold">{t('Push notifications')}</h2>
+			<section class="glass-card dash-panel">
+				<h2 class="nq-panel-title">{t('Push notifications')}</h2>
 				<p class="mt-1 text-xs text-muted-foreground">
 					{t('Sent to the Norviq iPhone app. This list always keeps everything.')}
 				</p>

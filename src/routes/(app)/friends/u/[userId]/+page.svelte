@@ -121,7 +121,7 @@
 		{/if}
 	</vigil.Panel>
 	{#if status !== Friendship.Blocked}
-		<vigil.Panel class="mt-6" titleID="profile-manage-title">
+		<vigil.Panel titleID="profile-manage-title">
 			<vigil.PanelHeader id="profile-manage-title" title={t('More')} />
 			<div class="mt-3 flex flex-wrap gap-2">
 				{#if status === Friendship.Friends}
@@ -152,7 +152,7 @@
 				</form>
 			</div>
 		</vigil.Panel>
-		<vigil.Panel class="mt-6" titleID="profile-report-title">
+		<vigil.Panel titleID="profile-report-title">
 			<vigil.PanelHeader
 				id="profile-report-title"
 				title={t('Report')}

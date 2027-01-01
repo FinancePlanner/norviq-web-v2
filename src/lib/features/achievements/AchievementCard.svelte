@@ -29,7 +29,7 @@
 		<span class="achievement-icon" aria-hidden="true">
 			<Icon name={card.icon} class="h-5 w-5" />
 		</span>
-		<div class="min-w-0 flex-1">
+		<div class="min-w-0 flex-1 wrap-anywhere">
 			{#if isHidden(card)}
 				<h3 class="text-body font-semibold">???</h3>
 				<p class="mt-1 text-subhead text-muted-foreground">

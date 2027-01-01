@@ -21,7 +21,7 @@
 	<form
 		method="get"
 		action="/groups/discover"
-		class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end"
+		class="flex flex-col gap-3 sm:flex-row sm:items-end"
 		role="search"
 	>
 		<Field
@@ -31,7 +31,7 @@
 			placeholder={t('Dividends or $NVDA')}
 			wrapperClass="flex-1"
 		/>
-		<SubmitButton class="px-5">{t('Search')}</SubmitButton>
+		<SubmitButton class="h-[42px] px-5">{t('Search')}</SubmitButton>
 	</form>
 	{#if data.results.length === 0}
 		{#if data.query}
@@ -55,7 +55,7 @@
 			aria-label={t('Public groups')}
 		>
 			{#each data.results as group (group.id)}
-				<div class="flex items-center gap-3 p-4" data-discover-row>
+				<div class="flex items-center gap-3 py-3 first:pt-0 last:pb-0" data-discover-row>
 					<GroupTile {group} size="size-11 text-xl" />
 					<div class="min-w-0 flex-1">
 						<p class="truncate font-semibold">
@@ -79,7 +79,7 @@
 			{/each}
 		</section>
 		{#if data.next}
-			<div class="mt-4">
+			<div>
 				<a
 					class="btn-secondary px-4"
 					href={'/groups/discover?q=' + data.query + '&cursor=' + data.next}>{t('More')}</a

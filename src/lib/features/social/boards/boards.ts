@@ -382,7 +382,7 @@ export function commentLabel(count: number): string {
 
 export const voteClass = (voted: boolean) =>
 	voted
-		? 'rounded p-1 text-[var(--color-accent)] hover:bg-black/5 dark:hover:bg-white/10'
+		? 'rounded p-1 text-[var(--color-tint)] hover:bg-black/5 dark:hover:bg-white/10'
 		: 'rounded p-1 hover:bg-black/5 dark:hover:bg-white/10';
 
 export const reasonOptions = (): Option[] =>

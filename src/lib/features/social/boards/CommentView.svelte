@@ -23,7 +23,7 @@
 
 <article
 	id={'c-' + comment.id}
-	class="border-l-2 border-[var(--color-border)] pl-3"
+	class="border-l-2 border-[var(--color-border)] pl-3 wrap-anywhere"
 	style={`margin-left: ${comment.depth}rem`}
 	data-comment
 >
@@ -31,7 +31,7 @@
 		{#if comment.deleted}
 			<span>{t('[deleted]')}</span>
 		{:else}
-			<span class="font-medium text-[var(--color-accent)]">{comment.author}</span>
+			<span class="font-medium text-[var(--color-tint)]">{comment.author}</span>
 		{/if}
 		<span>{tLabel(comment.age)}</span>
 	</p>

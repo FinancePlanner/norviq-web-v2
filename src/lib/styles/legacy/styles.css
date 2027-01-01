@@ -4667,7 +4667,7 @@ html.dark .theme-toggle-btn-active {
 }
 
 .achievements-grid {
-  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  @apply grid grid-cols-1 gap-(--card-pad) sm:grid-cols-2 lg:grid-cols-3;
 }
 
 .achievement-card {
@@ -4769,6 +4769,7 @@ html.dark .theme-toggle-btn-active {
    segment lifts as a card-coloured pill with the panel shadow. */
 .segmented-control {
   display: inline-flex;
+  flex-wrap: wrap;
   align-self: flex-start;
   max-width: 100%;
   gap: 2px;
@@ -6536,7 +6537,7 @@ html.dark .pines-search-results {
 .settings-card-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: var(--card-pad);
 }
 
 @media (min-width: 760px) {
