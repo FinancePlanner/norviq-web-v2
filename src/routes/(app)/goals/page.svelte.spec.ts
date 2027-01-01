@@ -1232,6 +1232,32 @@ describe('try a change', () => {
 			await expect.element(tries().getByRole('alert')).not.toBeInTheDocument();
 		});
 
+		const LOOK = 'Something went wrong. Load the page again to see what was saved.';
+		test.each(['Undo changes', 'the saved value'])(
+			'no connection: a try that may be saved is never called unsaved, back with %s',
+			async (back) => {
+				await saving();
+				await sent[0].answer({ type: 'error' });
+				await move(MONEY, 90);
+				expect(words(tries().element())).not.toContain('Nothing is saved yet.');
+				await expect.element(tries().getByRole('alert')).not.toBeInTheDocument();
+				if (back === 'Undo changes') await button(back).click();
+				else await move(MONEY, 0);
+				await expect.element(button('Save changes')).not.toBeInTheDocument();
+				await expect.element(tries().getByRole('alert')).toHaveTextContent(LOOK);
+			}
+		);
+
+		test('no connection, then the plan loads: a new try is not saved yet', async () => {
+			const screen = await saving();
+			await sent[0].answer({ type: 'error' });
+			await screen.rerender({ data: { plan: plan(short), notice: '', earning: [] } } as never);
+			await move(MONEY, 90);
+			expect(words(tries().element())).toContain('Nothing is saved yet.');
+			await button('Undo changes').click();
+			await expect.element(tries().getByRole('alert')).not.toBeInTheDocument();
+		});
+
 		describe('without an answer', () => {
 			const lost = (problem = CHANGE_UNSURE) =>
 				({ type: 'failure', status: 502, data: { problem, reload: true } }) as const;

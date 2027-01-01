@@ -1041,6 +1041,7 @@ describe('what do you want', () => {
 		await expect.element(button('Add emergency fund')).not.toBeInTheDocument();
 	});
 
+	const pick = ({ id, name }: { id: string; name: string }) => ({ id, name });
 	const CAR = short.parked.find((goal) => goal.name === 'Electric car')!;
 	test('a goal can be parked, and made active, once for two presses', async () => {
 		const screen = await want(plan(short));
@@ -1072,6 +1073,32 @@ describe('what do you want', () => {
 		await sent[0].answer(refused(data), () => again(plan(short), data));
 		expect(page.getByText(data.problem).elements()).toHaveLength(1);
 		await expect.element(here().getByRole('alert')).toHaveTextContent(data.problem);
+	});
+
+	test.each([
+		['Park: Summer in Japan', 'Make active: Summer in Japan'],
+		['Make active: Electric car', 'Park: Electric car']
+	])('without an answer, and done all the same: %s', async (first, then) => {
+		const { again } = await want(plan(short));
+		await press(first);
+		const data = { problem: 'Could not check that the goal changed. It is safe to try again.' };
+		const p = plan(short);
+		if (first.startsWith('Park')) p.parked.push({ ...p.parked[0], ...pick(p.goals.shift()!) });
+		else
+			p.goals.push({
+				...p.goals[0],
+				...pick(
+					p.parked.splice(
+						p.parked.findIndex((g) => g.id === CAR.id),
+						1
+					)[0]
+				)
+			});
+		await sent[0].answer({ type: 'failure', status: 502, data }, () => again(p, data));
+		await settled();
+		await expect.element(button(then)).toBeVisible();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		expect(seen()).not.toContain(data.problem);
 	});
 
 	test('without an answer pressing again is safe', async () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// What the plan says about one goal, and the button that parks it.
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { NorviqButton } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import { locale, t } from '#lib/i18n/context.svelte.js';
@@ -32,7 +32,13 @@
 	let { goal, plan, old, onanswer, onsaved }: Props = $props();
 
 	const sender = createSender((answer) => onanswer(answer));
-	const send = sender.submit({ settled: (answer) => onsaved(answer) });
+	const submit = sender.submit({ settled: (answer) => onsaved(answer) });
+	/** The status of the last press. Once the goal has it, the button does the opposite. */
+	let asked = $state('');
+	const send: SubmitFunction = (input) => {
+		if (!sender.busy) asked = String(input.formData.get('status'));
+		return submit(input);
+	};
 
 	const active = $derived(goal.status === 'active');
 	const row = $derived(active ? planGoal(plan, goal.id) : null);
@@ -76,7 +82,7 @@
 	action={active || goal.status === 'paused' ? park : undefined}
 >
 	<div class="says">
-		{#if sender.problem}<p class="problem" role="alert">
+		{#if sender.problem && asked !== goal.status}<p class="problem" role="alert">
 				{problemText(sender.problem, !old)}
 			</p>{/if}
 		<div class="row">

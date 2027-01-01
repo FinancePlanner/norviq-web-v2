@@ -413,6 +413,31 @@ describe('parking', () => {
 	});
 });
 
+describe('parking without an answer', () => {
+	const unsure = 'Could not check that the goal changed. It is safe to try again.';
+	const data = { problem: unsure, reload: true };
+	const lost = { type: 'failure', status: 502, data };
+
+	test('it is parked on the page: pressing again would undo it, so nothing asks for that', async () => {
+		const { again, text } = await show();
+		await button('Park').click();
+		await sent[0].answer(lost, () =>
+			again({ goal: { ...savings, status: 'paused' }, projects: false }, data)
+		);
+		await expect.element(button('Make active')).toBeVisible();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		expect(text()).not.toContain(unsure);
+	});
+
+	test('it is not parked: says that it is safe to try again', async () => {
+		const { again } = await show();
+		await button('Park').click();
+		await sent[0].answer(lost, () => again({}, data));
+		await expect.element(region(PLAN).getByRole('alert')).toHaveTextContent(unsure);
+		await expect.element(button('Park')).toBeVisible();
+	});
+});
+
 const PLAN_CHANGED = 'Your plan changed.';
 const NEW_FIGURES = `${PLAN_CHANGED} Here are the new figures.`;
 

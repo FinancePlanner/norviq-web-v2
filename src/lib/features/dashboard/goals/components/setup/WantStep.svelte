@@ -47,8 +47,22 @@
 		}
 	});
 
+	/** The last press. Once the plan shows it, the goal's button does the opposite. */
+	let asked = $state.raw({ id: '', parked: false });
+	const isDone = $derived(
+		(asked.parked ? plan.parked : [...plan.goals, ...plan.leftOut]).some(
+			(goal) => goal.id === asked.id
+		)
+	);
+
 	const submit: SubmitFunction = (input) => {
-		if (!sender.busy) done = '';
+		if (!sender.busy) {
+			done = '';
+			asked = {
+				id: String(input.formData.get('goalId')),
+				parked: input.formData.get('status') === 'paused'
+			};
+		}
 		return send(input);
 	};
 
@@ -180,7 +194,7 @@
 	<NorviqButton kind="secondary" submit class="min-h-12">{t('Add')}</NorviqButton>
 </form>
 
-{#if sender.problem}
+{#if sender.problem && !isDone}
 	<p class="problem" role="alert">{problemText(sender.problem, !old)}</p>
 {/if}
 {#if plan.parked.length > 0}<ParkedGoals goals={plan.parked} {submit} />{/if}

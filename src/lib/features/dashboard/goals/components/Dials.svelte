@@ -50,6 +50,8 @@
 	/** What is said when no answer came: that nobody knows, or that the new plan has it all. */
 	let problem = $state('');
 	let isSaved = $state(false);
+	/** A try was sent, and no plan came since that tells whether it is saved. */
+	let unknown = $state(false);
 	let dials: HTMLElement | undefined = $state();
 	let bar: HTMLElement | undefined = $state();
 
@@ -60,6 +62,14 @@
 	const marks = $derived(goal && dialMarks(preview.plan ?? plan, goal.id));
 	const markedMonths = $derived(marks?.month ? monthsBetween(planMonth(plan), marks.month) : null);
 	const trying = $derived(Object.keys(touched).length > 0);
+	/** Without a try, the dials may be at a plan from before the last one. Loading it from here would
+	    leave the page when there is still no connection. */
+	const said = $derived(
+		problem ||
+			(unknown && !trying && !saving
+				? 'Something went wrong. Load the page again to see what was saved.'
+				: '')
+	);
 	/** The last figures are not about where the dials are now. */
 	const stale = $derived(preview.busy || preview.problem !== '');
 	const needsDate = $derived(!!goal && needsNewDate(plan, goal) && touched.months === undefined);
@@ -130,6 +140,7 @@
 		saving = true;
 		problem = '';
 		const sent = touched;
+		const before = plan;
 		const after = await submitPlan(input);
 		return async (options) => {
 			const { result: got } = options;
@@ -149,6 +160,7 @@
 				unsure = null;
 			}
 			if (lost) {
+				unknown = plan === before;
 				isSaved = !trying && goal?.id === picked;
 				if (!isSaved) problem = lost;
 				if (hadFocus && !trying) focusDial();
@@ -174,6 +186,7 @@
 	$effect.pre(() => {
 		if (plan === seen) return;
 		seen = plan;
+		unknown = false;
 		untrack(() => (unsure === null ? end() : goOn()));
 	});
 	$effect(() => end);
@@ -266,7 +279,9 @@
 		</div>
 		{#if trying}
 			<div class="bar" bind:this={bar}>
-				<p data-testid="try-result">{result}{problem ? '' : t('Nothing is saved yet.')}</p>
+				<p data-testid="try-result">
+					{result}{problem || unknown ? '' : t('Nothing is saved yet.')}
+				</p>
 				<form method="POST" action="?/saveTry" use:enhance={save}>
 					<input type="hidden" name="currency" value={plan.currency} />
 					{#if touched.extra !== undefined}
@@ -299,7 +314,7 @@
 				{/if}
 			</div>
 		{/if}
-		{#if problem}<p class="problem" role="alert">{tLabel(problem)}</p>{/if}
+		{#if said}<p class="problem" role="alert">{tLabel(said)}</p>{/if}
 		<div aria-live="polite">
 			{#if isSaved}<p class="saved">{tLabel('Your changes are saved.')}</p>{/if}
 		</div>
