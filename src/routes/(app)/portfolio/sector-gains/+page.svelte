@@ -5,6 +5,7 @@
 	import { sectorGainsBar } from '#lib/charts/index.js';
 	import { EmptyState, ProGateWrap, SectionCard } from '#lib/components/norviq/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -60,7 +61,7 @@
 			</SectionCard>
 			<vigil.Panel>
 				<vigil.PanelHeader title={t('Sector breakdown')} />
-				<vigil.DataTable>
+				<vigil.DataTable box={scrollRegion(t('Sector breakdown'))}>
 					<thead>
 						<tr>
 							<th>{t('Sector')}</th>

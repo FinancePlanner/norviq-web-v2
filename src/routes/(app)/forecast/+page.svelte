@@ -15,6 +15,7 @@
 	import type { Option } from '#lib/components/norviq/types.js';
 	import * as table from '#lib/components/norviq/tui/table/index.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import { formatFloat } from '#lib/format.js';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import {
@@ -251,7 +252,7 @@
 					{t('Target probability: %@%%', formatFloat(run.targetProbability * 100, 1))}
 				</p>
 			{/if}
-			<div class="mt-4 overflow-x-auto">
+			<div class="mt-4 overflow-x-auto" {@attach scrollRegion(t('Latest projection'))}>
 				<table.Table class="w-full text-sm [&_td+td]:pl-3 [&_th+th]:pl-3">
 					<thead
 						><tr class="text-left"

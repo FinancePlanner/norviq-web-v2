@@ -3,6 +3,7 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import SelectField from '#lib/components/norviq/SelectField.svelte';
 	import CheckboxField from '#lib/components/norviq/CheckboxField.svelte';
@@ -127,7 +128,7 @@
 					{tLabel(warning)}
 				</p>
 			{/each}
-			<div class="mt-4 overflow-x-auto">
+			<div class="mt-4 overflow-x-auto" {@attach scrollRegion(t('Review draft'))}>
 				<table class="w-full text-sm">
 					<thead
 						><tr class="text-left"

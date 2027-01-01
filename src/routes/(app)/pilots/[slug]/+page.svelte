@@ -2,6 +2,7 @@
 	// pages/pilots/detail.templ DetailPage.
 	import { t, tLabel } from '#lib/i18n/context.svelte.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import SymbolLink from '#lib/features/settings-admin/pilots/SymbolLink.svelte';
 	import { DISCLAIMER, NO_TRADES_YET } from '#lib/features/settings-admin/pilots/vm.js';
 	import type { PageProps } from './$types';
@@ -66,7 +67,7 @@
 				title={t('Current book')}
 				desc={t('What a what-if portfolio follow would hold, by weight')}
 			/>
-			<vigil.DataTable>
+			<vigil.DataTable box={scrollRegion(t('Table: %@', t('Current book')))}>
 				<thead>
 					<tr>
 						<th>{t('Symbol')}</th>
@@ -93,7 +94,7 @@
 				title={t('Recent disclosures')}
 				desc={t('Newest first, as filed')}
 			/>
-			<vigil.DataTable>
+			<vigil.DataTable box={scrollRegion(t('Table: %@', t('Recent disclosures')))}>
 				<thead>
 					<tr>
 						<th>{t('Symbol')}</th>

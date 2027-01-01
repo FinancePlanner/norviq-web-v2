@@ -2,6 +2,7 @@
 	// pages/pilots/follow_detail.templ FollowDetailPage.
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import { SecondarySubmitButton, withSpinner } from '#lib/components/norviq/index.js';
 	import EChart from '#lib/charts/EChart.svelte';
 	import { wealthLine } from '#lib/charts/index.js';
@@ -114,7 +115,7 @@
 		{:else if vm.events.length === 0}
 			<p class="text-sm text-muted-foreground">{t('No trades copied yet.')}</p>
 		{:else}
-			<vigil.DataTable>
+			<vigil.DataTable box={scrollRegion(t('Table: %@', t('Copied trades')))}>
 				<thead>
 					<tr>
 						<th>{t('Date')}</th>

@@ -5,6 +5,7 @@
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
+	import { scrollRegion } from '#lib/components/norviq/scroll-region.js';
 	import Field from '#lib/components/norviq/Field.svelte';
 	import NativeInput from '#lib/components/norviq/NativeInput.svelte';
 	import NativeButton from '#lib/components/norviq/NativeButton.svelte';
@@ -226,7 +227,7 @@
 							{/snippet}
 						</vigil.PanelHeader>
 						<div class="overflow-x-auto">
-							<vigil.DataTable>
+							<vigil.DataTable box={scrollRegion(t('Table: %@', t('Allocation drift')))}>
 								<thead
 									><tr
 										><th>{t('Group / holding')}</th><th class="text-right">{t('Current')}</th><th
