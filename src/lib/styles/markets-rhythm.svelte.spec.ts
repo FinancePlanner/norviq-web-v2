@@ -378,15 +378,12 @@ describe('lines', () => {
 });
 
 describe('titles', () => {
-	it.each(['inflation', 'your inflation', 'growth', 'policy watch', 'reports', 'deep dive'])(
-		'%s leaves no level out',
-		async (name) => {
-			await open(name, 1440);
-			const levels = all('h1, h2, h3, h4').map((el) => Number(el.tagName[1]));
-			expect(levels[0]).toBe(1);
-			expect(levels.filter((level, i) => level > (levels[i - 1] ?? 1) + 1)).toEqual([]);
-		}
-	);
+	it.each(PAGES.map(([name]) => name))('%s leaves no level out', async (name) => {
+		await open(name, 1440);
+		const levels = all('h1, h2, h3, h4').map((el) => Number(el.tagName[1]));
+		expect(levels[0]).toBe(1);
+		expect(levels.filter((level, i) => level > (levels[i - 1] ?? 1) + 1)).toEqual([]);
+	});
 
 	it('names every panel of inflation by its title', async () => {
 		await open('inflation', 1440);

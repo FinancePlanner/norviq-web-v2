@@ -20,7 +20,7 @@
 {#snippet sentimentCard(title: string, subtitle: string, rows: SentimentRowVM[])}
 	<card.Card>
 		<card.Header class="p-(--card-pad) pb-0">
-			<card.Title class="nq-panel-title">{title}</card.Title>
+			<card.Title level={2} class="nq-panel-title">{title}</card.Title>
 			<card.Description>{tLabel(subtitle)}</card.Description>
 		</card.Header>
 		<card.Content class="p-(--card-pad)">

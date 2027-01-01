@@ -192,7 +192,7 @@
 		<div class="crypto-overview-section">
 			<vigil.CommandDeck class="is-2col mt-6 gap-(--card-pad)!">
 				<vigil.Panel class="p-6">
-					<CardHeader title={t('Your crypto')} />
+					<CardHeader level={2} title={t('Your crypto')} />
 					<p class="vigil-mono mt-2 text-3xl font-bold tabular-nums">{vm.portfolioValue}</p>
 					<p class="mt-1 text-sm text-muted-foreground">{t('%@ holding(s)', vm.holdingCount)}</p>
 					<a href="/crypto/portfolio" class="btn-secondary mt-4 inline-flex px-4 py-2 text-sm"
@@ -200,7 +200,7 @@
 					>
 				</vigil.Panel>
 				<vigil.Panel class="p-6">
-					<CardHeader title={t('Market snapshot')} />
+					<CardHeader level={2} title={t('Market snapshot')} />
 					{#if vm.snapshotFromMarkets}
 						<p class="mt-2 text-sm text-muted-foreground">
 							{t('Largest coins by market cap, last 24 hours.')}
@@ -225,7 +225,7 @@
 			{#if vm.news.length > 0}
 				<vigil.Panel class="mt-6 p-6">
 					<div class="flex items-center justify-between gap-3">
-						<CardHeader title={t('Latest news')} />
+						<CardHeader level={2} title={t('Latest news')} />
 						<a href="/crypto/news" class="text-sm font-semibold text-muted-foreground"
 							>{t('View all')}</a
 						>
