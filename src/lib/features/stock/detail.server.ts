@@ -467,12 +467,12 @@ export function mapBasicFinancials(
 	const low = metricNumber(metric, '52WeekLow');
 	if (low != null) rows.push({ label: '52W low', value: formatOptionalCurrency(low) });
 	for (const spec of [
-		{ key: 'salesPerShare', label: 'Sales/share' },
-		{ key: 'currentRatio', label: 'Current ratio (annual)' },
-		{ key: 'netMargin', label: 'Net margin (annual)' }
+		{ key: 'salesPerShare', label: 'Sales/share', format: formatOptionalNumber },
+		{ key: 'currentRatio', label: 'Current ratio (annual)', format: formatOptionalNumber },
+		{ key: 'netMargin', label: 'Net margin (annual)', format: formatOptionalRatioPercent }
 	]) {
 		const value = seriesLatestValue(series, spec.key, 'annual');
-		if (value != null) rows.push({ label: spec.label, value: formatOptionalNumber(value) });
+		if (value != null) rows.push({ label: spec.label, value: spec.format(value) });
 	}
 	if (rows.length === 0) return { hasData: false, error: '', metrics: [] };
 	return { hasData: true, error: '', metrics: rows };
