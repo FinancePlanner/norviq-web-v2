@@ -1149,7 +1149,7 @@ html .muse-composer textarea:focus-visible {
 
 .why-moved-title {
   @apply text-sm font-bold;
-  color: var(--color-ember);
+  color: var(--foreground);
 }
 
 .why-moved-change {
