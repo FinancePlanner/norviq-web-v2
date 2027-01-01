@@ -146,7 +146,9 @@ it('keeps one status element while another list loads, and never shows the old c
 	let arrive: (vm: DipsVM) => void = () => {};
 	await screen.rerender({
 		scope: 'watchlist',
-		dips: new Promise<DipsVM>((resolve) => (arrive = resolve))
+		dips: new Promise<DipsVM>((resolve) => {
+			arrive = resolve;
+		})
 	});
 	await expect.element(status).toHaveTextContent(/^$/);
 	expect(screen.container.querySelector('table')).toBeNull();
@@ -158,11 +160,17 @@ it('keeps one status element while another list loads, and never shows the old c
 it('ignores a list that arrives after another was asked for', async () => {
 	let late: (vm: DipsVM) => void = () => {};
 	const { screen } = await open(three);
-	await screen.rerender({ dips: new Promise<DipsVM>((resolve) => (late = resolve)) });
+	await screen.rerender({
+		dips: new Promise<DipsVM>((resolve) => {
+			late = resolve;
+		})
+	});
 	await screen.rerender({ dips: Promise.resolve(list([item('ONE', -0.1)])) });
 	await expect.element(screen.getByRole('status')).toHaveTextContent('1 of 1');
 	late(three);
-	await new Promise((resolve) => setTimeout(resolve, 20));
+	await new Promise((resolve) => {
+		setTimeout(resolve, 20);
+	});
 	await expect.element(screen.getByRole('status')).toHaveTextContent('1 of 1');
 });
 
