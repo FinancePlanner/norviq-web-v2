@@ -5,7 +5,7 @@
 import type { SentimentBadgeVM } from '#lib/components/norviq/sentiment.js';
 import type { PilotFollowingVM } from '#lib/components/norviq/pilot-following.js';
 import type { SentimentRollupVM } from '../sentiment.js';
-import type { HoldingsHeroVM } from './hero-vm.js';
+import type { FigureVM, HoldingsHeroVM } from './hero-vm.js';
 
 export interface PortfolioOptionVM {
 	id: string;
@@ -31,9 +31,7 @@ export interface PositionRowVM {
 	id: string;
 	symbol: string;
 	sentiment: SentimentBadgeVM;
-	symbolInitial: string;
 	subtitle: string;
-	sharesLabel: string;
 	sharesRaw: string;
 	buyPriceRaw: string;
 	buyDate: string;
@@ -54,9 +52,6 @@ export interface PositionRowVM {
 	rawGain: number;
 	rawWeight: number;
 	volume: string;
-	/** Sparkline closes; the row renders sparkline(`holdings-spark-${symbol}-${index}`, closes). */
-	sparkline: number[] | null;
-	sparklineID: string;
 	category: string;
 	targetAlertPrice: string;
 	targetAlertID: string;
@@ -64,11 +59,14 @@ export interface PositionRowVM {
 	detailURL: string;
 }
 
-/** The price fragment the quote poll refreshes (PositionQuote). */
+/** The figures the poll refreshes in a row. */
 export type PositionQuoteVM = Pick<
 	PositionRowVM,
 	| 'id'
+	| 'sharesRaw'
+	| 'costBasis'
 	| 'hasPrice'
+	| 'lastPrice'
 	| 'marketValue'
 	| 'changePositive'
 	| 'todayGL'
@@ -76,6 +74,9 @@ export type PositionQuoteVM = Pick<
 	| 'totalPositive'
 	| 'totalGL'
 	| 'totalGLPct'
+	| 'weightPct'
+	| 'rawGain'
+	| 'rawWeight'
 >;
 
 export interface AssetFilterVM {
@@ -84,6 +85,10 @@ export interface AssetFilterVM {
 }
 
 export interface HoldingsViewModel {
+	/** When the page load's requests started: a poll older than that is ignored. */
+	loadedAt: number;
+	/** The same moment as the page prints it, until a poll brings newer figures. */
+	updatedAt: string;
 	sentiment: SentimentRollupVM;
 	portfolios: PortfolioOptionVM[];
 	selectedPortfolio: string;
@@ -102,6 +107,9 @@ export interface HoldingsViewModel {
 	/** What the holdings cost to buy. */
 	costBasis: string;
 	cashBalance: string;
+	/** Null when it cannot be known; shown as a dash. */
+	unrealized: FigureVM | null;
+	today: FigureVM | null;
 	positions: PositionRowVM[];
 	assetFilters: AssetFilterVM[];
 	loadErrors: Record<string, boolean>;
@@ -122,6 +130,8 @@ export interface EditPositionFormVM {
 	buyDate: string;
 	notes: string;
 	range: string;
+	/** The portfolio named in the address, else '' (the default). */
+	portfolioID: string;
 	error: string;
 }
 
@@ -133,6 +143,8 @@ export interface SellPositionFormVM {
 	sellPrice: string;
 	sellDate: string;
 	range: string;
+	/** The portfolio named in the address, else '' (the default). */
+	portfolioID: string;
 	error: string;
 }
 
@@ -143,6 +155,8 @@ export interface PriceAlertFormVM {
 	targetPrice: string;
 	direction: string;
 	range: string;
+	/** The portfolio named in the address, else '' (the default). */
+	portfolioID: string;
 	error: string;
 	showProGate: boolean;
 }

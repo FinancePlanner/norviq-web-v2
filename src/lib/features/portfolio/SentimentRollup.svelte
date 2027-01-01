@@ -12,7 +12,7 @@
 	<div class="portfolio-sentiment-rollup mt-4 rounded-lg border border-border p-3">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<div class="flex items-center gap-2">
-				<span class="text-footnote text-muted-foreground">{t('Retail sentiment')}</span>
+				<span class="text-footnote text-muted-foreground">{t('News sentiment')}</span>
 				<SentimentBadge vm={vm.badge} />
 			</div>
 			<a href="/markets/sentiment" class="text-xs text-muted-foreground underline hover:opacity-100"

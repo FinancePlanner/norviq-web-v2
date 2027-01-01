@@ -287,8 +287,6 @@ function splitScrub(block: HTMLElement): () => void {
 function staggerDefaults(root: Element | Document) {
 	const activityList = root.querySelector('.overview-activity-list, .nq-list');
 	if (activityList) staggerReveal(activityList, ':scope > li, :scope > div', 28);
-	const positions = root.querySelector('.portfolio-positions');
-	if (positions) staggerReveal(positions, ':scope > div', 26);
 	const kpiStrip = root.querySelector('.dash-kpi-strip');
 	if (kpiStrip) staggerReveal(kpiStrip, ':scope > .dash-kpi-cell', 55);
 }
@@ -301,7 +299,7 @@ function staggerDefaults(root: Element | Document) {
  * initFirstPaintMotion, scoped to the element: once per browser session sets
  * body[data-first-visit] (KPI shimmer), then after 140ms runs the scroll reveal,
  * the hero/KPI count-ups and the default staggers (first .overview-activity-list
- * / .nq-list, .portfolio-positions, .dash-kpi-strip). Re-runs the count-ups on
+ * / .nq-list, .dash-kpi-strip). Re-runs the count-ups on
  * `theme-changed`. Put it on a page's root (or the app layout's content slot,
  * keyed on the route, to replay on every navigation like boosted swaps did).
  */
