@@ -236,6 +236,19 @@ export function rebalancingPlanCount(plan: TaxActionPlanResponse): number {
 	return plan.rebalancingPlanIds?.length ?? 0;
 }
 
+/**
+ * Half to even on the decimal text, as the exported files round: 1.015 is a
+ * tie there, though the binary number is a little below it.
+ */
+function toCents(value: number | string): number {
+	const parts = /^(-?)(\d+)\.(\d\d)(\d+)$/.exec(String(value));
+	if (!parts) return Number(sprintfFixed(Number(value), 2));
+	const [, sign, whole, cents, rest] = parts;
+	const beyond = rest.replace(/0+$/, '');
+	const up = beyond > '5' || (beyond === '5' && Number(cents) % 2 === 1);
+	return ((sign ? -1 : 1) * (Number(whole + cents) + Number(up))) / 100;
+}
+
 /** fmt.Sprint of a float: shortest round-trip form. */
 export function goSprint(v: number): string {
 	return String(v);
@@ -255,7 +268,7 @@ export function filingMoney(
 	const amount = value == null || value === '' ? NaN : Number(value);
 	if (!Number.isFinite(amount)) return '—';
 	// + 0 turns a rounded -0 into 0.
-	return formatMoney(Number(sprintfFixed(amount, 2)) + 0, currency, locale);
+	return formatMoney(toCents(value!) + 0, currency, locale);
 }
 
 export function filingTone(value: number | undefined): 'positive' | 'negative' | '' {

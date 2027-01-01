@@ -32,3 +32,31 @@ describe('tax amounts', () => {
 		expect(money(null, 'en')).toBe('—');
 	});
 });
+
+// The backend breaks a tie on the shortest decimal text, not on the binary value.
+const halves: [number, string][] = [
+	[1.005, '$1.00'],
+	[1.015, '$1.02'],
+	[1.025, '$1.02'],
+	[2.125, '$2.12'],
+	[2.675, '$2.68'],
+	[0.005, '$0.00'],
+	[9.995, '$10.00'],
+	[0.0151, '$0.02'],
+	[-1.015, '−$1.02'],
+	[-0.005, '$0.00'],
+	[1234567.015, '$1,234,567.02']
+];
+
+describe('half cents', () => {
+	it.each(halves)('%s reads %s, as a number and as text', (amount, shown) => {
+		expect(money(of(amount), 'en')).toBe(shown);
+		expect(money(of(String(amount)), 'en')).toBe(shown);
+	});
+
+	it('reads the digits of a text, however many', () => {
+		expect(money(of('1.00500000000000000001'), 'en')).toBe('$1.01');
+		expect(money(of('2.50'), 'en')).toBe('$2.50');
+		expect(money(of('1.5e3'), 'en')).toBe('$1,500.00');
+	});
+});
