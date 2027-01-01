@@ -61,6 +61,15 @@ describe.each([390, 1440])('the outline of the page at %i px', (width) => {
 	});
 });
 
+it('names its two side columns', async () => {
+	await page.viewport(1440, 900);
+	render(AssistantPage, { vm: vm() });
+	await expect.element(page.getByRole('complementary', { name: 'Conversations' })).toBeVisible();
+	await expect
+		.element(page.getByRole('complementary', { name: 'Requests and tips' }))
+		.toBeVisible();
+});
+
 it('keeps its name over the question about sharing data', async () => {
 	await page.viewport(1440, 900);
 	vi.stubGlobal('fetch', () =>

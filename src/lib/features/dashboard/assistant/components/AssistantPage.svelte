@@ -73,7 +73,11 @@
 
 <div class="app-page-content vigil-canvas-page assistant-page assistant-modern-page">
 	<div class="assistant-grid">
-		<aside id="assistant-rail" class="assistant-rail assistant-signals-rail">
+		<aside
+			id="assistant-rail"
+			class="assistant-rail assistant-signals-rail"
+			aria-label={t('Conversations')}
+		>
 			<div class="assistant-identity">
 				<VigIcon class="assistant-vig" />
 				<p class="assistant-title">Q</p>
@@ -153,7 +157,7 @@
 				</div>
 			</section>
 		{/if}
-		<aside class="assistant-context assistant-tools-rail">
+		<aside class="assistant-context assistant-tools-rail" aria-label={t('Requests and tips')}>
 			<div class="assistant-card">
 				<h2>{tLabel(usage.label)}</h2>
 				<p class="mt-2 text-sm text-muted-foreground">{tLabel(usage.remaining)}</p>
