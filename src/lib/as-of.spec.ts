@@ -34,8 +34,34 @@ describe('readableDates', () => {
 		['2026-09-30T14:05', '30 Sep 2026, 14:05'],
 		['Next meeting 2027-01-26 – 2027-01-27', 'Next meeting 26 Jan 2027 – 27 Jan 2027'],
 		['last week', 'last week'],
+		['2026-09-30T14:05+0200', '30 Sep 2026, 14:05 +0200'],
+		['2026-09-30T14:05:00+02', '30 Sep 2026, 14:05 +02'],
+		['Filed 2026-09-30.', 'Filed 30 Sep 2026.'],
 		['', '']
 	])('reads %s', (raw, shown) => {
 		expect(readableDates(raw, 'en')).toBe(shown);
 	});
+});
+
+it.each([
+	'2026-13-45',
+	'2026-00-10',
+	'2026-02-30',
+	'0001-01-01T00:00:00Z',
+	'12026-09-30',
+	'2026-09-301',
+	'q2026-09-30',
+	'2026-09-30b',
+	'INV-2026-09-30',
+	'2026-09-30-2',
+	'/daily/2026-09-30',
+	'2026-09-30/am',
+	'run_2026-09-30',
+	'2026-09-30_v2'
+])('readableDates leaves %s as it is', (raw) => {
+	expect(readableDates(raw, 'en')).toBe(raw);
+});
+
+it('readableDates writes a date in Portuguese', () => {
+	expect(readableDates('2026-09-30', 'pt-PT')).toMatch(/^30 set\.? 2026$/);
 });
