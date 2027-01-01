@@ -137,10 +137,6 @@ export function diffSentiment(
 /** Percent: basis points as "%.2f%%". */
 export const percent = (basisPoints: number) => formatFloat(basisPoints / 100, 2) + '%';
 
-/** Money: "USD 12.50". */
-export const money = (value: number, currency: string) =>
-	`${currency.toUpperCase()} ${formatFloat(value, 2)}`;
-
 /** Quantity: whole numbers bare, else four decimals. */
 export const quantity = (value: number) =>
 	Number.isInteger(value) ? formatFloat(value, 0) : formatFloat(value, 4);

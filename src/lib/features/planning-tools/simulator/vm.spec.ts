@@ -7,7 +7,6 @@ import {
 	errBadCapital,
 	errBadWeight,
 	isOverAllocated,
-	money,
 	parseSimulatorForm,
 	percent,
 	quantity,
@@ -47,10 +46,9 @@ describe('simulator draft', () => {
 		expect(diffSentiment({ currentBasisPoints: 1500, targetBasisPoints: 1500 })).toBe('');
 	});
 
-	it('renders basis points, money and quantities', () => {
+	it('renders basis points and quantities', () => {
 		expect(percent(3000)).toBe('30.00%');
 		expect(percent(50)).toBe('0.50%');
-		expect(money(257.5, 'usd')).toBe('USD 257.50');
 		expect(quantity(41)).toBe('41');
 		expect(quantity(0.12345)).toBe('0.1235');
 		expect(weightValue(0)).toBe('');

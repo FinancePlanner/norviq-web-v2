@@ -10,13 +10,13 @@
 	let { vm }: { vm: TaxPageViewModel } = $props();
 </script>
 
-<form method="POST" action="/tax?/profile" use:enhance={withSpinner()} class="glass-card p-6">
+<form method="POST" action="/tax?/profile" use:enhance={withSpinner()} class="glass-card">
 	<input type="hidden" name="jurisdiction" value={vm.jurisdiction} /><input
 		type="hidden"
 		name="taxYear"
 		value={vm.taxYear}
 	/>
-	<h2 class="text-xl font-semibold">{t('Tax profile')}</h2>
+	<h2 class="nq-panel-title">{t('Tax profile')}</h2>
 	{#if vm.jurisdiction === 'PT'}
 		<label class="field-label mt-4"
 			>{t('Securities taxation')}
@@ -225,5 +225,5 @@
 			</div>
 		{/each}
 	</div>
-	<SubmitButton class="mt-5">{t('Save profile')}</SubmitButton>
+	<SubmitButton class="mt-4">{t('Save profile')}</SubmitButton>
 </form>

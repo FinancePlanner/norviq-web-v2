@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Suggestion: an AI answer in a row's details. It never writes: Accept
 	// sends the row PATCH with the suggested values, the same as typing them.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { civilDateLabel } from '#lib/as-of.js';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import GhostButton from '#lib/components/norviq/GhostButton.svelte';
 	import { SuggestionState, type SuggestionVM } from '../types.js';
@@ -34,7 +35,12 @@
 			<p class="text-footnote">{vm.rationale}</p>
 		{/if}
 		{#if vm.asOf}
-			<p class="text-footnote text-muted-foreground">{t('As of %@', vm.asOf)}</p>
+			<p class="text-footnote text-muted-foreground">
+				{t(
+					'As of %@',
+					/^\d{4}-\d{2}-\d{2}/.test(vm.asOf) ? civilDateLabel(vm.asOf, locale()) : vm.asOf
+				)}
+			</p>
 		{/if}
 		{#if vm.sources.length > 0}
 			<ul class="space-y-1 text-footnote">

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/tax/filing.templ (tax.FilingPage).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { civilDateLabel } from '#lib/as-of.js';
 	import MetaLine from '#lib/components/norviq/MetaLine.svelte';
 	import { enhance } from '$app/forms';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
@@ -15,6 +16,9 @@
 
 	let { data } = $props();
 	const vm = $derived(data.vm);
+	/** A cell that is only a date reads as one; every other cell is the backend's text. */
+	const readable = (cell: string) =>
+		/^\d{4}-\d{2}-\d{2}$/.test(cell) ? civilDateLabel(cell, locale()) : cell;
 </script>
 
 <svelte:head>
@@ -39,10 +43,10 @@
 		<NativeButton type="submit" class="btn-secondary">{t('Show')}</NativeButton>
 	</form>
 	{#if vm.errorMessage !== ''}
-		<p class="mt-6 text-sm text-danger" role="alert">{tLabel(vm.errorMessage)}</p>
+		<p class="text-sm text-danger" role="alert">{tLabel(vm.errorMessage)}</p>
 	{/if}
 	{#if !vm.isPro}
-		<div class="mt-8">
+		<div>
 			<ProGateOverlay featureName="Annual filing pack" />
 			{#if vm.taxPackURL !== ''}
 				<p class="mt-4 text-sm text-muted-foreground">
@@ -59,7 +63,7 @@
 			{/if}
 		</div>
 	{:else if vm.profileIncomplete}
-		<div class="mt-8">
+		<div>
 			<EmptyState
 				title={t('Complete your tax profile first')}
 				description={t('The %@ pack needs your jurisdiction and reporting currency.', vm.taxYear)}
@@ -68,7 +72,7 @@
 			/>
 		</div>
 	{:else if vm.unsupported}
-		<div class="mt-8">
+		<div>
 			<EmptyState
 				title={t('Not available for your jurisdiction yet')}
 				description={t(
@@ -78,7 +82,7 @@
 		</div>
 	{:else if vm.preview}
 		{@const preview = vm.preview}
-		<section class="mt-8" aria-labelledby="filing-summary">
+		<section aria-labelledby="filing-summary">
 			<h2 id="filing-summary" class="sr-only">{t('Summary')}</h2>
 			<MetaLine
 				class="text-sm text-muted-foreground"
@@ -91,16 +95,24 @@
 			<div class="mt-4 grid gap-4 sm:grid-cols-3">
 				<vigil.Metric
 					label={t('Realised gain')}
-					value={filingMoney(preview.summary['totalGain'], preview.reportingCurrency)}
+					value={filingMoney(preview.summary['totalGain'], preview.reportingCurrency, locale())}
 					sentiment={filingTone(preview.summary['totalGain'])}
 				/>
 				<vigil.Metric
 					label={t('Dividends (gross)')}
-					value={filingMoney(preview.summary['totalDividendsGross'], preview.reportingCurrency)}
+					value={filingMoney(
+						preview.summary['totalDividendsGross'],
+						preview.reportingCurrency,
+						locale()
+					)}
 				/>
 				<vigil.Metric
 					label={t('Tax withheld abroad')}
-					value={filingMoney(preview.summary['totalWithholding'], preview.reportingCurrency)}
+					value={filingMoney(
+						preview.summary['totalWithholding'],
+						preview.reportingCurrency,
+						locale()
+					)}
 				/>
 			</div>
 			{#if vm.provisional}
@@ -118,8 +130,8 @@
 			{/if}
 		</section>
 		{#each preview.sections as section (section.id)}
-			<section class="mt-10" aria-labelledby={'filing-' + section.id}>
-				<h2 id={'filing-' + section.id} class="text-lg font-semibold">{tLabel(section.title)}</h2>
+			<section aria-labelledby={'filing-' + section.id}>
+				<h2 id={'filing-' + section.id} class="nq-panel-title">{tLabel(section.title)}</h2>
 				{#if section.rows.length === 0}
 					<p class="mt-2 text-sm text-muted-foreground">{t('No rows.')}</p>
 				{:else}
@@ -138,7 +150,9 @@
 								{#each section.rows as row, i (i)}
 									<tr class="border-t border-border">
 										{#each row as cell, j (j)}
-											<td class="px-2 py-1 tabular-nums">{cell}</td>
+											<td class="px-2 py-1 tabular-nums">
+												{readable(cell)}
+											</td>
 										{/each}
 									</tr>
 								{/each}
@@ -152,7 +166,7 @@
 			</section>
 		{/each}
 		<!-- filingGenerate: posts to /tax?/reports (Go: hx-post="/tax/reports") -->
-		<section class="mt-12 border-t border-border pt-8">
+		<section class="border-t border-border pt-6">
 			<div class="flex flex-wrap gap-2">
 				<form method="POST" action="/tax?/reports" use:enhance={withSpinner()}>
 					<input type="hidden" name="taxYear" value={vm.taxYear} />

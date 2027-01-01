@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Port of norviq-web internal/pages/tax/page.templ (tax.Page).
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { civilDateLabel } from '#lib/as-of.js';
 	import { untrack } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import { applyAction, enhance } from '$app/forms';
@@ -18,7 +19,6 @@
 		accountOptions,
 		actionPlanKind,
 		actionPlanLegCount,
-		isoDate,
 		lossCategory,
 		lossExpiry,
 		money,
@@ -79,24 +79,21 @@
 				options={valueOptions(['US', 'PT', 'ES', 'DE', 'FR', 'IT'], vm.jurisdiction, '')}
 			/>
 		</label>
-		<Field
-			name="taxYear"
-			label={t('Tax year')}
-			type="number"
-			value={String(vm.taxYear)}
-			class="mt-2"
-		/>
+		<label class="field-label"
+			>{t('Tax year')}
+			<Field name="taxYear" type="number" value={String(vm.taxYear)} class="mt-2" />
+		</label>
 		<SecondarySubmitButton class="px-4">{t('Update rules')}</SecondarySubmitButton>
 	</form>
 	{#if vm.errorMessage !== ''}
-		<div class="mt-6"><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
+		<div><FormErrorBanner message={tLabel(vm.errorMessage)} /></div>
 	{/if}
 	{#if actionError !== ''}
-		<div class="mt-6"><FormErrorBanner message={actionError} /></div>
+		<div><FormErrorBanner message={actionError} /></div>
 	{/if}
 
 	<!-- jurisdictionSupportBanner -->
-	<section class="glass-card mt-6 border border-warning/20 bg-warning/5 p-5">
+	<section class="glass-card border border-warning/20 bg-warning/5">
 		{#if vm.jurisdiction === 'US'}
 			<p class="text-sm font-semibold">
 				{t('US estimates become actionable once your tax profile is complete.')}
@@ -135,41 +132,41 @@
 		{/if}
 	</section>
 
-	<div class="mt-6">
+	<div>
 		<vigil.MetricStrip>
 			<vigil.Metric
 				label={t('Estimated tax drag')}
-				value={money(vm.dashboard.summary.embeddedUnrealizedLiability)}
+				value={money(vm.dashboard.summary.embeddedUnrealizedLiability, locale())}
 			/>
 			<vigil.Metric
 				label={t('Harvestable losses')}
-				value={money(vm.dashboard.summary.harvestableLosses)}
+				value={money(vm.dashboard.summary.harvestableLosses, locale())}
 			/>
 			<vigil.Metric
 				label={t('Potential net benefit')}
-				value={money(vm.dashboard.summary.estimatedNetBenefit)}
+				value={money(vm.dashboard.summary.estimatedNetBenefit, locale())}
 			/>
 		</vigil.MetricStrip>
 	</div>
 	{#if vm.dashboard.taxDrag}
-		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="tax-drag-panel">
+		<vigil.Panel class="rounded-lg" titleID="tax-drag-panel">
 			<div class="flex flex-wrap items-end justify-between gap-4">
 				<div>
 					<p class="command-metric-label">{t('Tax drag projection')}</p>
-					<h2 class="mt-2 text-2xl font-semibold tabular-nums">
-						{t('%@ projected this year', money(vm.dashboard.taxDrag.projectedYearEndTax))}
+					<h2 id="tax-drag-panel" class="mt-2 text-2xl font-semibold tabular-nums">
+						{t('%@ projected this year', money(vm.dashboard.taxDrag.projectedYearEndTax, locale()))}
 					</h2>
 				</div>
 				<p class="text-sm text-muted-foreground">
-					{t('Year to date %@', money(vm.dashboard.taxDrag.yearToDateTax))}
+					{t('Year to date %@', money(vm.dashboard.taxDrag.yearToDateTax, locale()))}
 				</p>
 			</div>
-			<vigil.CommandDeck class="is-3col mt-5">
+			<vigil.CommandDeck class="is-3col mt-4 mb-0!">
 				{#each vm.dashboard.taxDrag.components as component (component.id)}
 					<div class="rounded-lg border border-current/10 p-4">
 						<p class="command-metric-label">{tLabel(component.label)}</p>
 						<p class="mt-1 text-lg font-semibold tabular-nums">
-							{money(component.projectedYearEnd)}
+							{money(component.projectedYearEnd, locale())}
 						</p>
 						<p class="mt-1 text-xs text-muted-foreground">{tLabel(component.dataQuality)}</p>
 					</div>
@@ -178,9 +175,9 @@
 		</vigil.Panel>
 	{/if}
 	{#if vm.dashboard.assumptions.length > 0}
-		<vigil.Panel class="mt-6 rounded-lg p-6" titleID="tax-assumptions-panel">
-			<p class="command-metric-label">{t('Assumptions')}</p>
-			<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+		<vigil.Panel class="rounded-lg" titleID="tax-assumptions-panel">
+			<vigil.PanelHeader id="tax-assumptions-panel" title={t('Assumptions')} />
+			<ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 				{#each vm.dashboard.assumptions as line, i (i)}
 					<li>{tLabel(line)}</li>
 				{/each}
@@ -195,14 +192,14 @@
 	{/if}
 
 	{#if !vm.isPro}
-		<section class="glass-card mt-8 p-7">
-			<h2 class="text-2xl font-semibold">{t('Get the full tax workspace with Pro')}</h2>
+		<section class="glass-card">
+			<h2 class="nq-panel-title">{t('Get the full tax workspace with Pro')}</h2>
 			<p class="mt-2 max-w-2xl opacity-70">
 				{t(
 					'Classify accounts, review each opportunity, compare scenarios, set alerts, and export workpapers.'
 				)}
 			</p>
-			<PrimaryButton href="/settings/subscription" class="mt-5 inline-flex"
+			<PrimaryButton href="/settings/subscription" class="mt-4 inline-flex"
 				>{t('View Pro plans')}</PrimaryButton
 			>
 		</section>
@@ -211,23 +208,23 @@
 		{#if vm.jurisdiction === 'DE'}
 			<AdvanceLumpSumInputPanel {vm} />
 		{/if}
-		<div class="mt-8 grid gap-6 xl:grid-cols-[1.05fr_.95fr]">
+		<div class="grid gap-[var(--card-pad)] xl:grid-cols-[1.05fr_.95fr]">
 			<ProfileForm {vm} />
 			<NotificationForm {vm} />
 		</div>
 		{#if vm.dashboard.locationOpportunities && vm.dashboard.locationOpportunities.length > 0}
-			<section class="mt-10">
-				<h2 class="text-2xl font-semibold">{t('Asset location')}</h2>
-				<p class="mt-1 opacity-60">
+			<section>
+				<h2 class="nq-panel-title">{t('Asset location')}</h2>
+				<p class="nq-panel-desc">
 					{t('Compare which account to hold an asset in before you rebalance.')}
 				</p>
-				<div class="mt-4 grid gap-4 lg:grid-cols-2">
+				<div class="card-row mt-4">
 					{#each vm.dashboard.locationOpportunities as item (item.id)}
 						<!-- locationCard -->
-						<article class="glass-card p-6">
+						<article class="glass-card">
 							<div class="flex items-start justify-between gap-4">
 								<div>
-									<h3 class="text-xl font-semibold">{item.title}</h3>
+									<h3 class="nq-panel-title">{item.title}</h3>
 									<p class="text-sm text-muted-foreground">
 										{t('%@ confidence', sprintfPercent(item.confidence * 100, 0))}
 									</p>
@@ -236,18 +233,18 @@
 									>{tLabel(item.supportLevel)}</span
 								>
 							</div>
-							<div class="mt-5 grid grid-cols-2 gap-3">
+							<div class="mt-4 grid grid-cols-2 gap-3">
 								<div>
 									<p class="text-xs text-muted-foreground">{t('Annual savings')}</p>
-									<p class="font-semibold">{money(item.annualSavings)}</p>
+									<p class="font-semibold">{money(item.annualSavings, locale())}</p>
 								</div>
 								<div>
 									<p class="text-xs text-muted-foreground">{t('Immediate tax cost')}</p>
-									<p class="font-semibold">{money(item.immediateTaxCost)}</p>
+									<p class="font-semibold">{money(item.immediateTaxCost, locale())}</p>
 								</div>
 							</div>
 							<form
-								class="mt-5"
+								class="mt-4"
 								method="POST"
 								action="/tax?/locationScenarios"
 								use:enhance={workspaceSubmit}
@@ -265,15 +262,15 @@
 				</div>
 			</section>
 		{/if}
-		<section class="mt-10">
-			<h2 class="text-2xl font-semibold">{t('Opportunities')}</h2>
-			<p class="mt-1 opacity-60">
+		<section>
+			<h2 class="nq-panel-title">{t('Opportunities')}</h2>
+			<p class="nq-panel-desc">
 				{t('Select lots, choose replacements, then compare the result.')}
 			</p>
 			<form
 				method="get"
 				action="/tax"
-				class="glass-card mt-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4"
+				class="glass-card mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
 			>
 				<input type="hidden" name="jurisdiction" value={vm.jurisdiction} />
 				<input type="hidden" name="taxYear" value={vm.taxYear} />
@@ -321,7 +318,7 @@
 					value={vm.taxYear}
 				/>
 				{#if vm.dashboard.opportunities.length === 0}
-					<p class="glass-card p-6 opacity-60">
+					<p class="glass-card opacity-60">
 						{t('No supported opportunities meet your threshold.')}
 					</p>
 				{:else}
@@ -345,10 +342,10 @@
 							{/each}
 						</tbody>
 					</vigil.DataTable>
-					<SubmitButton class="mt-5">{t('Compare selected lots')}</SubmitButton>
+					<SubmitButton class="mt-4">{t('Compare selected lots')}</SubmitButton>
 				{/if}
 			</form>
-			<div id="tax-workspace" class="mt-5">
+			<div id="tax-workspace" class="mt-4">
 				{#if workspaceError !== ''}
 					<FormErrorBanner message={tLabel(workspaceError)} />
 				{:else if workspace?.kind === 'scenario'}
@@ -362,20 +359,23 @@
 		</section>
 		{#if vm.actionPlans.length > 0}
 			<!-- actionPlanHistory -->
-			<section class="mt-10">
-				<h2 class="text-2xl font-semibold">{t('Plan history')}</h2>
+			<section>
+				<h2 class="nq-panel-title">{t('Plan history')}</h2>
 				<div class="mt-4 overflow-x-auto rounded-lg border border-current/10">
-					<table class="w-full text-left text-sm">
+					<table
+						class="w-full text-left text-sm [&_:is(td,th)]:px-2 [&_:is(td,th)]:py-3 [&_:is(td,th):first-child]:pl-4"
+					>
 						<thead
 							><tr
-								><th class="p-4">{t('Created')}</th><th>{t('Strategy')}</th><th>{t('Status')}</th
-								><th>{t('Legs')}</th><th>{t('Rebalancing drafts')}</th></tr
+								><th>{t('Created')}</th><th>{t('Strategy')}</th><th>{t('Status')}</th><th
+									>{t('Legs')}</th
+								><th>{t('Rebalancing drafts')}</th></tr
 							></thead
 						>
 						<tbody>
 							{#each vm.actionPlans as plan (plan.id)}
 								<tr class="border-t border-current/10"
-									><td class="p-4">{tLabel(isoDate(plan.createdAt))}</td><td
+									><td>{civilDateLabel(plan.createdAt, locale())}</td><td
 										>{tLabel(actionPlanKind(plan))}</td
 									><td>{tLabel(plan.status)}</td><td>{actionPlanLegCount(plan)}</td><td
 										>{rebalancingPlanCount(plan)}</td
@@ -389,16 +389,18 @@
 		{/if}
 		{#if (vm.jurisdiction === 'PT' || vm.jurisdiction === 'DE' || vm.jurisdiction === 'US' || vm.jurisdiction === 'ES') && vm.carryforwards}
 			<!-- carryforwardLedger -->
-			<section class="mt-10">
-				<div class="mb-4">
-					<h2 class="text-2xl font-semibold">{t('Carried tax losses')}</h2>
-					<p class="opacity-60">{t('Eligible balances, expiry, and consumption history.')}</p>
+			<section>
+				<div class="mb-3">
+					<h2 class="nq-panel-title">{t('Carried tax losses')}</h2>
+					<p class="nq-panel-desc">{t('Eligible balances, expiry, and consumption history.')}</p>
 				</div>
-				<div class="glass-card p-6">
+				<div class="glass-card">
 					<p class="text-sm text-muted-foreground">
 						{t('Available for %@', vm.carryforwards.asOfTaxYear)}
 					</p>
-					<p class="mt-1 text-3xl font-semibold">{money(vm.carryforwards.totalAvailable)}</p>
+					<p class="mt-1 text-3xl font-semibold">
+						{money(vm.carryforwards.totalAvailable, locale())}
+					</p>
 					<div class="mt-6 grid gap-3">
 						{#if vm.carryforwards.balances.length === 0}
 							<p class="opacity-60">{t('No carried losses recorded.')}</p>
@@ -416,14 +418,18 @@
 											</div>
 											<p class="text-sm text-muted-foreground">{tLabel(lossExpiry(balance))}</p>
 										</div>
-										<p class="font-semibold">{money(balance.remainingAmount)}</p>
+										<p class="font-semibold">{money(balance.remainingAmount, locale())}</p>
 									</div></summary
 								>
 								<div class="mt-4 border-t border-current/10 pt-4 text-sm">
-									<p>{t('Original loss: %@', money(balance.originalAmount))}</p>
+									<p>{t('Original loss: %@', money(balance.originalAmount, locale()))}</p>
 									{#each balance.applications as application (application.id)}
 										<p class="mt-2 opacity-70">
-											{t('Applied in %@: %@', application.targetTaxYear, money(application.amount))}
+											{t(
+												'Applied in %@: %@',
+												application.targetTaxYear,
+												money(application.amount, locale())
+											)}
 										</p>
 									{/each}
 								</div>
@@ -434,7 +440,7 @@
 			</section>
 		{/if}
 		{#if vm.jurisdiction === 'FR' || vm.jurisdiction === 'IT'}
-			<section class="glass-card mt-8 p-6">
+			<section class="glass-card">
 				<p class="text-footnote font-semibold text-muted-foreground">{t('Loss carryforwards')}</p>
 				<p class="mt-2 text-sm text-muted-foreground">
 					{t(
@@ -446,5 +452,5 @@
 		{/if}
 	{/if}
 	<ReportsPanel {vm} />
-	<p class="mt-10 text-sm text-muted-foreground">{tLabel(vm.dashboard.disclaimer)}</p>
+	<p class="text-sm text-muted-foreground">{tLabel(vm.dashboard.disclaimer)}</p>
 </vigil.DeckPage>

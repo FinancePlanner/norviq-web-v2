@@ -1,13 +1,13 @@
 <script lang="ts">
 	// simulator.Result(vm) — internal/pages/simulator/page.templ. Swapped on its
 	// own after a preview.
-	import { t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
+	import { money } from '#lib/money.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
 		deltaBasisPoints,
 		diffSentiment,
 		isBuy,
-		money,
 		percent,
 		quantity,
 		type PageViewModel
@@ -27,9 +27,12 @@
 		<vigil.MetricStrip>
 			<vigil.Metric
 				label={t('Cash needed')}
-				value={money(result.totalCashNeeded, result.currency)}
+				value={money(result.totalCashNeeded, result.currency, locale())}
 			/>
-			<vigil.Metric label={t('Left over')} value={money(result.leftoverCash, result.currency)} />
+			<vigil.Metric
+				label={t('Left over')}
+				value={money(result.leftoverCash, result.currency, locale())}
+			/>
 			<vigil.Metric label={t('Cash weight')} value={percent(result.cashBasisPoints)} />
 			<vigil.Metric label={t('Positions')} value={String(result.trades.length)} />
 		</vigil.MetricStrip>
@@ -37,7 +40,7 @@
 			<p class="mt-3 text-footnote text-muted-foreground">
 				{t(
 					'Whole-share rounding leaves %@ unspent. Allow fractional shares to deploy it.',
-					money(result.leftoverCash, result.currency)
+					money(result.leftoverCash, result.currency, locale())
 				)}
 			</p>
 		{/if}
@@ -64,8 +67,8 @@
 								>{#if isBuy(trade)}{t('Buy')}{:else}{t('Sell')}{/if}</td
 							>
 							<td>{quantity(trade.quantity)}</td>
-							<td>{money(trade.price, result.currency)}</td>
-							<td>{money(trade.notional, result.currency)}</td>
+							<td>{money(trade.price, result.currency, locale())}</td>
+							<td>{money(trade.notional, result.currency, locale())}</td>
 						</tr>
 					{/each}
 				</tbody>

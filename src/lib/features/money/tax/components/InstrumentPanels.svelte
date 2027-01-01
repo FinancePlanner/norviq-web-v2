@@ -25,14 +25,14 @@
 </script>
 
 {#if kind === 'fund-classification'}
-	<section class="glass-card mt-8 p-6">
-		<h2 class="text-xl font-semibold">{t('Fund partial exemptions (Germany, InvStG §20)')}</h2>
+	<section class="glass-card">
+		<h2 class="nq-panel-title">{t('Fund partial exemptions (Germany, InvStG §20)')}</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 			{t(
 				'Classify funds and ETFs from their legal documents. Funds left as Unknown are not included in estimates.'
 			)}
 		</p>
-		<div class="mt-5 grid gap-3 lg:grid-cols-2">
+		<div class="mt-4 grid gap-3 lg:grid-cols-2">
 			{#if instruments.length === 0}
 				<p class="rounded-lg border border-current/10 p-4 text-sm text-muted-foreground">
 					{t('No investment instruments are available for classification.')}
@@ -71,14 +71,14 @@
 		</div>
 	</section>
 {:else}
-	<section class="glass-card mt-8 p-6">
-		<h2 class="text-xl font-semibold">{t('Market admission (Spain)')}</h2>
+	<section class="glass-card">
+		<h2 class="nq-panel-title">{t('Market admission (Spain)')}</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 			{t(
 				'Listed securities use the two-month reacquisition window. Unlisted securities use one year. Verify the status against a broker statement, regulator registry, or official issuer listing; an exchange code alone is not enough.'
 			)}
 		</p>
-		<div class="mt-5 grid gap-3 lg:grid-cols-2">
+		<div class="mt-4 grid gap-3 lg:grid-cols-2">
 			{#if instruments.length === 0}
 				<p class="rounded-lg border border-current/10 p-4 text-sm text-muted-foreground">
 					{t('No investment instruments are available for classification.')}
