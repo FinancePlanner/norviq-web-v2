@@ -349,13 +349,22 @@
 							<tbody>
 								{#each drift.categories as row (row.id)}
 									<tr
-										><td class="font-semibold">{row.title}</td><td
-											><span class={'budget-status-inline budget-status-' + row.level}
-												>{tLabel(row.levelLabel)}</span
+										><td class="font-semibold"
+											>{row.title === 'Unbudgeted spending'
+												? t('Unbudgeted spending')
+												: row.title}</td
+										><td
+											><span
+												class={[
+													'budget-status-inline',
+													row.inPlan ? 'budget-status-' + row.level : 'text-muted-foreground'
+												]}>{tLabel(row.levelLabel)}</span
 											></td
 										><td class="tabular-nums">{row.actual}</td><td class="tabular-nums"
-											>{row.target}</td
-										><td class="tabular-nums">{row.drift} ({row.driftPercent})</td></tr
+											>{row.target || DASH}</td
+										><td class="tabular-nums"
+											>{row.drift}{row.driftPercent && ` (${row.driftPercent})`}</td
+										></tr
 									>
 								{/each}
 							</tbody>

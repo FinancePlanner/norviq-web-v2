@@ -73,6 +73,8 @@ export interface BudgetDriftVM {
 export interface CategoryDriftVM {
 	id: string;
 	title: string;
+	/** False for spending without a planned amount: it has no target and no percentage. */
+	inPlan: boolean;
 	target: string;
 	actual: string;
 	drift: string;

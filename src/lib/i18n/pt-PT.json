@@ -2466,6 +2466,8 @@
 	"Could not load plan items.": "Não foi possível carregar os itens do plano.",
 	"of %@ planned": "de %@ planeados",
 	"Nothing planned yet": "Ainda nada planeado",
+	"Not in plan": "Fora do plano",
+	"Unbudgeted spending": "Gastos sem orçamento",
 	"%@ over plan": "%@ acima do plano",
 	"Net salary": "Salário líquido",
 	"Edit salary and pillar targets": "Editar salário e metas dos pilares",

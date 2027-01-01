@@ -296,3 +296,68 @@ describe('spending against the plan', () => {
 		expect(page).toContain('Net salary €4,000.00');
 	});
 });
+
+describe('spending without a plan item', () => {
+	const row = (over: object) => ({
+		id: 'i1',
+		title: 'Dining',
+		targetAmount: 100,
+		actualAmount: 130,
+		driftAmount: 30,
+		driftPercent: 30,
+		level: 'red',
+		allocationKind: 'expense',
+		reallocationEligible: false,
+		...over
+	});
+	const unplanned = { targetAmount: 0, actualAmount: 50, driftAmount: 50, driftPercent: null };
+
+	beforeEach(() => {
+		answers[`/v1/budget/snapshots/${id}/drift`] = {
+			snapshotId: id,
+			revision: 1,
+			currencyCode: 'EUR',
+			totalLevel: 'green',
+			totalTarget: 2050,
+			totalActual: 1950.5,
+			totalDriftAmount: -99.5,
+			totalDriftPercent: -4.9,
+			lostInvestmentCapital: 0,
+			investmentContributionTarget: 0,
+			categories: [
+				row({}),
+				row({ ...unplanned, id: 'unbudgeted-category:c1', title: 'Unbudgeted spending' })
+			]
+		};
+	});
+
+	it('reads "Not in plan", neutral, and leaves the level of the server alone', async () => {
+		const vm = await load();
+		expect(vm.drift?.categories).toMatchObject([
+			{ inPlan: true, level: 'red', levelLabel: 'Over threshold' },
+			{ inPlan: false, level: 'red', levelLabel: 'Not in plan' }
+		]);
+		expect(text(vm)).toContain('Unbudgeted spending Not in plan €50.00 — €50.00');
+		const { body } = render(
+			BudgetPage as never,
+			{
+				props: { data: { vm, features: {}, taxTeaser: new Promise(() => {}) }, form: null }
+			} as never
+		) as { body: string };
+		expect(body.match(/class="[^"]*budget-status-red/g)).toHaveLength(1);
+	});
+
+	it('says it in Portuguese', async () => {
+		state.page.data.locale = 'pt-PT';
+		expect(await shown()).toContain('Gastos sem orçamento Fora do plano 50,00 €');
+	});
+
+	it('keeps the name of an expense that has the words of a label', async () => {
+		state.page.data.locale = 'pt-PT';
+		answers[`/v1/budget/snapshots/${id}/drift`] = {
+			...(answers[`/v1/budget/snapshots/${id}/drift`] as object),
+			categories: [row({ ...unplanned, id: 'unbudgeted-title:groceries', title: 'Groceries' })]
+		};
+		expect(await shown()).toContain('Groceries Fora do plano');
+	});
+});

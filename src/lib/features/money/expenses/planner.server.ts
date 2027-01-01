@@ -311,15 +311,18 @@ function mapBudgetDrift(value: BudgetDriftDashboard, moneyIn: MoneyIn): VM.Budge
 	for (const c of value.categories ?? []) {
 		if (c.allocationKind !== 'expense') continue;
 		const suggested = Math.min(Math.max(c.driftAmount, 0), c.targetAmount);
+		// The server rates any spending without a target red. It is over nothing.
+		const inPlan = c.targetAmount > 0;
 		const row: VM.CategoryDriftVM = {
 			id: c.id,
 			title: c.title,
-			target: size(c.targetAmount),
+			inPlan,
+			target: inPlan ? size(c.targetAmount) : '',
 			actual: size(c.actualAmount),
 			drift: size(c.driftAmount),
-			driftPercent: optionalPercent(c.driftPercent),
+			driftPercent: inPlan ? optionalPercent(c.driftPercent) : '',
 			level: c.level,
-			levelLabel: driftLevelLabel(c.level),
+			levelLabel: inPlan ? driftLevelLabel(c.level) : 'Not in plan',
 			eligible: c.reallocationEligible && c.level === 'red' && suggested > 0,
 			suggestedCut: suggested,
 			suggestedCutLabel: size(suggested)
