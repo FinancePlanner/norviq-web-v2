@@ -200,7 +200,10 @@ beforeEach(async () => {
 	nav.preloadData.mockClear();
 	await page.viewport(1440, 900);
 });
-afterEach(() => page.viewport(414, 896));
+afterEach(async () => {
+	document.body.style.paddingInline = '';
+	await page.viewport(414, 896);
+});
 
 describe('categoriesByPillar', () => {
 	it('has a line per pillar in their order, then the own pillars, then those of all', () => {
@@ -267,6 +270,8 @@ describe('the page at each width', () => {
 	] as const)('does not scroll sideways at %i in %s', async (width, locale) => {
 		app.locale = locale;
 		await page.viewport(width, 800);
+		// The room the app's frame leaves the page.
+		document.body.style.paddingInline = '16px';
 		open();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 		// No text lies over an amount or outside its row.
