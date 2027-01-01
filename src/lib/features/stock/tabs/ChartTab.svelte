@@ -5,11 +5,11 @@
 	import EChart from '#lib/charts/EChart.svelte';
 	import { locale, t, tLabel } from '#lib/i18n/context.svelte.js';
 	import type { ChartTabVM } from '../detail.js';
-	import { priceChartSpec } from '../price-chart.js';
+	import { chartTabSpec } from '../price-chart.js';
 
 	let { chart }: { chart: ChartTabVM } = $props();
 	// Tooltip and axis in the currency of the price (DS 2.0 money contract).
-	const spec = $derived(priceChartSpec(chart, locale()));
+	const spec = $derived(chartTabSpec(chart, locale()));
 </script>
 
 <div class="mt-6">

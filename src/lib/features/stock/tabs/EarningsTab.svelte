@@ -12,7 +12,10 @@
 </script>
 
 <div class="mt-6">
-	{#if vm.earningsVisualizer}<VisualizerCard vm={vm.earningsVisualizer} />{/if}
+	{#if vm.earningsVisualizer}<VisualizerCard
+			vm={vm.earningsVisualizer}
+			portfolio={vm.portfolio}
+		/>{/if}
 	<SectionCard title={t('Earnings history')}>
 		{#if earnings.streakHeadline !== ''}
 			<p

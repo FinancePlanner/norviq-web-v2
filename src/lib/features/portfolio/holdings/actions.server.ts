@@ -18,6 +18,7 @@ import {
 	portfolioRedirectURLForPortfolio,
 	rawCall,
 	sellStockErrorMessage,
+	storedHolding,
 	targetAlertDirection,
 	today,
 	updateStockErrorMessage,
@@ -31,6 +32,7 @@ import type {
 	SellPositionFormVM
 } from './types.js';
 import { formValue } from '#lib/form-value.js';
+import { failureSentence } from './client.js';
 
 // The holdings position endpoints: handlers/portfolio_position.go and
 // portfolio_position_actions.go. Go answered HTMX with an HTML panel (200) or
@@ -139,9 +141,14 @@ export async function updatePosition(event: RequestEvent, id: string): Promise<R
 		portfolioID: portfolioOf(formValue(f, 'return_portfolio')),
 		error: ''
 	};
-	const parsed = parseAddPositionRequest(f);
+	const stored = await storedHolding(event, stockID);
+	if (!stored)
+		return panel({ panel: 'edit', form: { ...form, error: failureSentence('edit', 'refused') } });
+	const parsed = parseAddPositionRequest(f, stored.category);
 	if (!parsed.req) return panel({ panel: 'edit', form: { ...form, error: parsed.error } });
-	const req = { ...parsed.req, symbol: form.symbol };
+	// The holding's own portfolio, last: whatever the address or the form names.
+	const { portfolioListId } = stored;
+	const req = { ...parsed.req, symbol: form.symbol, portfolioListId };
 
 	const res = await rawCall(event, 'PUT', `/v1/stocks/id/${stockID}`, req);
 	if (res.status !== 200 || !res.body)

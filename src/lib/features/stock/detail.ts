@@ -12,21 +12,23 @@ import type {
 import type { VisualizerVM } from '#lib/features/portfolio/earningsviz/index.js';
 import type { AnalysisTabVM } from './analysis/types.js';
 import type { ChartBuilderTabVM } from './builder/types.js';
+import type { ChangeVM } from './figures.js';
 import type { ConsensusVM, StatementRowVM } from './types.js';
 
 export interface TargetRowVM {
 	scenario: string;
 	targetPrice: string;
+	/** The target as a number, in the currency of the stock's price. */
+	price: number;
 	targetDate: string;
-	rawPrice: number;
-	delta: string;
-	deltaClass: string;
 }
 
 export interface BasicFinancialsVM {
 	hasData: boolean;
 	error: string;
 	metrics: StatementRowVM[];
+	/** The provider's 52-week range, for a page that has no price series to read it from. */
+	yearRange: { low: number; high: number; currency: string | null } | null;
 }
 
 /** ChartTabVM: Go held rendered chart HTML; v2 keeps the WealthLine inputs. */
@@ -172,20 +174,28 @@ export interface DetailViewModel {
 	hasLoadError: boolean;
 	errorMessage: string;
 
+	/** The portfolio the address names, lower-case; '' for the default one. */
+	portfolio: string;
+	/** The API did not say whether the stock is held: `hasPosition` is then false. */
+	holdingUnknown: boolean;
 	positionID: string;
 	hasPosition: boolean;
 	isPro: boolean;
+	/** The billing request failed: `isPro` is false, but nothing may be shown as locked. */
+	billingUnknown: boolean;
 
 	companyName: string;
-	companyMeta: string;
-	positionLine: string;
+	/** An https address, or '' for the initial. */
+	logo: string;
+	symbolInitial: string;
 
 	currentPrice: string;
-	changePercent: string;
-	changeClass: string;
+	/** The price behind `currentPrice`; null when unknown. */
+	price: number | null;
 	positionValue: string;
+	/** Value less cost; null when either is unknown or they are in two currencies. */
+	positionGain: ChangeVM | null;
 	costBasis: string;
-	symbolInitial: string;
 
 	return3M: string;
 	return3MClass: string;
@@ -193,9 +203,13 @@ export interface DetailViewModel {
 	return6MClass: string;
 	returnYTD: string;
 	returnYTDClass: string;
+	return1Y: string;
+	return1YClass: string;
 
 	shares: string;
 	buyPrice: string;
+	/** The purchase: the price in the major unit of the currency it was paid in, and the day. */
+	boughtAt: { price: number; currency: string; date: string } | null;
 	buyDate: string;
 	category: string;
 	notes: string;
@@ -240,11 +254,16 @@ export interface QuoteVM {
 	symbol: string;
 	hasPosition: boolean;
 	currentPrice: string;
-	changePercent: string;
-	changeClass: string;
+	price: number | null;
+	/** From the previous close; null when the quote has none. */
+	dayChange: ChangeVM | null;
 	positionValue: string;
+	positionGain: ChangeVM | null;
+	/** What the day change makes of the holding. */
+	positionToday: ChangeVM | null;
+	/** The holding's share count as the page prints it; '' when the stock is not held. */
+	shares: string;
 	costBasis: string;
-	updatedAt: string;
 }
 
 export interface PressureBarVM {
@@ -257,7 +276,7 @@ export interface PressureTradeVM {
 	name: string;
 	role: string;
 	side: string;
-	shares: string;
+	shares: number;
 	date: string;
 }
 
@@ -265,7 +284,7 @@ export interface PressureInsiderVM {
 	windowDays: number;
 	buys: number;
 	sells: number;
-	netShares: string;
+	netShares: number;
 	netSelling: boolean;
 	notable: PressureTradeVM[];
 }
@@ -275,9 +294,8 @@ export interface PressureVM {
 	temperature: number;
 	label: string;
 	relative: number;
-	todayVolume: string;
-	avgVolume: string;
-	changePct: number;
+	todayVolume: number;
+	avgVolume: number;
 	history: PressureBarVM[];
 	insider: PressureInsiderVM | null;
 	asOf: string;

@@ -4,7 +4,7 @@
 // Shared by every tab under features/stock.
 
 import { formatCompactCurrency, formatCurrency, formatFloat, changeClass } from '#lib/format.js';
-import { signedPercent, type AppLocale } from '#lib/money.js';
+import { compactMoney, money, signedPercent, type AppLocale } from '#lib/money.js';
 import { shortDate } from '#lib/features/settings-admin/go-time.js';
 
 type Num = number | null | undefined;
@@ -31,6 +31,24 @@ export function formatOptionalCurrency(value: Num): string {
 export function formatOptionalCompactCurrency(value: Num): string {
 	if (value == null) return '-';
 	return formatCompactCurrency(value);
+}
+
+/** money() or "-". */
+export function optionalMoney(
+	value: Num,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string {
+	return value == null ? '-' : money(value, currency, locale);
+}
+
+/** compactMoney() or "-". */
+export function optionalCompactMoney(
+	value: Num,
+	currency: string | null | undefined,
+	locale: AppLocale
+): string {
+	return value == null ? '-' : compactMoney(value, currency, locale);
 }
 
 /** formatOptionalRatioPercent: fractions in (-1, 1) are scaled to percent; "%.1f%%" or "-". */
@@ -60,12 +78,6 @@ export function isoDate(raw: string | null | undefined): string {
 /** derefString: trimmed, '' for null. */
 export function derefString(s: string | null | undefined): string {
 	return (s ?? '').trim();
-}
-
-/** optionalString (stock_detail_data.go): trimmed or "-". */
-export function optionalString(value: string | null | undefined): string {
-	const t = (value ?? '').trim();
-	return t === '' ? '-' : t;
 }
 
 /** positionSymbolInitial (portfolio_data.go). */

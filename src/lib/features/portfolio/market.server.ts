@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { apiJSON } from '#lib/server/api.js';
+import { APIError, apiFetch, apiJSON } from '#lib/server/api.js';
 import { formatFloat } from '#lib/format.js';
 import { buildSentimentBadge, type SentimentBadgeVM } from '#lib/components/norviq/sentiment.js';
 import { buildSentimentRollup, type SentimentRollupVM } from './sentiment.js';
@@ -264,4 +264,30 @@ export async function loadWatchlistSentimentRollup(
 /** handlers.formatShares: whole numbers without decimals, else two. */
 export function formatShares(shares: number): string {
 	return formatFloat(shares, shares % 1 === 0 ? 0 : 2);
+}
+
+/** The largest page GET /v1/stocks gives. */
+const STOCKS_PAGE = 200;
+
+/**
+ * The holdings of one portfolio (without one the API answers the default), part by
+ * part. Throws an APIError when a part is refused, and when one leads back to a part
+ * that was read: what is still missing is then not known.
+ */
+export async function* stockPages(
+	event: RequestEvent,
+	portfolioListId: string | undefined
+): AsyncGenerator<(StockListItem & { currency?: string | null })[]> {
+	const read = new Set<string>();
+	let cursor: string | undefined;
+	do {
+		const res = await apiFetch(event, 'GET', '/v1/stocks', null, {
+			query: { portfolioListId, limit: STOCKS_PAGE, cursor }
+		});
+		if (!res.ok) throw new APIError(res.status, '');
+		yield (await res.json<StockListItem[] | null>()) ?? [];
+		cursor = res.headers.get('x-next-cursor') ?? undefined;
+		if (cursor && read.has(cursor)) throw new APIError(502, 'the holdings have no end');
+		if (cursor) read.add(cursor);
+	} while (cursor);
 }

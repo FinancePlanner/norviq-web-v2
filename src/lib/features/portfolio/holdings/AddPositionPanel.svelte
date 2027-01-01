@@ -13,10 +13,21 @@
 		VaultTextField
 	} from '#lib/components/norviq/index.js';
 	import { closeDialog } from '#lib/components/norviq/tui/dialog/index.js';
+	import { categoryOptions } from './category.js';
+	import { oneAtATime } from './client.js';
 	import type { AddPositionFormVM } from './types.js';
 
-	let { form, onsubmit }: { form: AddPositionFormVM; onsubmit: (form: HTMLFormElement) => void } =
-		$props();
+	let {
+		form,
+		onsubmit
+	}: {
+		form: AddPositionFormVM;
+		/**
+		 * Settles once the answer is applied: until then the form is not sent again.
+		 * With a sentence the request failed, and the form shows it.
+		 */
+		onsubmit: (form: HTMLFormElement) => Promise<string | void> | void;
+	} = $props();
 
 	// addPositionPreviewData (the Alpine x-data)
 	// svelte-ignore state_referenced_locally
@@ -35,9 +46,15 @@
 	const projected = $derived(form.currentPortfolioValue + addition);
 	const weight = $derived(projected > 0 ? (addition / projected) * 100 : 0);
 
+	/** What failed, said in the form that still holds what was typed. */
+	let failed = $state('');
+	const send = oneAtATime(async (element: HTMLFormElement) => {
+		failed = '';
+		failed = (await onsubmit(element)) ?? '';
+	});
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
-		onsubmit(e.currentTarget as HTMLFormElement);
+		void send(e.currentTarget as HTMLFormElement);
 	}
 </script>
 
@@ -53,9 +70,7 @@
 		</NativeButton>
 	</div>
 	<form id="add-position-form" class="portfolio-form mt-6 space-y-6" onsubmit={submit}>
-		{#if form.error !== ''}
-			<FormErrorBanner message={tLabel(form.error)} />
-		{/if}
+		<FormErrorBanner message={failed || form.error} />
 		<input type="hidden" name="range" value={form.range} />
 		<input type="hidden" name="portfolio" value={form.portfolioID} />
 		<input type="hidden" name="current_value" value={form.currentPortfolioValue.toFixed(2)} />
@@ -76,11 +91,7 @@
 				name="category"
 				label={t('Category')}
 				required
-				options={[
-					{ value: 'stock', label: t('Stock'), selected: form.category === 'stock' },
-					{ value: 'etf', label: 'ETF', selected: form.category === 'etf' },
-					{ value: 'crypto', label: t('Crypto'), selected: form.category === 'crypto' }
-				]}
+				options={categoryOptions(form.category)}
 				wrapperClass="space-y-2"
 			/>
 			<Field

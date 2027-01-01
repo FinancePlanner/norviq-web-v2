@@ -5,13 +5,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiJSON, isAPIError } from '#lib/server/api.js';
-import {
-	changeClass,
-	formatCompactCurrency,
-	formatCompactNumber,
-	formatCurrency,
-	formatSignedPercent
-} from '#lib/format.js';
+import { formatCompactCurrency, formatCurrency, formatSignedPercent } from '#lib/format.js';
 import { stockTabFeature } from '#lib/nav.js';
 import {
 	buildSentimentBadge,
@@ -20,14 +14,21 @@ import {
 } from '#lib/components/norviq/sentiment.js';
 import { priceChartTab } from './price-chart.js';
 import {
+	countryName,
+	exchangeName,
 	marketCapCurrency,
 	marketCapText,
 	newestFirst,
 	PRICE_CURRENCY,
+	knownPrice,
+	priceCurrency,
+	shareCountText,
 	priceFigures
 } from './figures.js';
-import { signedPercent } from '#lib/money.js';
-import { formatShares } from '#lib/features/portfolio/market.server.js';
+import { civil } from '#lib/as-of.js';
+import { money, type AppLocale } from '#lib/money.js';
+import { categoryName } from '#lib/features/portfolio/holdings/category.js';
+import { formatShares, parseUUID, stockPages } from '#lib/features/portfolio/market.server.js';
 import { loadEarningsVisualizerViewModel } from '#lib/features/portfolio/earningsviz/visualizer.server.js';
 import { loadAnalysisTab } from './analysis/load.server.js';
 import { emptyAnalysisTab } from './analysis/types.js';
@@ -36,19 +37,20 @@ import { loadCadenceTab } from './cadence/load.server.js';
 import { emptyCadenceTab } from './cadence/types.js';
 import { mapGradesConsensus, type GradesConsensusResponse } from './consensus.js';
 import { emptyConsensus, type StatementRowVM } from './types.js';
+import type { PriceSeries } from './price-series.js';
 import type { DetailViewModel, EarningsTabVM, SentimentTabVM, TargetRowVM } from './detail.js';
 import { earningsRowVerdict, headlineEarningsStreak } from './earnings.js';
 import {
 	derefString,
 	formatOptionalCompactCurrency,
-	formatOptionalCurrency,
 	formatOptionalNumber,
 	formatOptionalRatioPercent,
 	formatOptionalSignedPercent,
 	goDate,
 	isoDate,
 	labelTitle,
-	optionalString,
+	optionalCompactMoney,
+	optionalMoney,
 	positionSymbolInitial
 } from './format.js';
 import {
@@ -73,10 +75,11 @@ async function get<T>(
 	event: RequestEvent,
 	path: string,
 	query?: Record<string, string | number>,
-	what = path
+	what = path,
+	signal?: AbortSignal
 ): Promise<T | null> {
 	try {
-		return (await apiJSON<T>(event, 'GET', path, undefined, query ? { query } : {})) ?? null;
+		return (await apiJSON<T>(event, 'GET', path, undefined, { query, signal })) ?? null;
 	} catch (err) {
 		if (!isAPIError(err)) console.warn(`stock ${what} fetch failed`, err);
 		return null;
@@ -89,26 +92,31 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		activeTab: tab,
 		hasLoadError: false,
 		errorMessage: '',
+		portfolio: '',
+		holdingUnknown: false,
 		positionID: '',
 		hasPosition: false,
 		isPro: false,
+		billingUnknown: false,
 		companyName: '',
-		companyMeta: '',
-		positionLine: '',
-		currentPrice: '',
-		changePercent: '',
-		changeClass: '',
-		positionValue: '',
-		costBasis: '',
+		logo: '',
 		symbolInitial: positionSymbolInitial(symbol),
+		currentPrice: '—',
+		price: null,
+		positionValue: '—',
+		positionGain: null,
+		costBasis: '',
 		return3M: '',
 		return3MClass: '',
 		return6M: '',
 		return6MClass: '',
 		returnYTD: '',
 		returnYTDClass: '',
+		return1Y: '',
+		return1YClass: '',
 		shares: '',
 		buyPrice: '',
+		boughtAt: null,
 		buyDate: '',
 		category: '',
 		notes: '',
@@ -130,7 +138,7 @@ export function emptyDetailViewModel(symbol: string, tab: string): DetailViewMod
 		valuationTargetDate: '',
 		targets: [],
 		consensus: emptyConsensus(),
-		basicFinancials: { hasData: false, error: '', metrics: [] },
+		basicFinancials: { hasData: false, error: '', metrics: [], yearRange: null },
 		chart: { hasData: false, error: '', labels: [], values: [], currency: null },
 		chartBuilder: { groups: [], error: '' },
 		statements: {
@@ -181,30 +189,51 @@ function emptySentiment(): SentimentTabVM {
 /** The API also sends the holding's currency, which the generated schema lacks. */
 export type StockListItem = S['StockListItem'] & { currency?: string | null };
 
-/** findPortfolioStock: a transport failure is an error; a non-200 answer is "not held". */
-export async function findPortfolioStock(
+/**
+ * The holding of a stock in the portfolio the address names, null when it is not
+ * held; rejects when that is not known. As on Holdings, an address that names none,
+ * or something that is no id, means the default portfolio.
+ */
+export async function portfolioStock(
 	event: RequestEvent,
-	symbol: string
-): Promise<{ item: StockListItem | null; error: unknown }> {
+	symbol: string,
+	rawPortfolio: string | null
+): Promise<StockListItem | null> {
+	for await (const stocks of stockPages(event, parseUUID(rawPortfolio) ?? undefined)) {
+		const held = stocks.find((i) => i.symbol.trim().toUpperCase() === symbol);
+		if (held) return held;
+	}
+	return null;
+}
+
+/**
+ * findPortfolioStock: a transport failure is an error, and a refusal leaves the
+ * holding unknown. Without a session it counts as not held.
+ */
+async function findPortfolioStock(
+	event: RequestEvent,
+	symbol: string,
+	rawPortfolio: string | null
+): Promise<{ item: StockListItem | null; unknown: boolean; error: unknown }> {
 	try {
-		const items = await apiJSON<StockListItem[]>(event, 'GET', '/v1/stocks');
-		const item = (items ?? []).find((i) => i.symbol.trim().toUpperCase() === symbol) ?? null;
-		return { item, error: null };
+		const item = await portfolioStock(event, symbol, rawPortfolio);
+		return { item, unknown: false, error: null };
 	} catch (err) {
-		if (isAPIError(err)) return { item: null, error: null };
-		return { item: null, error: err };
+		if (isAPIError(err)) return { item: null, unknown: err.status !== 401, error: null };
+		return { item: null, unknown: false, error: err };
 	}
 }
 
-function formatPriceRange(r: S['PriceRange']): string {
-	return `${formatCurrency(r.low)} - ${formatCurrency(r.high)}`;
+function formatPriceRange(r: S['PriceRange'], currency: string | null, locale: AppLocale): string {
+	// The dash of an unknown currency stands once, behind the range.
+	const low = money(r.low, currency, locale).replace(/\s—$/, '');
+	return `${low} - ${money(r.high, currency, locale)}`;
 }
 
-function joinMeta(...parts: string[]): string {
-	return parts
-		.map((p) => p.trim())
-		.filter((p) => p !== '' && p !== '-')
-		.join(' • ');
+/** An image address for the page, or '': https only, as the page itself is. */
+function httpsURL(raw: string | null | undefined): string {
+	const url = (raw ?? '').trim();
+	return url.startsWith('https://') ? url : '';
 }
 
 function coalesceOptional(...values: (string | null | undefined)[]): string {
@@ -215,23 +244,79 @@ function coalesceOptional(...values: (string | null | undefined)[]): string {
 	return '';
 }
 
+/**
+ * This year's return, or null while its closes still end in the old year: until
+ * the first close of January the API measures the year before.
+ */
+function thisYearsReturn(returns: PeriodReturns): number | null {
+	const { asOf, yearToDate } = returns;
+	if (asOf && civil(asOf).y !== new Date().getUTCFullYear()) return null;
+	return yearToDate ?? null;
+}
+
+/** The API also sends the one-year return, which the generated schema lacks. */
+type PeriodReturns = S['StockPeriodReturnsResponse'] & { oneYear?: number | null };
+
+/** How long the page's stream stays open for the chart. */
+const SERIES_TIMEOUT_MS = 10_000;
+
+/** GET /v1/market/price-chart/{symbol}, which the generated schema lacks. */
+interface PriceChartResponse {
+	currency?: string | null;
+	points?: { date: string; close: number }[] | null;
+}
+
+/**
+ * Five years of daily closes for Overview's chart, which cuts the shorter ranges
+ * out of them. Never rejects: null when the request fails, the plan does not
+ * cover the stock (402), the provider is at its limit (503) or too slow, or there
+ * are none.
+ */
+export async function loadPriceSeries(
+	event: RequestEvent,
+	symbol: string
+): Promise<PriceSeries | null> {
+	const chart = await get<PriceChartResponse>(
+		event,
+		`/v1/market/price-chart/${enc(symbol)}`,
+		{ range: '5Y' },
+		'price chart',
+		AbortSignal.timeout(SERIES_TIMEOUT_MS)
+	);
+	const points = newestFirst(chart?.points ?? [])
+		.toReversed()
+		.filter((p) => p.close > 0)
+		.map((p) => ({ date: isoDate(p.date), close: p.close }));
+	if (points.length === 0) return null;
+	const currency = (chart?.currency ?? '').trim();
+	// The server fills in dollars when its source names no currency, so outside
+	// US listings a dollar says nothing.
+	const assumed = currency === PRICE_CURRENCY && priceCurrency(symbol) === null;
+	return { currency: assumed ? null : currency || null, points };
+}
+
 export async function loadStockDetailViewModel(
 	event: RequestEvent,
 	rawSymbol: string,
+	rawPortfolio: string | null,
 	tab: string,
 	comparePeer: string,
 	earningsFiling: string,
-	isPro: boolean
+	isPro: boolean,
+	billingUnknown = false
 ): Promise<DetailViewModel> {
 	const symbol = rawSymbol.trim().toUpperCase();
 	const vm = emptyDetailViewModel(symbol, tab);
+	vm.billingUnknown = billingUnknown;
+	vm.portfolio = parseUUID(rawPortfolio) ?? '';
 	if (symbol === '') {
 		vm.hasLoadError = true;
 		vm.errorMessage = 'Stock detail is unavailable right now.';
 		return vm;
 	}
 
-	const { item: position, error } = await findPortfolioStock(event, symbol);
+	const { item: position, unknown, error } = await findPortfolioStock(event, symbol, rawPortfolio);
+	vm.holdingUnknown = unknown;
 	if (error) {
 		vm.hasLoadError = true;
 		vm.errorMessage = "We couldn't load this holding. Check your connection and try again.";
@@ -240,10 +325,9 @@ export async function loadStockDetailViewModel(
 	if (position) {
 		vm.hasPosition = true;
 		vm.positionID = position.id.toLowerCase();
-		vm.shares = formatShares(position.shares) + ' shares';
+		vm.shares = formatShares(position.shares);
 		vm.buyDate = goDate(position.buyDate);
-		vm.category = labelTitle(String(position.category));
-		vm.positionLine = `Purchased ${goDate(position.buyDate)} • ${formatShares(position.shares)} shares`;
+		vm.category = categoryName(position.category);
 		const notes = (position.notes ?? '').trim();
 		if (notes) vm.notes = notes;
 	}
@@ -263,96 +347,72 @@ export async function loadStockDetailViewModel(
 			undefined,
 			'valuation'
 		),
-		get<S['StockPeriodReturnsResponse']>(
-			event,
-			`/v1/market/returns/${s}`,
-			undefined,
-			'period returns'
-		),
+		get<PeriodReturns>(event, `/v1/market/returns/${s}`, undefined, 'period returns'),
 		get<S['ScenarioTargetResponse'][]>(event, '/v1/targets', undefined, 'targets')
 	]);
 
+	const { locale } = event.locals;
+	const priceIn = priceCurrency(symbol);
 	const targetRows: TargetRowVM[] = [];
 	for (const target of targets ?? []) {
 		if (target.symbol.trim().toUpperCase() !== symbol) continue;
 		targetRows.push({
 			scenario: labelTitle(target.scenario),
-			targetPrice: formatCurrency(target.targetPrice),
-			rawPrice: target.targetPrice,
-			targetDate: target.targetDate ? goDate(target.targetDate) : '',
-			delta: '',
-			deltaClass: ''
+			targetPrice: money(target.targetPrice, priceIn, locale),
+			price: target.targetPrice,
+			targetDate: target.targetDate ? goDate(target.targetDate) : ''
 		});
 	}
 
-	const { locale } = event.locals;
-	const figures = priceFigures(market?.latestPrice ?? null, position, locale);
+	const price = knownPrice(market?.latestPrice);
+	const figures = priceFigures(symbol, price, position, locale);
 	vm.currentPrice = figures.currentPrice;
+	vm.price = price;
 	Object.assign(vm, figures.position);
 
 	if (periodReturns) {
 		[vm.return3M, vm.return3MClass] = formatOptionalSignedPercent(periodReturns.threeMonth, locale);
 		[vm.return6M, vm.return6MClass] = formatOptionalSignedPercent(periodReturns.sixMonth, locale);
 		[vm.returnYTD, vm.returnYTDClass] = formatOptionalSignedPercent(
-			periodReturns.yearToDate,
+			thisYearsReturn(periodReturns),
 			locale
 		);
+		[vm.return1Y, vm.return1YClass] = formatOptionalSignedPercent(periodReturns.oneYear, locale);
 	}
 
-	await loadStockOverviewMarketDepth(event, vm);
+	// Both are part of Pro: for a free account the API only refuses them. While the
+	// plan is unknown its answer decides, so a paying account keeps them.
+	if (isPro || billingUnknown) await loadStockOverviewMarketDepth(event, vm);
 
-	if (market) {
-		vm.changePercent = signedPercent(market.changePercent / 100, locale, 2);
-		vm.changeClass = changeClass(market.changePercent);
-		if (vm.companyName === '' && market.company !== '') vm.companyName = market.company;
-		const cur = market.latestPrice;
-		for (const row of targetRows) {
-			if (row.rawPrice > 0 && cur > 0) {
-				const pct = ((row.rawPrice - cur) / cur) * 100;
-				// Go int() truncates toward zero.
-				if (pct > 0.5) {
-					row.delta = `+${Math.trunc(pct + 0.5)}%`;
-					row.deltaClass = 'positive';
-				} else if (pct < -0.5) {
-					row.delta = `${Math.trunc(pct - 0.5)}%`;
-					row.deltaClass = 'negative';
-				} else {
-					row.delta = 'flat';
-					row.deltaClass = 'neutral';
-				}
-			}
-		}
-	} else {
-		vm.changePercent = '—';
-	}
+	// Only the name: this answer's day change is 0 when it has none.
+	if (vm.companyName === '' && market?.company) vm.companyName = market.company;
 	vm.targets = targetRows;
 
 	if (profile) {
 		vm.hasProfile = true;
 		vm.companyName = coalesceOptional(profile.name, profile.ticker);
-		vm.exchange = optionalString(profile.exchange);
-		vm.industry = optionalString(profile.finnhubIndustry);
-		vm.country = optionalString(profile.country);
-		vm.currency = optionalString(profile.currency);
-		vm.estimateCurrency = optionalString(profile.estimateCurrency);
-		vm.website = optionalString(profile.weburl);
-		vm.ipo = profile.ipo ? goDate(profile.ipo) : '-';
+		vm.logo = httpsURL(profile.logo);
+		vm.exchange = exchangeName(profile.exchange);
+		vm.industry = (profile.finnhubIndustry ?? '').trim();
+		vm.country = countryName(profile.country, locale);
+		vm.currency = (profile.currency ?? '').trim();
+		vm.estimateCurrency = (profile.estimateCurrency ?? '').trim();
+		vm.website = (profile.weburl ?? '').trim();
+		vm.ipo = profile.ipo ? goDate(profile.ipo) : '';
 		vm.marketCap = marketCapText(
 			profile.marketCapitalization ?? null,
 			marketCapCurrency(profile),
 			locale
 		);
-		if (profile.shareOutstanding != null)
-			vm.sharesOutstanding = formatCompactNumber(profile.shareOutstanding * 1_000_000);
-		vm.companyMeta = joinMeta(vm.exchange, vm.industry, vm.country);
+		vm.sharesOutstanding = shareCountText(profile.shareOutstanding, locale);
 	}
 	if (vm.companyName === '') vm.companyName = symbol;
 
 	if (valuation) {
 		vm.hasValuation = true;
-		vm.bearRange = formatPriceRange(valuation.bearCase);
-		vm.baseRange = formatPriceRange(valuation.baseCase);
-		vm.bullRange = formatPriceRange(valuation.bullCase);
+		vm.bearRange = formatPriceRange(valuation.bearCase, priceIn, locale);
+		vm.baseRange = formatPriceRange(valuation.baseCase, priceIn, locale);
+		vm.bullRange = formatPriceRange(valuation.bullCase, priceIn, locale);
 		if (valuation.rationale != null) vm.valuationRationale = valuation.rationale.trim();
 		if (valuation.targetDate) vm.valuationTargetDate = goDate(valuation.targetDate);
 	}
@@ -380,9 +440,14 @@ async function loadStockOverviewMarketDepth(event: RequestEvent, vm: DetailViewM
 			'basic financials'
 		)
 	]);
-	if (consensus && consensus.length > 0) vm.consensus = mapGradesConsensus(consensus);
+	if (consensus) vm.consensus = mapGradesConsensus(consensus);
 	else vm.consensus.error = 'Could not load analyst consensus.';
-	if (financials) vm.basicFinancials = mapBasicFinancials(financials);
+	if (financials)
+		vm.basicFinancials = mapBasicFinancials(
+			financials,
+			priceCurrency(vm.symbol),
+			event.locals.locale
+		);
 	else vm.basicFinancials.error = 'Could not load basic financials.';
 }
 
@@ -444,7 +509,9 @@ function resolvedCurrentRatio(metric: Metric, series: Series): number | null {
 }
 
 export function mapBasicFinancials(
-	data: S['BasicFinancialsResponse']
+	data: S['BasicFinancialsResponse'],
+	priceIn: string | null,
+	locale: AppLocale
 ): DetailViewModel['basicFinancials'] {
 	const metric = data.metric as Metric;
 	const series = data.series as unknown as Series;
@@ -458,9 +525,9 @@ export function mapBasicFinancials(
 	const beta = metricNumber(metric, 'beta');
 	if (beta != null) rows.push({ label: 'Beta', value: formatOptionalNumber(beta) });
 	const high = metricNumber(metric, '52WeekHigh');
-	if (high != null) rows.push({ label: '52W high', value: formatOptionalCurrency(high) });
+	if (high != null) rows.push({ label: '52W high', value: money(high, priceIn, locale) });
 	const low = metricNumber(metric, '52WeekLow');
-	if (low != null) rows.push({ label: '52W low', value: formatOptionalCurrency(low) });
+	if (low != null) rows.push({ label: '52W low', value: money(low, priceIn, locale) });
 	for (const spec of [
 		{ key: 'salesPerShare', label: 'Sales/share' },
 		{ key: 'currentRatio', label: 'Current ratio (annual)' },
@@ -469,8 +536,8 @@ export function mapBasicFinancials(
 		const value = seriesLatestValue(series, spec.key, 'annual');
 		if (value != null) rows.push({ label: spec.label, value: formatOptionalNumber(value) });
 	}
-	if (rows.length === 0) return { hasData: false, error: '', metrics: [] };
-	return { hasData: true, error: '', metrics: rows };
+	const yearRange = high != null && low != null ? { low, high, currency: priceIn } : null;
+	return { hasData: rows.length > 0, error: '', metrics: rows, yearRange };
 }
 
 // ---------------------------------------------------------------------------
@@ -686,16 +753,20 @@ async function loadStockStatementsTab(event: RequestEvent, vm: DetailViewModel) 
 		get<S['RatiosResponse'][]>(event, `/v1/market/ratios/${s}`, query)
 	]);
 
+	const { locale } = event.locals;
+	// The profile's currency is the one of the reports too.
+	const reported = (row: { reportedCurrency?: string }, value: number | null | undefined) =>
+		optionalMoney(value, row.reportedCurrency || vm.currency, locale);
 	if (balance && balance.length > 0) {
 		const row = balance[0];
 		stmt.balancePeriod = formatStatementPeriod(row.date, row.period, row.fiscalYear);
 		stmt.balanceSheet = [
-			{ label: 'Total assets', value: formatOptionalCurrency(row.totalAssets) },
-			{ label: 'Total liabilities', value: formatOptionalCurrency(row.totalLiabilities) },
-			{ label: 'Total equity', value: formatOptionalCurrency(row.totalEquity) },
-			{ label: 'Cash & equivalents', value: formatOptionalCurrency(row.cashAndCashEquivalents) },
-			{ label: 'Total debt', value: formatOptionalCurrency(row.totalDebt) },
-			{ label: 'Net debt', value: formatOptionalCurrency(row.netDebt) }
+			{ label: 'Total assets', value: reported(row, row.totalAssets) },
+			{ label: 'Total liabilities', value: reported(row, row.totalLiabilities) },
+			{ label: 'Total equity', value: reported(row, row.totalEquity) },
+			{ label: 'Cash & equivalents', value: reported(row, row.cashAndCashEquivalents) },
+			{ label: 'Total debt', value: reported(row, row.totalDebt) },
+			{ label: 'Net debt', value: reported(row, row.netDebt) }
 		];
 		stmt.hasData = true;
 	}
@@ -705,19 +776,19 @@ async function loadStockStatementsTab(event: RequestEvent, vm: DetailViewModel) 
 		stmt.cashFlow = [
 			{
 				label: 'Operating cash flow',
-				value: formatOptionalCurrency(row.netCashProvidedByOperatingActivities)
+				value: reported(row, row.netCashProvidedByOperatingActivities)
 			},
 			{
 				label: 'Investing cash flow',
-				value: formatOptionalCurrency(row.netCashProvidedByInvestingActivities)
+				value: reported(row, row.netCashProvidedByInvestingActivities)
 			},
 			{
 				label: 'Financing cash flow',
-				value: formatOptionalCurrency(row.netCashProvidedByFinancingActivities)
+				value: reported(row, row.netCashProvidedByFinancingActivities)
 			},
-			{ label: 'Free cash flow', value: formatOptionalCurrency(row.freeCashFlow) },
-			{ label: 'Net income', value: formatOptionalCurrency(row.netIncome) },
-			{ label: 'CapEx', value: formatOptionalCurrency(row.capitalExpenditure) }
+			{ label: 'Free cash flow', value: reported(row, row.freeCashFlow) },
+			{ label: 'Net income', value: reported(row, row.netIncome) },
+			{ label: 'CapEx', value: reported(row, row.capitalExpenditure) }
 		];
 		stmt.hasData = true;
 	}
@@ -803,29 +874,38 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 	tab.selectedPeer = comparePeer;
 	if (comparePeer === '' || comparePeer === vm.symbol.toUpperCase()) return;
 
-	const rows = await get<S['StockAnalysisMetricsResponse'][]>(
-		event,
-		'/v1/market/compare',
-		{ symbols: vm.symbol + ',' + comparePeer },
-		'market compare'
-	);
+	const [rows, peerProfile] = await Promise.all([
+		get<S['StockAnalysisMetricsResponse'][]>(
+			event,
+			'/v1/market/compare',
+			{ symbols: vm.symbol + ',' + comparePeer },
+			'market compare'
+		),
+		get<S['CompanyProfileResponse']>(event, `/v1/market/profile/${enc(comparePeer)}`)
+	]);
 	if (!rows || rows.length === 0) return;
 	const bySymbol = new Map(rows.map((r) => [r.symbol.toUpperCase(), r]));
 	const primary =
 		bySymbol.get(vm.symbol.toUpperCase()) ?? ({} as Partial<S['StockAnalysisMetricsResponse']>);
 	const peer = bySymbol.get(comparePeer) ?? ({} as Partial<S['StockAnalysisMetricsResponse']>);
 
+	const { locale } = event.locals;
+	const primaryIn = priceCurrency(vm.symbol);
+	const peerIn = priceCurrency(comparePeer);
+	// Worked out from the company's accounts, so in dollars only when those are.
+	const dcf = (value: number | null | undefined, reportsIn: string | undefined) =>
+		optionalMoney(value, reportsIn === PRICE_CURRENCY ? PRICE_CURRENCY : null, locale);
 	tab.hasData = true;
 	tab.rows = [
 		{
 			label: 'Price',
-			primary: formatOptionalCurrency(primary.currentPrice),
-			peer: formatOptionalCurrency(peer.currentPrice)
+			primary: optionalMoney(primary.currentPrice, primaryIn, locale),
+			peer: optionalMoney(peer.currentPrice, peerIn, locale)
 		},
 		{
 			label: 'Market cap',
-			primary: formatOptionalCompactCurrency(primary.marketCap),
-			peer: formatOptionalCompactCurrency(peer.marketCap)
+			primary: optionalCompactMoney(primary.marketCap, primaryIn, locale),
+			peer: optionalCompactMoney(peer.marketCap, peerIn, locale)
 		},
 		{
 			label: 'TTM P/E',
@@ -859,8 +939,8 @@ async function loadStockCompareTab(event: RequestEvent, vm: DetailViewModel, raw
 		},
 		{
 			label: 'DCF base',
-			primary: formatOptionalCurrency(primary.dcfBasePrice),
-			peer: formatOptionalCurrency(peer.dcfBasePrice)
+			primary: dcf(primary.dcfBasePrice, vm.currency),
+			peer: dcf(peer.dcfBasePrice, peerProfile?.currency)
 		}
 	];
 

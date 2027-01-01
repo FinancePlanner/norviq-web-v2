@@ -4,8 +4,10 @@
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { Feature } from '#lib/billing.js';
 import { isValidStockTab } from '#lib/nav.js';
+import { allowedSymbol } from '#lib/publicsymbols.js';
+import { config, publicPagesEnabled } from '#lib/server/env.js';
 import { requireFeature } from '#lib/server/guards.js';
-import { loadStockDetailViewModel } from './detail.server.js';
+import { loadPriceSeries, loadStockDetailViewModel } from './detail.server.js';
 import { labelTitle } from './format.js';
 
 // server.go: r.With(require…).Get("/portfolio/{symbol}/<tab>", StockDetail).
@@ -27,7 +29,17 @@ function normalizeTab(tab: string): string {
 	return t === 'overview' ? '' : t;
 }
 
-export async function loadStockPage(event: RequestEvent, rawTab: string, isPro: boolean) {
+/** The address of the stock's public page; '' for a stock that has none. */
+function publicPageURL(symbol: string): string {
+	const cfg = config();
+	return publicPagesEnabled(cfg) && allowedSymbol(symbol) ? `${cfg.publicBaseURL}/s/${symbol}` : '';
+}
+
+export async function loadStockPage(
+	event: RequestEvent,
+	rawTab: string,
+	{ isPro, billingUnknown }: { isPro: boolean; billingUnknown: boolean }
+) {
 	const gate = routeGates[rawTab];
 	if (gate) await requireFeature(event, gate[0], gate[1]);
 
@@ -36,17 +48,26 @@ export async function loadStockPage(event: RequestEvent, rawTab: string, isPro: 
 	if (!isValidStockTab(tab)) error(404, 'Not Found');
 
 	const q = event.url.searchParams;
+	// Started first and streamed: the page does not wait for the chart. Nothing
+	// here may read `range`, or every click on one would load the page again.
+	const series = tab === '' ? loadPriceSeries(event, symbol) : null;
 	const vm = await loadStockDetailViewModel(
 		event,
 		symbol,
+		q.get('portfolio'),
 		tab,
 		q.get('peer') ?? '',
 		q.get('filing') ?? '',
-		isPro
+		isPro,
+		billingUnknown
 	);
 	vm.isPro = isPro;
 	return {
 		vm,
+		series,
+		/** The day the chart's ranges count back from: the server's, in UTC. */
+		today: new Date().toISOString().slice(0, 10),
+		shareURL: publicPageURL(symbol),
 		isPro,
 		title: vm.symbol + ' - ' + (tab !== '' ? labelTitle(tab) : 'Overview') + ' - Norviq'
 	};
