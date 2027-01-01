@@ -62,7 +62,7 @@
 
 <div class="fin-analysis mt-6">
 	{#if vm.hasData}
-		<vigil.CommandDeck class="is-2col">
+		<vigil.CommandDeck class={vm.kpis.length > 0 && vm.dcfBand.hasData ? 'is-2col' : ''}>
 			{#if vm.kpis.length > 0}
 				<vigil.Panel class="fin-analysis-kpi-strip p-4 md:p-5">
 					<p class="fin-analysis-eyebrow">{t('At a glance')}</p>
