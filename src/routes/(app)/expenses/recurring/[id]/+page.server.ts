@@ -5,6 +5,7 @@ import { requireFeature } from '#lib/server/guards.js';
 import { isProRequest, requireProInline } from '#lib/features/money/expenses/gates.server.js';
 import {
 	deleteRecurring,
+	expenseDeleteTarget,
 	loadRecurringTemplateFormVM,
 	submitRecurring
 } from '#lib/features/money/expenses/forms.server.js';
@@ -23,7 +24,8 @@ export const load: PageServerLoad = async (event) => {
 			event,
 			event.url.searchParams.get('month'),
 			event.url.searchParams.get('id') ?? ''
-		)
+		),
+		backURL: expenseDeleteTarget(event.url)
 	};
 };
 
