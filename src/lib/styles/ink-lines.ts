@@ -3,7 +3,7 @@
  * colour falls back to `currentColor`. A field is left out, since its edge is
  * what shows it.
  */
-export function inkLines(root: ParentNode = document.body): string[] {
+export function inkLines(root: Element | Document = document): string[] {
 	const found: string[] = [];
 	for (const el of root.querySelectorAll<HTMLElement>('*')) {
 		if (!el.getBoundingClientRect().width || el.closest('svg, input, select, textarea')) continue;
