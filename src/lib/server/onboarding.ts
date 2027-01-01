@@ -10,7 +10,6 @@ export const OnboardingKey = {
 	QuestionnaireRequired: 'onboardingQuestionnaireRequired',
 	QuestionnaireComplete: 'onboardingQuestionnaireComplete',
 	QuestionnaireGoal: 'onboardingQuestionnaireGoal',
-	QuestionnairePainPoints: 'onboardingQuestionnairePainPoints',
 	QuestionnaireSkipped: 'onboardingQuestionnaireSkipped',
 	Currency: 'onboardingCurrency',
 	PaywallRequired: 'onboardingPaywallRequired',

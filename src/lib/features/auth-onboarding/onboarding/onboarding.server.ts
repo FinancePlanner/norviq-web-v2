@@ -87,7 +87,7 @@ export async function markQuestionnaireComplete(event: RequestEvent) {
 	await event.locals.session.save();
 }
 
-const isQuestionnaireSkipped = (event: RequestEvent) =>
+export const isQuestionnaireSkipped = (event: RequestEvent) =>
 	!!event.locals.session.get(OnboardingKey.QuestionnaireSkipped);
 
 /** The questions are over without an answer. Free or Pro still follows. */
@@ -119,7 +119,9 @@ export async function finishSkipped(event: RequestEvent): Promise<boolean> {
 	return true;
 }
 
+/** Free or Pro is next, unless it was already passed, in another tab say. */
 export async function markPaywallRequired(event: RequestEvent) {
+	if (event.locals.session.get(OnboardingKey.PaywallComplete)) return;
 	flags(event)[OnboardingKey.PaywallRequired] = true;
 	flags(event)[OnboardingKey.PaywallComplete] = false;
 	await event.locals.session.save();
@@ -131,14 +133,8 @@ export async function markPaywallComplete(event: RequestEvent) {
 	await event.locals.session.save();
 }
 
-export async function saveQuestionnaireAnswers(
-	event: RequestEvent,
-	painPoints: string,
-	currency: string
-) {
-	flags(event)[OnboardingKey.QuestionnairePainPoints] = painPoints;
-	if (currency) flags(event)[OnboardingKey.Currency] = currency;
-	await event.locals.session.save();
+export async function saveSessionCurrency(event: RequestEvent, currency: string) {
+	if (currency) await event.locals.session.set(OnboardingKey.Currency, currency);
 }
 
 /** The questionnaire answers as PUT /v1/onboarding/answers takes them. */

@@ -1,8 +1,9 @@
-import { tick } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../../layout.css';
+import OnboardingLayout from '#lib/features/auth-onboarding/onboarding/OnboardingLayout.svelte';
 import portuguese from '#lib/i18n/pt-PT.json';
 import Page from './+page.svelte';
 import type { PageProps } from './$types';
@@ -24,7 +25,17 @@ vi.mock('$app/navigation', async () => {
 });
 /** The forms that were sent, as the browser would send them. */
 const sent = vi.hoisted(() => [] as { action: string; fields: [string, unknown][] }[]);
-vi.mock('$app/forms', () => ({ enhance: () => {} }));
+/** What is on its way. Calling one is its answer coming in. */
+const pending = vi.hoisted(() => [] as (() => Promise<void>)[]);
+type Submit = (input: object) => Promise<(options: object) => Promise<void>>;
+vi.mock('$app/forms', () => ({
+	enhance: (form: HTMLFormElement, submit: Submit) =>
+		form.addEventListener('submit', () => {
+			let cancelled = false;
+			const after = submit({ formElement: form, cancel: () => (cancelled = true) });
+			if (!cancelled) pending.push(async () => (await after)({ update: () => Promise.resolve() }));
+		})
+}));
 
 function record(event: SubmitEvent) {
 	event.preventDefault();
@@ -62,6 +73,7 @@ const press = (keys: string) => userEvent.keyboard(keys);
 
 beforeEach(async () => {
 	sent.length = 0;
+	pending.length = 0;
 	navigation.after.clear();
 	app.page.data.locale = 'en';
 	await page.viewport(390, 844);
@@ -120,7 +132,7 @@ describe('with the keyboard only', () => {
 	});
 });
 
-test('Back keeps the answers', async () => {
+test('Back is the step before, with the answer that is known filled in', async () => {
 	const screen = await show({ screen: 'goal' });
 	await page.getByRole('radio', { name: 'Track my investments' }).click();
 	await screen.rerender({ data: data({ screen: 'about', goal: 'track_portfolio' }) });
@@ -170,6 +182,35 @@ test('the bar says which of the four parts this is', async () => {
 	expect(bar.query()).toBeNull();
 });
 
+test.each(['goal', 'about'])('on %s a second press waits for the first', async (screen) => {
+	await show({ screen, goal: 'build_wealth' });
+	const next = page.getByRole('button', { name: 'Continue' }).element() as HTMLButtonElement;
+	next.focus();
+	await press('{Enter}{Enter}');
+	expect(sent).toHaveLength(2);
+	expect(pending).toHaveLength(1);
+	expect(next.form).toHaveClass('htmx-request');
+
+	await pending[0]();
+	expect(next.form).not.toHaveClass('htmx-request');
+	await press('{Enter}');
+	expect(pending).toHaveLength(2);
+});
+
+const showLayout = () =>
+	render(OnboardingLayout, { children: createRawSnippet(() => ({ render: () => '<i></i>' })) });
+
+test('the logo and Log out are 44 pixels both ways', async () => {
+	await page.viewport(320, 700);
+	const { container } = await showLayout();
+	const targets = [...container.querySelectorAll('a, button')];
+	expect(targets).toHaveLength(2);
+	for (const target of targets) {
+		const { width, height } = target.getBoundingClientRect();
+		expect(Math.min(width, height), target.outerHTML).toBeGreaterThanOrEqual(44);
+	}
+});
+
 test('every target is 44 pixels, and nothing is wider than a small phone', async () => {
 	await page.viewport(320, 700);
 	const screen = await show({ screen: 'welcome' });
@@ -184,15 +225,35 @@ test('every target is 44 pixels, and nothing is wider than a small phone', async
 	}
 });
 
+/** All that is read or read out, without the name of the app. */
+function wording(root: Element) {
+	const found = [document.title.replace(/ - Norviq$/, '')];
+	const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	while (nodes.nextNode()) found.push(nodes.currentNode.nodeValue!.trim());
+	for (const name of ['aria-label', 'aria-valuetext', 'alt', 'title', 'placeholder'])
+		for (const element of root.querySelectorAll(`[${name}]`))
+			found.push(element.getAttribute(name)!);
+	return found.filter((text) => text && text !== 'Norviq');
+}
+
 test('everything is in Portuguese', async () => {
 	app.page.data.locale = 'pt-PT';
-	const english = new Set(Object.keys(portuguese));
+	const translations = new Set(Object.values(portuguese));
+	const untranslated = (root: Element) =>
+		wording(root).filter((text) => !translations.has(text.replace(/\d+/g, '%@')));
+
 	const screen = await show({ screen: 'welcome' });
 	for (const shown of ['welcome', 'goal', 'about']) {
-		await screen.rerender({ data: data({ screen: shown, currencies: [] }) });
-		const text = screen.container.innerText.split('\n').filter((line) => line.trim());
-		expect(text.length).toBeGreaterThan(3);
-		expect(text.filter((line) => english.has(line.trim()))).toEqual([]);
+		await screen.rerender({
+			data: data({ screen: shown, currencies: [] }),
+			form: shown === 'goal' ? { problem: 'Choose one to go on.' } : null
+		});
+		expect(wording(screen.container).length).toBeGreaterThan(4);
+		expect(untranslated(screen.container)).toEqual([]);
 	}
 	await expect.element(heading('O que atrapalha hoje?')).toBeVisible();
+
+	const { container } = await showLayout();
+	expect(wording(container)).toContain('Terminar sessão');
+	expect(untranslated(container)).toEqual([]);
 });

@@ -5,6 +5,7 @@ import { translator } from '#lib/i18n/index.js';
 import { OnboardingKey, resume } from '#lib/server/onboarding.js';
 import { Session } from '#lib/server/session.js';
 import { POST as skip } from '../skip/+server.js';
+import { load as openPlans } from '../paywall/+page.server.js';
 import { POST as goOnFree } from '../paywall/continue/+server.js';
 import { actions, load } from './+page.server.js';
 
@@ -364,6 +365,56 @@ describe('skip', () => {
 
 		expect(await freePlan()).toBe('/onboarding');
 		expect(await flag(OnboardingKey.Complete)).toBeUndefined();
+	});
+
+	test.each<[string, string, Record<string, string | string[]>]>([
+		['no goal', 'goal', {}],
+		['a goal we do not have', 'goal', { goal: 'get_rich' }],
+		['the first screen', 'welcome', { goal: 'build_wealth' }],
+		['the last screen without a goal', 'about', ABOUT]
+	])('%s is not an answer: it stays skipped', async (_name, step, form) => {
+		await skipQuestions();
+		const result = await post(step, form);
+		expect(isActionFailure(result) ? result.data : result).toEqual(
+			step === 'goal' ? { problem: 'Choose one to go on.' } : `${ROUTE}?step=goal`
+		);
+
+		expect(await open('goal')).toBe('/onboarding');
+		expect(answersSent()).toEqual([]);
+		expect(await freePlan()).toBe('/dashboard');
+	});
+
+	describe('with Free or Pro passed in another tab', () => {
+		const plans = async () => answer(openPlans, await request('/onboarding/paywall'));
+
+		test('a late answer changes nothing once onboarding is over', async () => {
+			await skipQuestions();
+			await freePlan();
+			calls = [];
+			expect(await post('goal', { goal: 'build_wealth' })).toBe('/onboarding');
+			expect(await post('about', ABOUT)).toBe('/onboarding');
+			expect(await plans()).toBe('/onboarding');
+			expect(calls).toEqual([]);
+			expect(await flag(OnboardingKey.Complete)).toBe(true);
+		});
+
+		test('the rest of the answers does not bring it back', async () => {
+			await skipQuestions();
+			await post('goal', { goal: 'build_wealth' });
+			await freePlan();
+			expect(await open('about')).toMatchObject({ screen: 'about' });
+			await post('about', ABOUT);
+			expect(answersSent()).toHaveLength(1);
+			expect(await plans()).toBe('/onboarding');
+		});
+
+		test('skipping again is the end', async () => {
+			await skipQuestions();
+			await post('goal', { goal: 'build_wealth' });
+			await freePlan();
+			expect(await skipQuestions()).toBe('/dashboard');
+			expect(await flag(OnboardingKey.Complete)).toBe(true);
+		});
 	});
 
 	test('from an old tab it does not undo the answers', async () => {

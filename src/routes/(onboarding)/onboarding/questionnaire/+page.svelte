@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The questions of a new user, one a screen. Every screen is a link or a form post, so it works
 	// without JavaScript too.
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import PrimaryButton from '#lib/components/norviq/PrimaryButton.svelte';
 	import SubmitButton from '#lib/components/norviq/SubmitButton.svelte';
 	import VigFull from '#lib/components/norviq/VigFull.svelte';
@@ -48,6 +48,11 @@
 		budget_blindspots: t("I don't know where my money goes")
 	};
 
+	const send = withSpinner();
+	// The spinner stops the pointer, not the keyboard.
+	const sendOnce: SubmitFunction = (input) =>
+		input.formElement.classList.contains('htmx-request') ? input.cancel() : send(input);
+
 	const title = $derived(
 		{
 			welcome: t('Welcome to Norviq'),
@@ -90,7 +95,7 @@
 	>
 		{#snippet children(heading)}
 			<div class="actions">
-				<form class="answers" method="POST" action="?step=goal" use:enhance={withSpinner()}>
+				<form class="answers" method="POST" action="?step=goal" use:enhance={sendOnce}>
 					<ChoiceList
 						name="goal"
 						labelledby={heading}
@@ -112,7 +117,7 @@
 		back="?step=goal"
 	>
 		{#snippet children(heading)}
-			<form class="answers" method="POST" action="?step=about">
+			<form class="answers" method="POST" action="?step=about" use:enhance={sendOnce}>
 				<ChoiceList
 					multiple
 					name="pain_points"

@@ -25,7 +25,7 @@
 <div class="mesh-bg fixed inset-0 -z-10" aria-hidden="true"></div>
 <div class="onboarding-shell" class:plain={step === undefined}>
 	<header class="onboarding-topbar">
-		<a href="/dashboard" class="flex items-center gap-2" aria-label="Norviq">
+		<a href="/dashboard" class="logo flex items-center gap-2" aria-label="Norviq">
 			<BrandLogo variant="icon" />
 		</a>
 		<form method="POST" action="/logout">
@@ -48,6 +48,12 @@
 <style>
 	.plain .onboarding-topbar {
 		padding-block: var(--space-2);
+	}
+	.plain .logo {
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		/* The mark is smaller than its link and centred in it. */
+		margin-inline-start: -0.125rem;
 	}
 	.plain :global(.norviq-logo) {
 		width: 2.5rem;
