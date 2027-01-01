@@ -17,6 +17,19 @@ import {
 import { load as loadYear } from '../../../../routes/(app)/expenses/year/+page.server.js';
 import { buildYearViewModel } from './year.js';
 
+// config() reads every key; a Proxy answers undefined (the default) for all but these.
+vi.mock(
+	'$app/env/private',
+	() =>
+		new Proxy<Record<string, string | undefined>>(
+			{ BACKEND_URL: 'http://backend.test' },
+			{
+				has: () => true,
+				get: (target, key) => (typeof key === 'string' ? target[key] : undefined)
+			}
+		)
+);
+
 // The plan a page needs is not what is tested here.
 vi.mock('#lib/server/guards.js', () => ({ requireFeature: () => Promise.resolve() }));
 
