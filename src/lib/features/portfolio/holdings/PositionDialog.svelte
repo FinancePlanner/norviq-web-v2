@@ -1,10 +1,8 @@
 <script lang="ts">
 	// The dialog of a holding's actions, on Holdings and on the stock page: `load`
 	// opens it with the panel a request answers (GET /portfolio/positions/{id}/…).
-	// The changes of the page go through it, because their answers can come late: with
-	// their form closed, or another one open. Such an answer touches nothing on screen.
-	// Once no form is open, what failed is told here and what was saved is loaded.
-	import { onDestroy, untrack } from 'svelte';
+	// The changes of the page go through it, because their answers can come late (Visits).
+	import { untrack } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import FormErrorBanner from '#lib/components/norviq/FormErrorBanner.svelte';
 	import * as dialog from '#lib/components/norviq/tui/dialog/index.js';
@@ -12,6 +10,7 @@
 	import { failureSentence, positionAction, type Change } from './client.js';
 	import PositionActionPanel from './PositionActionPanel.svelte';
 	import type { PositionActionResult } from './types.js';
+	import { Visits } from './visits.svelte.js';
 
 	type Request = Parameters<typeof positionAction>;
 
@@ -40,31 +39,11 @@
 	/** That is why a change failed, which is to be read before it goes. */
 	let telling = false;
 
-	/** Why changes failed whose form was left, each to be told once. */
-	let missed = $state.raw<string[]>([]);
-	/** One of those was saved: the page does not show it yet. */
-	let outdated = $state(false);
-	// Opening the dialog is a new visit, and so is closing it: a form sent in another
-	// visit was left.
-	let visit = 0;
-	let gone = false;
-	onDestroy(() => (gone = true));
-
-	$effect(() => {
-		if (!open) visit++;
-	});
-	$effect(() => {
-		if (open || blocked) return;
-		if (outdated) {
-			outdated = false;
-			void invalidateAll();
-		}
-		if (missed.length > 0) {
-			const [first, ...rest] = missed;
-			missed = rest;
-			show(first);
-		}
-	});
+	const visits = new Visits(
+		() => open,
+		() => blocked,
+		(message) => show(message)
+	);
 
 	$effect.pre(() => {
 		void holding;
@@ -76,7 +55,7 @@
 	});
 
 	function show(message = '') {
-		visit++;
+		visits.begin();
 		opening = {};
 		panel = null;
 		error = message;
@@ -86,9 +65,9 @@
 
 	export async function load(url: string) {
 		show();
-		const asked = visit;
+		const left = visits.leaving();
 		const result = await positionAction(url);
-		if (gone || asked !== visit) return;
+		if (left()) return;
 		if (typeof result === 'string') error = "Couldn't load the form. Try again.";
 		else await apply(result);
 	}
@@ -97,7 +76,7 @@
 		if ('redirect' in result) {
 			dialog.closeDialog('position-action-dialog');
 			// The next page could not tell what is still to be told.
-			await (missed.length > 0 ? invalidateAll() : goto(result.redirect, { invalidateAll: true }));
+			await (visits.untold ? invalidateAll() : goto(result.redirect, { invalidateAll: true }));
 		} else if (result.panel !== 'add') panel = result;
 	}
 
@@ -112,17 +91,15 @@
 		applyTo: (result: PositionActionResult) => Promise<void> | void = apply
 	): Promise<string> {
 		const result = await positionAction(...request);
-		if (gone) return '';
+		if (visits.gone) return '';
 		const failed = failureSentence(change, result);
 		if (!left()) {
 			// It loads the page itself: a second load would stop the way to the next one.
-			if (typeof result !== 'string' && 'redirect' in result) outdated = false;
+			if (typeof result !== 'string' && 'redirect' in result) visits.loading();
 			if (typeof result !== 'string') await applyTo(result);
 			return failed;
 		}
-		const reason = typeof result !== 'string' && 'form' in result ? result.form.error : failed;
-		if (reason) missed = [...missed, reason];
-		else outdated = true;
+		visits.settle(typeof result !== 'string' && 'form' in result ? result.form.error : failed);
 		return '';
 	}
 
@@ -142,8 +119,7 @@
 	}
 
 	function submit(change: Change, ...request: Request) {
-		const sent = visit;
-		return send(change, request, () => sent !== visit);
+		return send(change, request, visits.leaving());
 	}
 </script>
 
