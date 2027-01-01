@@ -244,7 +244,7 @@ export const economy = (section: string) => ({
 	components: [
 		{ category: 'Shelter: Owned', macroCategory: '', rate: '+3.5%', weight: '26.5% basket weight' }
 	],
-	items: [{ name: 'Gasoline (regular, gallon)', emoji: '', value: '$3', change: '+21.3% YoY' }],
+	items: [{ name: 'Gasoline (regular, gallon)', emoji: '', value: '$3.12', change: '+21.3% YoY' }],
 	personal: {
 		hasRate: true,
 		rate: '3.10%',
