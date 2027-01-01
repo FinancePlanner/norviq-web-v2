@@ -5,6 +5,7 @@
 	import { money } from '#lib/money.js';
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import {
+		cents,
 		deltaBasisPoints,
 		diffSentiment,
 		isBuy,
@@ -27,11 +28,11 @@
 		<vigil.MetricStrip>
 			<vigil.Metric
 				label={t('Cash needed')}
-				value={money(result.totalCashNeeded, result.currency, locale())}
+				value={money(cents(result.totalCashNeeded), result.currency, locale())}
 			/>
 			<vigil.Metric
 				label={t('Left over')}
-				value={money(result.leftoverCash, result.currency, locale())}
+				value={money(cents(result.leftoverCash), result.currency, locale())}
 			/>
 			<vigil.Metric label={t('Cash weight')} value={percent(result.cashBasisPoints)} />
 			<vigil.Metric label={t('Positions')} value={String(result.trades.length)} />
@@ -40,7 +41,7 @@
 			<p class="mt-3 text-footnote text-muted-foreground">
 				{t(
 					'Whole-share rounding leaves %@ unspent. Allow fractional shares to deploy it.',
-					money(result.leftoverCash, result.currency, locale())
+					money(cents(result.leftoverCash), result.currency, locale())
 				)}
 			</p>
 		{/if}
@@ -67,8 +68,8 @@
 								>{#if isBuy(trade)}{t('Buy')}{:else}{t('Sell')}{/if}</td
 							>
 							<td>{quantity(trade.quantity)}</td>
-							<td>{money(trade.price, result.currency, locale())}</td>
-							<td>{money(trade.notional, result.currency, locale())}</td>
+							<td>{money(cents(trade.price), result.currency, locale())}</td>
+							<td>{money(cents(trade.notional), result.currency, locale())}</td>
 						</tr>
 					{/each}
 				</tbody>

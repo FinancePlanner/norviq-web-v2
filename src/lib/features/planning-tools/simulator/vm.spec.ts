@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	cashBasisPoints,
+	cents,
 	diffSentiment,
 	errBadCapital,
 	errBadWeight,
@@ -23,6 +24,20 @@ function form(entries: [string, string][]): FormData {
 	for (const [k, v] of entries) fd.append(k, v);
 	return fd;
 }
+
+describe('simulator amounts', () => {
+	it.each([
+		[1.005, 1.0],
+		[1.025, 1.02],
+		[2.125, 2.12],
+		[-2.125, -2.12],
+		[-0.001, 0],
+		[0, 0],
+		[1234567890.125, 1234567890.12]
+	])('rounds %s ties to even, as the site did', (value, shown) => {
+		expect(cents(value)).toBe(shown);
+	});
+});
 
 describe('simulator draft', () => {
 	it('holds the unclaimed remainder as cash', () => {

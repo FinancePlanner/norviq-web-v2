@@ -137,6 +137,9 @@ export function diffSentiment(
 /** Percent: basis points as "%.2f%%". */
 export const percent = (basisPoints: number) => formatFloat(basisPoints / 100, 2) + '%';
 
+/** Rounds to cents, ties to even, before an amount is formatted. */
+export const cents = (value: number) => Number(formatFloat(value, 2)) + 0;
+
 /** Quantity: whole numbers bare, else four decimals. */
 export const quantity = (value: number) =>
 	Number.isInteger(value) ? formatFloat(value, 0) : formatFloat(value, 4);

@@ -15,11 +15,12 @@ import type {
 // options.go, fund_lot_groups.go, viewmodel.go, filing.templ) and of the pure
 // helpers in internal/handlers/tax.go.
 
-/** An amount in the data's own currency; a dash when there is none. */
+/**
+ * An amount in the data's own currency; a dash when there is none. Ties round
+ * to even first, as in the exported files; the amount may arrive as text.
+ */
 export function money(value: TaxMoney | null | undefined, locale: AppLocale): string {
-	return value == null || !Number.isFinite(value.amount)
-		? '—'
-		: formatMoney(value.amount, value.currency, locale);
+	return value == null ? '—' : filingMoney(value.amount, value.currency, locale);
 }
 
 export function optionalFloat(value: number | null | undefined): string {
@@ -247,11 +248,14 @@ export function yearOptions(years: number[], selected: number): Option[] {
 }
 
 export function filingMoney(
-	value: number | undefined,
+	value: number | string | null | undefined,
 	currency: string,
 	locale: AppLocale
 ): string {
-	return value == null ? '—' : formatMoney(value, currency, locale);
+	const amount = value == null || value === '' ? NaN : Number(value);
+	if (!Number.isFinite(amount)) return '—';
+	// + 0 turns a rounded -0 into 0.
+	return formatMoney(Number(sprintfFixed(amount, 2)) + 0, currency, locale);
 }
 
 export function filingTone(value: number | undefined): 'positive' | 'negative' | '' {
