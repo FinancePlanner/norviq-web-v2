@@ -292,20 +292,21 @@
 					<div
 						class="app-sidebar-foot flex shrink-0 flex-col gap-1 border-t border-sidebar-border p-2"
 					>
-						<!-- aria-label: the collapsed rail hides the text, leaving only the icon. -->
+						<!-- Its name is its words: a label given beside them would leave out the
+						     shortcut's sign. The folded rail hides them from sight only. -->
 						<button
 							type="button"
 							class="{linkIdle} w-full"
-							aria-label={t('Search and commands')}
+							aria-keyshortcuts="Meta+K Control+K"
 							onclick={openPalette}
 						>
 							<span class="app-sidebar-link-icon shrink-0" aria-hidden="true"
 								><Search class="h-4 w-4" /></span
 							>
-							<span class="truncate sidebar-collapsed:hidden">{t('Search and commands')}</span>
+							<span class="truncate sidebar-collapsed:sr-only">{t('Search and commands')}</span>
 							<kbd
 								class="ml-auto font-sans text-caption text-muted-foreground sidebar-collapsed:hidden"
-								>⌘K</kbd
+								aria-hidden="true">⌘K</kbd
 							>
 						</button>
 						<a
