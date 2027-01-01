@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AddPositionPanel from './AddPositionPanel.svelte';
-import { failureSentence, positionAction, type Change } from './client.js';
+import { failureSentence, positionAction, unsure, type Change } from './client.js';
 import PositionActionPanel from './PositionActionPanel.svelte';
 // oxlint-disable-next-line import/no-unassigned-import -- registers the dictionary
 import '#lib/i18n/register-pt-PT.js';
+import { translate } from '#lib/i18n/index.js';
 
 const app = vi.hoisted(() => ({ locale: 'en' as 'en' | 'pt-PT' }));
 vi.mock('$app/state', () => ({
@@ -232,8 +233,27 @@ describe('a form whose save fails', () => {
 		);
 
 	it.each([
-		['delete', maybe],
-		['remove-alert', maybeAlert]
+		[
+			'delete',
+			'O Norviq não respondeu. A operação pode ter sido concluída: verifique as suas posições antes de tentar novamente.'
+		],
+		[
+			'remove-alert',
+			'O Norviq não respondeu. A operação pode ter sido concluída: verifique os seus alertas antes de tentar novamente.'
+		]
+	] as const)('says so in Portuguese as well (%s)', (change, sentence) => {
+		expect(translate('pt-PT', failureSentence(change, 'unanswered'))).toBe(sentence);
+	});
+
+	it.each([
+		[
+			'delete',
+			'No answer from Norviq. This may have gone through: check your holdings before you try again.'
+		],
+		[
+			'remove-alert',
+			'No answer from Norviq. This may have gone through: check your alerts before you try again.'
+		]
 	] as const)('does not call a %s refused that may be done', async (change, sentence) => {
 		const fetched = vi.spyOn(window, 'fetch');
 		for (const answer of [
@@ -242,6 +262,7 @@ describe('a form whose save fails', () => {
 		]) {
 			fetched.mockImplementation(answer);
 			expect(failureSentence(change, await positionAction('/x', 'DELETE'))).toBe(sentence);
+			expect(unsure(sentence)).toBe(true);
 		}
 		fetched.mockRestore();
 	});

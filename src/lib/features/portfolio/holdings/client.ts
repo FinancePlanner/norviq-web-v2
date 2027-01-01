@@ -9,12 +9,17 @@ import type { HoldingsViewModel, PositionActionResult } from './types.js';
 export type Failure = 'refused' | 'unanswered';
 export type Change = 'add' | 'edit' | 'sell' | 'alert' | 'delete' | 'remove-alert';
 
-/** For a change of the holding that may be done: the person checks before sending it again. */
-const HOLDING_UNSURE =
-	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
-/** The same for its price alert. */
-const ALERT_UNSURE =
-	'No answer from Norviq. This may have been saved: check your alerts before you try again.';
+/** For a change that may be done: the person checks before sending it again. */
+const UNANSWERED: Record<Change, string> = {
+	add: 'No answer from Norviq. This may have been saved: check your holdings before you try again.',
+	edit: 'No answer from Norviq. This may have been saved: check your holdings before you try again.',
+	sell: 'No answer from Norviq. This may have been saved: check your holdings before you try again.',
+	alert: 'No answer from Norviq. This may have been saved: check your alerts before you try again.',
+	delete:
+		'No answer from Norviq. This may have gone through: check your holdings before you try again.',
+	'remove-alert':
+		'No answer from Norviq. This may have gone through: check your alerts before you try again.'
+};
 const REFUSED: Record<Change, string> = {
 	add: 'Failed to create position. Check your connection and try again.',
 	edit: 'Failed to update position. Check your connection and try again.',
@@ -27,13 +32,11 @@ const REFUSED: Record<Change, string> = {
 /** What to say when a change failed; '' for one with an answer to apply. */
 export function failureSentence(change: Change, result: PositionActionResult | Failure): string {
 	if (typeof result !== 'string') return '';
-	if (result === 'refused') return REFUSED[change];
-	return change === 'alert' || change === 'remove-alert' ? ALERT_UNSURE : HOLDING_UNSURE;
+	return (result === 'refused' ? REFUSED : UNANSWERED)[change];
 }
 
 /** Whether a form says that its change may be done, also where the server found that out. */
-export const unsure = (sentence: string) =>
-	sentence === HOLDING_UNSURE || sentence === ALERT_UNSURE;
+export const unsure = (sentence: string) => Object.values(UNANSWERED).includes(sentence);
 
 export const positionAction = (
 	url: string,

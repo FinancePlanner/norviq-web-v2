@@ -231,6 +231,9 @@ describe('the Holdings poll', () => {
 const maybe =
 	'No answer from Norviq. This may have been saved: check your holdings before you try again.';
 
+const gone =
+	'No answer from Norviq. This may have gone through: check your holdings before you try again.';
+
 describe('delete from the row menu', () => {
 	const remove = async () => {
 		vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -275,8 +278,8 @@ describe('delete from the row menu', () => {
 			"Couldn't delete the position. Try again.",
 			0
 		],
-		['no connection', null, maybe, 1],
-		['a server without an answer', () => new Response(null, { status: 504 }), maybe, 1]
+		['no connection', null, gone, 1],
+		['a server without an answer', () => new Response(null, { status: 504 }), gone, 1]
 	])('says so on %s', async (_, reply, sentence, loads) => {
 		server.del = reply;
 		await mount();
