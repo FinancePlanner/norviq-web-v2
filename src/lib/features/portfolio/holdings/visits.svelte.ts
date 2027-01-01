@@ -58,13 +58,10 @@ export class Visits {
 		return () => this.gone || visit !== this.#visit;
 	}
 
-	/**
-	 * The answer to a form that was left: why it failed, '' when it was saved. `changed`
-	 * says that the page no longer shows what is saved, which a failure can do too.
-	 */
-	settle(reason: string, changed = reason === '') {
+	/** The answer to a form that was left: why it failed, '' when it was saved. */
+	settle(reason: string) {
 		if (reason) this.#missed = [...this.#missed, reason];
-		if (changed) this.#outdated = true;
+		else this.#outdated = true;
 	}
 
 	/** Whether something is still to be told. */

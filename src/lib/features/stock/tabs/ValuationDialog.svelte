@@ -51,26 +51,24 @@
 		const result = await request<ValuationResult>(url(symbol), 'POST', element, LIMIT);
 		if (visits.gone) return '';
 		const saved = typeof result !== 'string' && 'redirect' in result;
-		// Without an answer it may be there: the page then loads what is.
-		const changed = saved || result === 'unanswered';
-		const noAnswer = t(
-			'No answer from Norviq. The valuation of %@ may have been saved: open it to check before you try again.',
-			symbol
-		);
+		// Without an answer it may be there. The page is not loaded again for that: with no
+		// connection that fails as well, and takes the page and the form with it.
+		const unanswered = result === 'unanswered';
 		if (left()) {
-			const refused = t('The valuation of %@ was not saved. Open it and try again.', symbol);
-			visits.settle(saved ? '' : changed ? noAnswer : refused, changed);
+			const reason = unanswered
+				? 'No answer from Norviq. The valuation of %@ may have been saved: open it to check before you try again.'
+				: 'The valuation of %@ was not saved. Open it and try again.';
+			visits.settle(saved ? '' : t(reason, symbol));
 			return '';
 		}
-		if (changed) {
+		if (saved) {
 			visits.loading();
 			void invalidateAll();
-		}
-		if (saved) {
 			dialog.closeDialog(ID);
 			return '';
 		}
-		if (changed) return noAnswer;
+		if (unanswered)
+			return 'No answer from Norviq. It may have been saved: close this form and open it again to check.';
 		return typeof result !== 'string' && 'message' in result
 			? result.message
 			: 'Could not save valuation. Check your ranges and try again.';

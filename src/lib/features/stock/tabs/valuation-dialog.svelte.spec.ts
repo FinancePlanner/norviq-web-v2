@@ -39,6 +39,9 @@ const notSaved = (symbol: string) =>
 	`The valuation of ${symbol} was not saved. Open it and try again.`;
 const noAnswer = (symbol: string) =>
 	`No answer from Norviq. The valuation of ${symbol} may have been saved: open it to check before you try again.`;
+/** The same, in the form itself. */
+const UNSURE =
+	'No answer from Norviq. It may have been saved: close this form and open it again to check.';
 
 const form = (symbol: string): ValuationResult => ({
 	panel: 'form',
@@ -116,6 +119,8 @@ function stock(first: string) {
 			.click();
 	return {
 		edit,
+		/** Without a connection, loading again replaces the page with that of an error. */
+		offline: () => nav.invalidateAll.mockImplementation(async () => void (await screen.unmount())),
 		show: (symbol: string) => screen.rerender({ props: { props: props(symbol) } }),
 		async open(symbol: string) {
 			edit();
@@ -195,6 +200,7 @@ describe('the valuation dialog', () => {
 			return given.at(-1)!.signal;
 		});
 		const nvda = stock('NVDA');
+		nvda.offline();
 		await nvda.open('NVDA');
 		await userEvent.fill(page.elementLocator(field()), '81.25');
 		saves.NVDA = () => new Promise(() => {});
@@ -203,14 +209,17 @@ describe('the valuation dialog', () => {
 		expect(sent).toEqual(['NVDA']);
 		expect(limits.at(-1)).toBe(30_000);
 		given.at(-1)!.abort(new DOMException('', 'TimeoutError'));
-		await vi.waitFor(() => expect(alerts()).toEqual([noAnswer('NVDA')]));
+		await vi.waitFor(() => expect(alerts()).toEqual([UNSURE]));
+		await settled();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
 		expect(field().value).toBe('81.25');
-		// It may be there: the page shows what is.
-		expect(nav.invalidateAll).toHaveBeenCalledOnce();
+
+		nav.invalidateAll.mockResolvedValue();
 		saves.NVDA = () => saved('NVDA');
 		submit();
 		await vi.waitFor(() => expect(dialog().open).toBe(false));
 		expect(sent).toEqual(['NVDA', 'NVDA']);
+		expect(nav.invalidateAll).toHaveBeenCalledOnce();
 	});
 });
 
@@ -235,15 +244,16 @@ async function typing(at: ReturnType<typeof stock>) {
 
 describe('a valuation left while it is saved', () => {
 	it.each([
-		['refused', () => json({ panel: 'error', message: SAVE }), notSaved('NVDA'), 0],
-		['down', down, notSaved('NVDA'), 0],
-		// It may be there: the page shows what is.
-		['no answer', () => Promise.reject(new TypeError()), noAnswer('NVDA'), 1]
-	])('is told once, with its stock (%s)', async (_name, answer, sentence, loaded) => {
+		['refused', () => json({ panel: 'error', message: SAVE }), notSaved('NVDA')],
+		['down', down, notSaved('NVDA')],
+		['no answer', () => Promise.reject(new TypeError()), noAnswer('NVDA')]
+	])('is told once, with its stock (%s)', async (_name, answer, sentence) => {
 		const { at, late } = await left();
+		at.offline();
 		late.settle(answer() as Response);
 		await vi.waitFor(() => expect(alerts()).toEqual([sentence]));
-		expect(nav.invalidateAll).toHaveBeenCalledTimes(loaded);
+		await settled();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
 		expect(dialog().open).toBe(true);
 		expect(dialog().querySelector('form')).toBeNull();
 		await close();
@@ -254,15 +264,22 @@ describe('a valuation left while it is saved', () => {
 		expect(dialog().open).toBe(false);
 	});
 
-	it('leaves the form of another stock alone when it fails, and tells of it after', async () => {
+	it.each([
+		['fails', down, notSaved('NVDA')],
+		['gets no answer', () => Promise.reject(new TypeError()), noAnswer('NVDA')]
+	])('leaves the form of another stock alone when it %s, and tells of it after', async (...of) => {
+		const [, answer, sentence] = of;
 		const { at, late } = await left();
+		at.offline();
 		const untouched = await typing(at);
-		late.settle(down());
+		late.settle(answer() as Response);
 		await settled();
 		expect(untouched()).toBe(true);
 		expect(alerts()).toEqual([]);
 		cancel();
-		await vi.waitFor(() => expect(alerts()).toEqual([notSaved('NVDA')]));
+		await vi.waitFor(() => expect(alerts()).toEqual([sentence]));
+		await settled();
+		expect(nav.invalidateAll).not.toHaveBeenCalled();
 	});
 
 	it('waits for the form of a position too', async () => {
@@ -342,6 +359,6 @@ describe('a valuation left while it is saved', () => {
 });
 
 it('has its sentences in Portuguese', () => {
-	for (const sentence of [notSaved('%@'), noAnswer('%@')])
+	for (const sentence of [notSaved('%@'), noAnswer('%@'), UNSURE])
 		expect(translate('pt-PT', sentence), sentence).not.toBe(sentence);
 });
