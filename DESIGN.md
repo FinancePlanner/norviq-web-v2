@@ -227,7 +227,7 @@ Separate from brand, defined per scope, each ≥4.5:1 as text on the page and on
 
 **The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections. Tickers, currency codes and range keys keep their capitals.
 
-**The Brief Masthead Rule.** The brief's masthead, section headers and exports use sentence-case labels at label size and weight 600, with no added letter spacing (owner, 2027-01-02: the UI rules in `AGENTS.md` replace the exception of 2026-11-24; the code still has the capitals).
+**The Brief Masthead Rule.** The brief's masthead, section headers and exports use sentence-case labels at label size and weight 600, with no added letter spacing (owner, 2027-01-02: the UI rules in `AGENTS.md` replace the exception of 2026-11-24).
 
 **The Serif Never Counts Rule.** Brygada 1918 never sets a figure. A page title that sits in an `h1` gets the serif through its title class (`.vigil-page-title`, `.cc-greeting`), never through an `h1` selector, because some pages put a figure in an `h1`. Tailwind's `font-display` utility (from `--font-display`) follows the same rule: titles and the greeting only, never a figure.
 
@@ -327,7 +327,7 @@ A second register for screens that are about market data: one bordered **module*
 
 **Where it applies.** Markets, Economy, Calendar, News, Rates, stock detail and Who Owns?. Never Today, Money, Wealth or Plan.
 
-**Exceptions.** A module is a card around content that is read, so this register is the one exception to the Rule-Over-Card Rule. A module has a sentence-case title and no code (owner, 2027-01-02; the code still shows one).
+**Exceptions.** A module is a card around content that is read, so this register is the one exception to the Rule-Over-Card Rule. A module has a sentence-case title and no code (owner, 2027-01-02).
 
 **Look.** `surface/card`, a 1px `border/separator`, radius 16, no shadow, no glass. No new colour or size token.
 
