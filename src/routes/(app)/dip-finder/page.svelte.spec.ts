@@ -5,13 +5,17 @@ import type { DipScope } from '#lib/features/dips/types.js';
 import Page from './+page.svelte';
 
 // The two parts of `page` the router changes, and replaceState doing its part of it.
-const app = vi.hoisted(() => ({ go: (_path: string) => {}, replaced: [] as string[] }));
+const app = vi.hoisted(() => ({
+	go: (_path: string, _shown?: string) => {},
+	replaced: [] as string[]
+}));
 vi.mock('$app/state', () => {
 	let url = $state.raw(new URL('http://localhost/dip-finder'));
 	let shallow = $state.raw<{ url: URL } | null>(null);
-	app.go = (path) => {
+	// `shown` is the address a replaced entry carries; the router keeps the page's own in `url`.
+	app.go = (path, shown) => {
 		url = new URL(path, 'http://localhost');
-		shallow = null;
+		shallow = shown ? { url: new URL(shown, 'http://localhost') } : null;
 	};
 	return {
 		page: {
@@ -84,7 +88,7 @@ it('keeps the comparison when the list switches', async () => {
 
 it('sorts again and rewrites the URL without loading anything', async () => {
 	const screen = await open('/dip-finder?scope=watchlist', 'watchlist');
-	await expect.element(screen.getByRole('status')).toBeVisible();
+	await expect.element(screen.getByRole('status')).toHaveTextContent('200-day average');
 	expect(order(screen.container)).toEqual(['DEEP', 'NEAR']);
 	const select = screen.getByRole('combobox');
 	await select.selectOptions('52-week high');
@@ -98,6 +102,9 @@ it('sorts again and rewrites the URL without loading anything', async () => {
 	// Back lands on an entry with another comparison.
 	app.go('/dip-finder?scope=watchlist&ref=m1');
 	await expect.element(select).toHaveValue('m1');
+	// Or on one whose comparison was replaced: what the address bar shows counts.
+	app.go('/dip-finder?scope=watchlist&ref=m1', '/dip-finder?scope=watchlist&ref=y1');
+	await expect.element(select).toHaveValue('y1');
 });
 
 it('reads an unknown comparison as the 200-day average', async () => {

@@ -27,9 +27,12 @@
 	// Held here instead of an await block: the summary is one element that stays,
 	// so a screen reader hears the new sentence when another list arrives.
 	let vm = $state.raw<DipsVM | null>(null);
+	let asked: DipScope | undefined;
 	$effect(() => {
 		let current = true;
-		vm = null;
+		// The same list read again, after an expense was recorded from here: it stays up.
+		if (scope !== asked) vm = null;
+		asked = scope;
 		void dips.then((arrived) => {
 			if (current) vm = arrived;
 		});

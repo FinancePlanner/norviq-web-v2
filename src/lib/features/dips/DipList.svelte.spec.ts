@@ -161,9 +161,30 @@ it('keeps one status element while another list loads, and never shows the old c
 	});
 	await expect.element(status).toHaveTextContent(/^$/);
 	expect(screen.container.querySelector('table')).toBeNull();
+	// Loading, not failed; and the sentence keeps its line, so nothing jumps.
+	expect(screen.container.querySelector('[aria-busy="true"]')).not.toBeNull();
+	expect(screen.container.querySelector('[role="alert"]')).toBeNull();
+	expect(element.closest('.sr-only')).toBeNull();
 	arrive(list([item('ONE', -0.1)]));
 	await expect.element(status).toHaveTextContent('1 of 1 is below its 200-day average');
 	expect(status.element()).toBe(element);
+});
+
+it('keeps the list up while the same one is read again', async () => {
+	const { screen } = await open(three);
+	await expect.element(screen.getByRole('status')).toHaveTextContent('2 of 3 are below');
+	const table = screen.container.querySelector('table');
+	let arrive: (vm: DipsVM) => void = () => {};
+	await screen.rerender({
+		dips: new Promise<DipsVM>((resolve) => {
+			arrive = resolve;
+		})
+	});
+	expect(screen.container.querySelector('[aria-busy="true"]')).toBeNull();
+	expect(screen.container.querySelector('table')).toBe(table);
+	arrive(list([item('ONE', -0.1)]));
+	await expect.element(screen.getByRole('status')).toHaveTextContent('1 of 1');
+	expect(rows(screen.container, 'Below')).toEqual(['ONE']);
 });
 
 it('ignores a list that arrives after another was asked for', async () => {
@@ -201,6 +222,12 @@ it('leaves a link’s focus ring whole inside the box, which clips', async () =>
 		expect(left - edge.left).toBeGreaterThanOrEqual(ring);
 		expect(edge.bottom - bottom).toBeGreaterThanOrEqual(ring);
 	}
+	for (const link of box.querySelectorAll('tbody td:last-child')) {
+		const { right } = link.getBoundingClientRect();
+		const room = parseFloat(getComputedStyle(link).paddingRight);
+		expect(room).toBeGreaterThanOrEqual(ring);
+		expect(right - edge.left).toBeLessThanOrEqual(box.scrollWidth + 1);
+	}
 	// A property of that name here would take the ring's colour away.
 	expect(getComputedStyle(box).getPropertyValue('--ring')).toBe(
 		getComputedStyle(document.documentElement).getPropertyValue('--ring')
@@ -218,6 +245,10 @@ it('draws a short history over its own share of six months', async () => {
 		const svg = screen.getByRole('row', { name }).element().querySelector('svg')!;
 		const path = svg.querySelector('path')!.getBoundingClientRect();
 		const { left, right } = svg.getBoundingClientRect();
+		// The dot marks the newest close: on the line's end, inside the drawing.
+		const dot = svg.querySelector('circle')!.getBoundingClientRect();
+		expect(Math.abs((dot.left + dot.right) / 2 - path.right)).toBeLessThan(1);
+		expect(dot.right).toBeLessThanOrEqual(right);
 		return { start: path.left - left, end: right - path.right, width: path.width };
 	};
 	const [short, full] = [box(/HALF/), box(/WHOLE/)];
