@@ -22,7 +22,6 @@ import {
 	budgetCurrency,
 	formatSharePercent,
 	getLatestSnapshot,
-	getMonthBudget,
 	getPartner,
 	getSnapshot,
 	listCategories,
@@ -75,13 +74,10 @@ export async function loadRecordExpenseFormVM(
 	monthQuery: string,
 	recurringID: string
 ): Promise<VM.RecordExpenseFormVM> {
-	const [categories, partner, budget] = await Promise.all([
-		listCategories(event),
-		partnerDefaults(event),
-		getMonthBudget(event, parseExpensesMonth(monthQuery))
-	]);
+	const [categories, partner] = await Promise.all([listCategories(event), partnerDefaults(event)]);
 	const vm: VM.RecordExpenseFormVM = {
-		monthQuery: monthQuery.trim(),
+		// The month an expense without a date is saved in.
+		monthQuery: monthQueryString(parseExpensesMonth(monthQuery)),
 		title: '',
 		amount: '',
 		pillar: BUDGET_PILLARS[0].key,
@@ -91,7 +87,6 @@ export async function loadRecordExpenseFormVM(
 		splitMode: 'personal',
 		userSharePercent: partner.share ?? '100',
 		hasPartner: partner.hasPartner,
-		budget,
 		error: ''
 	};
 	const rid = recurringID.trim();

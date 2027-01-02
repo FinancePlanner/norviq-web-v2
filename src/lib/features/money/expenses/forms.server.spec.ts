@@ -112,21 +112,20 @@ describe('submitRecordExpense', () => {
 });
 
 describe('loadRecordExpenseFormVM', () => {
-	const load = () =>
-		loadRecordExpenseFormVM({} as Parameters<typeof loadRecordExpenseFormVM>[0], '2026-12', '');
+	const load = (month: string) =>
+		loadRecordExpenseFormVM({} as Parameters<typeof loadRecordExpenseFormVM>[0], month, '');
 
-	it('carries the month’s budget currency, null when the lookup failed', async () => {
-		budgets = () => Promise.resolve([{ monthStart: '2026-12-01', currencyCode: 'eur' }]);
-		expect((await load()).budget).toEqual({ month: '2026-12', currency: 'EUR' });
-		expect(
-			apiJSON.mock.calls
-				.filter(([, , path]) => path === '/v1/budget/snapshots')
-				.map(([, , path, , opts]) => [path, opts?.query])
-		).toEqual([['/v1/budget/snapshots', { year: 2026, month: 12 }]]);
-		budgets = () => Promise.resolve([]);
-		expect((await load()).budget).toEqual({ month: '2026-12', currency: null });
-		budgets = () => Promise.reject(new Error('down'));
-		expect((await load()).budget).toBeNull();
+	it('leaves the budget to the scan, which knows the month of the expense', async () => {
+		await load('2026-12');
+		expect(apiJSON.mock.calls.map(([, , path]) => path)).not.toContain('/v1/budget/snapshots');
+	});
+
+	it('names the month an expense without a date is saved in', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
+		expect((await load('2027-01')).monthQuery).toBe('2027-01');
+		expect((await load('2027-01-15')).monthQuery).toBe('2027-01');
+		expect((await load('')).monthQuery).toBe('2026-12');
+		vi.useRealTimers();
 	});
 });
 
