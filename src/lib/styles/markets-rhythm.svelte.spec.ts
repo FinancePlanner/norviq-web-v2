@@ -56,8 +56,13 @@ const settle = () =>
 async function show(width: number, component: unknown, props: Record<string, unknown>) {
 	await page.viewport(width, 900);
 	document.body.style.padding = width < 768 ? '16px' : '32px 32px 32px 288px';
+	// The pointer stays where the last spec clicked, and a card under it is lifted.
+	await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
 	render(component as never, props as never);
 	await settle();
+	// Until its font is there, text is wider, and so can its card be. Laying it out asks for the font.
+	document.body.getBoundingClientRect();
+	await document.fonts.ready;
 }
 
 const overviewData = {
