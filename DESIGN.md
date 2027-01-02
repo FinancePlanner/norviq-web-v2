@@ -225,9 +225,9 @@ Separate from brand, defined per scope, each ≥4.5:1 as text on the page and on
 
 **The Tabular Rule.** Any number that can sit next to another number (prices, P&L, percentages, budgets, dates in a column) uses tabular figures and right alignment in tables. A changing value in a table is never animated.
 
-**The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections. A module's code in the [Intelligence register](#intelligence-register) is an exception.
+**The Sentence-Case Rule.** Headings and labels are sentence case and literal. No uppercase tracked eyebrows above sections. Tickers, currency codes and range keys keep their capitals.
 
-**The Brief Masthead Exception.** Uppercase tracked labels are allowed only in the brief's masthead, its section headers and its exports (owner-approved 2026-11-24). Nowhere else in the product.
+**The Brief Masthead Rule.** The brief's masthead, section headers and exports use sentence-case labels at label size and weight 600, with no added letter spacing (owner, 2027-01-02: the UI rules in `AGENTS.md` replace the exception of 2026-11-24).
 
 **The Serif Never Counts Rule.** Brygada 1918 never sets a figure. A page title that sits in an `h1` gets the serif through its title class (`.vigil-page-title`, `.cc-greeting`), never through an `h1` selector, because some pages put a figure in an `h1`. Tailwind's `font-display` utility (from `--font-display`) follows the same rule: titles and the greeting only, never a figure.
 
@@ -327,12 +327,12 @@ A second register for screens that are about market data: one bordered **module*
 
 **Where it applies.** Markets, Economy, Calendar, News, Rates, stock detail and Who Owns?. Never Today, Money, Wealth or Plan.
 
-**Exceptions.** A module is a card around content that is read, so this register is the one exception to the Rule-Over-Card Rule. A module's code (3 or 4 capital letters) is its exception to the Sentence-Case Rule: the code only, never translated and never read aloud. JetBrains Mono may set the code. Titles and labels stay sentence case.
+**Exceptions.** A module is a card around content that is read, so this register is the one exception to the Rule-Over-Card Rule. A module has a sentence-case title and no code (owner, 2027-01-02).
 
 **Look.** `surface/card`, a 1px `border/separator`, radius 16, no shadow, no glass. No new colour or size token.
 
 - Padding 12px on phones, 16px from 600px. Gap 12px inside a module; between modules 12px on phones, 16px wider.
-- Code: mono 12px semibold, no extra letter spacing. Title: 15px semibold. Figures: label 12px regular, value 17px semibold tabular, change 12px semibold. Insight: 13px. Source line: 12px.
+- Title: 15px semibold. Figures: label 12px regular, value 17px semibold tabular, change 12px semibold. Insight: 13px. Source line: 12px.
 - `text/tertiary` is too faint for anything small in a module; `text/secondary` is the floor.
 - The direction colours keep their one job, so an arrow (▲ or ▼) comes with them and a badge picks from flat, info and warning. No figure is ever set in gold.
 - Figures sit straight on the module surface, divided by hairlines. A boxed tile there would be a card inside a card.
@@ -499,7 +499,7 @@ Charts follow spec § 5.5; ECharts on web (slim bundle).
 - **Don't** add glow, neon, mesh gradients, gradient text or decorative circuitry.
 - **Don't** nest cards, or wrap every section in a card by default (modules in the [Intelligence register](#intelligence-register) are the exception to the second).
 - **Don't** add shadows to resting surfaces beyond the Panel level.
-- **Don't** put uppercase tracked eyebrows above sections (outside the Brief Masthead Exception).
+- **Don't** put uppercase tracked eyebrows above sections anywhere.
 - **Don't** set a number in Brygada 1918, or use the serif for controls, tables or body text.
 - **Don't** animate changing values in tables, or celebrate gains and losses with motion.
 - **Don't** gate content visibility on an animation; content is visible by default and motion only enhances it.
