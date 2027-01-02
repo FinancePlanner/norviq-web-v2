@@ -242,6 +242,12 @@ export const DESTINATIONS: readonly Destination[] = [
 		path: '/cadence',
 		aliases: ['/cadence/*']
 	},
+	{
+		id: 'dip-finder',
+		domain: 'wealth',
+		label: 'Dip Finder',
+		path: '/dip-finder'
+	},
 
 	// Planning: "Where am I heading?"
 	{
