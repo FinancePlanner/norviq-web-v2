@@ -73,6 +73,13 @@ export const PLAN_TEXT = {
 	closeFailed: 'Could not close the month. Try again.',
 	closeUnknown:
 		'Could not check that the month is closed. Look at the new figures before you try again.',
+	mailed: 'Sent to your email address.',
+	mailUnconfirmed: 'Confirm your email address first, then try again.',
+	mailTooSoon: 'You asked for this file a moment ago. Try again in a minute.',
+	mailLimit: 'You have asked for this file five times today. Try again tomorrow, or download it.',
+	mailFailed: 'Could not send the file. Try again later, or download it.',
+	mailUnknown: 'Could not check that the file is sent. Look at your email before you try again.',
+	downloadFailed: 'Could not get the file. Try again in a minute.',
 	balanceSaved: 'The balance is saved.',
 	balanceInvalid: 'Enter what you still owe.',
 	balanceFailed: 'Could not save the balance. Try again.',
@@ -107,6 +114,29 @@ export function shownNotice(query: URLSearchParams): string {
 	const limit = /\d+/.exec(notice);
 	const isOurs = NOTICES.has(notice) || (limit && notice === parkedNote(Number(limit[0])));
 	return isOurs ? notice : '';
+}
+
+/** What did not work before the page was asked for, from the address. */
+export const shownProblem = (query: URLSearchParams): string =>
+	query.get('problem') === 'download' ? PLAN_TEXT.downloadFailed : '';
+
+export const WORKBOOK_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Nothing of the plan changes here, so a 409 does not mean that it did. */
+function mailProblem(err: unknown): PlanProblem {
+	// Without an answer of the API itself the mail may be on its way.
+	if (!isAPIError(err) || err.status === 502 || err.status === 504)
+		return { status: 502, problem: PLAN_TEXT.mailUnknown };
+	if (err.status === 401) return { status: 401, problem: PLAN_TEXT.sessionExpired };
+	if (err.status === 409)
+		return {
+			status: 409,
+			problem: err.reason.startsWith('Confirm your email')
+				? PLAN_TEXT.mailUnconfirmed
+				: PLAN_TEXT.mailTooSoon
+		};
+	if (err.status === 429) return { status: 429, problem: PLAN_TEXT.mailLimit };
+	return { status: 502, problem: PLAN_TEXT.mailFailed };
 }
 
 export interface PlanProblem {
@@ -232,12 +262,15 @@ export function portfoliosOrNull(event: RequestEvent): Promise<PortfolioListSumm
 export const fullLimit = (overview: PlanningGoalOverview | null): number | null =>
 	overview && atGoalLimit(overview) ? (overview.activeGoalLimit ?? null) : null;
 
-/** The API refused the session: signs out and comes back here after signing in. */
-function signInAgain(event: RequestEvent): never {
+/** The API refused the session: signs out and comes back here, or to `next`, after signing in. */
+export function signInAgain(
+	event: RequestEvent,
+	next = event.url.pathname + event.url.search
+): never {
 	const { session } = event.locals;
 	if (session.mayBeSuperseded) session.signOutForRequest();
 	else session.destroy();
-	redirect(303, '/login?next=' + encodeURIComponent(event.url.pathname + event.url.search));
+	redirect(303, '/login?next=' + encodeURIComponent(next));
 }
 
 /**
@@ -656,6 +689,17 @@ export const planActions = {
 				: []
 		);
 		return { done: PLAN_TEXT.closed, closed, debts };
+	},
+
+	emailWorkbook: async (event: RequestEvent) => {
+		try {
+			await apiJSON(event, 'POST', '/v1/financial-goals/plan/workbook/email', undefined, {
+				query: { lang: event.locals.locale }
+			});
+		} catch (err) {
+			return answer(mailProblem(err));
+		}
+		return { done: PLAN_TEXT.mailed };
 	},
 
 	correctBalance: async (event: RequestEvent) => {

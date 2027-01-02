@@ -23,7 +23,8 @@ const publicSitemapPaths = [
 	'/terms',
 	'/legal',
 	'/security',
-	'/mcp'
+	'/mcp',
+	'/goals-spreadsheet'
 ];
 
 /** Go's publicBase: PUBLIC_BASE_URL without a trailing slash (defaults to localhost, as in Go). */

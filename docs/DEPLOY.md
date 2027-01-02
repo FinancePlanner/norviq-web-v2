@@ -229,6 +229,17 @@ kept) or `off`. To withdraw a brief or a file at once, also purge the cache in
 Cloudflare: everything, or by prefix for both www.norviq.org and norviq.org. A
 purge by URL does not reach these entries, because the Worker sets their key.
 
+## The empty goals spreadsheet
+
+`/goals-spreadsheet` offers `static/static/downloads/norviq-goals{,-pt}.xlsx`.
+norviq-backend-v2 writes them. Each January, and after any change to the sheet:
+
+1. There, set `TemplateYear` in `internal/features/goalplanning/workbook.go` and run
+   `go run ./cmd/goals-template internal/features/goalplanning/testdata`.
+2. Copy `goals-template-en.xlsx` to `norviq-goals.xlsx` and `goals-template-pt-PT.xlsx` to
+   `norviq-goals-pt.xlsx`, and put their SHA-256 in the page's test.
+3. When the sheet looks different, also make the two pictures in `static/static/images` again.
+
 ## Rollback
 
 Remove the custom-domain routes from the Worker (or re-point DNS) — the Go web

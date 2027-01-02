@@ -182,6 +182,14 @@ const failures: Array<[string, () => Response]> = [
 	['a 429', () => json(429)]
 ];
 
+// After sign-in a file would only be saved, and the reader would stay on the sign-in page.
+it('a spreadsheet asked for without a session leads back to the goals', async () => {
+	const b = await browser(600);
+	b.store.clear();
+	const r = await request(b, '/(app)/goals/workbook.xlsx');
+	expect(r).toMatchObject({ reached: false, redirect: '/login?next=%2Fgoals' });
+});
+
 describe('confirming a purchase', () => {
 	// The group a route sits in decides what the hook asks for, so it comes from the file.
 	const [[file, route]] = Object.entries(

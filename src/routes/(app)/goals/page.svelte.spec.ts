@@ -78,7 +78,10 @@ function typicalMonth(change: Partial<MoneyPlanTypicalMonth>): MoneyPlan {
 
 async function show(
 	shown: MoneyPlan | null,
-	{ form = null, ...data }: { form?: unknown; notice?: string; earning?: string[] | null } = {}
+	{
+		form = null,
+		...data
+	}: { form?: unknown; notice?: string; problem?: string; earning?: string[] | null } = {}
 ) {
 	const screen = await render(Page, {
 		data: {
@@ -86,6 +89,7 @@ async function show(
 			activeGoalLimit: 2,
 			isPro: false,
 			notice: '',
+			problem: '',
 			earning: [],
 			...data
 		},
@@ -530,6 +534,133 @@ describe('the timeline', () => {
 		expect(own).toContain('€417 a month on its own');
 		expect(own).not.toContain('≈');
 		expect(foreign).toContain('$3,000 by Jun 2029 ≈ €91 a month on its own');
+	});
+});
+
+describe('the spreadsheet', () => {
+	const menu = () => page.getByText('Get it in Excel', { exact: true });
+	const openMenu = async () => {
+		await menu().click();
+		await expect.element(link('Download')).toBeVisible();
+	};
+
+	test('is there when the plan has a goal', async () => {
+		await show(plan(short));
+		await expect.element(menu()).toBeVisible();
+		await expect.element(link('New goal')).toBeVisible();
+	});
+
+	test.each([
+		['no goals', noGoals],
+		['a plan that is not set up', notSetUpWithGoals]
+	])('is not there with %s', async (_name, fixture) => {
+		await show(plan(fixture));
+		await expect.element(menu()).not.toBeInTheDocument();
+	});
+
+	test('can be downloaded, or sent without JavaScript', async () => {
+		await show(plan(short));
+		await expect.element(button('Email it to me')).not.toBeInTheDocument();
+		await openMenu();
+		await expect.element(link('Download')).toHaveAttribute('href', '/goals/workbook.xlsx');
+		await expect.element(link('Download')).toHaveAttribute('data-sveltekit-reload');
+		await button('Email it to me').click();
+		expect(posted).toEqual({ action: '?/emailWorkbook', fields: [] });
+	});
+
+	test('the menu closes with Escape and with a click beside it', async () => {
+		await show(plan(short));
+		await openMenu();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(link('Download')).not.toBeInTheDocument();
+		await expect.element(menu()).toHaveFocus();
+		await openMenu();
+		await page.getByRole('heading', { level: 1 }).click();
+		await expect.element(link('Download')).not.toBeInTheDocument();
+	});
+
+	test('fits on a phone', async () => {
+		await page.viewport(320, 700);
+		await show(plan(short));
+		await openMenu();
+		const { left, right } = document.querySelector('details .panel')!.getBoundingClientRect();
+		expect(left).toBeGreaterThanOrEqual(0);
+		expect(right).toBeLessThanOrEqual(320);
+	});
+
+	test('a file that could not be had is said at the top', async () => {
+		const problem = 'Could not get the file. Try again in a minute.';
+		await show(plan(short), { problem });
+		await expect.element(page.getByRole('alert')).toHaveTextContent(problem);
+	});
+
+	describe('when it is sent', () => {
+		sending();
+
+		test('two quick presses send one request, and the menu closes after it', async () => {
+			const screen = await show(plan(short));
+			await openMenu();
+			await button('Email it to me').click();
+			await expect.element(button('Sending…')).toHaveAttribute('aria-disabled', 'true');
+			pressAgain('Sending…');
+			expect(sent).toHaveLength(1);
+			await settle(screen, 0, { type: 'success', data: { done: 'Sent to your email address.' } });
+			await expect.element(link('Download')).not.toBeInTheDocument();
+			await expect
+				.element(page.getByText('Sent to your email address.', { exact: true }))
+				.toBeVisible();
+			await expect.element(menu()).toHaveFocus();
+		});
+
+		test('a refusal is said beside the button', async () => {
+			const problem = 'Confirm your email address first, then try again.';
+			const screen = await show(plan(short));
+			await openMenu();
+			await button('Email it to me').click();
+			await settle(screen, 0, { type: 'failure', status: 409, data: { problem } });
+			await expect.element(page.getByRole('alert')).toHaveTextContent(problem);
+			expect(page.getByRole('alert').elements()).toHaveLength(1);
+			await expect.element(button('Email it to me')).toBeVisible();
+		});
+
+		test('a refusal opens a menu that was closed while it was sent', async () => {
+			const problem = 'Confirm your email address first, then try again.';
+			const screen = await show(plan(short));
+			await openMenu();
+			await button('Email it to me').click();
+			await userEvent.keyboard('{Escape}');
+			await expect.element(link('Download')).not.toBeInTheDocument();
+			await settle(screen, 0, { type: 'failure', status: 409, data: { problem } });
+			await expect.element(page.getByRole('alert')).toBeVisible();
+			await expect.element(page.getByRole('alert')).toHaveTextContent(problem);
+		});
+
+		test('no answer opens it too', async () => {
+			await show(plan(short));
+			await openMenu();
+			await button('Email it to me').click();
+			await userEvent.keyboard('{Escape}');
+			await expect.element(link('Download')).not.toBeInTheDocument();
+			await sent[0].answer({ type: 'error', error: new Error('offline') } as never);
+			await expect
+				.element(page.getByRole('alert'))
+				.toHaveTextContent('Could not check that the file is sent.');
+			await expect.element(page.getByRole('alert')).toBeVisible();
+		});
+
+		test('what the address says does not come back with a later answer', async () => {
+			const old = 'Could not get the file. Try again in a minute.';
+			const data = { problem: 'Confirm your email address first, then try again.' };
+			const screen = await show(plan(short), { problem: old });
+			await openMenu();
+			await button('Email it to me').click();
+			await settle(screen, 0, { type: 'failure', status: 409, data });
+			expect(page.getByText(old).elements()).toHaveLength(0);
+			await button('Email it to me').click();
+			// SvelteKit takes the last answer away before it gives the next one.
+			await screen.rerender({ form: null } as never);
+			expect(page.getByText(old).elements()).toHaveLength(0);
+		});
 	});
 });
 
