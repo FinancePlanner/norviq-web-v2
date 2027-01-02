@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 let sentiment: unknown = null;
 /** Path prefix -> the error the API answers with. */
 let refused: Record<string, Error> = {};
+let history: unknown = null;
 let calls = 0;
 vi.mock('#lib/server/api.js', async (original) => ({
 	...(await original<typeof import('#lib/server/api.js')>()),
@@ -10,6 +11,7 @@ vi.mock('#lib/server/api.js', async (original) => ({
 		calls++;
 		const error = Object.entries(refused).find(([prefix]) => path.startsWith(prefix))?.[1];
 		if (error) return Promise.reject(error);
+		if (path.startsWith('/v1/market/history/')) return Promise.resolve(history);
 		return Promise.resolve(path.startsWith('/v1/insights/tickers/') ? sentiment : null);
 	}
 }));
@@ -25,6 +27,7 @@ const load = () => loadPublicStockViewModel(event, 'TSLA');
 
 beforeEach(() => {
 	sentiment = null;
+	history = null;
 	refused = {};
 	calls = 0;
 	vi.useRealTimers();
@@ -35,8 +38,16 @@ test('shows the sentiment measured from headlines, and says so in the descriptio
 	const vm = await load();
 	expect(vm.sentiment).toEqual({ present: true, label: 'bullish', score: '+0.20', postCount: 20 });
 	expect(vm.metaDescription).toBe(
-		'TSLA (TSLA) price, 12-month trend, earnings history, and news sentiment. Free stock analysis from Norviq.'
+		'TSLA (TSLA) price, earnings history, and news sentiment. Free stock analysis from Norviq.'
 	);
+});
+
+test('promises a 12-month trend only when it has one', async () => {
+	const bar = (date: string, close: number) => ({ date, close });
+	history = { bars: [bar('2026-01-02T00:00:00Z', 100), bar('2026-12-31T00:00:00Z', 120)] };
+	expect((await load()).metaDescription).toContain('price, 12-month trend, and earnings history.');
+	history = { bars: [] };
+	expect((await load()).metaDescription).not.toContain('12-month');
 });
 
 // The API answers "neutral" when it has nothing: that is no verdict.
@@ -49,7 +60,7 @@ test('has no sentiment, and does not promise any, without a single headline', as
 		const vm = await load();
 		expect(vm.sentiment.present).toBe(false);
 		expect(vm.metaDescription).toBe(
-			'TSLA (TSLA) price, 12-month trend, and earnings history. Free stock analysis from Norviq.'
+			'TSLA (TSLA) price and earnings history. Free stock analysis from Norviq.'
 		);
 	}
 });

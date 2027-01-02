@@ -15,6 +15,10 @@ const app = vi.hoisted(() => {
 vi.mock('$app/state', () => app);
 const nav = vi.hoisted(() => ({ refreshAll: vi.fn<() => Promise<void>>(() => Promise.resolve()) }));
 vi.mock('$app/navigation', () => nav);
+const month = vi.hoisted(() => ({ context: (): unknown => ({ budget: null }) }));
+vi.mock('./month-budget.js', () => ({
+	lookUpMonthBudget: async () => ((await month.context()) as ReceiptContext).budget
+}));
 
 const draft = { source: 'qr', total: 12.3, currency: 'EUR' };
 const suggestion = { pillar: 'fun', basis: 'history' };
@@ -54,12 +58,12 @@ function scanner() {
 function mountControls(
 	context: () => ReceiptContext | Promise<ReceiptContext> = () => budgetIn('EUR')
 ) {
+	month.context = context;
 	const fields = new ExpenseFields({ pillar: 'fundamentals' });
-	const onbudget = vi.fn<(currency: string) => void>();
 	const { unmount } = render(ReceiptScanControls, {
-		props: { fields, context, onbudget, amountID: 'amount' }
+		props: { fields, amountID: 'amount' }
 	});
-	return { fields, onbudget, unmount };
+	return { fields, unmount };
 }
 
 const budgetIn = (currency: string | null): ReceiptContext => ({
@@ -401,13 +405,12 @@ describe('a receipt in another currency than a budget in USD', () => {
 	}
 
 	it('Yes changes the budget, fills in the total and reloads the page behind', async () => {
-		const { fields, onbudget } = await asked();
+		const { fields } = await asked();
 		fields.title = 'Lunch';
 		await answer('Yes');
 		await expect.poll(() => fields.amount).toBe('12.30');
 		expect([fields.title, fields.amountNote]).toEqual(['Lunch', '']);
 		expect(saved()).toEqual(['{"month":"2026-12","currency":"EUR"}']);
-		expect(onbudget).toHaveBeenCalledWith('EUR');
 		expect(nav.refreshAll).toHaveBeenCalledOnce();
 		await expect.element(question).not.toBeInTheDocument();
 	});
@@ -442,11 +445,23 @@ describe('a receipt in another currency than a budget in USD', () => {
 		fields.amount = '9.50';
 		await answer('Yes');
 		await expect.element(question).not.toBeInTheDocument();
-		expect(fields.amount).toBe('9.50');
+		// It may have been typed in dollars.
+		expect([fields.amount, fields.amountNote]).toEqual([
+			'9.50',
+			'This receipt is in EUR. Enter the amount in EUR.'
+		]);
+	});
+
+	it('Yes says nothing about a typed amount that is the receipt’s total', async () => {
+		const { fields } = await asked();
+		fields.amount = 12.3;
+		await answer('Yes');
+		await expect.element(question).not.toBeInTheDocument();
+		expect([fields.amount, fields.amountNote]).toEqual([12.3, '']);
 	});
 
 	it('No leaves the amount to the user, and changes nothing', async () => {
-		const { fields, onbudget } = await asked();
+		const { fields } = await asked();
 		await answer('No');
 		await expect.element(question).not.toBeInTheDocument();
 		expect([fields.amount, fields.amountNote]).toEqual([
@@ -454,19 +469,17 @@ describe('a receipt in another currency than a budget in USD', () => {
 			'This receipt is in EUR. Enter the amount in USD.'
 		]);
 		expect(saved()).toEqual([]);
-		expect(onbudget).not.toHaveBeenCalled();
 		expect(nav.refreshAll).not.toHaveBeenCalled();
 	});
 
 	it('keeps asking when the budget could not be changed', async () => {
 		save = () => new Response('down', { status: 502 });
-		const { fields, onbudget } = await asked();
+		const { fields } = await asked();
 		await answer('Yes');
 		const failed = page.getByText('Couldn’t change your budget’s currency. Try again.');
 		await expect.element(failed).toBeVisible();
 		await expect.element(question).toBeVisible();
 		expect(fields.amount).toBe('');
-		expect(onbudget).not.toHaveBeenCalled();
 		expect(nav.refreshAll).not.toHaveBeenCalled();
 
 		save = () => new Response(null, { status: 204 });
@@ -483,11 +496,6 @@ describe('a receipt in another currency than a budget in USD', () => {
 		await expect
 			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
 			.toBeVisible();
-		// Another scan asks again, and still does not know.
-		const asked1 = fields.budgetQuestion;
-		pickPhoto(await photo());
-		await expect.poll(() => fields.budgetQuestion !== asked1 && !!fields.budgetQuestion).toBe(true);
-		await expect.element(page.getByRole('button', { name: 'No', exact: true })).toBeEnabled();
 		await answer('No');
 		await expect.element(question).not.toBeInTheDocument();
 		expect([fields.amount, fields.amountNote]).toEqual([
@@ -496,16 +504,31 @@ describe('a receipt in another currency than a budget in USD', () => {
 		]);
 	});
 
+	it('names it again once another scan has looked it up', async () => {
+		save = () => Promise.reject(new Error('timed out'));
+		const { fields } = await asked();
+		await answer('Yes');
+		await expect
+			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
+			.toBeVisible();
+		const before = fields.budgetQuestion;
+		pickPhoto(await photo());
+		await expect.poll(() => fields.budgetQuestion !== before && !!fields.budgetQuestion).toBe(true);
+		await expect.element(page.getByRole('button', { name: 'No', exact: true })).toBeEnabled();
+		await answer('No');
+		await expect.element(question).not.toBeInTheDocument();
+		expect(fields.amountNote).toBe('This receipt is in EUR. Enter the amount in USD.');
+	});
+
 	// An expired session redirects to the login page, which answers 200.
 	it('does not take a login page for a saved answer', async () => {
 		save = () => new Response('<!doctype html><title>Log in</title>', { status: 200 });
-		const { fields, onbudget } = await asked();
+		const { fields } = await asked();
 		await answer('Yes');
 		await expect
 			.element(page.getByText('Couldn’t change your budget’s currency. Try again.'))
 			.toBeVisible();
 		expect(fields.amount).toBe('');
-		expect(onbudget).not.toHaveBeenCalled();
 		expect(nav.refreshAll).not.toHaveBeenCalled();
 	});
 

@@ -191,6 +191,35 @@ describe('figures stand still', () => {
 	});
 });
 
+it('the comparison shows both companies on a phone', async () => {
+	const { innerWidth, innerHeight } = window;
+	await page.viewport(390, 900);
+	await render(CompareTab, {
+		symbol: 'NVDA',
+		portfolio: '',
+		vm: {
+			hasData: true,
+			trouble: '',
+			peers: [{ symbol: 'GOOGL', companyName: 'Alphabet', selected: true }],
+			selectedPeer: 'GOOGL',
+			rows: [
+				{ label: 'TTM revenue growth', primary: '93.3%', peer: '107.1%' },
+				{ label: 'DCF base', primary: '$1,262.46', peer: '$1,034.25' }
+			],
+			chart: null
+		}
+	});
+	const table = document.querySelector('table')!;
+	const holder = table.parentElement!;
+	expect(holder.scrollWidth).toBe(holder.clientWidth);
+	expect([...table.querySelectorAll('th')].map((th) => th.textContent)).toEqual([
+		'Metric',
+		'NVDA',
+		'GOOGL'
+	]);
+	await page.viewport(innerWidth, innerHeight);
+});
+
 describe('a forecast that comes later', () => {
 	const forecast = (kind: string, over: Partial<ForecastTabVM> = {}): ForecastTabVM => ({
 		hasData: true,
