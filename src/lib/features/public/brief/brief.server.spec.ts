@@ -654,3 +654,97 @@ describe('the narrative from the backend to the page', () => {
 		expect(out.vm.edition.lead?.headline).toBe('Nvidia drags the Nasdaq lower');
 	});
 });
+
+describe('a brief the backend cannot send right now', () => {
+	const START = new Date('2026-12-01T09:00:00Z').getTime();
+	const MINUTE = 60_000;
+	const latest = (date: string) => ({
+		enabled: true,
+		slot: 'morning',
+		tradingDate: date,
+		generatedAt: date + 'T06:30:00Z',
+		degraded: false,
+		greeting: 'Good morning.',
+		groups: [
+			{
+				id: 'us_futures',
+				title: 'Futures are flat',
+				tone: 'flat',
+				rows: [
+					{
+						symbol: '^NDX',
+						flag: '',
+						name: 'Nasdaq 100',
+						level: '25,029',
+						changePercent: '0.01%',
+						direction: 'up'
+					}
+				]
+			}
+		],
+		items: []
+	});
+	let answer: () => Promise<Response>;
+	const fetchStub = vi.fn<typeof fetch>(() => answer());
+	const ok = (date: string) => () => Promise.resolve(Response.json(latest(date)));
+	const status = (code: number) => () => Promise.resolve(new Response('{}', { status: code }));
+
+	// The cache belongs to the module: a fresh one is a fresh Worker instance.
+	let find: () => Promise<string>;
+
+	beforeEach(async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(START);
+		env.PUBLIC_API_TOKEN = 'test-token';
+		fetchStub.mockClear();
+		vi.stubGlobal('fetch', fetchStub);
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		vi.resetModules();
+		const fresh = await import('./brief.server.js');
+		find = async () =>
+			(await fresh.findBrief(briefEvent('en'), { lang: 'en', slot: '', date: '' })).tradingDateISO;
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+		delete env.PUBLIC_API_TOKEN;
+		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		['a refusal', status(429)],
+		['a server error', status(503)],
+		['no answer', () => Promise.reject(new TypeError('fetch failed'))]
+	])('keeps the last good one after %s, and asks again a minute later', async (_name, failure) => {
+		answer = ok('2026-11-30');
+		expect(await find()).toBe('2026-11-30');
+
+		vi.setSystemTime(START + 6 * MINUTE);
+		answer = failure;
+		expect(await find()).toBe('2026-11-30');
+		const asked = fetchStub.mock.calls.length;
+		expect(await find()).toBe('2026-11-30');
+		expect(fetchStub.mock.calls.length).toBe(asked);
+
+		vi.setSystemTime(START + 8 * MINUTE);
+		answer = ok('2026-12-01');
+		expect(await find()).toBe('2026-12-01');
+	});
+
+	it("does not answer the next visitor with one visitor's refusal", async () => {
+		answer = status(429);
+		await expect(find()).rejects.toThrow('unavailable');
+		answer = ok('2026-11-30');
+		expect(await find()).toBe('2026-11-30');
+	});
+
+	it('waits a minute after a server error when there is nothing to show', async () => {
+		answer = status(503);
+		await expect(find()).rejects.toThrow('unavailable');
+		answer = ok('2026-11-30');
+		await expect(find()).rejects.toThrow('unavailable');
+		vi.setSystemTime(START + 2 * MINUTE);
+		expect(await find()).toBe('2026-11-30');
+	});
+});

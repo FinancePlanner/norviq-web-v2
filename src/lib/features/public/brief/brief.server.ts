@@ -82,6 +82,8 @@ interface Entry {
 	/** The brief's analysis; null when the backend sent none. */
 	narrative: NarrativeDTO | null;
 	failed: boolean;
+	/** The refusal was about this visitor only: the next one must not get it. */
+	oneVisitor?: boolean;
 	expires: number;
 }
 
@@ -150,6 +152,7 @@ async function fetchBrief(event: RequestEvent, key: Key): Promise<Entry> {
 			failed: false,
 			expires: Date.now() + CACHE_TTL
 		};
+	let oneVisitor = false;
 	try {
 		const res = await apiFetch(event, 'GET', '/v1/market/brief', null, {
 			auth: 'public',
@@ -180,6 +183,8 @@ async function fetchBrief(event: RequestEvent, key: Key): Promise<Entry> {
 				failed: false,
 				expires: Date.now() + CACHE_TTL
 			};
+		// The backend's limit for this endpoint counts each visitor's address.
+		oneVisitor = res.status === 429;
 		console.warn('load market brief', key, `market brief returned status ${res.status}`);
 	} catch (err) {
 		console.warn('load market brief', key, err);
@@ -189,6 +194,7 @@ async function fetchBrief(event: RequestEvent, key: Key): Promise<Entry> {
 		edition: null,
 		narrative: null,
 		failed: true,
+		oneVisitor,
 		expires: Date.now() + FAILURE_TTL
 	};
 }
@@ -415,9 +421,12 @@ async function lookup(event: RequestEvent, key: Key): Promise<Entry> {
 	if (hit && Date.now() < hit.expires) return hit;
 	let p = inflight.get(k);
 	if (!p) {
-		p = fetchBrief(event, key).then((entry) => {
-			store(k, entry);
+		p = fetchBrief(event, key).then((fetched) => {
 			inflight.delete(k);
+			// A failure never replaces a brief we have: keep showing it, and ask
+			// again once the failure would have expired.
+			const entry = fetched.failed && hit?.vm ? { ...hit, expires: fetched.expires } : fetched;
+			if (!entry.oneVisitor) store(k, entry);
 			return entry;
 		});
 		inflight.set(k, p);
