@@ -360,6 +360,21 @@ describe('parseRef', () => {
 	);
 });
 
+describe('the column over the figures', () => {
+	const title = (ref: DipRef, locale: 'en' | 'pt-PT' = 'en') =>
+		model([item('AAA', -0.1)], ref, locale).distanceTitle;
+
+	it.each(['sma200', 'sma100', 'sma50', 'sma10', 'high52w'] as const)('%s is a distance', (ref) => {
+		expect(title(ref)).toBe('Distance');
+		expect(title(ref, 'pt-PT')).toBe('Distância');
+	});
+
+	it.each(['d1', 'w1', 'm1', 'm3', 'm6', 'y1'] as const)('%s is a change', (ref) => {
+		expect(title(ref)).toBe('Change');
+		expect(title(ref, 'pt-PT')).toBe('Variação');
+	});
+});
+
 describe('trendPath', () => {
 	it('spans the box, the highest close at the top', () => {
 		expect(trendPath([10, 30, 20], 100, 40)).toBe('M0.0 40.0L50.0 0.0L100.0 20.0');

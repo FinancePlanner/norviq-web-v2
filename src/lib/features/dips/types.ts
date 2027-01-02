@@ -71,6 +71,8 @@ export interface DipModel {
 	asOf: string | null;
 	/** Empty when no stock is ranked. */
 	summary: string;
+	/** The column over the figures: a distance, or a change over time. */
+	distanceTitle: string;
 	belowTitle: string;
 	aboveTitle: string;
 	below: DipRow[];

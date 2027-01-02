@@ -77,6 +77,15 @@ it('offers 11 comparisons in three groups', async () => {
 	expect(select.element().querySelectorAll('optgroup')).toHaveLength(3);
 });
 
+it('calls the column a change when it compares with an earlier day', async () => {
+	const { screen } = await open(three);
+	const column = (name: string) => screen.getByRole('columnheader', { name, exact: true });
+	await expect.element(column('Distance').first()).toBeVisible();
+	await screen.rerender({ ref: 'm1' });
+	await expect.element(column('Change').first()).toBeVisible();
+	expect(column('Distance').elements()).toHaveLength(0);
+});
+
 it('sorts again for another comparison', async () => {
 	const { screen, onref } = await open(three);
 	await screen.getByRole('combobox').selectOptions('52-week high');

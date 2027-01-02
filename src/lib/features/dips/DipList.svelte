@@ -175,8 +175,16 @@
 	</section>
 {:else}
 	<div class="flex flex-col gap-[var(--card-gap)]">
-		{#if model.below.length > 0}<DipTable title={model.belowTitle} rows={model.below} />{/if}
-		{#if model.above.length > 0}<DipTable title={model.aboveTitle} rows={model.above} />{/if}
+		{#if model.below.length > 0}<DipTable
+				title={model.belowTitle}
+				distanceTitle={model.distanceTitle}
+				rows={model.below}
+			/>{/if}
+		{#if model.above.length > 0}<DipTable
+				title={model.aboveTitle}
+				distanceTitle={model.distanceTitle}
+				rows={model.above}
+			/>{/if}
 		{#if model.tooFew.length > 0}
 			{@render apart(
 				'few',

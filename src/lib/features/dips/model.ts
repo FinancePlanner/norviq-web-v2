@@ -54,6 +54,9 @@ const SUMMARIES: Record<DipRef, (t: Tr) => [one: string, many: string]> = {
 /** References that are an earlier close, worded as a change: "Fell", "down". */
 const CHANGES: ReadonlySet<DipRef> = new Set(['d1', 'w1', 'm1', 'm3', 'm6', 'y1']);
 
+/** Not in pt-PT.json: there "Change" is the verb of a button, "Alterar". */
+const CHANGE_COLUMN: Record<AppLocale, string> = { en: 'Change', 'pt-PT': 'Variação' };
+
 /** The `?ref=` value; anything unknown reads as the 200-day average. */
 export function parseRef(raw: string | null | undefined): DipRef {
 	return raw && isRef(raw) ? raw : 'sma200';
@@ -140,6 +143,7 @@ export function dipModel(list: DipListDTO, ref: DipRef, locale: AppLocale, t: Tr
 	return {
 		asOf: listDay || null,
 		summary: rows.length ? sentence : '',
+		distanceTitle: change ? CHANGE_COLUMN[locale] : t('Distance'),
 		belowTitle: change ? t('Fell') : t('Below'),
 		aboveTitle: change ? t('Unchanged or up') : t('At or above'),
 		below,

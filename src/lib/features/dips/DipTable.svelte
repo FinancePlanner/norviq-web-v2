@@ -6,7 +6,8 @@
 	import { trendPath } from './model.js';
 	import type { DipRow } from './types.js';
 
-	let { title, rows }: { title: string; rows: DipRow[] } = $props();
+	let { title, distanceTitle, rows }: { title: string; distanceTitle: string; rows: DipRow[] } =
+		$props();
 	const id = $props.id();
 
 	// The line's own box; the drawing leaves room around it for the stroke and the dot.
@@ -38,7 +39,7 @@
 				<tr>
 					<th scope="col" class="stock">{t('Stock')}</th>
 					<th scope="col" class="price figure">{t('Closing price')}</th>
-					<th scope="col">{t('Distance')}</th>
+					<th scope="col">{distanceTitle}</th>
 					<th scope="col" class="trend">{t('Last 6 months')}</th>
 					<th scope="col" class="zone">{t('Cadence')}</th>
 					<th scope="col" class="news">{t('What happened')}</th>
