@@ -11,7 +11,7 @@ vi.mock('#lib/server/api.js', () => ({
 	}
 }));
 
-const { GET, POST } = await import('./+server.js');
+const { POST } = await import('./+server.js');
 
 const spend = {
 	title: 'Groceries',
@@ -75,24 +75,5 @@ describe('POST /dashboard/quick-expense', () => {
 
 	it('drops a category that is not a UUID', async () => {
 		expect(await sent({ category_id: 'groceries' })).toEqual(plain);
-	});
-});
-
-describe('GET /dashboard/quick-expense', () => {
-	it('answers with this month’s budget currency, and null when the lookup failed', async () => {
-		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
-		const get = async () => (await GET({} as Parameters<typeof GET>[0])).json();
-		apiFetch.mockResolvedValueOnce(
-			Response.json([{ monthStart: '2026-12-01', currencyCode: 'EUR' }])
-		);
-		expect(await get()).toEqual({ month: '2026-12', currency: 'EUR' });
-		// No budget for the month, nor for any other.
-		apiFetch.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json([]));
-		expect(await get()).toEqual({ month: '2026-12', currency: null });
-		apiFetch.mockResolvedValueOnce(new Response('down', { status: 503 }));
-		expect(await get()).toBeNull();
-		apiFetch.mockRejectedValueOnce(new Error('no connection'));
-		expect(await get()).toBeNull();
-		vi.useRealTimers();
 	});
 });

@@ -16,13 +16,11 @@
 		disabled: boolean;
 		/** The answer is being saved. */
 		saving: boolean;
-		/** Told the budget's new currency. */
-		onbudget?: (currency: string) => void;
 		/** The amount field, which gets the focus after an answer. */
 		amountID: string;
 	}
 
-	let { fields, question, disabled, saving = $bindable(), onbudget, amountID }: Props = $props();
+	let { fields, question, disabled, saving = $bindable(), amountID }: Props = $props();
 	let failed = $state(false);
 
 	/** "2027-05": "May 2027", "maio de 2027". Not digest's monthLabel: it would add to that page. */
@@ -35,10 +33,13 @@
 
 	async function answer(yes: boolean) {
 		if (saving) return;
+		const from = document.activeElement;
 		if (yes && !(await save())) return;
+		// Not when the user went on to another field while the answer was saved.
+		const stayed = document.activeElement === from;
 		answerBudgetQuestion(fields, yes);
 		await tick();
-		document.getElementById(amountID)?.focus();
+		if (stayed) document.getElementById(amountID)?.focus();
 	}
 
 	async function save(): Promise<boolean> {
@@ -61,7 +62,6 @@
 		}
 		fields.budgetUnsure = failed;
 		if (failed) return false;
-		onbudget?.(currency);
 		// The page behind the form still shows the old currency.
 		void refreshAll();
 		return true;
