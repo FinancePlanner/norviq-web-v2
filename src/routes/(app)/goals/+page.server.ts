@@ -6,7 +6,8 @@ import {
 	overviewOrNull,
 	planActions,
 	planOrNull,
-	shownNotice
+	shownNotice,
+	shownProblem
 } from '#lib/features/dashboard/goals/plan.server.js';
 
 // Free for everyone up to the limit of active goals, so no requireFeature here.
@@ -23,7 +24,8 @@ export const load: PageServerLoad = async (event) => {
 		isPro: overview?.isPro ?? null,
 		/** The active savings goals with interest, null when they could not be loaded. */
 		earning: earningInterest(overview && (overview.items ?? []).map((item) => item.goal)),
-		notice: shownNotice(query)
+		notice: shownNotice(query),
+		problem: shownProblem(query)
 	};
 };
 

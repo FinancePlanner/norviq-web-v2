@@ -67,7 +67,8 @@ describe('goals load', () => {
 			activeGoalLimit: 2,
 			isPro: false,
 			earning: [],
-			notice: ''
+			notice: '',
+			problem: ''
 		});
 		expect(apiJSON.mock.calls.map((call) => call[2])).toEqual([
 			'/v1/financial-goals/plan',
@@ -131,6 +132,12 @@ describe('goals load', () => {
 		expect(data).not.toHaveProperty('error');
 	});
 
+	test('says that there was no file, and no other problem from the address', async () => {
+		const problem = 'Could not get the file. Try again in a minute.';
+		expect(await loadPage('?problem=download')).toMatchObject({ problem });
+		expect(await loadPage('?problem=Call+us.')).toMatchObject({ problem: '' });
+	});
+
 	test('sends an old link to the page of its goal', async () => {
 		expect(await redirected('?goal=9D6BFD76-5BC7-4FB6-908A-B57BE3FF4766')).toEqual({
 			status: 303,
@@ -171,6 +178,7 @@ describe('goals actions', () => {
 			'confirmIncome',
 			'correctBalance',
 			'deleteCost',
+			'emailWorkbook',
 			'order',
 			'saveCost',
 			'saveTry',

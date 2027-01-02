@@ -4,6 +4,7 @@
 	import * as vigil from '#lib/components/norviq/vigil/index.js';
 	import Answer from '#lib/features/dashboard/goals/components/Answer.svelte';
 	import Dials from '#lib/features/dashboard/goals/components/Dials.svelte';
+	import GetWorkbook from '#lib/features/dashboard/goals/components/GetWorkbook.svelte';
 	import MoneyDate from '#lib/features/dashboard/goals/components/MoneyDate.svelte';
 	import OrderSwitch from '#lib/features/dashboard/goals/components/OrderSwitch.svelte';
 	import ParkedGoals from '#lib/features/dashboard/goals/components/ParkedGoals.svelte';
@@ -42,9 +43,10 @@
 	let before = $state.raw<{ form: typeof form } | null>(null);
 	const isOver = $derived(before !== null && before.form === form);
 	const said = $derived(isOver || (form && beside.has(form)) ? null : form);
-	// What an action just said replaces what the address says.
-	const done = $derived(!form && !isOver ? data.notice : said && 'done' in said ? said.done : '');
-	const problem = $derived(said && 'problem' in said ? said.problem : '');
+	// What the address says is over once a form is sent: `form` is null again before each answer.
+	const arrived = $derived(!form && !before);
+	const done = $derived(arrived ? data.notice : said && 'done' in said ? said.done : '');
+	const problem = $derived(arrived ? data.problem : said && 'problem' in said ? said.problem : '');
 	const shown = $derived(plan && shownFigures(plan));
 	const answered = $derived(view === 'short' || view === 'exact' || view === 'spare');
 	const unfinished = $derived(plan?.goals.filter((goal) => !goal.complete).length ?? 0);
@@ -63,13 +65,16 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-{#snippet newGoal()}
+{#snippet headerActions()}
+	{#if plan && plan.goals.length > 0}
+		<GetWorkbook onstart={() => (before = { form })} onanswer={onrefusal} />
+	{/if}
 	<PrimaryButton href="/goals/new" data-guide="goal-create">{t('New goal')}</PrimaryButton>
 {/snippet}
 
 <vigil.DeckPage
 	title={t('Goals')}
-	actions={view && view !== 'setup' && view !== 'noGoals' ? newGoal : undefined}
+	actions={view && view !== 'setup' && view !== 'noGoals' ? headerActions : undefined}
 >
 	<div role="status">
 		{#if done}<p class="done">{tLabel(done)}</p>{/if}

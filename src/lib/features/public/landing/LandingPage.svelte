@@ -442,6 +442,7 @@
 			<a href="/terms" class="hover:text-foreground">Terms of Use</a>
 			<a href="/legal" class="hover:text-foreground">Legal notice</a>
 			<a href="/security" class="hover:text-foreground">Security</a>
+			<a href="/goals-spreadsheet" class="hover:text-foreground">{t('Goals spreadsheet')}</a>
 			<a
 				href={DiscordURL}
 				class="hover:text-foreground"

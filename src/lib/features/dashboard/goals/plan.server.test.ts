@@ -558,6 +558,52 @@ describe('closeMonth', () => {
 	);
 });
 
+describe('emailWorkbook', () => {
+	const MAIL = `POST ${PLAN}/workbook/email`;
+	const mail = async (locale = 'en') =>
+		(await planActions.emailWorkbook({ locals: { locale } } as unknown as Parameters<
+			typeof planActions.emailWorkbook
+		>[0])) as unknown;
+
+	test.each(['en', 'pt-PT'])('sends the file in the language of the page: %s', async (locale) => {
+		answer({ [MAIL]: undefined });
+		expect(await mail(locale)).toEqual({ done: 'Sent to your email address.' });
+		expect(calls()).toEqual([MAIL]);
+		expect(apiJSON.mock.calls[0].slice(3)).toEqual([undefined, { query: { lang: locale } }]);
+	});
+
+	const unknown = 'Could not check that the file is sent. Look at your email before you try again.';
+	const failed = 'Could not send the file. Try again later, or download it.';
+	test.each([
+		[new FakeAPIError(401, ''), 401, expired],
+		[
+			new FakeAPIError(409, 'Confirm your email address first.'),
+			409,
+			'Confirm your email address first, then try again.'
+		],
+		[
+			new FakeAPIError(409, 'You asked for this file a moment ago. Try again in a minute.'),
+			409,
+			'You asked for this file a moment ago. Try again in a minute.'
+		],
+		[
+			new FakeAPIError(429, 'Too many requests'),
+			429,
+			'You have asked for this file five times today. Try again tomorrow, or download it.'
+		],
+		[new FakeAPIError(503, 'Unable to send email right now.'), 502, failed],
+		[new FakeAPIError(500, 'pq: no such table'), 502, failed],
+		[new FakeAPIError(502, ''), 502, unknown],
+		[new FakeAPIError(504, ''), 502, unknown],
+		[new TypeError('fetch failed'), 502, unknown]
+	])('%o', async (error, status, problem) => {
+		answer({ [MAIL]: error });
+		// Without `reload`: nothing of the plan changed.
+		expect(await mail()).toMatchObject({ status, data: { problem } });
+		expect(await mail()).not.toHaveProperty('data.reload');
+	});
+});
+
 describe('correctBalance', () => {
 	const done = { done: 'The balance is saved.' };
 

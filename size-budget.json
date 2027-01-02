@@ -1,6 +1,6 @@
 {
 	"tolerance": 256,
-	"lazyTotalGzip": 1766792,
+	"lazyTotalGzip": 1769333,
 	"routes": {
 		"/__dev/charts": 100738,
 		"/__dev/kit": 218521,
@@ -65,7 +65,7 @@
 		"/(app)/friends/u/[userId]": 222968,
 		"/(app)/friends/u/[userId]/achievements": 219797,
 		"/(app)/friends/x/callback": 221074,
-		"/(app)/goals": 228637,
+		"/(app)/goals": 229233,
 		"/(app)/goals/[id]": 226098,
 		"/(app)/goals/new": 217808,
 		"/(app)/goals/setup": 232989,
@@ -155,7 +155,7 @@
 		"/(onboarding)/onboarding/budget": 96851,
 		"/(onboarding)/onboarding/done": 106754,
 		"/(onboarding)/onboarding/import": 107227,
-		"/(onboarding)/onboarding/import/csv": 101712,
+		"/(onboarding)/onboarding/import/csv": 101974,
 		"/(onboarding)/onboarding/import/manual": 100345,
 		"/(onboarding)/onboarding/paywall": 82744,
 		"/(onboarding)/onboarding/questionnaire": 95924,
@@ -169,6 +169,7 @@
 		"/(public)/digest/unsubscribe": 92208,
 		"/(public)/facebook-data-deletion": 78450,
 		"/(public)/g/[code]": 91524,
+		"/(public)/goals-spreadsheet": 88001,
 		"/(public)/i/[code]": 91546,
 		"/(public)/legal": 78450,
 		"/(public)/mcp": 79323,

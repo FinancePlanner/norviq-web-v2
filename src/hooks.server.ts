@@ -113,8 +113,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	const authed = event.locals.session.isAuthenticated;
 	if (group.startsWith('/(app)') || group.startsWith('/(onboarding)')) {
-		if (!authed)
-			redirect(303, '/login?next=' + encodeURIComponent(event.url.pathname + event.url.search));
+		if (!authed) {
+			// Back to a file would only save it, and the reader would stay on the sign-in page.
+			const next =
+				group === '/(app)/goals/workbook.xlsx' ? '/goals' : event.url.pathname + event.url.search;
+			redirect(303, '/login?next=' + encodeURIComponent(next));
+		}
 		if (group.startsWith('/(app)')) {
 			const path = await resume(event);
 			if (path) redirect(303, path);
