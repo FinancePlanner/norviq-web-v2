@@ -27,6 +27,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	'thesis-watch': 'News that tests the thesis behind each holding.',
 	'portfolio-report': "A report on your portfolio's performance and mix.",
 	cadence: 'Where each of your stocks sits against its own history.',
+	'dip-finder': 'How far each of your stocks sits below its usual price, or its high.',
 	goals: 'Your financial goals and whether you are on track.',
 	'net-worth-forecast': 'Where your net worth could be in the years ahead.',
 	retirement: 'When you could retire and what it takes to get there.',

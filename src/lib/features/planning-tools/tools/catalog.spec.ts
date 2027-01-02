@@ -9,10 +9,11 @@ const rebalancing = toolsCatalog.find((e) => e.path === '/portfolio/rebalancing'
 const grow = toolsCatalog.find((e) => e.path === '/planning/grow')!;
 
 describe('toolsCatalog', () => {
-	it('lists the six tools in order', () => {
+	it('lists the seven tools in order', () => {
 		expect(toolsCatalog.map((e) => e.path)).toEqual([
 			'/planning/grow',
 			'/cadence',
+			'/dip-finder',
 			'/planning/retire',
 			'/terminal',
 			'/simulator',
