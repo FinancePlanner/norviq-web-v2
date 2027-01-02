@@ -696,6 +696,18 @@ describe('currency of the other figures', () => {
 			});
 		});
 
+		it('compares no fair value when there is none', async () => {
+			api.responses.set('/v1/market/compare', [
+				{ symbol: 'NVDA', currentPrice: 135 },
+				{ symbol: 'AMD', currentPrice: 120 }
+			]);
+			const { rows } = (
+				await loadStockDetailViewModel(event, 'NVDA', null, 'compare', 'AMD', '', true)
+			).compare;
+			expect(rows.some((r) => r.label === 'Price')).toBe(true);
+			expect(rows.some((r) => r.label === 'DCF base')).toBe(false);
+		});
+
 		it('takes that of the earnings from the income statement', async () => {
 			api.responses.set('/v1/market/earnings/NVDA', [
 				{ date: '2026-10-15', revenueActual: 9.9e11, hasTranscript: false }
