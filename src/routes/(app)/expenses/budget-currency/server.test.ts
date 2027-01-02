@@ -14,7 +14,7 @@ vi.mock('#lib/server/api.js', () => ({
 	apiJSON: (...args: Parameters<typeof apiJSON>) => apiJSON(...args)
 }));
 
-const { POST } = await import('./+server.js');
+const { GET, POST } = await import('./+server.js');
 
 const post = async (body: unknown) =>
 	POST({
@@ -108,5 +108,39 @@ describe('POST /expenses/budget-currency', () => {
 		await expect(post(euros)).rejects.toMatchObject({ status: 502 });
 		apiJSON.mockRejectedValue(new Error('down'));
 		await expect(post(euros)).rejects.toMatchObject({ status: 502 });
+	});
+});
+
+describe('GET /expenses/budget-currency', () => {
+	const ask = (query: string) => {
+		const url = new URL(`http://x/expenses/budget-currency${query}`);
+		return Promise.resolve(GET({ url } as Parameters<typeof GET>[0]));
+	};
+	const get = async (query: string) => (await ask(query)).json();
+	const asked = () => apiJSON.mock.calls.map(([, , path, , opts]) => [path, opts?.query]);
+
+	it('answers with the currency of the month asked for', async () => {
+		rows = [{ ...snapshot, currencyCode: 'eur' }];
+		expect(await get('?month=2026-11')).toEqual({ month: '2026-11', currency: 'EUR' });
+		expect(asked()).toEqual([['/v1/budget/snapshots', { year: 2026, month: 11 }]]);
+	});
+
+	it('refuses anything but a month', async () => {
+		for (const query of ['', '?month=', '?month=2026-13', '?month=2026-1', '?month=x'])
+			await expect(ask(query)).rejects.toMatchObject({ status: 400 });
+		expect(apiJSON).not.toHaveBeenCalled();
+	});
+
+	it('is never stored: it is asked again after a Yes', async () => {
+		const { headers } = await ask('?month=2026-11');
+		expect(headers.get('cache-control')).toBe('private, no-store');
+	});
+
+	it('answers null when the lookup failed, and a null currency without any budget', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		rows = [];
+		expect(await get('?month=2026-11')).toEqual({ month: '2026-11', currency: null });
+		apiJSON.mockRejectedValue(new Error('down'));
+		expect(await get('?month=2026-11')).toBeNull();
 	});
 });

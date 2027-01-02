@@ -21,26 +21,31 @@ export function closeExpensePanel() {
 // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- see above
 export function panelEnhance<T>(
 	onVM: (vm: T) => void,
-	onError?: (status: number, message: string) => void
+	onError?: (status: number, message: string) => void,
+	/** While true, the form is not sent. */
+	held?: () => boolean
 ): SubmitFunction {
-	return withSpinner(() => async ({ result }) => {
-		if (result.type === 'redirect') {
-			closeExpensePanel();
-			await goto(result.location, { refreshAll: true });
-		} else if (result.type === 'failure') {
-			const vm = (result.data as { vm?: T } | undefined)?.vm;
-			if (vm) onVM(vm);
-			else
-				onError?.(
-					result.status,
-					String((result.data as { message?: string } | undefined)?.message ?? '')
-				);
-		} else if (result.type === 'error') {
-			const err = result.error as { message?: string; proGate?: string } | undefined;
-			onError?.(result.status ?? 500, err?.proGate ?? err?.message ?? '');
-		} else if (result.type === 'success') {
-			closeExpensePanel();
-			await goto(location.href, { refreshAll: true });
-		}
+	return withSpinner(({ cancel }) => {
+		if (held?.()) cancel();
+		return async ({ result }) => {
+			if (result.type === 'redirect') {
+				closeExpensePanel();
+				await goto(result.location, { refreshAll: true });
+			} else if (result.type === 'failure') {
+				const vm = (result.data as { vm?: T } | undefined)?.vm;
+				if (vm) onVM(vm);
+				else
+					onError?.(
+						result.status,
+						String((result.data as { message?: string } | undefined)?.message ?? '')
+					);
+			} else if (result.type === 'error') {
+				const err = result.error as { message?: string; proGate?: string } | undefined;
+				onError?.(result.status ?? 500, err?.proGate ?? err?.message ?? '');
+			} else if (result.type === 'success') {
+				closeExpensePanel();
+				await goto(location.href, { refreshAll: true });
+			}
+		};
 	});
 }

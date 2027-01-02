@@ -28,12 +28,14 @@
 	let { vm: initial, backURL }: { vm: RecordExpenseFormVM; backURL?: string } = $props();
 	let vm = $state(untrack(() => initial));
 	let gateError = $state('');
-	// Written when the user changes the budget's currency.
-	let budget = $derived(vm.budget);
 
 	// Kept apart from `vm`, so a failed save loses neither the date nor the scan.
 	const fields = untrack(
-		() => new ExpenseFields({ ...initial, date: '', category: initial.selectedCategory })
+		() =>
+			new ExpenseFields(
+				{ ...initial, date: '', category: initial.selectedCategory },
+				initial.monthQuery
+			)
 	);
 </script>
 
@@ -44,12 +46,7 @@
 	{/if}
 	<div class="mt-4 min-h-20">
 		{#await scanChunk.load() then { default: ReceiptScanControls }}
-			<ReceiptScanControls
-				{fields}
-				context={() => ({ budget, categories: vm.categories })}
-				onbudget={(currency) => (budget = budget && { ...budget, currency })}
-				amountID="expense-amount"
-			/>
+			<ReceiptScanControls {fields} categories={vm.categories} amountID="expense-amount" />
 		{:catch}
 			<p class="text-sm text-danger" role="alert">
 				{t('Couldn’t load receipt scanning. Enter the expense manually.')}
@@ -63,8 +60,10 @@
 			action="/expenses/record"
 			use:enhance={panelEnhance<RecordExpenseFormVM>(
 				(next) => (vm = next),
-				(_, msg) => (gateError = msg || t('Could not save expense. Try again.'))
+				(_, msg) => (gateError = msg || t('Could not save expense. Try again.')),
+				() => fields.comparing
 			)}
+			novalidate={fields.comparing}
 		>
 			<input type="hidden" name="month" value={vm.monthQuery} />
 			<Field
@@ -150,7 +149,11 @@
 			{/if}
 			<div class="portfolio-form-actions">
 				<CancelButton {backURL} />
-				<SubmitButton class="portfolio-form-save">{t('Save expense')}</SubmitButton>
+				<SubmitButton
+					class="portfolio-form-save"
+					loading={fields.comparing}
+					aria-disabled={fields.comparing}>{t('Save expense')}</SubmitButton
+				>
 			</div>
 		</form>
 	{/key}

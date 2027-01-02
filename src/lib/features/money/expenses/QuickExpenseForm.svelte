@@ -16,7 +16,6 @@
 	import { localToday } from '../local-today.js';
 	import { amountNoteClass, ExpenseFields } from './expense-fields.svelte.js';
 	import ReceiptHiddenFields from './ReceiptHiddenFields.svelte';
-	import type { MonthBudget } from './types.js';
 
 	let { onclose }: { onclose: () => void } = $props();
 
@@ -28,22 +27,9 @@
 
 	$effect(() => titleInput?.focus());
 
-	/** This month's budget; null when the lookup failed or took over 5 seconds. */
-	async function monthBudget(): Promise<MonthBudget | null> {
-		try {
-			const res = await fetch('/dashboard/quick-expense', {
-				headers: { accept: 'application/json' },
-				signal: AbortSignal.timeout(5000)
-			});
-			return res.ok ? await res.json<MonthBudget | null>() : null;
-		} catch {
-			return null;
-		}
-	}
-
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		if (busy) return;
+		if (busy || fields.comparing) return;
 		const form = e.currentTarget as HTMLFormElement;
 		busy = true;
 		error = '';
@@ -69,17 +55,14 @@
 	}
 </script>
 
-<ReceiptScanControls
-	{fields}
-	context={async () => ({ budget: await monthBudget() })}
-	amountID="quick-expense-amount"
-/>
+<ReceiptScanControls {fields} amountID="quick-expense-amount" />
 <form
 	id="quick-expense-form"
 	class={['quick-expense-form mt-4 space-y-4', busy && 'htmx-request']}
 	method="POST"
 	action="/dashboard/quick-expense"
 	onsubmit={submit}
+	novalidate={fields.comparing}
 >
 	<div id="quick-expense-feedback"><FormErrorBanner message={tLabel(error)} /></div>
 	<Field
@@ -145,7 +128,9 @@
 	/>
 	<ReceiptHiddenFields receipt={fields.receipt} />
 	<div class="flex flex-wrap gap-3 pt-2">
-		<SubmitButton class="w-auto px-6">{t('Save expense')}</SubmitButton>
+		<SubmitButton class="w-auto px-6" loading={fields.comparing} aria-disabled={fields.comparing}
+			>{t('Save expense')}</SubmitButton
+		>
 		<SecondaryButton class="px-6" onclick={onclose}>{t('Cancel')}</SecondaryButton>
 	</div>
 </form>

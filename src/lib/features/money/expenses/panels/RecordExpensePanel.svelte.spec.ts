@@ -33,26 +33,27 @@ const vm: RecordExpenseFormVM = {
 	splitMode: 'personal',
 	userSharePercent: '100',
 	hasPartner: false,
-	budget: { month: '2026-12', currency: 'EUR' },
 	error: ''
 };
 
 let scanned: unknown;
+let currency: string;
 const { load } = scanChunk;
 beforeEach(() => {
+	currency = 'EUR';
 	vi.stubGlobal(
 		'BarcodeDetector',
 		class {
 			detect = () => Promise.resolve([{ rawValue: 'A:123456789*O:12.30' }]);
 		}
 	);
-	vi.stubGlobal('fetch', (url: string) =>
-		Promise.resolve(
-			url === '/expenses/budget-currency'
-				? new Response(null, { status: 204 })
-				: Response.json(scanned)
-		)
-	);
+	const answer = (url: string, init?: RequestInit) => {
+		if (!url.startsWith('/expenses/budget-currency')) return Response.json(scanned);
+		if (init?.method !== 'POST') return Response.json({ month: '2026-12', currency });
+		({ currency } = JSON.parse(init.body as string) as { currency: string });
+		return new Response(null, { status: 204 });
+	};
+	vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)));
 });
 afterEach(() => {
 	scanChunk.load = load;
@@ -92,9 +93,9 @@ describe('Record spend', () => {
 		await expect.element(field('Amount')).toHaveValue(null);
 	});
 
-	it('remembers a changed budget currency, and keeps its fields when the page reloads', async () => {
-		const inUSD = { ...vm, budget: { month: '2026-12', currency: 'USD' } };
-		const { rerender } = render(RecordExpensePanel, { vm: inUSD });
+	it('sees a changed budget currency, and keeps its fields when the page reloads', async () => {
+		currency = 'USD';
+		const { rerender } = render(RecordExpensePanel, { vm });
 		await scan({ merchant: 'Example Market', currency: 'EUR' });
 		await field('Notes').fill('With Ana');
 		await page.getByRole('button', { name: 'Yes', exact: true }).click();
